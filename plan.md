@@ -89,6 +89,7 @@
 
 ## ขั้น 12: ตรวจรอบสุดท้าย + ปล่อยรุ่น (แชตหลัก, Ken ยืนยันทุกขั้น)
 - Codex read-only ตรวจ diff ทั้งรุ่น, เทสต์ทั้งชุด, changelog (`gpt-6-luna` · low), รวมหน้าเว็บ B จาก worktree, build/เซ็น/push/release
+- ตัวติดตั้งจริง (Velopack) ต้องโหลด `pdfium.dll` ได้หลัง 2b ใส่ `DefaultDllImportSearchPaths(SafeDirectories)` และรหัสผ่านไทยเปิดไฟล์ได้ (password เปลี่ยน ANSI → UTF-8); รวม branch หน้าเว็บ `claude/elegant-satoshi-6f460f` (Ken อนุมัติแล้ว)
 
 ## ส่งงาน
 - ส่ง implementer ทีละ 2–3 ขั้น: (1+2a) → (2b+3) → (4) → (5+6) → (7+9) → (8) ; ขั้น 10–11 Claude ทำระหว่างนั้น
