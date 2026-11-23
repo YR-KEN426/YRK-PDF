@@ -29,3 +29,6 @@ docs/design/
 
 # Download history from build/download-stats.ps1 (local only)
 stats/
+
+# Generated corpus benchmark measurements (local only)
+tests/Corpus/perf-results/
