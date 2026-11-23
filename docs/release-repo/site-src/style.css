@@ -363,8 +363,9 @@
   .sticky .btn { margin-left: auto; }
   @media (prefers-reduced-motion: reduce) { .sticky, .faq .chev { transition: none; } html { scroll-behavior: auto; } }
 
+  /* The text links need about 860px in English; below that the menu would wrap, so keep only EN/ไทย and Download. */
+  @media (max-width: 900px) { .menu .text { display: none; } }
   @media (max-width: 720px) {
-    .menu .text { display: none; }
     .mobile-handoff-enabled .top .wrap { justify-content: center; }
     .mobile-handoff-enabled .menu { border-radius: 20px; }
     .mobile-handoff-enabled .hero { margin-top: 0; padding-top: 40px; }
