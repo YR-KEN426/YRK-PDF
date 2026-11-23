@@ -49,7 +49,7 @@ internal sealed partial class PdfiumDocument
         }
 
         var chars = new ushort[count + 1];
-        PdfiumNative.FPDFText_GetText(text, 0, count, chars);
+        _ = PdfiumNative.FPDFText_GetText(text, 0, count, chars);
         if (!chars.AsSpan(0, count).ContainsAnyInRange((ushort)0x0E00, (ushort)0x0E7F))
         {
             return null;
@@ -193,7 +193,7 @@ internal sealed partial class PdfiumDocument
     }
 
     /// <summary>Finds <paramref name="query"/> in the lines read by position (a match stays within a line).</summary>
-    private IReadOnlyList<PdfTextMatch> FindByPosition(int pageIndex, List<PlacedLine> lines, string query, PdfSearchOptions options)
+    private List<PdfTextMatch> FindByPosition(int pageIndex, List<PlacedLine> lines, string query, PdfSearchOptions options)
     {
         var comparison = options.HasFlag(PdfSearchOptions.MatchCase) ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
         var size = PageSizes[pageIndex];

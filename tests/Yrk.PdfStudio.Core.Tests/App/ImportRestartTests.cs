@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
@@ -375,7 +376,7 @@ public sealed class ImportRestartTests
             start.ArgumentList.Add(arg);
         using var previous = System.Diagnostics.Process.Start(start)!;
         Assert.False(previous.HasExited);
-        string[] args = ["--restart-after", previous.Id.ToString()];
+        string[] args = ["--restart-after", previous.Id.ToString(CultureInfo.InvariantCulture)];
         Assert.True(AppRestart.WaitForPreviousInstance(ref args));
         Assert.True(previous.HasExited);
         Assert.Empty(args);

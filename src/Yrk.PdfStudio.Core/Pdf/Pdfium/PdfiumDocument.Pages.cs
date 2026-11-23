@@ -140,7 +140,7 @@ internal sealed partial class PdfiumDocument
                 ThrowIfClosed();
                 if (_formHandle != IntPtr.Zero)
                 {
-                    PdfiumNative.FORM_ForceToKillFocus(_formHandle);
+                    _ = PdfiumNative.FORM_ForceToKillFocus(_formHandle);
                 }
 
                 WriteNewDocument(outputPath, target =>
@@ -160,7 +160,7 @@ internal sealed partial class PdfiumDocument
         return _engine.InvokeAsync(() =>
         {
             ThrowIfClosed();
-            if (_formHandle != IntPtr.Zero) PdfiumNative.FORM_ForceToKillFocus(_formHandle);
+            if (_formHandle != IntPtr.Zero) _ = PdfiumNative.FORM_ForceToKillFocus(_formHandle);
             var target = PdfiumNative.FPDF_CreateNewDocument();
             if (target == IntPtr.Zero) throw new PdfException("A new PDF could not be created.");
             try
@@ -178,7 +178,7 @@ internal sealed partial class PdfiumDocument
         {
             ThrowIfClosed();
             _revision++;
-            if (_formHandle != IntPtr.Zero) PdfiumNative.FORM_ForceToKillFocus(_formHandle);
+            if (_formHandle != IntPtr.Zero) _ = PdfiumNative.FORM_ForceToKillFocus(_formHandle);
             return PdfiumIo.WriteToBytes(_handle, PdfiumNative.FPDF_INCREMENTAL);
         }, PdfWorkPriority.Interactive, cancellationToken);
 
@@ -207,7 +207,7 @@ internal sealed partial class PdfiumDocument
     }
 
     /// <summary>Runs a page-structure change, then refreshes the page count and sizes.</summary>
-    private Task RunStructural(Action change, CancellationToken cancellationToken) =>
+    private Task<bool> RunStructural(Action change, CancellationToken cancellationToken) =>
         _engine.InvokeAsync(
             () =>
             {
@@ -215,7 +215,7 @@ internal sealed partial class PdfiumDocument
                 _revision++;
                 if (_formHandle != IntPtr.Zero)
                 {
-                    PdfiumNative.FORM_ForceToKillFocus(_formHandle);
+                    _ = PdfiumNative.FORM_ForceToKillFocus(_formHandle);
                 }
 
                 try

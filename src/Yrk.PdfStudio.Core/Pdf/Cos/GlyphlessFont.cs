@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Text;
+using System.Globalization;
 
 namespace Yrk.PdfStudio.Core.Pdf.Cos;
 
@@ -77,7 +78,7 @@ internal static class GlyphlessFont
             text.Append(count).Append(" beginbfrange\n");
             for (var high = block; high < block + count; high++)
             {
-                text.Append($"<{high:X2}00> <{high:X2}FF> <{high:X2}00>\n");
+                text.Append(CultureInfo.InvariantCulture, $"<{high:X2}00> <{high:X2}FF> <{high:X2}00>\n");
             }
 
             text.Append("endbfrange\n");

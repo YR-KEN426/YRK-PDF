@@ -556,7 +556,7 @@ public static class PageLayout
     /// column next to it) becomes one cell over those rows, as it looks on the page. As a cell of its own thin row
     /// it would not fit its text in Word, which makes the row, and the page, taller.
     /// </summary>
-    private static void SpanLoneValues(List<LayoutCell> cells, IReadOnlyList<double> rows)
+    private static void SpanLoneValues(List<LayoutCell> cells, List<double> rows)
     {
         LayoutCell? At(int row, int column) =>
             cells.FirstOrDefault(c => c.Row == row && c.Column == column && c is { RowSpan: 1, ColumnSpan: 1 });

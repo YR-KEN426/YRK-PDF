@@ -157,7 +157,7 @@ public partial class FileListDialog : Window
             : _files.Count == 1 ? Loc.T("1 file") : Loc.F("{0} files", _files.Count);
     }
 
-    private static ImageSource? LoadThumbnail(string path)
+    private static BitmapImage? LoadThumbnail(string path)
     {
         try
         {

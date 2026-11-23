@@ -183,7 +183,7 @@ internal static partial class SvgImport
         }
     }
 
-    private static Geometry? Lines(IReadOnlyList<Point> points, bool closed)
+    private static PathGeometry? Lines(List<Point> points, bool closed)
     {
         if (points.Count < 2)
         {

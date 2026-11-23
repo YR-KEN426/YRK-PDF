@@ -117,7 +117,7 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>Decodes a picture, upright and no larger than needed for a form field.</summary>
-    private static BitmapSource LoadFieldImage(string path)
+    private static FormatConvertedBitmap LoadFieldImage(string path)
     {
         var image = new BitmapImage();
         using (var stream = File.OpenRead(path))
@@ -243,10 +243,10 @@ public sealed partial class MainViewModel
         return looks;
     }
 
-    private static byte[] ApplyFieldLooks(byte[] pdf, IReadOnlyList<PdfFieldLook> looks) =>
+    private static byte[] ApplyFieldLooks(byte[] pdf, List<PdfFieldLook> looks) =>
         looks.Count == 0 ? pdf : PdfFieldAppearance.Apply(pdf, looks, Imaging.FormFonts.Thai);
 
-    private static IReadOnlyList<string> InstalledFonts(params string[] wanted)
+    private static List<string> InstalledFonts(params string[] wanted)
     {
         var installed = new HashSet<string>(Fonts.SystemFontFamilies.Select(f => f.Source), StringComparer.OrdinalIgnoreCase);
         return wanted.Where(name => name == FormFieldViewModel.DefaultFontFamily || installed.Contains(name)).ToList();

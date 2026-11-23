@@ -117,8 +117,8 @@ internal static class ReaderBookmarks
     /// <summary>Inserts pageCount pages before insertionIndex; rotation uses an unchanged list.</summary>
     public static ReaderBookmarkChange InsertPages(IEnumerable<ReaderBookmark> bookmarks, int insertionIndex, int pageCount)
     {
-        if (insertionIndex < 0) throw new ArgumentOutOfRangeException(nameof(insertionIndex));
-        if (pageCount < 0) throw new ArgumentOutOfRangeException(nameof(pageCount));
+        ArgumentOutOfRangeException.ThrowIfNegative(insertionIndex);
+        ArgumentOutOfRangeException.ThrowIfNegative(pageCount);
         var source = bookmarks.ToArray();
         return RemapPages(source, source.Select(b => b.PageIndex).Distinct()
             .ToDictionary(p => p, p => p < insertionIndex ? p : checked(p + pageCount)));

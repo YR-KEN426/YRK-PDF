@@ -44,9 +44,9 @@ internal sealed partial class PdfiumDocument
     private static (double Ax, double Ay, double Bx, double By, double Cx, double Cy) DisplayTransform(IntPtr page)
     {
         const int Device = 1_000_000;
-        PdfiumNative.FPDF_PageToDevice(page, 0, 0, Device, Device, 0, 0, 0, out var ox, out var oy);
-        PdfiumNative.FPDF_PageToDevice(page, 0, 0, Device, Device, 0, 1000, 0, out var xx, out var xy);
-        PdfiumNative.FPDF_PageToDevice(page, 0, 0, Device, Device, 0, 0, 1000, out var yx, out var yy);
+        _ = PdfiumNative.FPDF_PageToDevice(page, 0, 0, Device, Device, 0, 0, 0, out var ox, out var oy);
+        _ = PdfiumNative.FPDF_PageToDevice(page, 0, 0, Device, Device, 0, 1000, 0, out var xx, out var xy);
+        _ = PdfiumNative.FPDF_PageToDevice(page, 0, 0, Device, Device, 0, 0, 1000, out var yx, out var yy);
         return (
             (xx - ox) / 1000.0 / Device, (xy - oy) / 1000.0 / Device,
             (yx - ox) / 1000.0 / Device, (yy - oy) / 1000.0 / Device,

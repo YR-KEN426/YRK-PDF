@@ -489,12 +489,12 @@ public sealed class SavedPageItemTests : IDisposable
                     foreach (var c in shape.Commands)
                     {
                         var x = (float)(c.X1 / 100); var y = (float)(1 - c.Y1 / 100);
-                        if (c.Op == PdfPathOp.MoveTo) PdfiumNative.FPDFPath_MoveTo(path, x, y);
-                        else if (c.Op == PdfPathOp.LineTo) PdfiumNative.FPDFPath_LineTo(path, x, y);
-                        else if (c.Op == PdfPathOp.Close) PdfiumNative.FPDFPath_Close(path);
+                        if (c.Op == PdfPathOp.MoveTo) _ = PdfiumNative.FPDFPath_MoveTo(path, x, y);
+                        else if (c.Op == PdfPathOp.LineTo) _ = PdfiumNative.FPDFPath_LineTo(path, x, y);
+                        else if (c.Op == PdfPathOp.Close) _ = PdfiumNative.FPDFPath_Close(path);
                     }
-                    PdfiumNative.FPDFPageObj_SetFillColor(path, 255, 0, 0, 128);
-                    PdfiumNative.FPDFPath_SetDrawMode(path, PdfiumNative.FPDF_FILLMODE_WINDING, 0);
+                    _ = PdfiumNative.FPDFPageObj_SetFillColor(path, 255, 0, 0, 128);
+                    _ = PdfiumNative.FPDFPath_SetDrawMode(path, PdfiumNative.FPDF_FILLMODE_WINDING, 0);
                     PdfiumNative.FPDFPageObj_Transform(path, 100, 0, 0, 100, 40, 260);
                     PdfiumMarks.Add(doc, path, mark); PdfiumNative.FPDFPage_InsertObject(page, path);
                 }

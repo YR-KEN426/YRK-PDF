@@ -70,7 +70,7 @@ internal sealed partial class PdfiumDocument
                 throw new PdfException("Not enough memory to render the page.");
             }
 
-            PdfiumNative.FPDFBitmap_FillRect(bitmap, 0, 0, bitmapWidth, bitmapHeight, 0xFFFFFFFF);
+            _ = PdfiumNative.FPDFBitmap_FillRect(bitmap, 0, 0, bitmapWidth, bitmapHeight, 0xFFFFFFFF);
             PdfiumNative.FPDF_RenderPageBitmap(bitmap, page, -x, -y, width, height, rotate: 0, flags);
             var stride = PdfiumNative.FPDFBitmap_GetStride(bitmap);
             var pixels = new byte[stride * bitmapHeight];
@@ -100,7 +100,7 @@ internal sealed partial class PdfiumDocument
         {
             if (_formHandle != IntPtr.Zero)
             {
-                PdfiumNative.FORM_ForceToKillFocus(_formHandle);
+                _ = PdfiumNative.FORM_ForceToKillFocus(_formHandle);
             }
 
             var bytes = PdfLayerReader.WithVisibility(PdfiumIo.WriteToBytes(_handle, PdfiumNative.FPDF_INCREMENTAL), _hiddenLayers!);

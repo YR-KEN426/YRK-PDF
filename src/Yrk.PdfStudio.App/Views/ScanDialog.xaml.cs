@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -217,15 +218,15 @@ public partial class ScanDialog : Window
             if (remembered is { Id: "Custom" })
             {
                 CustomUnit.SelectedIndex = metric ? 0 : 1;
-                CustomWidth.Text = (remembered.WidthMm / (metric ? 1 : 25.4)).ToString("0.###");
-                CustomHeight.Text = (remembered.HeightMm / (metric ? 1 : 25.4)).ToString("0.###");
+                CustomWidth.Text = (remembered.WidthMm / (metric ? 1 : 25.4)).ToString("0.###", CultureInfo.CurrentCulture);
+                CustomHeight.Text = (remembered.HeightMm / (metric ? 1 : 25.4)).ToString("0.###", CultureInfo.CurrentCulture);
                 _model.CustomPaperSize = remembered;
             }
             else
             {
                 CustomUnit.SelectedIndex = metric ? 0 : 1;
-                CustomWidth.Text = (210 / (metric ? 1 : 25.4)).ToString("0.###");
-                CustomHeight.Text = (297 / (metric ? 1 : 25.4)).ToString("0.###");
+                CustomWidth.Text = (210 / (metric ? 1 : 25.4)).ToString("0.###", CultureInfo.CurrentCulture);
+                CustomHeight.Text = (297 / (metric ? 1 : 25.4)).ToString("0.###", CultureInfo.CurrentCulture);
             }
             PaperSize.SelectedValue = remembered?.Fits(extent) == true ? pref.Id : "Original";
             _model.PaperSize = PaperSize.SelectedValue as string ?? "Original";

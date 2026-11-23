@@ -55,7 +55,7 @@ public sealed partial class MainViewModel
         var n => Loc.F("{0} areas marked", n),
     };
 
-    private void UpdateRedactionPreview(Gesture gesture, NormalizedPoint point) =>
+    private static void UpdateRedactionPreview(Gesture gesture, NormalizedPoint point) =>
         gesture.Page.SetThemedPreview(new RectangleGeometry(ToPoints(gesture.Page, gesture.Start, point)), RedactPreviewFill, RedactPreviewStroke, 1);
 
     private void EndRedactionGesture(PageViewModel page, NormalizedPoint start, NormalizedPoint end)

@@ -305,7 +305,7 @@ public static class PdfA
         private bool ZeroArea(CosDictionary annotation) =>
             document.ToRect(annotation["Rect"]) is not { } r || Math.Abs(r.X1 - r.X0) < 0.001 || Math.Abs(r.Y1 - r.Y0) < 0.001;
 
-        private bool IsForbiddenAction(CosDictionary action) =>
+        private static bool IsForbiddenAction(CosDictionary action) =>
             action["S"] is CosName { Value: var type } && ForbiddenActions.Contains(type);
 
         // --- Every object ------------------------------------------------------------------

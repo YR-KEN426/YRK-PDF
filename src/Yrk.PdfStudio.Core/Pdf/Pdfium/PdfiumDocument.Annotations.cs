@@ -24,7 +24,7 @@ internal sealed partial class PdfiumDocument
     public Task<IReadOnlyList<PdfAnnotation>> GetAnnotationsAsync(int pageIndex, CancellationToken cancellationToken = default)
     {
         ValidatePageIndex(pageIndex);
-        return _engine.InvokeAsync(() => ReadAnnotations(pageIndex), PdfWorkPriority.Background, cancellationToken);
+        return _engine.InvokeAsync(() => (IReadOnlyList<PdfAnnotation>)ReadAnnotations(pageIndex), PdfWorkPriority.Background, cancellationToken);
     }
 
     public Task<string> AddAnnotationAsync(int pageIndex, PdfAnnotationSpec spec, CancellationToken cancellationToken = default)
@@ -50,8 +50,8 @@ internal sealed partial class PdfiumDocument
                 _revision++;
                 WithAnnotation(annotation, (_, annot, _) =>
                 {
-                    PdfiumNative.FPDFAnnot_SetStringValue(annot, "Contents", contents ?? string.Empty);
-                    PdfiumNative.FPDFAnnot_SetStringValue(annot, "M", PdfDate(DateTimeOffset.Now));
+                    _ = PdfiumNative.FPDFAnnot_SetStringValue(annot, "Contents", contents ?? string.Empty);
+                    _ = PdfiumNative.FPDFAnnot_SetStringValue(annot, "M", PdfDate(DateTimeOffset.Now));
                 });
                 return true;
             },
@@ -79,21 +79,21 @@ internal sealed partial class PdfiumDocument
     }
 
     public Task DeleteAnnotationAsync(PdfAnnotationRef annotation, CancellationToken cancellationToken = default) =>
-        ChangeAnnotationAsync(annotation, (_, annot, _) =>
+        ChangeAnnotationAsync(annotation, (page, annot, index) =>
         {
             // The old flags are kept in the marker, for restoring.
             var flags = PdfiumNative.FPDFAnnot_GetFlags(annot);
-            PdfiumNative.FPDFAnnot_SetStringValue(annot, DeletedKey, flags.ToString(CultureInfo.InvariantCulture));
-            PdfiumNative.FPDFAnnot_SetFlags(annot, (flags | PdfiumNative.FPDF_ANNOT_FLAG_HIDDEN) & ~PdfiumNative.FPDF_ANNOT_FLAG_PRINT);
+            _ = PdfiumNative.FPDFAnnot_SetStringValue(annot, DeletedKey, flags.ToString(CultureInfo.InvariantCulture));
+            _ = PdfiumNative.FPDFAnnot_SetFlags(annot, (flags | PdfiumNative.FPDF_ANNOT_FLAG_HIDDEN) & ~PdfiumNative.FPDF_ANNOT_FLAG_PRINT);
         }, cancellationToken);
 
     public Task RestoreAnnotationAsync(PdfAnnotationRef annotation, CancellationToken cancellationToken = default) =>
-        ChangeAnnotationAsync(annotation, (_, annot, _) =>
+        ChangeAnnotationAsync(annotation, (page, annot, index) =>
         {
             if (DeletedFlags(annot) is { } flags)
             {
-                PdfiumNative.FPDFAnnot_SetFlags(annot, flags);
-                PdfiumNative.FPDFAnnot_SetStringValue(annot, DeletedKey, string.Empty);
+                _ = PdfiumNative.FPDFAnnot_SetFlags(annot, flags);
+                _ = PdfiumNative.FPDFAnnot_SetStringValue(annot, DeletedKey, string.Empty);
             }
         }, cancellationToken);
 
@@ -112,8 +112,8 @@ internal sealed partial class PdfiumDocument
                         if (deleted)
                         {
                             // PDFium may still write the unlinked object when saving: leave no text in it.
-                            PdfiumNative.FPDFAnnot_SetStringValue(annot, "Contents", string.Empty);
-                            PdfiumNative.FPDFAnnot_SetStringValue(annot, "T", string.Empty);
+                            _ = PdfiumNative.FPDFAnnot_SetStringValue(annot, "Contents", string.Empty);
+                            _ = PdfiumNative.FPDFAnnot_SetStringValue(annot, "T", string.Empty);
                         }
 
                         PdfiumNative.FPDFPage_CloseAnnot(annot);
@@ -162,9 +162,10 @@ internal sealed partial class PdfiumDocument
             var count = PdfiumNative.FPDFAnnot_GetInkListCount(annot);
             for (uint i = 0; i < count; i++)
             {
-                var length = PdfiumNative.FPDFAnnot_GetInkListPath(annot, i, null, 0);
+                var length = checked((int)PdfiumNative.FPDFAnnot_GetInkListPath(annot, i, null, 0));
                 var points = new PdfiumNative.FS_POINTF[length];
-                PdfiumNative.FPDFAnnot_GetInkListPath(annot, i, points, length);
+                int written = checked((int)PdfiumNative.FPDFAnnot_GetInkListPath(annot, i, points, (uint)length));
+                _ = written;
                 strokes.Add(points.Select(p => new PdfiumNative.FS_POINTF
                 {
                     X = (float)(rect.Left + ((p.X - oldLeft) * scaleX)),
@@ -176,15 +177,15 @@ internal sealed partial class PdfiumDocument
             {
                 foreach (var stroke in strokes.Where(s => s.Length > 0))
                 {
-                    PdfiumNative.FPDFAnnot_AddInkStroke(annot, stroke, (nuint)stroke.Length);
+                    _ = PdfiumNative.FPDFAnnot_AddInkStroke(annot, stroke, (nuint)stroke.Length);
                 }
             }
 
-            PdfiumNative.FPDFAnnot_SetRect(annot, ref rect);
-            PdfiumNative.FPDFAnnot_SetStringValue(annot, "M", PdfDate(DateTimeOffset.Now));
+            _ = PdfiumNative.FPDFAnnot_SetRect(annot, ref rect);
+            _ = PdfiumNative.FPDFAnnot_SetStringValue(annot, "M", PdfDate(DateTimeOffset.Now));
         }, cancellationToken);
 
-    private Task ChangeAnnotationAsync(PdfAnnotationRef annotation, Action<IntPtr, IntPtr, int> change, CancellationToken cancellationToken)
+    private Task<bool> ChangeAnnotationAsync(PdfAnnotationRef annotation, Action<IntPtr, IntPtr, int> change, CancellationToken cancellationToken)
     {
         ValidatePageIndex(annotation.PageIndex);
         return _engine.InvokeAsync(
@@ -358,7 +359,7 @@ internal sealed partial class PdfiumDocument
         var chars = new ushort[Math.Max(0, count) + 1];
         if (count > 0)
         {
-            PdfiumNative.FPDFText_GetText(text, 0, count, chars);
+            _ = PdfiumNative.FPDFText_GetText(text, 0, count, chars);
         }
 
         var repaired = count > 0 ? RepairedText(text, chars, count) : null;
@@ -368,7 +369,7 @@ internal sealed partial class PdfiumDocument
 
     // --- Reading ---------------------------------------------------------------------------
 
-    private IReadOnlyList<PdfAnnotation> ReadAnnotations(int pageIndex)
+    private List<PdfAnnotation> ReadAnnotations(int pageIndex)
     {
         var page = GetPage(pageIndex);
         var (deviceWidth, deviceHeight) = GetDeviceSize(pageIndex);
@@ -512,7 +513,7 @@ internal sealed partial class PdfiumDocument
                             X1 = (float)ul.X, Y1 = (float)ul.Y, X2 = (float)ur.X, Y2 = (float)ur.Y,
                             X3 = (float)ll.X, Y3 = (float)ll.Y, X4 = (float)lr.X, Y4 = (float)lr.Y,
                         };
-                        PdfiumNative.FPDFAnnot_AppendAttachmentPoints(annot, ref quad);
+                        _ = PdfiumNative.FPDFAnnot_AppendAttachmentPoints(annot, ref quad);
                         bounds.Add(ul, ur, ll, lr);
                     }
 
@@ -530,7 +531,7 @@ internal sealed partial class PdfiumDocument
                     }
 
                     padding = ink.Width + 1;
-                    PdfiumNative.FPDFAnnot_SetBorder(annot, 0, 0, (float)ink.Width);
+                    _ = PdfiumNative.FPDFAnnot_SetBorder(annot, 0, 0, (float)ink.Width);
                     break;
 
                 case PdfArrowSpec arrow:
@@ -543,13 +544,13 @@ internal sealed partial class PdfiumDocument
                     }
 
                     padding = arrow.Width + 1;
-                    PdfiumNative.FPDFAnnot_SetBorder(annot, 0, 0, (float)arrow.Width);
+                    _ = PdfiumNative.FPDFAnnot_SetBorder(annot, 0, 0, (float)arrow.Width);
                     break;
 
                 case PdfShapeSpec shape:
                     var b = shape.Bounds;
                     bounds.Add(ToPage(new NormalizedPoint(b.X, b.Y)), ToPage(new NormalizedPoint(b.X + b.Width, b.Y + b.Height)));
-                    PdfiumNative.FPDFAnnot_SetBorder(annot, 0, 0, (float)shape.Width);
+                    _ = PdfiumNative.FPDFAnnot_SetBorder(annot, 0, 0, (float)shape.Width);
                     break;
             }
 
@@ -559,19 +560,19 @@ internal sealed partial class PdfiumDocument
             }
 
             var rect = bounds.ToRect(padding);
-            PdfiumNative.FPDFAnnot_SetRect(annot, ref rect);
-            PdfiumNative.FPDFAnnot_SetColor(annot, PdfiumNative.FPDFANNOT_COLORTYPE_Color, spec.Color.R, spec.Color.G, spec.Color.B, spec.Color.A);
-            PdfiumNative.FPDFAnnot_SetFlags(annot, PdfiumNative.FPDF_ANNOT_FLAG_PRINT);
-            PdfiumNative.FPDFAnnot_SetStringValue(annot, "NM", id);
-            PdfiumNative.FPDFAnnot_SetStringValue(annot, "M", PdfDate(DateTimeOffset.Now));
+            _ = PdfiumNative.FPDFAnnot_SetRect(annot, ref rect);
+            _ = PdfiumNative.FPDFAnnot_SetColor(annot, _ = PdfiumNative.FPDFANNOT_COLORTYPE_Color, spec.Color.R, spec.Color.G, spec.Color.B, spec.Color.A);
+            _ = PdfiumNative.FPDFAnnot_SetFlags(annot, _ = PdfiumNative.FPDF_ANNOT_FLAG_PRINT);
+            _ = PdfiumNative.FPDFAnnot_SetStringValue(annot, "NM", id);
+            _ = PdfiumNative.FPDFAnnot_SetStringValue(annot, "M", PdfDate(DateTimeOffset.Now));
             if (!string.IsNullOrEmpty(spec.Author))
             {
-                PdfiumNative.FPDFAnnot_SetStringValue(annot, "T", spec.Author);
+                _ = PdfiumNative.FPDFAnnot_SetStringValue(annot, "T", spec.Author);
             }
 
             if (!string.IsNullOrEmpty(spec.Contents))
             {
-                PdfiumNative.FPDFAnnot_SetStringValue(annot, "Contents", spec.Contents);
+                _ = PdfiumNative.FPDFAnnot_SetStringValue(annot, "Contents", spec.Contents);
             }
         }
         catch
@@ -580,7 +581,7 @@ internal sealed partial class PdfiumDocument
             var index = FindAnnotationIndex(page, new PdfAnnotationRef(pageIndex, -1, id));
             if (index >= 0)
             {
-                PdfiumNative.FPDFPage_RemoveAnnot(page, index);
+                _ = PdfiumNative.FPDFPage_RemoveAnnot(page, index);
             }
 
             throw;
@@ -594,7 +595,7 @@ internal sealed partial class PdfiumDocument
     private static void AddStroke(IntPtr annot, IReadOnlyList<(double X, double Y)> points, Bounds bounds)
     {
         var native = points.Select(p => new PdfiumNative.FS_POINTF { X = (float)p.X, Y = (float)p.Y }).ToArray();
-        PdfiumNative.FPDFAnnot_AddInkStroke(annot, native, (nuint)native.Length);
+        _ = PdfiumNative.FPDFAnnot_AddInkStroke(annot, native, (nuint)native.Length);
         bounds.Add([.. points]);
     }
 

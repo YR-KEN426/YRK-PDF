@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.Input;
+using System.Globalization;
 using System.Windows.Threading;
 using Yrk.PdfStudio.App.Services;
 
@@ -34,7 +35,7 @@ public sealed partial class MainViewModel
     private static bool s_progressUiPending;
     private static bool s_autoDownloadSuppressed;
     private IRelayCommand? _cancelUpdateCommand;
-    private IAsyncRelayCommand? _retryUpdateCommand;
+    private AsyncRelayCommand? _retryUpdateCommand;
     private IRelayCommand? _dismissUpdateCommand;
 
     /// <summary>Set by the window: asks about unsaved changes in every tab before a restart.</summary>
@@ -62,8 +63,8 @@ public sealed partial class MainViewModel
                     UpdateState.Stopped => Loc.T("The download has stopped."),
                     UpdateState.Downloading => Loc.F("Downloading YRK PDF {0}… {1}% ({2} / {3} MB)",
                         s_downloadingVersion, s_downloadProgress?.Percent ?? 0,
-                        ((s_downloadProgress?.DownloadedBytes ?? 0) / 1048576d).ToString("F1"),
-                        (s_downloadSize / 1048576d).ToString("F1")),
+                        ((s_downloadProgress?.DownloadedBytes ?? 0) / 1048576d).ToString("F1", CultureInfo.CurrentCulture),
+                        (s_downloadSize / 1048576d).ToString("F1", CultureInfo.CurrentCulture)),
                     _ => string.Empty
                 };
             }

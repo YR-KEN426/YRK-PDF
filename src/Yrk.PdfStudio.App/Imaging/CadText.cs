@@ -13,6 +13,7 @@ namespace Yrk.PdfStudio.App.Imaging;
 internal static class CadText
 {
     private const string LatinFallback = "Arial";
+    private static readonly string[] ShxThaiFontCandidates = ["Angsana New", "AngsanaUPC", "Cordia New", "CordiaUPC", "Browallia New", "TH Sarabun New", "TH SarabunPSK"];
 
     /// <summary>AutoCAD's single-stroke SHX fonts have no Windows equivalent; Arial is the usual stand-in.</summary>
     private static readonly HashSet<string> ShxLatin = new(StringComparer.OrdinalIgnoreCase)
@@ -99,9 +100,9 @@ internal static class CadText
         }
 
         // Thai SHX fonts and Thai TrueType fonts that are not installed.
-        foreach (var candidate in new[] { "Angsana New", "AngsanaUPC", "Cordia New", "CordiaUPC", "Browallia New", "TH Sarabun New", "TH SarabunPSK" })
+        foreach (var candidate in ShxThaiFontCandidates)
         {
-            if (name.StartsWith(candidate.Split(' ')[0], StringComparison.OrdinalIgnoreCase) && FamiliesByFile.Value.Values.Contains(candidate))
+            if (name.StartsWith(candidate.Split(' ')[0], StringComparison.OrdinalIgnoreCase) && FamiliesByFile.Value.ContainsValue(candidate))
             {
                 return candidate;
             }

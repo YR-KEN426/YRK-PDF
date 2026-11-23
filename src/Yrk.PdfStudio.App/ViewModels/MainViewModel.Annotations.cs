@@ -557,7 +557,7 @@ public sealed partial class MainViewModel
 
     // --- Creating and changing annotations ----------------------------------------------------
 
-    private string Author => Environment.UserName;
+    private static string Author => Environment.UserName;
 
     /// <summary>Adds an annotation with undo/redo. Returns its id, or null if it failed.</summary>
     private async Task<string?> AddAnnotationAsync(PageViewModel page, PdfAnnotationSpec spec)
@@ -714,7 +714,7 @@ public sealed partial class MainViewModel
     };
 
     /// <summary>Drops points closer than half a point to the previous one; pen strokes stay light.</summary>
-    private static List<NormalizedPoint> Simplify(PageViewModel page, IReadOnlyList<NormalizedPoint> points)
+    private static List<NormalizedPoint> Simplify(PageViewModel page, List<NormalizedPoint> points)
     {
         var result = new List<NormalizedPoint> { points[0] };
         foreach (var point in points.Skip(1))
@@ -746,7 +746,7 @@ public sealed partial class MainViewModel
 
     private static Rect ToPoints(PageViewModel page, NormalizedPoint a, NormalizedPoint b) => new(ToPoint(page, a), ToPoint(page, b));
 
-    private static Geometry Polyline(PageViewModel page, IReadOnlyList<NormalizedPoint> points)
+    private static StreamGeometry Polyline(PageViewModel page, List<NormalizedPoint> points)
     {
         var geometry = new StreamGeometry();
         using (var context = geometry.Open())
@@ -758,7 +758,7 @@ public sealed partial class MainViewModel
         return geometry;
     }
 
-    private static Geometry RectsGeometry(PageViewModel page, IEnumerable<NormalizedRect> rects)
+    private static GeometryGroup RectsGeometry(PageViewModel page, IEnumerable<NormalizedRect> rects)
     {
         var group = new GeometryGroup();
         foreach (var r in rects)
@@ -770,7 +770,7 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>The same arrow shape the engine stores: a line plus a 25° "V" at the end.</summary>
-    private static Geometry ArrowGeometry(Point start, Point end, double width)
+    private static StreamGeometry ArrowGeometry(Point start, Point end, double width)
     {
         var dx = start.X - end.X;
         var dy = start.Y - end.Y;
@@ -793,7 +793,7 @@ public sealed partial class MainViewModel
         return geometry;
     }
 
-    private static Brush Frozen(SolidColorBrush brush)
+    private static SolidColorBrush Frozen(SolidColorBrush brush)
     {
         brush.Freeze();
         return brush;

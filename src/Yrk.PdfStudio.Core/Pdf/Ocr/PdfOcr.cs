@@ -77,7 +77,7 @@ public static class PdfOcr
     private static async Task<IReadOnlyList<OcrPageResult>> RecognizePagesCoreAsync(
         IPdfDocument document, OcrOptions options, OcrLanguageData data,
         IProgress<OcrProgress>? progress, CancellationToken cancellationToken,
-        IScanOrientationDetector? detector = null, Dictionary<int, int>? rotations = null)
+        TesseractScanOrientationDetector? detector = null, Dictionary<int, int>? rotations = null)
     {
         var pages = new List<int>();
         for (var i = 0; i < document.PageCount; i++)

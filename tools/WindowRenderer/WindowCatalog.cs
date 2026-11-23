@@ -82,7 +82,7 @@ internal static class WindowCatalog
         new(typeof(TrustedCertificatesDialog), "Empty isolated certificate store", f => new TrustedCertificatesDialog(new(f.PathFor("trusted"), File.Delete)))
     ];
 
-    private static Window CreatePrint(WindowFixture fixture)
+    private static PrintDialog CreatePrint(WindowFixture fixture)
     {
         var model = new PrintViewModel(fixture.Document, 0);
         // PrintViewModel currently discovers printers itself. Keep any machine/server names out of the image;

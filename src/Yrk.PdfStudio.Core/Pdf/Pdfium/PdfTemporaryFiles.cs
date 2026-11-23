@@ -4,6 +4,7 @@ namespace Yrk.PdfStudio.Core.Pdf.Pdfium;
 public sealed class PdfTemporaryFiles : IDisposable
 {
     private const string Marker = ".session-lock";
+    private static readonly string[] TempAreas = ["undo", "drawings", "revisions", "signatures", "redact", "Working", "convertscan"];
     private readonly string _temp;
     private readonly string _session = Guid.NewGuid().ToString("N");
     private readonly Dictionary<string, FileStream> _leases = new(StringComparer.OrdinalIgnoreCase);
@@ -59,7 +60,7 @@ public sealed class PdfTemporaryFiles : IDisposable
         return true;
     });
 
-    private IEnumerable<string> Roots() => new[] { "undo", "drawings", "revisions", "signatures", "redact", "Working", "convertscan" }.Select(Root);
+    private IEnumerable<string> Roots() => TempAreas.Select(Root);
 
     /// <param name="includeLegacy">Only true when no older, unmarked instance can still own the legacy files.</param>
     public void Cleanup(bool includeLegacy = false) => Guard(() =>

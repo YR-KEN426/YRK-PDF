@@ -152,7 +152,7 @@ internal sealed partial class PdfiumDocument : IPdfDocument
     {
         ValidatePageIndex(pageIndex);
         ArgumentException.ThrowIfNullOrEmpty(query);
-        return _engine.InvokeAsync(() => Find(pageIndex, query, options), priority, cancellationToken);
+        return _engine.InvokeAsync(() => (IReadOnlyList<PdfTextMatch>)Find(pageIndex, query, options), priority, cancellationToken);
     }
 
     public async ValueTask DisposeAsync()
@@ -266,7 +266,7 @@ internal sealed partial class PdfiumDocument : IPdfDocument
 
         try
         {
-            PdfiumNative.FPDFBitmap_FillRect(bitmap, 0, 0, bitmapWidth, bitmapHeight, 0xFFFFFFFF);
+            _ = PdfiumNative.FPDFBitmap_FillRect(bitmap, 0, 0, bitmapWidth, bitmapHeight, 0xFFFFFFFF);
             PdfiumNative.FPDF_RenderPageBitmap(bitmap, page, -x, -y, width, height, rotate: 0, flags);
             if (_formHandle != IntPtr.Zero)
             {
@@ -316,7 +316,7 @@ internal sealed partial class PdfiumDocument : IPdfDocument
         }
     }
 
-    private IReadOnlyList<PdfTextMatch> Find(int pageIndex, string query, PdfSearchOptions options)
+    private List<PdfTextMatch> Find(int pageIndex, string query, PdfSearchOptions options)
     {
         if (PlacedLines(pageIndex) is { } placed)
         {
@@ -338,7 +338,7 @@ internal sealed partial class PdfiumDocument : IPdfDocument
             if (charCount > 0)
             {
                 var chars = new ushort[charCount + 1];
-                PdfiumNative.FPDFText_GetText(textPage, 0, charCount, chars);
+                _ = PdfiumNative.FPDFText_GetText(textPage, 0, charCount, chars);
                 if (RepairedText(textPage, chars, charCount) is { } repaired)
                 {
                     return FindIn(page, pageIndex, textPage, repaired, query, options);
@@ -399,7 +399,7 @@ internal sealed partial class PdfiumDocument : IPdfDocument
     }
 
     /// <summary>Finds <paramref name="query"/> in the repaired page text (see <see cref="RepairedText"/>).</summary>
-    private IReadOnlyList<PdfTextMatch> FindIn(
+    private List<PdfTextMatch> FindIn(
         IntPtr page, int pageIndex, IntPtr textPage, List<ReadChar> repaired, string query, PdfSearchOptions options)
     {
         var text = string.Concat(repaired.Select(e => e.C));
@@ -441,8 +441,8 @@ internal sealed partial class PdfiumDocument : IPdfDocument
     /// <summary>Converts a rectangle in PDF user space to fractions of the displayed (rotated) page.</summary>
     private static NormalizedRect ToNormalized(IntPtr page, int deviceWidth, int deviceHeight, double left, double top, double right, double bottom)
     {
-        PdfiumNative.FPDF_PageToDevice(page, 0, 0, deviceWidth, deviceHeight, 0, left, top, out var x1, out var y1);
-        PdfiumNative.FPDF_PageToDevice(page, 0, 0, deviceWidth, deviceHeight, 0, right, bottom, out var x2, out var y2);
+        _ = PdfiumNative.FPDF_PageToDevice(page, 0, 0, deviceWidth, deviceHeight, 0, left, top, out var x1, out var y1);
+        _ = PdfiumNative.FPDF_PageToDevice(page, 0, 0, deviceWidth, deviceHeight, 0, right, bottom, out var x2, out var y2);
         return new NormalizedRect(
             (double)Math.Min(x1, x2) / deviceWidth,
             (double)Math.Min(y1, y2) / deviceHeight,
@@ -493,7 +493,7 @@ internal sealed partial class PdfiumDocument : IPdfDocument
         }
 
         var buffer = new byte[length];
-        PdfiumNative.FPDFBookmark_GetTitle(bookmark, buffer, length);
+        _ = PdfiumNative.FPDFBookmark_GetTitle(bookmark, buffer, length);
         return CleanText(Encoding.Unicode.GetString(buffer, 0, (int)length - 2));
     }
 
@@ -527,7 +527,7 @@ internal sealed partial class PdfiumDocument : IPdfDocument
         }
 
         var buffer = new byte[length];
-        PdfiumNative.FPDF_GetMetaText(_handle, tag, buffer, length);
+        _ = PdfiumNative.FPDF_GetMetaText(_handle, tag, buffer, length);
         var text = CleanText(Encoding.Unicode.GetString(buffer, 0, (int)length - 2));
         return text.Length == 0 ? null : text;
     }

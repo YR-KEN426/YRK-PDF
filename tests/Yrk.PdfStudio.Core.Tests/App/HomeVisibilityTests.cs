@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.ComponentModel;
 using System.Reflection;
 using System.Windows;
@@ -296,7 +297,7 @@ public sealed partial class SavedItemEditingTests
                     : Assert.IsType<MultiDataTrigger>(trigger).Conditions.Cast<Condition>()
                         .Select(c => (Assert.IsType<Binding>(c.Binding).Path.Path, c.Value)).ToArray();
                 bool IsHomeVisible() => conditions.All(c =>
-                    Equals(typeof(MainViewModel).GetProperty(c.Item1)!.GetValue(app.Model), Convert.ToBoolean(c.Item2)));
+                    Equals(typeof(MainViewModel).GetProperty(c.Item1)!.GetValue(app.Model), Convert.ToBoolean(c.Item2, CultureInfo.InvariantCulture)));
                 Assert.True(IsHomeVisible());
                 test(app, home, IsHomeVisible, conditions.Select(c => c.Item1).ToHashSet());
             }

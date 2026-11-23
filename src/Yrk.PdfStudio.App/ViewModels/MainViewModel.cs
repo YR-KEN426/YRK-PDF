@@ -247,7 +247,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    public IReadOnlyList<string> ZoomPresets =>
+    public static IReadOnlyList<string> ZoomPresets =>
         [FitWidthText, FitPageText, "50%", "75%", "100%", "125%", "150%", "200%", "300%", "400%"];
 
     public string ZoomText

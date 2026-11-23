@@ -651,7 +651,7 @@ public static class PdfRedactor
             {
                 if (--budget < 0) { uncertain = true; return; }
                 if (op.Operator != "Do") continue;
-                if (op.Operands.FirstOrDefault() is not CosName name) { uncertain = true; continue; }
+                if (op.Operands.Count == 0 || op.Operands[0] is not CosName name) { uncertain = true; continue; }
                 used.Add(name.Value);
                 var target = document.Resolve(xobjects[name.Value]) as CosStream;
                 if (target is null || (document.Resolve(target.Dictionary["Subtype"]) as CosName)?.Value is not ("Image" or "Form"))

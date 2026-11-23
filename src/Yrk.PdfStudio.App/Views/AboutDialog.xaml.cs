@@ -1,4 +1,5 @@
 using System.IO;
+using System.Globalization;
 using System.Text;
 using System.Windows;
 using Yrk.PdfStudio.App.ViewModels;
@@ -56,14 +57,14 @@ public partial class AboutDialog : Window
         text.Append(File.ReadAllText(summary));
         var license = Path.Combine(AppContext.BaseDirectory, "LICENSE.txt");
         if (File.Exists(license))
-            text.Append($"\n\n==== {Path.GetFileNameWithoutExtension(license)} ====\n\n").Append(File.ReadAllText(license));
+            text.Append(CultureInfo.CurrentCulture, $"\n\n==== {Path.GetFileNameWithoutExtension(license)} ====\n\n").Append(File.ReadAllText(license));
         var folder = Path.Combine(AppContext.BaseDirectory, "licenses");
         if (Directory.Exists(folder))
         {
             foreach (var file in Directory.GetFiles(folder, "*", SearchOption.AllDirectories).Order(StringComparer.OrdinalIgnoreCase))
             {
                 var name = Path.GetRelativePath(folder, file).Replace('\\', '/');
-                text.Append($"\n\n==== licenses/{name} ====\n\n").Append(File.ReadAllText(file));
+                text.Append(CultureInfo.CurrentCulture, $"\n\n==== licenses/{name} ====\n\n").Append(File.ReadAllText(file));
             }
         }
         return text.ToString();

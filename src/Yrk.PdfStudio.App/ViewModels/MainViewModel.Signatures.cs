@@ -117,7 +117,7 @@ public sealed partial class MainViewModel
           ?? _signatures.FirstOrDefault(s => s.Info.ModifiedAfterSigning)
           ?? _signatures.FirstOrDefault(s => s.Info.FormFilledAfterSigning)
           ?? _signatures.FirstOrDefault(s => s.Info.Status != PdfSignatureStatus.Valid)
-          ?? _signatures.FirstOrDefault();
+          ?? (_signatures.Count > 0 ? _signatures[0] : null);
 
     // --- Signing ------------------------------------------------------------------------------
 
@@ -171,7 +171,7 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(PlacementHint));
     }
 
-    private void UpdateDigitalPlacementPreview(Gesture gesture, NormalizedPoint point) =>
+    private static void UpdateDigitalPlacementPreview(Gesture gesture, NormalizedPoint point) =>
         gesture.Page.SetThemedPreview(new RectangleGeometry(ToPoints(gesture.Page, gesture.Start, point)), DigitalPreviewFill, DigitalPreviewStroke, 1);
 
     private async Task EndDigitalPlacementAsync(PageViewModel page, NormalizedPoint start, NormalizedPoint end, bool isClick)

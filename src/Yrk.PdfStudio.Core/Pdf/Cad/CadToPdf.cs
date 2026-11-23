@@ -890,7 +890,7 @@ internal sealed class CadDrawing(CadDocument document, CadConversionOptions opti
         shape.Path.Add(new Cmd('l', p.X, p.Y));
     }
 
-    private static void AddPoints(Shape shape, PdfMatrix m, IReadOnlyList<(double X, double Y)> points, bool closed)
+    private static void AddPoints(Shape shape, PdfMatrix m, List<(double X, double Y)> points, bool closed)
     {
         MoveTo(shape, m, points[0].X, points[0].Y);
         for (var i = 1; i < points.Count; i++)
@@ -981,7 +981,7 @@ internal sealed class CadDrawing(CadDocument document, CadConversionOptions opti
     }
 
     /// <summary>Points along a NURBS curve (de Boor), or through its fit points when the definition is incomplete.</summary>
-    private static List<(double X, double Y)> SampleSpline(IList<XYZ> controlPoints, IList<double> knots, IList<double> weights, int degree, IList<XYZ> fitPoints)
+    private static List<(double X, double Y)> SampleSpline(List<XYZ> controlPoints, List<double> knots, List<double> weights, int degree, List<XYZ> fitPoints)
     {
         var count = controlPoints.Count;
         if (count < 2 || degree < 1 || knots.Count != count + degree + 1)
@@ -1295,7 +1295,7 @@ internal sealed class CadDrawing(CadDocument document, CadConversionOptions opti
         scale >= 1 ? $"1:{scale.ToString("0.##", CultureInfo.InvariantCulture)}" : $"{(1 / scale).ToString("0.##", CultureInfo.InvariantCulture)}:1";
 
     /// <summary>The page's content stream: shapes grouped by layer, viewport content clipped to its frame.</summary>
-    private string WriteContent(Sheet sheet, Dictionary<Layer, (CosReference Ref, string Name)> groups, Func<double, double, (double X, double Y)> map, double s)
+    private static string WriteContent(Sheet sheet, Dictionary<Layer, (CosReference Ref, string Name)> groups, Func<double, double, (double X, double Y)> map, double s)
     {
         var content = new StringBuilder("1 J 1 j\n");
         Layer? currentLayer = null;

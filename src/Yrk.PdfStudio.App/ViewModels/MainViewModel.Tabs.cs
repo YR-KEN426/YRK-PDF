@@ -1,4 +1,6 @@
 using System.IO;
+using System.Globalization;
+using System.Text;
 
 namespace Yrk.PdfStudio.App.ViewModels;
 
@@ -10,6 +12,7 @@ public sealed partial class MainViewModel
 {
     private bool _isActiveTab;
     private EventHandler? _onLanguageChanged;
+    private static readonly CompositeFormat OpenManyFilesPromptFormat = CompositeFormat.Parse(Loc.T("Open {0} files in tabs? This may take a while."));
 
     /// <summary>The user chose a file to open while this tab already shows one: open it in a new tab.</summary>
     public event EventHandler<string>? OpenInNewTabRequested;
@@ -18,7 +21,7 @@ public sealed partial class MainViewModel
     public event Func<IReadOnlyList<string>, Task>? OpenManyInTabsRequested;
 
     public bool ConfirmOpenManyFiles(int count) => count <= 20 || _dialogs.Confirm(
-        string.Format(Loc.T("Open {0} files in tabs? This may take a while."), count));
+        string.Format(CultureInfo.CurrentCulture, OpenManyFilesPromptFormat, count));
 
     /// <summary>Close was chosen (Ctrl+W): the window closes this tab.</summary>
     public event EventHandler? CloseTabRequested;

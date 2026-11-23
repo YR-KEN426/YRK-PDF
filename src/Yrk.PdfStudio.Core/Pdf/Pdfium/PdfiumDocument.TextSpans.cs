@@ -29,7 +29,7 @@ internal sealed partial class PdfiumDocument
 
         var (deviceWidth, deviceHeight) = GetDeviceSize(pageIndex);
         var chars = new ushort[count + 1];
-        PdfiumNative.FPDFText_GetText(text, 0, count, chars);
+        _ = PdfiumNative.FPDFText_GetText(text, 0, count, chars);
 
         // Some PDFs (Excel's, through Windows printing) map the Thai letter "า" (sara aa) to "ำ" (sara am) in some
         // fonts: there they are swapped back (see BrokenSaraAa). A real sara am there is that letter followed by
@@ -588,12 +588,12 @@ internal sealed partial class PdfiumDocument
         System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) is System.Globalization.UnicodeCategory.NonSpacingMark
             or System.Globalization.UnicodeCategory.EnclosingMark;
 
-    private Style ReadStyle(IntPtr text, int index)
+    private static Style ReadStyle(IntPtr text, int index)
     {
         var size = EffectiveFontSize(text, index);
         var (font, flags) = FontInfo(text, index);
         var weight = PdfiumNative.FPDFText_GetFontWeight(text, index);
-        PdfiumNative.FPDFText_GetFillColor(text, index, out var red, out var green, out var blue, out _);
+        _ = PdfiumNative.FPDFText_GetFillColor(text, index, out var red, out var green, out var blue, out _);
         return new Style(
             size > 0 ? Math.Round(size * 2) / 2 : 12,
             font,

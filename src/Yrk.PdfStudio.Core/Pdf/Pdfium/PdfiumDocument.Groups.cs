@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Globalization;
 using Yrk.PdfStudio.Core.Pdf.Cos;
 
 namespace Yrk.PdfStudio.Core.Pdf.Pdfium;
@@ -9,7 +10,7 @@ internal sealed partial class PdfiumDocument
     private CosDocument CurrentCos()
     {
         ThrowIfClosed();
-        if (_formHandle != IntPtr.Zero) PdfiumNative.FORM_ForceToKillFocus(_formHandle);
+        if (_formHandle != IntPtr.Zero) _ = PdfiumNative.FORM_ForceToKillFocus(_formHandle);
         var document = CosDocument.Load(PdfiumIo.WriteToBytes(_handle, PdfiumNative.FPDF_INCREMENTAL), OpenPassword);
         if (document.IsLocked) throw new PdfException("The document must be unlocked before editing placed items.");
         if (document.WasReconstructed) throw new PdfException("Placed-item editing requires a valid PDF cross-reference table.");
@@ -102,7 +103,7 @@ internal sealed partial class PdfiumDocument
             // Preserve intrinsic artwork alpha; never multiply it by placement opacity.
             var gs = "Color" + ++i;
             states[gs] = update.Add(PlacedGroupBuilder.Alpha(color.A / 255.0));
-            content.Append($"q /{gs} gs {F(color.R / 255.0)} {F(color.G / 255.0)} {F(color.B / 255.0)} rg\n");
+            content.Append(CultureInfo.InvariantCulture, $"q /{gs} gs {F(color.R / 255.0)} {F(color.G / 255.0)} {F(color.B / 255.0)} rg\n");
             foreach (var c in path.Commands)
             {
                 content.Append(c.Op switch
@@ -149,7 +150,7 @@ internal sealed partial class PdfiumDocument
         // GenerateContent may intern equal native graphics states. Clone the effective state and
         // rebind just this occurrence so even equal-opacity groups keep independent resources.
         foreach (var op in ContentTokenizer.Parse(unit.Snapshot).Where(o => o.Operator == "gs"))
-            if (op.Operands.FirstOrDefault() is CosName name && doc.Resolve(states?[name.Value]) is CosDictionary gs)
+            if (op.Operands.Count > 0 && op.Operands[0] is CosName name && doc.Resolve(states?[name.Value]) is CosDictionary gs)
                 foreach (var pair in gs.Entries) effective[pair.Key] = pair.Value;
         var update = new CosIncrementalUpdate(doc);
         var resource = edit.AddResource("ExtGState", "YrkPrivateAlpha", update.Add(effective));

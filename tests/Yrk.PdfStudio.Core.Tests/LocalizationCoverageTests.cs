@@ -10,6 +10,10 @@ namespace Yrk.PdfStudio.Core.Tests;
 
 public sealed class LocalizationCoverageTests
 {
+    private static readonly JsonSerializerOptions DisplayOptions = new()
+    {
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
     private static string AppSource
     {
         get
@@ -172,10 +176,7 @@ public sealed class LocalizationCoverageTests
     private sealed record TextUse(string Key, string File, int Line);
     private sealed record Token(string Value, int Offset, bool Literal = false);
     private static int Line(string source, int offset) => source[..offset].Count(c => c == '\n') + 1;
-    private static string Display(string key) => JsonSerializer.Serialize(key, new JsonSerializerOptions
-    {
-        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-    });
+    private static string Display(string key) => JsonSerializer.Serialize(key, DisplayOptions);
 
     // Tokenize comments and whole strings before looking for calls, avoiding commented-out examples.
     // Interpolated strings are not constant literal keys; consume them without treating them as keys.
@@ -278,8 +279,7 @@ public sealed class LocalizationCoverageTests
                 yield return new(setterKey, file, ((IXmlLineInfo)setterValue).LineNumber);
 
             var name = element.Name.LocalName;
-            var dot = name.IndexOf('.');
-            var propertyElement = dot >= 0 && CoveredProperty(name);
+            var propertyElement = name.Contains('.') && CoveredProperty(name);
             if (propertyElement && (string?)element.Parent?.Attribute("Tag") == "keep-text") continue;
             // Direct text is WPF implicit Text/Content, including <Run> and <Button>Label</Button>.
             var implicitText = name is "TextBlock" or "Run" || IsContentControl(name);

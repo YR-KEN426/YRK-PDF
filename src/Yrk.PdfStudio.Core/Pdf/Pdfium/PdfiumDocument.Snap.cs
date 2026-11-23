@@ -11,10 +11,10 @@ internal sealed partial class PdfiumDocument
     public Task<IReadOnlyList<PdfSnapPoint>> GetSnapPointsAsync(int pageIndex, CancellationToken cancellationToken = default)
     {
         ValidatePageIndex(pageIndex);
-        return _engine.InvokeAsync(() => ReadSnapPoints(pageIndex), PdfWorkPriority.Background, cancellationToken);
+        return _engine.InvokeAsync(() => (IReadOnlyList<PdfSnapPoint>)ReadSnapPoints(pageIndex), PdfWorkPriority.Background, cancellationToken);
     }
 
-    private IReadOnlyList<PdfSnapPoint> ReadSnapPoints(int pageIndex)
+    private List<PdfSnapPoint> ReadSnapPoints(int pageIndex)
     {
         var page = GetPage(pageIndex);
         var (ax, ay, bx, by, cx, cy) = DisplayTransform(page);

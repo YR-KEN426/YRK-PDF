@@ -1413,7 +1413,7 @@ public sealed class ETaxTests : IDisposable
         Assert.Equal(discount == 2, values.ContainsKey("ส่วนลด"));
         Assert.Equal(!isNote && discount == 2, values.ContainsKey("หลังหักส่วนลด"));
         Assert.Equal((!isNote && (!inclusive || discount > 0)) || (isNote && discount == 2), values.ContainsKey("รวมเป็นเงิน"));
-        if (values.ContainsKey("รวมเป็นเงิน")) Assert.Equal(discount > 0 ? 2400m : 2500m, values["รวมเป็นเงิน"]);
+        if (values.TryGetValue("รวมเป็นเงิน", out var total)) Assert.Equal(discount > 0 ? 2400m : 2500m, total);
         if (discount == 2)
         {
             Assert.Equal(120m, values["ส่วนลด"]);

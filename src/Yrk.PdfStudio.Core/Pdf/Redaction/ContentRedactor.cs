@@ -13,6 +13,8 @@ namespace Yrk.PdfStudio.Core.Pdf.Redaction;
 /// </summary>
 internal sealed class ContentRedactor(CosDocument document, CosIncrementalUpdate update, IReadOnlyList<PdfRect> areas, bool securePaths = true)
 {
+    private static readonly string[] MarkedPropertyKeys = ["ActualText", "Alt", "E"];
+    private static readonly string[] OtherResourceKeys = ["Pattern", "Shading", "ExtGState"];
     private const int MaxFormDepth = 12;
     private const double MinOverlap = 0.2;    // Share of a glyph's box inside an area that removes it.
     private const double MinGlyphWidth = 0.3; // Zero-width glyphs (Thai marks) are tested with this width.
@@ -54,7 +56,7 @@ internal sealed class ContentRedactor(CosDocument document, CosIncrementalUpdate
         void EndSpan()
         {
             if (!marked.TryPop(out var span) || !span.Affected || span.Properties is not { } properties
-                || !new[] { "ActualText", "Alt", "E" }.Any(k => properties[k] is not null)) return;
+                || !MarkedPropertyKeys.Any(k => properties[k] is not null)) return;
             var cleaned = properties.Clone();
             cleaned["ActualText"] = null;
             cleaned["Alt"] = null;
@@ -183,7 +185,7 @@ internal sealed class ContentRedactor(CosDocument document, CosIncrementalUpdate
                     if (securePaths)
                     {
                         var states = document.Resolve(resources?["ExtGState"]) as CosDictionary;
-                        var external = o.FirstOrDefault() is CosName name ? document.Resolve(states?[name.Value]) as CosDictionary : null;
+                        var external = o.Count > 0 && o[0] is CosName name ? document.Resolve(states?[name.Value]) as CosDictionary : null;
                         if (external is null || external.Entries.Keys.Any(k => k is not ("Type" or "LW" or "LC" or "LJ" or "ML" or "D"
                             or "RI" or "OP" or "op" or "OPM" or "CA" or "ca" or "BM" or "AIS" or "TK" or "SA")))
                         {
@@ -328,7 +330,7 @@ internal sealed class ContentRedactor(CosDocument document, CosIncrementalUpdate
                     var propertyName = o.Count >= 2 ? o[1] as CosName : null;
                     var named = document.Resolve(resources?["Properties"]) as CosDictionary;
                     var properties = o.Count >= 2 ? document.Resolve(propertyName is null ? o[1] : named?[propertyName.Value]) as CosDictionary : null;
-                    marked.Push(new MarkedSpan(output.Count, o.FirstOrDefault(), properties, propertyName?.Value));
+                    marked.Push(new MarkedSpan(output.Count, o.Count > 0 ? o[0] : null, properties, propertyName?.Value));
                     Keep(op);
                     break;
                 case "BMC":
@@ -520,7 +522,7 @@ internal sealed class ContentRedactor(CosDocument document, CosIncrementalUpdate
     internal CosDictionary PruneNamedProperties(byte[] content, CosDictionary resources)
     {
         if (document.Resolve(resources["Properties"]) is not CosDictionary properties) return resources;
-        if (new[] { "Pattern", "Shading", "ExtGState" }.Any(k => document.Resolve(resources[k]) is CosDictionary { Entries.Count: > 0 }))
+        if (OtherResourceKeys.Any(k => document.Resolve(resources[k]) is CosDictionary { Entries.Count: > 0 }))
             return resources; // Other resource consumers may use named properties too.
         if (document.Resolve(resources["Font"]) is CosDictionary fonts && fonts.Entries.Values.Any(v =>
             document.Resolve(v) is not CosDictionary font || (document.Resolve(font["Subtype"]) as CosName)?.Value == "Type3" && font["Resources"] is null))
@@ -538,7 +540,7 @@ internal sealed class ContentRedactor(CosDocument document, CosIncrementalUpdate
                 if (--budget < 0) { uncertain = true; return; }
                 if (op.Operator is "BDC" or "DP" && op.Operands.Count >= 2 && op.Operands[1] is CosName name) used.Add(name.Value);
                 if (op.Operator != "Do") continue;
-                if (op.Operands.FirstOrDefault() is not CosName xname) { uncertain = true; continue; }
+                if (op.Operands.Count == 0 || op.Operands[0] is not CosName xname) { uncertain = true; continue; }
                 var value = xobjects?[xname.Value];
                 var stream = value is CosReference r && _newForms.TryGetValue(r.Id, out var added) ? added : document.Resolve(value) as CosStream;
                 if (stream is null) { uncertain = true; continue; }

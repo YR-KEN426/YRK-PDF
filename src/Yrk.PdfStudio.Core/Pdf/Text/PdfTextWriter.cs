@@ -90,7 +90,7 @@ public static class PdfTextWriter
                 if (block.Mark is { } mark)
                 {
                     // Kind, Group and V are PDF strings, so PDFium's string-param reader sees all three.
-                    content.Append($"/YRK <</Kind({mark.Kind})/Group({mark.Group})/V(1)>> BDC\n");
+                    content.Append(CultureInfo.InvariantCulture, $"/YRK <</Kind({mark.Kind})/Group({mark.Group})/V(1)>> BDC\n");
                 }
 
                 WriteBlock(content, page, block, font =>

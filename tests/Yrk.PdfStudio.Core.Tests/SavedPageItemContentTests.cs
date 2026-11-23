@@ -143,7 +143,7 @@ public sealed class SavedPageItemContentTests(ITestOutputHelper output) : IDispo
         var ops = ContentTokenizer.Parse(new CosPageEdit(doc, doc.GetPages()[0]).ReadContent());
         if (requireInline) Assert.Contains(ops, o => o.Operator == "BI");
         Assert.Contains(ops, o => o.Operator == "sh");
-        Assert.Contains(ops, o => o.Operator == "BDC" && o.Operands.LastOrDefault() is CosDictionary dict
+        Assert.Contains(ops, o => o.Operator == "BDC" && o.Operands.Count > 0 && o.Operands[^1] is CosDictionary dict
             && (dict["MCID"] as CosInteger)?.Value == 7 && (dict["ActualText"] as CosString)?.ToText() == "NEIGHBOUR");
         Assert.Contains(ops, o => o.Operator == "EMC");
     }

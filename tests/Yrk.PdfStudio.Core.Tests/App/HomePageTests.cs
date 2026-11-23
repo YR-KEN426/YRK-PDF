@@ -456,7 +456,7 @@ public sealed partial class HomePageTests
         }, recentFiles: 2);
     }
 
-    private static DependencyObject VisualTreeHelperChild(ItemsControl items, int index)
+    private static Button VisualTreeHelperChild(ItemsControl items, int index)
     {
         var container = items.ItemContainerGenerator.ContainerFromIndex(index);
         return WpfTestApp.Descendants(container).OfType<Button>().First();

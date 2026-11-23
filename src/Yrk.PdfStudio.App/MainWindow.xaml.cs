@@ -1222,7 +1222,7 @@ public partial class MainWindow : Window
         if (ItemOf(sender) is { } item)
         {
             var delta = ItemPointerDelta();
-            _viewModel.ResizeItem(item, delta.X, delta.Y);
+            MainViewModel.ResizeItem(item, delta.X, delta.Y);
         }
     }
 

@@ -214,7 +214,7 @@ public sealed partial class MainViewModel
         item.Bounds = item.ToBounds(item.Left + deltaX, item.Top + deltaY, item.Width, item.Height);
     }
 
-    public void ResizeItem(PlacedItemViewModel item, double deltaX, double deltaY)
+    public static void ResizeItem(PlacedItemViewModel item, double deltaX, double deltaY)
     {
         if (item.IsSaved) return; // Step 6 has no resize API.
         if (item.Rotation == 0)

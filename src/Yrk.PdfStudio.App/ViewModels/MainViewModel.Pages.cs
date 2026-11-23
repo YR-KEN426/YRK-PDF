@@ -544,9 +544,9 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>Puts copied pages back where they were: page i of the copy goes to <paramref name="sortedPages"/>[i].</summary>
-    private async Task RestorePagesAsync(IPdfDocument document, PageSnapshot snapshot, IReadOnlyList<int> sortedPages)
+    private async Task RestorePagesAsync(IPdfDocument document, PageSnapshot snapshot, int[] sortedPages)
     {
-        for (var i = 0; i < sortedPages.Count; i++)
+        for (var i = 0; i < sortedPages.Length; i++)
         {
             await InsertPagesWithReadingMarksAsync(document, snapshot.Document, sortedPages[i], [i], [snapshot.PageIds[i]]);
         }
@@ -678,7 +678,7 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>Applies the moves that turn page order <paramref name="from"/> into <paramref name="to"/>.</summary>
-    private async Task ReorderAsync(IPdfDocument document, IReadOnlyList<int> from, IReadOnlyList<int> to)
+    private async Task ReorderAsync(IPdfDocument document, IReadOnlyList<int> from, List<int> to)
     {
         var current = from.ToList();
         for (var position = 0; position < to.Count; position++)

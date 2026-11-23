@@ -132,7 +132,7 @@ public sealed partial class PdfiumEngine
                 throw new PdfException($"Image {index + 1} could not be added. The file may be damaged or in an unsupported format.");
             }
 
-            PdfiumNative.FPDFImageObj_SetMatrix(image, drawWidth, 0, 0, drawHeight, (pageWidth - drawWidth) / 2, (pageHeight - drawHeight) / 2);
+            _ = PdfiumNative.FPDFImageObj_SetMatrix(image, drawWidth, 0, 0, drawHeight, (pageWidth - drawWidth) / 2, (pageHeight - drawHeight) / 2);
             PdfiumNative.FPDFPage_InsertObject(page, image);
             if (PdfiumNative.FPDFPage_GenerateContent(page) == 0)
             {

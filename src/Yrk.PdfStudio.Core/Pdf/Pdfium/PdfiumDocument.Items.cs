@@ -67,7 +67,7 @@ internal sealed partial class PdfiumDocument
             }
         }, true, cancellationToken, options);
 
-    private Task EditItem(PdfPageItemRef reference, Action<ItemObjects> edit, bool delete, CancellationToken cancellationToken, PdfItemEditOptions? options)
+    private Task<bool> EditItem(PdfPageItemRef reference, Action<ItemObjects> edit, bool delete, CancellationToken cancellationToken, PdfItemEditOptions? options)
     {
         ArgumentNullException.ThrowIfNull(reference);
         ValidatePageIndex(reference.PageIndex);

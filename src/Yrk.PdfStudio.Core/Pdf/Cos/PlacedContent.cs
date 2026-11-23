@@ -40,7 +40,7 @@ internal static class PlacedContent
                 case "BDC":
                 case "BMC":
                     CosDictionary? yrk = null;
-                    if (op.Operands.FirstOrDefault() is CosName { Value: "YRK" } && op.Operands.Count == 2)
+                    if (op.Operands.Count > 0 && op.Operands[0] is CosName { Value: "YRK" } && op.Operands.Count == 2)
                     {
                         var value = op.Operands[1];
                         if (value is CosName property)
@@ -74,7 +74,7 @@ internal static class PlacedContent
                             ? "Legacy text with inherited text state or internal marks cannot be isolated safely." : null);
                     i = end; break;
                 case "Do":
-                    var name = (op.Operands.FirstOrDefault() as CosName)?.Value;
+                    var name = (op.Operands.Count > 0 ? op.Operands[0] as CosName : null)?.Value;
                     var xobjects = document.Resolve(edit.Resources["XObject"]) as CosDictionary;
                     var stream = document.Resolve(name is null ? null : xobjects?[name]) as CosStream;
                     Add(op.Start, op.End, "", Raw(op), name, (stream?.Dictionary["Subtype"] as CosName)?.Value == "Image");
@@ -86,7 +86,7 @@ internal static class PlacedContent
                     if (pathStart >= 0) pathChangedMatrix = true;
                     state.Add(Raw(op)); break;
                 case "gs":
-                    var gsName = (op.Operands.FirstOrDefault() as CosName)?.Value;
+                    var gsName = (op.Operands.Count > 0 ? op.Operands[0] as CosName : null)?.Value;
                     var states = document.Resolve(edit.Resources["ExtGState"]) as CosDictionary;
                     var gs = document.Resolve(gsName is null ? null : states?[gsName]) as CosDictionary;
                     if (gs is null || gs["SMask"] is not (null or CosName { Value: "None" })
@@ -120,7 +120,7 @@ internal static class PlacedContent
                 if (marked.Count > 1) error = "Nested YRK marks cannot be migrated safely.";
                 if (Value("Format") is not (null or "Group") || Value("Fade") is not (null or "0" or "1"))
                     error = "Unknown YRK group format; this item cannot be edited safely.";
-                if (marks.Any(m => m.Yrk is not null && ContentTokenizer.Parse(PlacedGroupBuilder.Bytes(m.Raw))[0].Operands.LastOrDefault() is CosName))
+                if (marks.Any(m => m.Yrk is not null && ContentTokenizer.Parse(PlacedGroupBuilder.Bytes(m.Raw))[0].Operands is { Count: > 0 } operands && operands[^1] is CosName))
                     error = "Legacy YRK marks stored in property resources cannot be migrated safely.";
             }
             if (clipped) error = "Clipped items cannot be migrated safely.";
@@ -144,8 +144,8 @@ internal static class PlacedContent
             {
                 if (op.Operator is "BDC" or "BMC")
                 {
-                    var strip = op.Operands.FirstOrDefault() is CosName { Value: "YRK" }
-                        && op.Operands.LastOrDefault() is CosDictionary d && (d["Group"] as CosString)?.ToText() == stripGroup;
+                    var strip = op.Operands.Count > 0 && op.Operands[0] is CosName { Value: "YRK" }
+                        && op.Operands.Count > 0 && op.Operands[^1] is CosDictionary d && (d["Group"] as CosString)?.ToText() == stripGroup;
                     marks.Push(strip);
                     if (strip) replacements.Add((op.Start, op.End, ""));
                 }

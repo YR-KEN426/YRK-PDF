@@ -11,7 +11,7 @@ internal sealed partial class PdfiumDocument
     public Task<IReadOnlyList<PdfFormField>> GetFormFieldsAsync(int pageIndex, CancellationToken cancellationToken = default)
     {
         ValidatePageIndex(pageIndex);
-        return _engine.InvokeAsync(() => ReadFormFields(pageIndex), PdfWorkPriority.Background, cancellationToken);
+        return _engine.InvokeAsync(() => (IReadOnlyList<PdfFormField>)ReadFormFields(pageIndex), PdfWorkPriority.Background, cancellationToken);
     }
 
     public Task ApplyFormEditsAsync(IReadOnlyList<PdfFormFieldEdit> edits, CancellationToken cancellationToken = default)
@@ -152,7 +152,7 @@ internal sealed partial class PdfiumDocument
 
     // --- Reading fields --------------------------------------------------------------------
 
-    private IReadOnlyList<PdfFormField> ReadFormFields(int pageIndex)
+    private List<PdfFormField> ReadFormFields(int pageIndex)
     {
         if (_formHandle == IntPtr.Zero)
         {
@@ -295,7 +295,7 @@ internal sealed partial class PdfiumDocument
                         {
                             if (PdfiumNative.FORM_SetFocusedAnnot(_formHandle, annot) != 0)
                             {
-                                PdfiumNative.FORM_SetIndexSelected(_formHandle, page, index, 1);
+                                _ = PdfiumNative.FORM_SetIndexSelected(_formHandle, page, index, 1);
                             }
                         }
                         else if (edit.Text is not null)
@@ -309,7 +309,7 @@ internal sealed partial class PdfiumDocument
             finally
             {
                 // Losing focus commits the value and regenerates the widget appearance.
-                PdfiumNative.FORM_ForceToKillFocus(_formHandle);
+                _ = PdfiumNative.FORM_ForceToKillFocus(_formHandle);
                 PdfiumNative.FPDFPage_CloseAnnot(annot);
             }
         }
@@ -317,12 +317,12 @@ internal sealed partial class PdfiumDocument
 
     private void ReplaceText(IntPtr page, IntPtr annot, string text)
     {
-        if (PdfiumNative.FORM_SetFocusedAnnot(_formHandle, annot) == 0)
+                    if (PdfiumNative.FORM_SetFocusedAnnot(_formHandle, annot) == 0)
         {
             return;
         }
 
-        PdfiumNative.FORM_SelectAllText(_formHandle, page);
+        _ = PdfiumNative.FORM_SelectAllText(_formHandle, page);
         PdfiumNative.FORM_ReplaceSelection(_formHandle, page, text);
     }
 
@@ -335,9 +335,9 @@ internal sealed partial class PdfiumDocument
 
         double x = (rect.Left + rect.Right) / 2;
         double y = (rect.Top + rect.Bottom) / 2;
-        PdfiumNative.FORM_OnMouseMove(_formHandle, page, 0, x, y);
-        PdfiumNative.FORM_OnLButtonDown(_formHandle, page, 0, x, y);
-        PdfiumNative.FORM_OnLButtonUp(_formHandle, page, 0, x, y);
+        _ = PdfiumNative.FORM_OnMouseMove(_formHandle, page, 0, x, y);
+        _ = PdfiumNative.FORM_OnLButtonDown(_formHandle, page, 0, x, y);
+        _ = PdfiumNative.FORM_OnLButtonUp(_formHandle, page, 0, x, y);
     }
 
     // --- Images ----------------------------------------------------------------------------
@@ -479,7 +479,7 @@ internal sealed partial class PdfiumDocument
 
     private static (double X, double Y) DeviceToPage(IntPtr page, int deviceWidth, int deviceHeight, double x, double y)
     {
-        PdfiumNative.FPDF_DeviceToPage(
+        _ = PdfiumNative.FPDF_DeviceToPage(
             page, 0, 0, deviceWidth, deviceHeight, 0,
             (int)Math.Round(x * deviceWidth), (int)Math.Round(y * deviceHeight),
             out var pageX, out var pageY);
@@ -499,7 +499,7 @@ internal sealed partial class PdfiumDocument
         ThrowIfClosed();
         if (_formHandle != IntPtr.Zero)
         {
-            PdfiumNative.FORM_ForceToKillFocus(_formHandle);
+            _ = PdfiumNative.FORM_ForceToKillFocus(_formHandle);
         }
 
         PdfiumIo.Write(_handle, path, PdfiumNative.FPDF_INCREMENTAL);

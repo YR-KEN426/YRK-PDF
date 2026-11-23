@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 
 namespace Yrk.PdfStudio.Core.Tests;
@@ -178,7 +179,7 @@ internal static class TestPdfFactory
         var header = new StringBuilder();
         for (var i = 0; i < packed.Length; i++)
         {
-            header.Append($"{i + 1} {body.Length} ");
+            header.Append(CultureInfo.InvariantCulture, $"{i + 1} {body.Length} ");
             body.Append(packed[i]).Append('\n');
         }
 
@@ -207,27 +208,27 @@ internal static class TestPdfFactory
     private static string Stream(string content, string extraDictionary = "") =>
         $"<< {extraDictionary} /Length {Encoding.Latin1.GetByteCount(content)} >>\nstream\n{content}\nendstream";
 
-    private static void Write(string path, IReadOnlyList<string> objects)
+    private static void Write(string path, string[] objects)
     {
         using var output = new MemoryStream();
         void Append(string text) => output.Write(Encoding.Latin1.GetBytes(text));
 
         Append("%PDF-1.7\n%âãÏÓ\n");
-        var offsets = new long[objects.Count];
-        for (var i = 0; i < objects.Count; i++)
+        var offsets = new long[objects.Length];
+        for (var i = 0; i < objects.Length; i++)
         {
             offsets[i] = output.Position;
             Append($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
         }
 
         var xref = output.Position;
-        Append($"xref\n0 {objects.Count + 1}\n0000000000 65535 f \n");
+        Append($"xref\n0 {objects.Length + 1}\n0000000000 65535 f \n");
         foreach (var offset in offsets)
         {
             Append($"{offset:D10} 00000 n \n");
         }
 
-        Append($"trailer\n<< /Size {objects.Count + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
+        Append($"trailer\n<< /Size {objects.Length + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
         File.WriteAllBytes(path, output.ToArray());
     }
 }

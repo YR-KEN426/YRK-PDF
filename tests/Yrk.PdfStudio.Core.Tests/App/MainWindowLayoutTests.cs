@@ -88,7 +88,7 @@ public sealed class MainWindowLayoutTests
                 Assert.Contains(window.InputBindings.Cast<InputBinding>(), b => b is KeyBinding
                     { Key: Key.G, Modifiers: ModifierKeys.Control });
                 // Transform bindings inside page overlays have no governing element while the mode tabs switch; known benign noise.
-                var errors = application.Errors.Where(e => !e.Contains("Cannot find governing") && !e.StartsWith("System.Windows.Data Error: 2")).ToList();
+                var errors = application.Errors.Where(e => !e.Contains("Cannot find governing") && !e.StartsWith("System.Windows.Data Error: 2", StringComparison.Ordinal)).ToList();
                 Assert.True(errors.Count == 0, string.Join("|", errors));
                 AwaitBatch(harness.Model.CloseCommand.ExecuteAsync(null));
                 Settle();
@@ -181,7 +181,7 @@ public sealed class MainWindowLayoutTests
                 Settle();
                 Assert.Equal(Visibility.Visible, controls.Visibility);
                 Assert.True(editor.IsKeyboardFocusWithin);
-                Assert.Empty(application.Errors.Where(e => !e.Contains("Cannot find governing") && !e.StartsWith("System.Windows.Data Error: 2")));
+                Assert.Empty(application.Errors.Where(e => !e.Contains("Cannot find governing") && !e.StartsWith("System.Windows.Data Error: 2", StringComparison.Ordinal)));
                 return true;
             }
             finally { window.Close(); AwaitBatch(harness.DisposeAsync().AsTask()); }

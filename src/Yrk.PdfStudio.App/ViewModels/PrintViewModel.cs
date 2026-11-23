@@ -54,7 +54,7 @@ public sealed partial class PrintViewModel : ObservableObject
         try
         {
             Printers = PdfPrinting.PrinterNames(out var defaultPrinter);
-            _printer = defaultPrinter is not null && Printers.Contains(defaultPrinter) ? defaultPrinter : Printers.FirstOrDefault();
+            _printer = defaultPrinter is not null && Printers.Contains(defaultPrinter) ? defaultPrinter : Printers.Count > 0 ? Printers[0] : null;
         }
         catch (PrintSystemException ex)
         {

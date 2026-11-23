@@ -39,7 +39,7 @@ internal sealed partial class PdfiumDocument
         }
 
         var buffer = new ushort[count + 1];
-        PdfiumNative.FPDFText_GetText(text, 0, count, buffer);
+        _ = PdfiumNative.FPDFText_GetText(text, 0, count, buffer);
         static bool IsBreak(ushort c) => c is '\r' or '\n';
         while (hit > 0 && IsBreak(buffer[hit]))
         {
@@ -90,12 +90,12 @@ internal sealed partial class PdfiumDocument
             : repaired.Where(e => e.Source >= first && e.Source <= last).Select(e => e.C))
             .Where(c => c is not ('\r' or '\n')).ToArray()).Trim();
         var fontSize = EffectiveFontSize(text, hit);
-        PdfiumNative.FPDFText_GetFillColor(text, hit, out var red, out var green, out var blue, out _);
+        _ = PdfiumNative.FPDFText_GetFillColor(text, hit, out var red, out var green, out var blue, out _);
         var (fontName, flags) = FontInfo(text, hit);
         var weight = PdfiumNative.FPDFText_GetFontWeight(text, hit);
 
-        PdfiumNative.FPDFText_GetCharOrigin(text, first, out var originX, out var originY);
-        PdfiumNative.FPDF_PageToDevice(page, 0, 0, deviceWidth, deviceHeight, 0, originX, originY, out var deviceX, out var deviceY);
+        _ = PdfiumNative.FPDFText_GetCharOrigin(text, first, out var originX, out var originY);
+        _ = PdfiumNative.FPDF_PageToDevice(page, 0, 0, deviceWidth, deviceHeight, 0, originX, originY, out var deviceX, out var deviceY);
 
         return new PdfTextLine(
             pageIndex,
@@ -279,7 +279,7 @@ internal sealed partial class PdfiumDocument
         }
 
         var bytes = new byte[length];
-        PdfiumNative.FPDFText_GetFontInfo(text, index, bytes, length, out flags);
+        _ = PdfiumNative.FPDFText_GetFontInfo(text, index, bytes, length, out flags);
         var name = Encoding.UTF8.GetString(bytes).TrimEnd('\0');
 
         // Subset fonts are named like "ABCDEF+Sarabun-Bold".

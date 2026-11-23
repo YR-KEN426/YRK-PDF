@@ -15,6 +15,7 @@ public static class Loc
     public const string Thai = "th";
 
     private static readonly Dictionary<string, string> Empty = [];
+    private static readonly JsonSerializerOptions ThaiJsonOptions = new() { ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
     private static readonly Lazy<Dictionary<string, string>> ThaiTexts = new(LoadThai);
     private static string _language = English;
 
@@ -85,7 +86,7 @@ public static class Loc
 
         try
         {
-            return JsonSerializer.Deserialize<Dictionary<string, string>>(stream, new JsonSerializerOptions { ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true }) ?? [];
+            return JsonSerializer.Deserialize<Dictionary<string, string>>(stream, ThaiJsonOptions) ?? [];
         }
         catch (JsonException ex)
         {

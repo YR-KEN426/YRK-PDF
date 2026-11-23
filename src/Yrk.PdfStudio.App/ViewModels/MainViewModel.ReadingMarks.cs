@@ -105,7 +105,7 @@ public sealed partial class MainViewModel
     }
 
     public bool HasReadingMarks => ReadingMarks.Count > 0;
-    private IRelayCommand? _readingMarkCommand;
+    private RelayCommand? _readingMarkCommand;
     public IRelayCommand ReadingMarkCommand => _readingMarkCommand ??= new RelayCommand(
         () => EditReadingMark(CurrentPageIndex), () => HasDocument && !IsBusy);
 

@@ -165,8 +165,8 @@ public static class OcrScanPages
             "d" => "an",
             "DP" or "BDC" => "Np",
             "SC" or "sc" => new string('n', args.Count),
-            "SCN" or "scn" => new string('n', args.Count - (args.LastOrDefault() is CosName ? 1 : 0))
-                + (args.LastOrDefault() is CosName ? "N" : ""),
+            "SCN" or "scn" => new string('n', args.Count - (args.Count > 0 && args[^1] is CosName ? 1 : 0))
+                + (args.Count > 0 && args[^1] is CosName ? "N" : ""),
             _ => throw new PdfException("Unsupported page content operator."),
         };
         if (args.Count != signature.Length) throw new PdfException("Unsupported operand count.");

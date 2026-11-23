@@ -80,7 +80,7 @@ public sealed class PlacedItemTests
         var corner = Corner(item);
         app.Model.BeginItemDrag(item);
         var radians = angle * Math.PI / 180;
-        app.Model.ResizeItem(item, Math.Cos(radians) * localDelta, Math.Sin(radians) * localDelta);
+        MainViewModel.ResizeItem(item, Math.Cos(radians) * localDelta, Math.Sin(radians) * localDelta);
         app.Model.EndItemDrag(item);
         Assert.Equal(corner.X, Corner(item).X, 8);
         Assert.Equal(corner.Y, Corner(item).Y, 8);
