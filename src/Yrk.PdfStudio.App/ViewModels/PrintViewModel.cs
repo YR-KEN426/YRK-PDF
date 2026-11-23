@@ -17,6 +17,7 @@ public enum PrintPageChoice
 }
 
 /// <summary>The print dialog: printer, paper, pages, sizing and a preview of how a page lands on the paper.</summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "Preview work may outlive the WPF dialog; disposing its cancellation source on close can race active renders.")]
 public sealed partial class PrintViewModel : ObservableObject
 {
     private const double PreviewPixels = 700;

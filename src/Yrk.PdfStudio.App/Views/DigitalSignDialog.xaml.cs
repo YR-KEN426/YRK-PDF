@@ -107,7 +107,7 @@ public partial class DigitalSignDialog : Window
         if (IdList.SelectedItem is not DigitalId id) return;
         try
         {
-            using var certificate = _store.Open(id, id.IsFile ? PasswordInput.Password : null);
+            using var certificate = DigitalIdStore.Open(id, id.IsFile ? PasswordInput.Password : null);
             var details = new Window
             {
                 Owner = this, Title = Loc.T("Certificate details"), Width = 560,
@@ -179,7 +179,7 @@ public partial class DigitalSignDialog : Window
 
         try
         {
-            _store.BackUp(id, PasswordInput.Password, picker.FileName);
+            DigitalIdStore.BackUp(id, PasswordInput.Password, picker.FileName);
             new DialogService(this).ShowInfo(Loc.F("Saved a copy of \"{0}\". Keep it somewhere safe: anyone with this file and its password can sign as you.", id.Name));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException)
@@ -290,7 +290,7 @@ public partial class DigitalSignDialog : Window
         X509Certificate2 certificate;
         try
         {
-            certificate = _store.Open(id, id.IsFile ? PasswordInput.Password : null);
+            certificate = DigitalIdStore.Open(id, id.IsFile ? PasswordInput.Password : null);
         }
         catch (CryptographicException ex)
         {

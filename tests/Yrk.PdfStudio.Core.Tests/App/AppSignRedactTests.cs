@@ -26,7 +26,7 @@ public sealed class AppSignRedactTests
         const string password = "app-trust-test-password";
         var id = ids.Create("App trust test " + Guid.NewGuid().ToString("N"),
             "trust@example.test", "Test organization", password);
-        using var certificate = ids.Open(id, password);
+        using var certificate = DigitalIdStore.Open(id, password);
         // Signing owns and disposes the private certificate; keep only its public part for assertions/removal.
         using var publicCertificate = X509CertificateLoader.LoadCertificate(certificate.RawData);
         Assert.True(await app.OpenAsync(source));

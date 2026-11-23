@@ -13,6 +13,7 @@ namespace Yrk.PdfStudio.App;
 /// A small offer under a text box on the page while it holds just an amount: one click writes it out in words, for
 /// people who would never look in the right-click menu. Added text that is already placed has a right-click menu too.
 /// </summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "WPF owns window lifetime; The Closed event disposes the recent-file watcher.")]
 public partial class MainWindow
 {
     private readonly Popup _amountHint = new()

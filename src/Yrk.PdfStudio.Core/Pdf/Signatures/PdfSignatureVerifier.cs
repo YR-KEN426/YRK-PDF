@@ -19,6 +19,7 @@ public static class PdfSignatureVerifier
 
     private enum LaterChangeKind { SigningOnly, FormFillOnly, Other }
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1068", Justification = "Retain the public verification API parameter order for positional callers.")]
     public static async Task<IReadOnlyList<PdfSignatureInfo>> VerifyFileAsync(string path, PdfVerifyOptions? options = null, CancellationToken cancellationToken = default, string? password = null)
     {
         var bytes = await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false);
@@ -277,6 +278,7 @@ public static class PdfSignatureVerifier
             && file[range[1]] == '<' && file[range[2] - 1] == '>';
     }
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1068", Justification = "Retain the public verification API parameter order for positional callers.")]
     public static IReadOnlyList<PdfSignatureInfo> Verify(byte[] file, PdfVerifyOptions options, CancellationToken cancellationToken = default, string? password = null)
     {
         CosDocument document;
@@ -1320,7 +1322,9 @@ public static class PdfSignatureVerifier
         try
         {
             signerInfo.CheckSignature(verifySignatureOnly: true);
+#pragma warning disable CA5350 // The legacy adbe.pkcs7.sha1 PDF signature format requires SHA-1 verification.
             if (!detached && !cms.ContentInfo.Content.AsSpan().SequenceEqual(SHA1.HashData(signedData)))
+#pragma warning restore CA5350
             {
                 intact = false;
             }

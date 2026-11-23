@@ -171,7 +171,7 @@ public sealed class TrustedCertificateStoreTests : IDisposable
         typeof(MainViewModel).GetField("_trustedCertificateStore", flags)!.SetValue(app.Model, store);
         var ids = new DigitalIdStore(app.PathFor("ids"), File.Delete);
         var id = ids.Create("App trust test", "test@example.test", "Test organization", "test-password");
-        using var signer = ids.Open(id, "test-password");
+        using var signer = DigitalIdStore.Open(id, "test-password");
         var signed = app.PathFor("signed.pdf");
         File.WriteAllBytes(signed, await PdfSigner.SignAsync(File.ReadAllBytes(app.CreatePdf()), new(signer)));
         Assert.True(await app.OpenAsync(signed));

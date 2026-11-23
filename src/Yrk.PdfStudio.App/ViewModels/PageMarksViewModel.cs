@@ -91,8 +91,10 @@ public sealed partial class PageMarksViewModel : ObservableObject
 
     public IReadOnlyList<double> Angles { get; } = [45, 0, -45, 90];
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822", Justification = "WPF binds this list through the view model instance.")]
     public IReadOnlyList<double> TextSizes => TextStyles.Sizes;
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822", Justification = "WPF binds this list through the view model instance.")]
     public IReadOnlyList<string> Fonts => TextStyles.Fonts;
 
     /// <summary>The font of every mark; typing in the box applies only a whole installed font name.</summary>

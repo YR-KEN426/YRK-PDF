@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Reflection;
-using System.Text;
 using Yrk.PdfStudio.App.Services;
 
 namespace Yrk.PdfStudio.Core.Tests;
@@ -13,7 +12,7 @@ public sealed class PackageIdentityTests
     internal static PackageIdentity CreateIdentity(bool packaged = true) => new(
         Query(packaged ? FullName : null), Query(packaged ? FamilyName : null));
 
-    internal static PackageIdentity.NameQuery Query(string? value) => (ref uint length, StringBuilder? buffer) =>
+    internal static PackageIdentity.NameQuery Query(string? value) => (ref uint length, char[]? buffer) =>
     {
         if (value is null) return PackageIdentity.NoPackage;
         if (buffer is null)
@@ -23,8 +22,8 @@ public sealed class PackageIdentityTests
             return PackageIdentity.InsufficientBuffer;
         }
         Assert.Equal((uint)value.Length + 1, length);
-        Assert.True(buffer.Capacity >= length);
-        buffer.Append(value);
+        Assert.True(buffer.Length >= length);
+        value.CopyTo(0, buffer, 0, value.Length);
         return 0;
     };
 
@@ -32,12 +31,12 @@ public sealed class PackageIdentityTests
     public void No_package_is_the_only_unpacked_result_and_never_queries_family()
     {
         var calls = 0;
-        var identity = new PackageIdentity((ref uint length, StringBuilder? buffer) =>
+        var identity = new PackageIdentity((ref uint length, char[]? buffer) =>
         {
             calls++;
             Assert.Null(buffer);
             return PackageIdentity.NoPackage;
-        }, (ref uint length, StringBuilder? buffer) => throw new InvalidOperationException("Must not query family"));
+        }, (ref uint length, char[]? buffer) => throw new InvalidOperationException("Must not query family"));
 
         Assert.False(identity.HasIdentity);
         Assert.Null(identity.FullName);
@@ -50,7 +49,7 @@ public sealed class PackageIdentityTests
     public void Packaged_process_reads_full_name_with_sized_buffer_and_disables_updates()
     {
         var identity = new PackageIdentity(Query(FullName),
-            (ref uint length, StringBuilder? buffer) => throw new InvalidOperationException("Family is lazy"));
+            (ref uint length, char[]? buffer) => throw new InvalidOperationException("Family is lazy"));
         Assert.Equal(FullName, identity.FullName);
         Assert.True(identity.HasIdentity);
         Assert.True(identity.UsesStoreUpdates); // Required even in an ordinary build.
@@ -62,7 +61,7 @@ public sealed class PackageIdentityTests
     public void Unexpected_native_errors_are_not_treated_as_unpacked(int error)
     {
         var exception = Assert.Throws<Win32Exception>(() => new PackageIdentity(
-            (ref uint length, StringBuilder? buffer) => error, Query(null)));
+            (ref uint length, char[]? buffer) => error, Query(null)));
         Assert.Equal(error, exception.NativeErrorCode);
     }
 
@@ -72,7 +71,7 @@ public sealed class PackageIdentityTests
     public void Startup_identity_never_crashes_on_an_unexpected_native_error(int error)
     {
         // Current runs before any window: a crash there would stop every GitHub copy from starting.
-        var identity = PackageIdentity.CreateOrUnpackaged((ref uint length, StringBuilder? buffer) => error, Query(null));
+        var identity = PackageIdentity.CreateOrUnpackaged((ref uint length, char[]? buffer) => error, Query(null));
         Assert.False(identity.HasIdentity);
     }
 
@@ -83,7 +82,7 @@ public sealed class PackageIdentityTests
     public void Failed_second_call_does_not_enable_the_regular_updater(int error)
     {
         var exception = Assert.Throws<Win32Exception>(() => new PackageIdentity(
-            (ref uint length, StringBuilder? buffer) =>
+            (ref uint length, char[]? buffer) =>
             {
                 if (buffer is not null) return error;
                 length = 64;

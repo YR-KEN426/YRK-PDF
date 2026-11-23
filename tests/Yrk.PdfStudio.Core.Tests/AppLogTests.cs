@@ -116,6 +116,7 @@ public sealed class AppLogTests : IDisposable
         Assert.Contains("single link again", File.ReadAllText(path));
     }
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool CreateHardLink(string fileName, string existingFileName, IntPtr securityAttributes);

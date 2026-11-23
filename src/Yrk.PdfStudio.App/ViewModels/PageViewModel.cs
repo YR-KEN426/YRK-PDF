@@ -6,6 +6,7 @@ using Yrk.PdfStudio.Core.Pdf;
 
 namespace Yrk.PdfStudio.App.ViewModels;
 
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "Cancellation sources are shared with asynchronous render work and must remain usable until that work finishes.")]
 public sealed class PageViewModel : ObservableObject
 {
     private const double ThumbnailMaxWidth = 120;

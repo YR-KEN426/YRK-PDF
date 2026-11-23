@@ -18,9 +18,9 @@ public sealed partial class MainViewModel
     /// <summary>One updater for all tabs: the tab that shows the button may not be the one that downloaded.</summary>
     private static readonly AppUpdater SharedUpdater = new();
 
-    private AppUpdater _updater => SharedUpdater;
+    private static AppUpdater _updater => SharedUpdater;
 
-    private AppSettings _settings => SharedSettings;
+    private static AppSettings _settings => SharedSettings;
     private static string? s_readyVersion; // Shared: every tab shows the same update banner.
     private static event EventHandler? UpdateReady;
     private enum UpdateState { None, Downloading, Stalled, Stopped, Ready }
@@ -45,10 +45,15 @@ public sealed partial class MainViewModel
     private IRelayCommand? _showAboutCommand;
     private IRelayCommand<string>? _setLanguageCommand;
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822", Justification = "WPF bindings and per-tab PropertyChanged notifications require an instance property.")]
     public bool IsUpdateReady => s_readyVersion is not null;
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822", Justification = "WPF bindings and per-tab PropertyChanged notifications require an instance property.")]
     public bool ShowUpdateBanner => s_updateState != UpdateState.None;
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822", Justification = "WPF bindings and per-tab PropertyChanged notifications require an instance property.")]
     public bool IsUpdateDownloading => s_updateState is UpdateState.Downloading or UpdateState.Stalled;
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822", Justification = "WPF bindings and per-tab PropertyChanged notifications require an instance property.")]
     public bool IsUpdateStopped => s_updateState == UpdateState.Stopped;
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822", Justification = "WPF bindings and per-tab PropertyChanged notifications require an instance property.")]
     public int UpdateDownloadPercent { get { lock (UpdateProgressLock) return s_downloadProgress?.Percent ?? 0; } }
     public string UpdateBannerText
     {
@@ -94,8 +99,10 @@ public sealed partial class MainViewModel
         UpdateReady?.Invoke(null, EventArgs.Empty);
     }
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822", Justification = "WPF bindings and per-tab PropertyChanged notifications require an instance property.")]
     public string UpdateReadyText => Loc.F("YRK PDF {0} is ready to install.", s_readyVersion);
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822", Justification = "WPF binds the application version through the view model instance.")]
     public string AppVersion => _updater.CurrentVersion;
 
     public IAsyncRelayCommand RestartToUpdateCommand => _restartToUpdateCommand ??= new AsyncRelayCommand(RestartToUpdateAsync);
@@ -114,6 +121,7 @@ public sealed partial class MainViewModel
     public static event EventHandler? ShowRecentOnHomeChanged;
 
     /// <summary>The setting "Show recent files on the start page" (on by default). It only hides the panel; the history is kept.</summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822", Justification = "WPF bindings and per-tab PropertyChanged notifications require an instance property.")]
     public bool ShowRecentOnHome
     {
         get => SharedSettings.ShowRecentOnHome;
@@ -342,23 +350,26 @@ public sealed partial class MainViewModel
     {
         public string Version => owner.AppVersion;
 
-        public bool CanUpdate => owner._updater.IsAvailable;
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822", Justification = "The About dialog binds this property through its DataContext instance.")]
+        public bool CanUpdate => _updater.IsAvailable;
 
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822", Justification = "WPF bindings and per-tab PropertyChanged notifications require an instance property.")]
         public bool UsesStoreUpdates => PackageIdentity.Current.UsesStoreUpdates;
 
         public string UpdateSource => UsesStoreUpdates
             ? Loc.T("Updates are managed through Microsoft Store.")
-            : owner._updater.IsAvailable
-            ? Loc.T(owner._updater.IsPortable ? "Portable copy · updates from " : "Updates from ") + owner._updater.FeedUrl
-            : Loc.T(string.IsNullOrWhiteSpace(owner._updater.FeedUrl) ? "Updates are not set up in this build." : "Development build: updates are off.");
+            : _updater.IsAvailable
+            ? Loc.T(_updater.IsPortable ? "Portable copy · updates from " : "Updates from ") + _updater.FeedUrl
+            : Loc.T(string.IsNullOrWhiteSpace(_updater.FeedUrl) ? "Updates are not set up in this build." : "Development build: updates are off.");
 
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822", Justification = "The About dialog binds this property through its DataContext instance.")]
         public bool CheckAutomatically
         {
-            get => owner._settings.CheckForUpdates;
+            get => _settings.CheckForUpdates;
             set
             {
-                owner._settings.CheckForUpdates = value;
-                owner._settings.Save();
+                _settings.CheckForUpdates = value;
+                _settings.Save();
             }
         }
 

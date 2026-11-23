@@ -63,7 +63,7 @@ public sealed class BackupImportTests : IDisposable
             called = true;
             var safety = Assert.Single(SafetyFiles());
             Assert.True(new FileInfo(safety).Length > BackupFormat.HeaderBytes + BackupFormat.TagBytes);
-            Assert.Single(_reader.Inspect(safety, password, checkLinks: true).Files);
+            Assert.Single(BackupReader.Inspect(safety, password, checkLinks: true).Files);
             _reader.Import(safety, Path.Combine(_root, "restored"), Temp, password, true);
             Assert.Equal("{\"Language\":\"en\"}", File.ReadAllText(Path.Combine(_root, "restored", "settings.json")));
             Assert.Equal("{\"Language\":\"en\"}", File.ReadAllText(Path.Combine(data, "settings.json")));
@@ -161,7 +161,7 @@ public sealed class BackupImportTests : IDisposable
     {
         CreateArchive();
         var before = Directory.GetFiles(_root, "*", SearchOption.AllDirectories).Order().ToArray();
-        var manifest = _reader.Inspect(Archive, Password);
+        var manifest = BackupReader.Inspect(Archive, Password);
         Assert.Equal("settings.json", Assert.Single(manifest.Files).Path);
         Assert.Equal(before, Directory.GetFiles(_root, "*", SearchOption.AllDirectories).Order().ToArray());
         Assert.False(Directory.Exists(Data)); Assert.False(Directory.Exists(Temp));
@@ -177,7 +177,7 @@ public sealed class BackupImportTests : IDisposable
         Put(Source, "settings.json", "{}"); Put(Source, "stamps.json", "{}"); Put(Source, "etax.json", "{}");
         Put(Source, Path.Combine("DigitalIDs", "example.pfx"), "test");
         _writer.Write(Archive, Source, Password, Version, selection);
-        Assert.Equal(expected, Assert.Single(_reader.Inspect(Archive, Password).Files).Path);
+        Assert.Equal(expected, Assert.Single(BackupReader.Inspect(Archive, Password).Files).Path);
     }
 
     private static void Junction(string link, string target)
@@ -200,8 +200,8 @@ public sealed class BackupImportTests : IDisposable
             Assert.Throws<IOException>(() => _writer.Write(Path.Combine(link, "strict.yrkbackup"), Source, Password, Version, checkDestinationLinks: true));
             Assert.Empty(Directory.GetFiles(outside));
             _writer.Write(Path.Combine(link, "chosen.yrkbackup"), Source, Password, Version);
-            Assert.Single(_reader.Inspect(Path.Combine(link, "chosen.yrkbackup"), Password).Files);
-            Assert.Throws<InvalidDataException>(() => _reader.Inspect(Path.Combine(link, "chosen.yrkbackup"), Password, checkLinks: true));
+            Assert.Single(BackupReader.Inspect(Path.Combine(link, "chosen.yrkbackup"), Password).Files);
+            Assert.Throws<InvalidDataException>(() => BackupReader.Inspect(Path.Combine(link, "chosen.yrkbackup"), Password, checkLinks: true));
         }
         finally { Directory.Delete(link); }
     }

@@ -117,8 +117,8 @@ public sealed class AppScanEndToEndTests
         Assert.True(automatic.Width > manual.Width && automatic.Height > manual.Height);
         if (straighten)
         {
-            var deskewed = processor.RenderPreview(raw, model.Settings, 180, int.MaxValue, crop, true);
-            var uncorrected = processor.RenderPreview(raw with { Adjustments = edits with { Straighten = false } },
+            var deskewed = ScanPageProcessor.RenderPreview(raw, model.Settings, 180, int.MaxValue, crop, true);
+            var uncorrected = ScanPageProcessor.RenderPreview(raw with { Adjustments = edits with { Straighten = false } },
                 model.Settings, 180, int.MaxValue, crop, true);
             Assert.False(deskewed.Pixels.SequenceEqual(uncorrected.Pixels), "Non-zero skew must be corrected after the 180-degree turn.");
         }

@@ -29,10 +29,10 @@ public sealed class DigitalIdStoreTests : IDisposable
         var id = store.Create("Test Signer", null, null, "secret");
         var target = Path.Combine(_folder.FullName, "backup.bin");
 
-        Assert.ThrowsAny<CryptographicException>(() => store.BackUp(id, "wrong", target));
-        store.BackUp(id, "secret", target);
+        Assert.ThrowsAny<CryptographicException>(() => DigitalIdStore.BackUp(id, "wrong", target));
+        DigitalIdStore.BackUp(id, "secret", target);
 
-        using var copy = store.Open(id with { FilePath = target }, "secret");
+        using var copy = DigitalIdStore.Open(id with { FilePath = target }, "secret");
         Assert.True(copy.HasPrivateKey);
     }
 

@@ -11,6 +11,7 @@ using Yrk.PdfStudio.Core.Pdf.Pdfium;
 
 namespace Yrk.PdfStudio.App;
 
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "WPF owns application lifetime; OnExit disposes the shared PDF engine.")]
 public partial class App : Application
 {
     private PdfiumEngine? _engine;
@@ -162,10 +163,12 @@ public partial class App : Application
 
     private const long MaxLogBytes = 1_048_576;
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, ExactSpelling = true)]
     private static extern SafeFileHandle CreateFileW(string fileName, uint access, FileShare share,
         IntPtr securityAttributes, uint creationDisposition, uint flags, IntPtr template);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetFileInformationByHandle(SafeFileHandle handle, out LogFileInformation info);

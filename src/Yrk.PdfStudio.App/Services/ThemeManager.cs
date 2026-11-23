@@ -115,6 +115,7 @@ public sealed class ThemeManager : IDisposable
             _ = DwmSetWindowAttribute(handle, 19, ref enabled, sizeof(int));
     }
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
 }

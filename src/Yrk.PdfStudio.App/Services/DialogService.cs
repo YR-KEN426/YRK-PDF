@@ -315,6 +315,7 @@ public sealed class DialogService : IDialogService
 
     private const uint CertStoreCertificateContext = 1;
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("cryptui.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool CryptUIDlgViewContext(uint contextType, IntPtr context, IntPtr owner, string title, uint flags, IntPtr reserved);
@@ -368,12 +369,12 @@ public sealed class DialogService : IDialogService
             dismiss, icon, Owner).ShowResult();
     }
 
-    public void ShowError(ErrorInfo error, Exception? ex = null, params object[] args)
+    public void ShowError(ErrorInfo errorInfo, Exception? ex = null, params object[] args)
     {
-        App.LogError(error, ex);
+        App.LogError(errorInfo, ex);
         try
         {
-            var dialog = new ErrorDialog(error, ex, args);
+            var dialog = new ErrorDialog(errorInfo, ex, args);
             if (Owner is { } owner) dialog.Owner = owner;
             else dialog.WindowStartupLocation = WindowStartupLocation.CenterScreen;
             dialog.ShowDialog();
@@ -381,8 +382,8 @@ public sealed class DialogService : IDialogService
         catch (Exception dialogError)
         {
             App.LogMessage("Error dialog failed: " + dialogError);
-            var message = args.Length == 0 ? Loc.T(error.Message) : Loc.F(error.Message, args);
-            MessageBox.Show($"{message}\n\n{Loc.T("What you can do:")} {Loc.T(error.NextStep)}\n\n{error.Code}",
+            var message = args.Length == 0 ? Loc.T(errorInfo.Message) : Loc.F(errorInfo.Message, args);
+            MessageBox.Show($"{message}\n\n{Loc.T("What you can do:")} {Loc.T(errorInfo.NextStep)}\n\n{errorInfo.Code}",
                 Caption, MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }

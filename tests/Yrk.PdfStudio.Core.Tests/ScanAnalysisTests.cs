@@ -34,7 +34,7 @@ public sealed class ScanAnalysisTests
                     colors[corner].CopyTo(bitmap.Pixels, y * bitmap.Stride + x * 4);
         }
 
-        var preview = new ScanPageProcessor(new WpfImageCodec()).RenderPreview(page, settings, rotation, maxSide);
+        var preview = ScanPageProcessor.RenderPreview(page, settings, rotation, maxSide);
         var width = rotation == 0 ? bitmap.Width : bitmap.Height;
         var height = rotation == 0 ? bitmap.Height : bitmap.Width;
         Assert.Equal(maxSide, Math.Max(preview.Width, preview.Height));
@@ -75,7 +75,7 @@ public sealed class ScanAnalysisTests
                 for (var x = left; x < left + 200; x++)
                     colors[corner].CopyTo(page.Bitmap.Pixels, y * page.Bitmap.Stride + x * 4);
         }
-        var preview = new ScanPageProcessor(new WpfImageCodec()).RenderPreview(page, settings, rotation, maxSide);
+        var preview = ScanPageProcessor.RenderPreview(page, settings, rotation, maxSide);
         var width = rotation == 0 ? page.Bitmap.Width : page.Bitmap.Height;
         var height = rotation == 0 ? page.Bitmap.Height : page.Bitmap.Width;
         Assert.Equal(maxSide, Math.Max(preview.Width, preview.Height));
@@ -100,7 +100,7 @@ public sealed class ScanAnalysisTests
         await session.ScanAsync(new FakeScannerService(), FakeScannerService.Device, settings);
         // The third fake page is blank apart from the thin scanner border.
         var page = session.Read(session.Pages[2]);
-        var preview = new ScanPageProcessor(new WpfImageCodec()).RenderPreview(page, settings, 0, maxSide);
+        var preview = ScanPageProcessor.RenderPreview(page, settings, 0, maxSide);
         Assert.True(preview.Pixels[(preview.Height / 2) * preview.Stride + (preview.Width - 1) * 4] < 250,
             "The right border disappeared during reduction.");
         Assert.True(preview.Pixels[(preview.Height - 1) * preview.Stride + (preview.Width / 2) * 4] < 250,
@@ -119,9 +119,9 @@ public sealed class ScanAnalysisTests
                     page.Bitmap.Pixels.AsSpan(y * page.Bitmap.Stride + x * 4, 3).Clear();
         var processor = new ScanPageProcessor(new WpfImageCodec());
         var settings = new ScanSettings();
-        var analysis = processor.Analyze(page, settings, rotation);
+        var analysis = ScanPageProcessor.Analyze(page, settings, rotation);
         Assert.Equal(processor.Process(page, settings, rotation).IsBlank, analysis.IsBlank);
-        var preview = processor.RenderPreview(page, settings, rotation, 100);
+        var preview = ScanPageProcessor.RenderPreview(page, settings, rotation, 100);
         Assert.InRange(preview.Width, 1, 100);
         Assert.InRange(preview.Height, 1, 100);
     }

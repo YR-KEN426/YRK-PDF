@@ -1,6 +1,7 @@
 namespace Yrk.PdfStudio.App.Scanning;
 
 /// <summary>Single consumer, latest request wins. Delay is injectable for virtual-time tests.</summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Naming", "CA1711", Justification = "This existing preview scheduler queues render requests; retain its public name.")]
 public sealed class ScanPreviewQueue : IDisposable
 {
     private readonly Func<bool, CancellationToken, Task> _render;

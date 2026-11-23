@@ -32,11 +32,11 @@ public sealed class ScanViewTransform
     public void ScrollTo(double x, double y) { Offset = new(-x, -y); ClampPan(); }
     public static bool IsPanGesture(bool middle, bool space, bool cropping) => middle || space || !cropping;
     public static Vector WheelPan(int delta, bool shift) => shift ? new(delta / 120.0 * 48, 0) : new(0, delta / 120.0 * 48);
-    public static Vector AutoScroll(Point pointer, Size viewport)
+    public static Vector AutoScroll(Point position, Size viewport)
     {
         static double Axis(double p, double length) => p < 28 ? Math.Min(20, (28 - p) * .6)
             : p > length - 28 ? -Math.Min(20, (p - length + 28) * .6) : 0;
-        return new(Axis(pointer.X, viewport.Width), Axis(pointer.Y, viewport.Height));
+        return new(Axis(position.X, viewport.Width), Axis(position.Y, viewport.Height));
     }
     private void ClampPan()
     {

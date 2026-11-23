@@ -204,7 +204,9 @@ public sealed class SignaturePhotoTests(ITestOutputHelper output)
     {
         const int width = 113, height = 79;
         var bytes = new byte[width * height * 4];
+#pragma warning disable CA5394 // Seeded randomness creates reproducible image pixels, not security-sensitive data.
         new Random(5317).NextBytes(bytes);
+#pragma warning restore CA5394
         var original = Bitmap(width, height, bytes);
         for (var i = 0; i < bytes.Length; i += 4)
         {

@@ -595,7 +595,7 @@ public sealed class BackupTests : IDisposable
         };
         Encrypt(zip);
         var before = Directory.GetFileSystemEntries(_root, "*", SearchOption.AllDirectories).Order().ToArray();
-        var error = Assert.Throws<InvalidDataException>(() => new BackupReader().Inspect(Archive, Password));
+        var error = Assert.Throws<InvalidDataException>(() => BackupReader.Inspect(Archive, Password));
         Assert.Equal(Loc.T(BackupFormat.ReadError), error.Message);
         Assert.Null(error.InnerException);
         Assert.Equal(before, Directory.GetFileSystemEntries(_root, "*", SearchOption.AllDirectories).Order());

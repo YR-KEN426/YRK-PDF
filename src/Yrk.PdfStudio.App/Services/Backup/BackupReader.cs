@@ -17,7 +17,7 @@ public sealed class BackupReader(IBackupSignatureProtection? signatures = null)
     private readonly IBackupSignatureProtection _signatures = signatures ?? new DpapiBackupSignatureProtection();
 
     /// <summary>Authenticates and validates all entries in memory; never writes to disk.</summary>
-    public BackupManifest Inspect(string backupPath, ReadOnlySpan<char> password, bool checkLinks = false)
+    public static BackupManifest Inspect(string backupPath, ReadOnlySpan<char> password, bool checkLinks = false)
     {
         byte[]? bytes = null;
         try

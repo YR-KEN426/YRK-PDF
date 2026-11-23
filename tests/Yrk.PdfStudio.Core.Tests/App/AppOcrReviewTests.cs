@@ -385,7 +385,7 @@ public sealed class AppOcrReviewTests
             ((SignatureSecurityTests.TestProxy)(object)proxy).Handle = (method, args) =>
             {
                 if (method.Name == nameof(IPdfDocument.RenderPageAsync)) return Render();
-                if (method.Name == nameof(IAsyncDisposable.DisposeAsync)) { disposed = true; return document.DisposeAsync(); }
+                if (method.Name == nameof(IAsyncDisposable.DisposeAsync)) { disposed = true; return new ValueTask(document.DisposeAsync().AsTask()); }
                 return method.Invoke(document, args);
                 async Task<PdfBitmap> Render()
                 {

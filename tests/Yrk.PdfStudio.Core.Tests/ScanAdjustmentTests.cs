@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Net.Http;
 using System.Security.Cryptography;
 using Yrk.PdfStudio.App.Imaging;
@@ -46,7 +46,7 @@ public sealed class ScanAdjustmentTests
         var page = GrayText(light, dark) with { Adjustments = new(Contrast: contrast) };
         var codec = new CaptureCodec();
         var processor = new ScanPageProcessor(codec);
-        var preview = processor.RenderPreview(page, Plain, 0, 100);
+        var preview = ScanPageProcessor.RenderPreview(page, Plain, 0, 100);
         var bright = preview.Pixels[0];
         var dim = preview.Pixels[40 * preview.Stride + 40 * 4];
         if (contrast > 0) { Assert.True(bright > light); Assert.True(dim < dark); }
@@ -63,7 +63,7 @@ public sealed class ScanAdjustmentTests
     {
         var processor = new ScanPageProcessor(new CaptureCodec());
         var page = GrayText(108, 108) with { Adjustments = new(Brightness: 10, Contrast: 50) };
-        Assert.Equal(128, processor.RenderPreview(page, Plain, 0, 100).Pixels[0]);
+        Assert.Equal(128, ScanPageProcessor.RenderPreview(page, Plain, 0, 100).Pixels[0]);
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public sealed class ScanAdjustmentTests
         var page = GrayText(paper, ink) with { Adjustments = new(WhiteBackground: true) };
         var codec = new CaptureCodec();
         var processor = new ScanPageProcessor(codec);
-        var preview = processor.RenderPreview(page, Plain, 0, 100);
+        var preview = ScanPageProcessor.RenderPreview(page, Plain, 0, 100);
         Assert.InRange(preview.Pixels[0], 245, 255);
         Assert.InRange(preview.Pixels[40 * preview.Stride + 40 * 4], 0, 100);
         processor.Process(page, Plain);
@@ -113,7 +113,7 @@ public sealed class ScanAdjustmentTests
         Assert.InRange(result.Data.Length, 1, 1_000_000);
         var decoded = Assert.IsType<PdfRawPixels>(codec.DecodeJpeg(result.Data));
         Assert.InRange(decoded.Pixels[0], 245, 255);
-        var preview = processor.RenderPreview(source, Plain, 0, 900);
+        var preview = ScanPageProcessor.RenderPreview(source, Plain, 0, 900);
         Assert.Equal(900, Math.Max(preview.Width, preview.Height));
         Assert.InRange(preview.Pixels[0], 245, 255);
         Assert.Contains(preview.Pixels.Where((_, i) => i % 4 == 0), value => value < 100);
@@ -129,13 +129,13 @@ public sealed class ScanAdjustmentTests
         item.WhiteBackground = true;
         var processor = new ScanPageProcessor(new WpfImageCodec());
         var settings = Plain with { AutoCrop = true };
-        var crop = Assert.IsType<NormalizedRect>(processor.Analyze(session.Read(item), settings).Keep);
+        var crop = Assert.IsType<NormalizedRect>(ScanPageProcessor.Analyze(session.Read(item), settings).Keep);
         Assert.InRange(crop.X, 0.24, 0.26);
         Assert.InRange(crop.Y, 0.24, 0.26);
         var processed = processor.Process(session.Read(item), settings);
         Assert.InRange(processed.Width / 100.0 * 25.4, 84, 88);
         Assert.InRange(processed.Height / 100.0 * 25.4, 52, 57);
-        var preview = processor.RenderPreview(session.Read(item), settings, 0, 1400, applyCrop: true);
+        var preview = ScanPageProcessor.RenderPreview(session.Read(item), settings, 0, 1400, applyCrop: true);
         Assert.Equal(processed.Width, preview.Width);
         Assert.Equal(processed.Height, preview.Height);
         var captured = new CaptureCodec();
@@ -174,7 +174,7 @@ public sealed class ScanAdjustmentTests
         var page = original with { Adjustments = new(brightness, sharpness, Straighten: false) };
         var codec = new CaptureCodec();
         var processor = new ScanPageProcessor(codec);
-        var preview = processor.RenderPreview(page, Plain, 0, 100);
+        var preview = ScanPageProcessor.RenderPreview(page, Plain, 0, 100);
         processor.Process(page, Plain);
         Assert.Equal(preview.Pixels, codec.Last!.Pixels);
         Assert.NotEqual(original.Bitmap.Pixels, preview.Pixels);
@@ -186,10 +186,10 @@ public sealed class ScanAdjustmentTests
         var page = GrayText(210, 180) with { Adjustments = new(Sharpness: 50) };
         var codec = new CaptureCodec();
         var processor = new ScanPageProcessor(codec);
-        var image = processor.RenderPreview(page, Plain, 0, 100);
+        var image = ScanPageProcessor.RenderPreview(page, Plain, 0, 100);
         Assert.Null(codec.Last);
         Assert.True(image.Pixels[40 * image.Stride + 30 * 4] < 180);
-        var small = processor.RenderPreview(page, Plain, 90, 25);
+        var small = ScanPageProcessor.RenderPreview(page, Plain, 90, 25);
         Assert.Equal(25, Math.Max(small.Width, small.Height));
         Assert.Null(codec.Last);
     }
@@ -200,10 +200,10 @@ public sealed class ScanAdjustmentTests
         var codec = new CaptureCodec();
         var processor = new ScanPageProcessor(codec);
         var page = GrayText(211, 185) with { Adjustments = new(WhiteBackground: true, Sharpness: 20) };
-        var gray = processor.RenderPreview(page, Plain with { ColorMode = ScanColorMode.Grayscale }, 0, 100);
+        var gray = ScanPageProcessor.RenderPreview(page, Plain with { ColorMode = ScanColorMode.Grayscale }, 0, 100);
         processor.Process(page, Plain with { ColorMode = ScanColorMode.Grayscale });
         Assert.Equal(gray.Pixels.Where((_, i) => i % 4 == 0), codec.Last!.Pixels);
-        var bilevel = processor.RenderPreview(page, Plain with { ColorMode = ScanColorMode.BlackAndWhite }, 0, 100);
+        var bilevel = ScanPageProcessor.RenderPreview(page, Plain with { ColorMode = ScanColorMode.BlackAndWhite }, 0, 100);
         Assert.All(bilevel.Pixels.Where((_, i) => i % 4 == 0), value => Assert.True(value is 0 or 255));
         Assert.Equal(0, bilevel.Pixels[40 * bilevel.Stride + 40 * 4]);
         Assert.Equal(255, bilevel.Pixels[0]);
@@ -236,10 +236,10 @@ public sealed class ScanAdjustmentTests
         item.Straighten = false;
         var codec = new CaptureCodec();
         var processor = new ScanPageProcessor(codec);
-        var tilted = processor.RenderPreview(session.Read(item), Plain, 0, 1400);
+        var tilted = ScanPageProcessor.RenderPreview(session.Read(item), Plain, 0, 1400);
         Assert.InRange(Math.Abs(ScanCleanup.Check(tilted).Straighten), 1, 2);
         item.Straighten = true;
-        var straight = processor.RenderPreview(session.Read(item), Plain, 0, 1400);
+        var straight = ScanPageProcessor.RenderPreview(session.Read(item), Plain, 0, 1400);
         Assert.InRange(Math.Abs(ScanCleanup.Check(straight).Straighten), 0, 0.25);
         processor.Process(session.Read(item), Plain);
         Assert.Equal(straight.Pixels, codec.Last!.Pixels);

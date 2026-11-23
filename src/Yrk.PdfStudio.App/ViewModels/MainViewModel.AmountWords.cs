@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 namespace Yrk.PdfStudio.App.ViewModels;
 
 /// <summary>The amount in words window: the same words as the right-click menu, without having to find it.</summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "Each asynchronous operation disposes its cancellation source in finally; tab teardown must not dispose active work.")]
 public sealed partial class MainViewModel
 {
     private IRelayCommand? _amountWordsCommand;

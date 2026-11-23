@@ -179,7 +179,7 @@ public sealed partial class MainViewModel
         var raw = session.Read(page);
         var processor = new ScanPageProcessor(new WpfImageCodec());
         // Full-resolution preparation shares rotation, deskew, crop, adjustments and per-page mode with PDF output.
-        var bitmap = processor.RenderPreview(raw, settings, page.Rotation, int.MaxValue, page.Crop, true);
+        var bitmap = ScanPageProcessor.RenderPreview(raw, settings, page.Rotation, int.MaxValue, page.Crop, true);
         var swapped = page.Rotation % 180 != 0;
         var source = BitmapSource.Create(bitmap.Width, bitmap.Height, swapped ? raw.DpiY : raw.DpiX,
             swapped ? raw.DpiX : raw.DpiY, PixelFormats.Bgra32, null, bitmap.Pixels, bitmap.Stride);

@@ -74,11 +74,11 @@ public sealed class Ruler : FrameworkElement
         SetResourceReference(CursorBrushProperty, "MeasureAccentBrush");
     }
 
-    protected override void OnRender(DrawingContext context)
+    protected override void OnRender(DrawingContext drawingContext)
     {
         var horizontal = Orientation == Orientation.Horizontal;
         double along = horizontal ? ActualWidth : ActualHeight, across = horizontal ? ActualHeight : ActualWidth;
-        context.DrawRectangle(Background, null, new Rect(0, 0, ActualWidth, ActualHeight));
+        drawingContext.DrawRectangle(Background, null, new Rect(0, 0, ActualWidth, ActualHeight));
 
         Rect Span(double from, double length, double thickness, double offset = 0) => horizontal
             ? new Rect(from, offset, length, thickness)
@@ -90,13 +90,13 @@ public sealed class Ruler : FrameworkElement
             var end = Math.Min(along, Origin + Length);
             if (end > start)
             {
-                context.DrawRectangle(PageBrush, null, Span(start, end - start, across));
+                drawingContext.DrawRectangle(PageBrush, null, Span(start, end - start, across));
             }
         }
 
         var pen = new Pen(Foreground, 1);
         // Do not freeze the shared resource brush through this pen.
-        context.DrawLine(pen, horizontal ? new Point(0, across - 0.5) : new Point(across - 0.5, 0), horizontal ? new Point(along, across - 0.5) : new Point(across - 0.5, along));
+        drawingContext.DrawLine(pen, horizontal ? new Point(0, across - 0.5) : new Point(across - 0.5, 0), horizontal ? new Point(along, across - 0.5) : new Point(across - 0.5, along));
 
         var perUnit = DipsPerUnit;
         if (perUnit > 0 && double.IsFinite(perUnit))
@@ -120,7 +120,7 @@ public sealed class Ruler : FrameworkElement
                 var isMajor = i % minorCount == 0;
                 var isHalf = !isMajor && minorCount == 10 && i % 5 == 0;
                 var tick = isMajor ? across * 0.55 : isHalf ? across * 0.35 : across * 0.2;
-                context.DrawLine(pen,
+                drawingContext.DrawLine(pen,
                     horizontal ? new Point(position, across - tick) : new Point(across - tick, position),
                     horizontal ? new Point(position, across) : new Point(across, position));
 
@@ -131,14 +131,14 @@ public sealed class Ruler : FrameworkElement
                         Format(value), CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Font, 9, Foreground, dpi);
                     if (horizontal)
                     {
-                        context.DrawText(label, new Point(position + 2, 1));
+                        drawingContext.DrawText(label, new Point(position + 2, 1));
                     }
                     else
                     {
                         // Turned to read from the bottom, like most drawing programs.
-                        context.PushTransform(new RotateTransform(-90, 1, position - 2));
-                        context.DrawText(label, new Point(1, position - 2));
-                        context.Pop();
+                        drawingContext.PushTransform(new RotateTransform(-90, 1, position - 2));
+                        drawingContext.DrawText(label, new Point(1, position - 2));
+                        drawingContext.Pop();
                     }
                 }
             }
@@ -147,7 +147,7 @@ public sealed class Ruler : FrameworkElement
         if (!double.IsNaN(CursorPosition) && CursorPosition >= 0 && CursorPosition <= along)
         {
             var cursor = new Pen(CursorBrush, 1);
-            context.DrawLine(cursor,
+            drawingContext.DrawLine(cursor,
                 horizontal ? new Point(CursorPosition, 0) : new Point(0, CursorPosition),
                 horizontal ? new Point(CursorPosition, across) : new Point(across, CursorPosition));
         }

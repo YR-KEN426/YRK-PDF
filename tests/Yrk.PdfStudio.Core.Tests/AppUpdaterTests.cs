@@ -32,7 +32,7 @@ public sealed class AppUpdaterTests
     [InlineData("entry")]
     public async Task Abnormal_startup_identity_never_enables_or_calls_velopack(string fault)
     {
-        PackageIdentity.NameQuery query = (ref uint length, StringBuilder? buffer) =>
+        PackageIdentity.NameQuery query = (ref uint length, char[]? buffer) =>
         {
             if (fault == "dll") throw new DllNotFoundException();
             if (fault == "entry") throw new EntryPointNotFoundException();

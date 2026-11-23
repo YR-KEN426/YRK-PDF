@@ -99,6 +99,7 @@ public sealed class AppUpdater
     /// <exception cref="UpdateVerificationException">The update could not be authenticated.</exception>
     /// <param name="downloadStarting">Called synchronously before downloading, with full-package bytes and version.
     /// Like progress, this callback may run on a worker thread.</param>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1068", Justification = "Retain the public updater API parameter order for existing positional callbacks.")]
     public async Task<UpdateInfo?> CheckAndDownloadAsync(Action<int>? progress = null, CancellationToken cancellationToken = default,
         Action<long, string>? downloadStarting = null)
     {

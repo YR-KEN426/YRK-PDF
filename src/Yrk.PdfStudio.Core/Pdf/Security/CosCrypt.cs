@@ -104,12 +104,16 @@ internal sealed class CosCrypt : CosEncryption
             var bytes = encoding.GetBytes(password);
 
             // Owner password (algorithm 7): it decrypts O into the padded user password.
+#pragma warning disable CA5351 // PDF Standard Security Handler revisions 2-4 require MD5 for legacy encryption.
             var ownerKey = MD5.HashData(Pad(bytes));
+#pragma warning restore CA5351
             if (r >= 3)
             {
                 for (var i = 0; i < 50; i++)
                 {
+#pragma warning disable CA5351 // PDF Standard Security Handler revisions 2-4 require MD5 for legacy encryption.
                     ownerKey = MD5.HashData(ownerKey);
+#pragma warning restore CA5351
                 }
             }
 
@@ -226,7 +230,9 @@ internal sealed class CosCrypt : CosEncryption
             (byte)id.Generation, (byte)(id.Generation >> 8),
             .. aes ? "sAlT"u8.ToArray() : [],
         ];
+#pragma warning disable CA5351 // PDF Standard Security Handler revisions 2-4 require MD5 for legacy encryption.
         return MD5.HashData(input)[..Math.Min(_key.Length + 5, 16)];
+#pragma warning restore CA5351
     }
 
     private static (Method Strings, Method Streams) Methods(CosDictionary encrypt, int v)
@@ -269,12 +275,16 @@ internal sealed class CosCrypt : CosEncryption
             .. id,
             .. r >= 4 && !encryptMetadata ? new byte[] { 0xFF, 0xFF, 0xFF, 0xFF } : [],
         ];
+#pragma warning disable CA5351 // PDF Standard Security Handler revisions 2-4 require MD5 for legacy encryption.
         var hash = MD5.HashData(input);
+#pragma warning restore CA5351
         if (r >= 3)
         {
             for (var i = 0; i < 50; i++)
             {
+#pragma warning disable CA5351 // PDF Standard Security Handler revisions 2-4 require MD5 for legacy encryption.
                 hash = MD5.HashData(hash.AsSpan(0, length));
+#pragma warning restore CA5351
             }
         }
 
@@ -289,7 +299,9 @@ internal sealed class CosCrypt : CosEncryption
             return u.Length >= 32 && Rc4(key, Padding).AsSpan().SequenceEqual(u.AsSpan(0, 32));
         }
 
+#pragma warning disable CA5351 // PDF Standard Security Handler revisions 2-4 require MD5 for legacy encryption.
         var value = Rc4(key, MD5.HashData([.. Padding, .. id]));
+#pragma warning restore CA5351
         for (var i = 1; i <= 19; i++)
         {
             value = Rc4(key.Select(b => (byte)(b ^ i)).ToArray(), value);

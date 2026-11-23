@@ -674,7 +674,7 @@ public partial class ScanDialog : Window
     }
     private async void OnCropApply(object sender, RoutedEventArgs e) => await ApplyCropAsync(false);
     private async void OnCropReset(object sender, RoutedEventArgs e) => await ApplyCropAsync(true);
-    private bool CropMetric => System.Globalization.RegionInfo.CurrentRegion.IsMetric;
+    private static bool CropMetric => System.Globalization.RegionInfo.CurrentRegion.IsMetric;
     private (double X, double Y) CropDpi => _cropEntry is { } entry && entry.Page.Rotation % 180 != 0
         ? (entry.Page.DpiY, entry.Page.DpiX) : (_cropEntry?.Page.DpiX ?? 96, _cropEntry?.Page.DpiY ?? 96);
     private void UpdateCropNumbers()

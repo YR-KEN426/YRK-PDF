@@ -26,6 +26,7 @@ public static class PdfRedactor
     private const int ImageDpi = 200;
     private const int JpegQuality = 90;
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1068", Justification = "Retain the public redaction API parameter order for existing positional callers.")]
     public static async Task<PdfRedactionResult> RedactAsync(
         byte[] pdf,
         IReadOnlyList<PdfRedactionArea> areas,

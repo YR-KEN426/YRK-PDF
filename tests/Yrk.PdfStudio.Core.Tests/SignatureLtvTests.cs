@@ -94,7 +94,7 @@ public sealed class SignatureLtvTests
     public async Task B_LT_uses_DSS_issuers_and_CRLs_without_a_network_revocation_source(bool onlineFallback)
     {
         using var pki = new TestPki();
-        var source = new TestRevocationSource(pki.Crl(pki.Ca), pki.Crl(pki.Root));
+        var source = new TestRevocationSource(TestPki.Crl(pki.Ca), TestPki.Crl(pki.Root));
         var pdf = await PdfSigner.SignAsync(Store(Source, [pki.Root, pki.Ca]),
             new(pki.Signer, RevocationSource: source));
         Assert.Equal(2, source.Calls);
@@ -152,14 +152,14 @@ public sealed class SignatureLtvTests
     {
         using var pki = new TestPki();
         var signed = await PdfSigner.SignAsync(Source, new(pki.Signer));
-        var pdf = Store(signed, [pki.Ca, pki.Root], pki.BadCrl(kind), pki.Crl(pki.Root));
+        var pdf = Store(signed, [pki.Ca, pki.Root], pki.BadCrl(kind), TestPki.Crl(pki.Root));
         var result = Assert.Single(PdfSignatureVerifier.Verify(pdf, pki.Options()));
         Assert.True(result.IsIntact);
         Assert.False(result.RevocationChecked);
         Assert.Equal(PdfSignerIdentity.Trusted, result.Identity);
 
         // An invalid item must not prevent a later valid item being used.
-        var withGood = Store(signed, [pki.Ca, pki.Root], pki.BadCrl(kind), pki.Crl(pki.Ca), pki.Crl(pki.Root));
+        var withGood = Store(signed, [pki.Ca, pki.Root], pki.BadCrl(kind), TestPki.Crl(pki.Ca), TestPki.Crl(pki.Root));
         Assert.True(Assert.Single(PdfSignatureVerifier.Verify(withGood, pki.Options())).RevocationChecked);
     }
 
@@ -231,8 +231,8 @@ public sealed class SignatureLtvTests
     {
         using var pki = new TestPki();
         var signed = await PdfSigner.SignAsync(Source, new(pki.Signer));
-        var leafCrl = pki.Crl(pki.Ca, revoked: intermediate ? null : pki.Signer);
-        var caCrl = pki.Crl(pki.Root, revoked: intermediate ? pki.Ca : null);
+        var leafCrl = TestPki.Crl(pki.Ca, revoked: intermediate ? null : pki.Signer);
+        var caCrl = TestPki.Crl(pki.Root, revoked: intermediate ? pki.Ca : null);
         var result = Assert.Single(PdfSignatureVerifier.Verify(Store(signed, [pki.Ca, pki.Root], leafCrl, caCrl), pki.Options()));
         Assert.True(result.RevocationChecked);
         Assert.Equal(PdfSignerIdentity.Revoked, result.Identity);
@@ -244,7 +244,7 @@ public sealed class SignatureLtvTests
     {
         using var pki = new TestPki();
         var signed = await PdfSigner.SignAsync(Source, new(pki.Signer));
-        var result = Assert.Single(PdfSignatureVerifier.Verify(Store(signed, [pki.Ca, pki.Root], pki.Crl(pki.Ca)), pki.Options()));
+        var result = Assert.Single(PdfSignatureVerifier.Verify(Store(signed, [pki.Ca, pki.Root], TestPki.Crl(pki.Ca)), pki.Options()));
         Assert.False(result.RevocationChecked);
     }
 
@@ -254,9 +254,9 @@ public sealed class SignatureLtvTests
         using var pki = new TestPki();
         var original = Store(Source, [pki.Ca, pki.Root]);
         var first = await PdfSigner.SignAsync(original, new(pki.Signer,
-            RevocationSource: new TestRevocationSource(pki.Crl(pki.Ca), pki.Crl(pki.Root))));
+            RevocationSource: new TestRevocationSource(TestPki.Crl(pki.Ca), TestPki.Crl(pki.Root))));
         var second = await PdfSigner.SignAsync(first, new(pki.Signer,
-            RevocationSource: new TestRevocationSource(pki.Crl(pki.Ca), pki.Crl(pki.Root))));
+            RevocationSource: new TestRevocationSource(TestPki.Crl(pki.Ca), TestPki.Crl(pki.Root))));
         var results = PdfSignatureVerifier.Verify(second, pki.Options());
         Assert.Equal(2, results.Count);
         Assert.All(results, r =>
@@ -311,7 +311,7 @@ public sealed class SignatureLtvTests
     {
         using var pki = new TestPki();
         var time = DateTimeOffset.UtcNow.AddDays(-3);
-        var crl = pki.Crl(pki.Ca, thisUpdate: time.AddDays(-1), nextUpdate: time.AddDays(1));
+        var crl = TestPki.Crl(pki.Ca, thisUpdate: time.AddDays(-1), nextUpdate: time.AddDays(1));
         Assert.True(CrlValidation.TryCheck(crl, pki.Signer, pki.Ca, time, out var revoked));
         Assert.False(revoked);
         Assert.False(CrlValidation.TryCheck(crl, pki.Signer, pki.Ca, DateTimeOffset.UtcNow, out _));
@@ -376,7 +376,7 @@ public sealed class SignatureLtvTests
             CustomTrustRoots = new X509Certificate2Collection(Root),
         };
 
-        internal byte[] Crl(X509Certificate2 issuer, DateTimeOffset? thisUpdate = null, DateTimeOffset? nextUpdate = null,
+        internal static byte[] Crl(X509Certificate2 issuer, DateTimeOffset? thisUpdate = null, DateTimeOffset? nextUpdate = null,
             X509Certificate2? revoked = null)
         {
             var builder = new CertificateRevocationListBuilder();

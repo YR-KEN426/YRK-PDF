@@ -34,7 +34,7 @@ public sealed class BackupImportCoordinator
     public BackupImportResult Import(string path, string data, string temp, ReadOnlySpan<char> password, bool replace, string version)
     {
         SafetyBackupCreated = false;
-        _reader.Inspect(path, password); // Wrong password/damaged archive must not create even a safety backup.
+        BackupReader.Inspect(path, password); // Wrong password/damaged archive must not create even a safety backup.
         try
         {
             BackupFormat.CheckNoLinks(data);
@@ -52,7 +52,7 @@ public sealed class BackupImportCoordinator
                 if (!file.Exists || file.Length <= BackupFormat.HeaderBytes + BackupFormat.TagBytes + 22
                     || file.Length > BackupFormat.MaxBackupFileBytes) throw new IOException();
                 // Full authentication, hashes and bounds, with strict link checks on this internal file.
-                _reader.Inspect(backup, password, checkLinks: true);
+                BackupReader.Inspect(backup, password, checkLinks: true);
                 SafetyBackupCreated = true;
             }
         }

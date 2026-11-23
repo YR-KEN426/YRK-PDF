@@ -247,6 +247,7 @@ public sealed class AppSaveTests
         Assert.Contains("Monthly report", await document.GetPageTextAsync(0));
     }
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool CreateHardLink(string fileName, string existingFileName, IntPtr securityAttributes);

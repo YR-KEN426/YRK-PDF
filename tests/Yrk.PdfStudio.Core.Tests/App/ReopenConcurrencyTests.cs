@@ -25,7 +25,7 @@ public sealed partial class SavedItemEditingTests
                 var proxy = DispatchProxy.Create<IPdfDocument, SignatureSecurityTests.TestProxy>();
                 ((SignatureSecurityTests.TestProxy)(object)proxy).Handle = (method, args) =>
                     method.Name == nameof(IAsyncDisposable.DisposeAsync) && armed
-                        ? PauseRelease(d) : method.Invoke(d, args);
+                        ? new ValueTask(PauseRelease(d).AsTask()) : method.Invoke(d, args);
                 return proxy;
             });
             try

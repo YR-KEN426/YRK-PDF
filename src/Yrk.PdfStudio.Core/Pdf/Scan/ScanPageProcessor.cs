@@ -124,10 +124,10 @@ public sealed class ScanPageProcessor(IPdfImageCodec codec, IScanOrientationDete
         return new(bitmap.Width, bitmap.Height, dpiX, dpiY, colorMode, data, analysis.IsBlank);
     }
 
-    public ScanPageAnalysis Analyze(ScannedPage page, ScanSettings settings, int rotation = 0, CancellationToken ct = default)
+    public static ScanPageAnalysis Analyze(ScannedPage page, ScanSettings settings, int rotation = 0, CancellationToken ct = default)
         => Prepare(page, settings, rotation, ct).Analysis;
 
-    public (NormalizedRect? Paper, NormalizedRect? Content) DetectCropBounds(ScannedPage page, ScanSettings settings,
+    public static (NormalizedRect? Paper, NormalizedRect? Content) DetectCropBounds(ScannedPage page, ScanSettings settings,
         int rotation = 0, CancellationToken ct = default)
     {
         var prepared = Prepare(page, settings with { AutoCrop = true }, rotation, ct);
@@ -135,7 +135,7 @@ public sealed class ScanPageProcessor(IPdfImageCodec codec, IScanOrientationDete
         return (prepared.Analysis.Keep, ScanCleanup.ContentBounds(adjusted));
     }
 
-    public PdfBitmap RenderPreview(ScannedPage page, ScanSettings settings, int rotation, int maxSide,
+    public static PdfBitmap RenderPreview(ScannedPage page, ScanSettings settings, int rotation, int maxSide,
         NormalizedRect? crop = null, bool applyCrop = false, CancellationToken ct = default)
     {
         var bitmap = PreparePreview(page, settings, rotation, maxSide, crop, applyCrop, ct);
@@ -143,7 +143,7 @@ public sealed class ScanPageProcessor(IPdfImageCodec codec, IScanOrientationDete
     }
 
     /// <summary>Geometry can be reused for tone changes; whitening belongs in the geometry cache key.</summary>
-    public PdfBitmap PreparePreview(ScannedPage page, ScanSettings settings, int rotation, int maxSide,
+    public static PdfBitmap PreparePreview(ScannedPage page, ScanSettings settings, int rotation, int maxSide,
         NormalizedRect? crop = null, bool applyCrop = false, CancellationToken ct = default)
     {
         var prepared = Prepare(CreatePreviewPage(page, maxSide, ct), settings, rotation, ct);

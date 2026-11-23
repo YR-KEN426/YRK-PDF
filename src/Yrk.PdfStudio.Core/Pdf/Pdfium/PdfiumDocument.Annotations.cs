@@ -15,10 +15,10 @@ internal sealed partial class PdfiumDocument
     // The text page of the page being selected on, kept while the user drags.
     private (int Index, IntPtr Page, IntPtr Text)? _textPageCache;
 
-    public Task<PdfTextSelection?> GetTextSelectionAsync(int pageIndex, NormalizedPoint start, NormalizedPoint end, CancellationToken cancellationToken = default)
+    public Task<PdfTextSelection?> GetTextSelectionAsync(int pageIndex, NormalizedPoint start, NormalizedPoint endPoint, CancellationToken cancellationToken = default)
     {
         ValidatePageIndex(pageIndex);
-        return _engine.InvokeAsync(() => SelectText(pageIndex, start, end), PdfWorkPriority.Interactive, cancellationToken);
+        return _engine.InvokeAsync(() => SelectText(pageIndex, start, endPoint), PdfWorkPriority.Interactive, cancellationToken);
     }
 
     public Task<IReadOnlyList<PdfAnnotation>> GetAnnotationsAsync(int pageIndex, CancellationToken cancellationToken = default)

@@ -27,10 +27,12 @@ internal sealed class VerifiedUpdateSource : IUpdateSource
     private const string InsecureRedirect = "Signature redirect must use HTTPS.";
     private const string TooManyRedirects = "Too many signature redirects.";
 
+#pragma warning disable CA5399 // Preserve network behavior: this client fetches only signatures; packages require verification with the embedded update key.
     private static readonly HttpClient SignatureClient = new(new HttpClientHandler { AllowAutoRedirect = false })
     {
         Timeout = TimeSpan.FromSeconds(30)
     };
+#pragma warning restore CA5399
 
     private readonly IUpdateSource _inner;
     private readonly string _packageId;

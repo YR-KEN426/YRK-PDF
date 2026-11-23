@@ -57,7 +57,7 @@ public partial class ImportDialog : Window
         try
         {
             var path = FileInput.Text;
-            var manifest = await BackupDialogSupport.RunAsync(secure, secret => new BackupReader().Inspect(path, secret));
+            var manifest = await BackupDialogSupport.RunAsync(secure, secret => BackupReader.Inspect(path, secret));
             foreach (var group in manifest.Files.GroupBy(file => BackupWriter.Category(file.Path)))
                 Contents.Items.Add(Loc.F("{0}: {1} file(s)", CategoryName(group.Key), group.Count()));
             if (manifest.Files.Count == 0) Contents.Items.Add(Loc.T("This backup contains no data."));

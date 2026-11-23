@@ -34,6 +34,32 @@ public sealed class ProtectedEditTests : IDisposable
     }
 
     [Fact]
+    public async Task Thai_password_and_path_survive_group_edit_memory_probe_and_reopen()
+    {
+        const string password = "รหัสผ่านไทย123";
+        var input = PdfSecurity.Protect(File.ReadAllBytes(SamplePath),
+            new PdfProtection(password, "owner", PdfPermissions.All));
+        var path = Write("เอกสารภาษาไทย.pdf", input);
+        await Assert.ThrowsAsync<PdfPasswordRequiredException>(() => _engine.OpenAsync(path, "wrong"));
+        var mark = new YrkMark(YrkMarkKind.Image, Guid.NewGuid());
+        await using (var document = await _engine.OpenAsync(path, password))
+        {
+            Assert.Contains("invoice", await document.GetPageTextAsync(0));
+            // Group creation calls ApplyCos, including FPDF_LoadMemDocument64 with OpenPassword.
+            await document.AddImageAsync(0, Solid(), new(.1, .1, .2, .2), style: new(Mark: mark));
+            var item = Assert.Single(await document.GetPageItemsAsync(0), i => i.Group == mark.Group);
+            Assert.Null(item.EditError);
+            await document.MovePageItemAsync(item.Reference, new(.1, .1));
+            path = Path.Combine(_folder.FullName, "บันทึกภาษาไทย.pdf");
+            await document.SaveAsync(path);
+        }
+        await Assert.ThrowsAsync<PdfPasswordRequiredException>(() => _engine.OpenAsync(path));
+        await using var reopened = await _engine.OpenAsync(path, password);
+        Assert.Contains("invoice", await reopened.GetPageTextAsync(0));
+        Assert.Contains(await reopened.GetPageItemsAsync(0), i => i.Group == mark.Group);
+    }
+
+    [Fact]
     public async Task Signs_a_file_with_an_open_password_and_keeps_both_passwords()
     {
         var input = PdfSecurity.Protect(File.ReadAllBytes(SamplePath), new PdfProtection("เปิด123", "owner", PdfPermissions.FillForms | PdfPermissions.Print));

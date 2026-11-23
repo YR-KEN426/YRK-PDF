@@ -61,7 +61,7 @@ public sealed class OcrReviewViewModel : ObservableObject, IAsyncDisposable
     public void SelectWord(OcrReviewWord word)
     {
         var index = Words.ToList().IndexOf(word);
-        if (index < 0) throw new ArgumentException(nameof(word));
+        if (index < 0) throw new ArgumentException("The word does not belong to this page.", nameof(word));
         _selected = index;
         _pagePosition = PageIndices.ToList().IndexOf(word.PageIndex);
         EditText = WordText(word);

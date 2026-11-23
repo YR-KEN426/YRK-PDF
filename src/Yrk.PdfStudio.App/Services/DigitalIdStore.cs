@@ -74,7 +74,7 @@ public sealed class DigitalIdStore
 
     /// <summary>Opens the certificate with its private key. Files need their password.</summary>
     /// <exception cref="CryptographicException">Wrong password or unreadable file.</exception>
-    public X509Certificate2 Open(DigitalId id, string? password)
+    public static X509Certificate2 Open(DigitalId id, string? password)
     {
         if (id.FilePath is { } path)
         {
@@ -106,7 +106,7 @@ public sealed class DigitalIdStore
 
     /// <summary>Copies an ID file elsewhere, for safe keeping; the copy stays protected by the ID's password.</summary>
     /// <exception cref="CryptographicException">Wrong password.</exception>
-    public void BackUp(DigitalId id, string password, string target)
+    public static void BackUp(DigitalId id, string password, string target)
     {
         CheckPassword(id, password);
         File.Copy(id.FilePath!, target, overwrite: true);
@@ -120,7 +120,7 @@ public sealed class DigitalIdStore
         _remove(id.FilePath!);
     }
 
-    private void CheckPassword(DigitalId id, string password)
+    private static void CheckPassword(DigitalId id, string password)
     {
         if (!id.IsFile)
         {

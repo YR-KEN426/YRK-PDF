@@ -116,9 +116,11 @@ public interface IPdfDocument : IAsyncDisposable
     Task ApplyFormEditsAsync(IReadOnlyList<PdfFormFieldEdit> edits, CancellationToken cancellationToken = default);
 
     /// <summary>Draws an image into the page content (flattened) at a page-relative position.</summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1068", Justification = "Retain the established interface parameter order for implementations and positional callers.")]
     Task AddImageAsync(int pageIndex, PdfImage image, NormalizedRect bounds, CancellationToken cancellationToken = default, PlacementStyle? style = null);
 
     /// <summary>Draws filled vector shapes into the page content, scaled to a page-relative rectangle (stays upright on rotated pages).</summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1068", Justification = "Retain the established interface parameter order for implementations and positional callers.")]
     Task AddVectorAsync(int pageIndex, PdfVectorArt art, NormalizedRect bounds, CancellationToken cancellationToken = default, PlacementStyle? style = null);
 
     /// <summary>
@@ -129,15 +131,19 @@ public interface IPdfDocument : IAsyncDisposable
     Task<IReadOnlyList<PdfPageItem>> GetPageItemsAsync(int pageIndex, CancellationToken cancellationToken = default);
 
     /// <summary>Moves an item by a page-relative displayed delta. Untagged images are delete-only.</summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1068", Justification = "Retain the established interface parameter order for implementations and positional callers.")]
     Task MovePageItemAsync(PdfPageItemRef item, NormalizedPoint delta, CancellationToken cancellationToken = default, PdfItemEditOptions? options = null);
 
     /// <summary>Rotates about the displayed bounds' centre; positive degrees are clockwise.</summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1068", Justification = "Retain the established interface parameter order for implementations and positional callers.")]
     Task RotatePageItemAsync(PdfPageItemRef item, double degrees, CancellationToken cancellationToken = default, PdfItemEditOptions? options = null);
 
     /// <summary>0…1 group alpha (native edits have 8-bit precision). For legacy items 1 means the saved, already attenuated artwork.</summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1068", Justification = "Retain the established interface parameter order for implementations and positional callers.")]
     Task SetPageItemOpacityAsync(PdfPageItemRef item, double opacity, CancellationToken cancellationToken = default, PdfItemEditOptions? options = null);
 
     /// <summary>Removes the entire marked group, or one untagged image occurrence.</summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1068", Justification = "Retain the established interface parameter order for implementations and positional callers.")]
     Task RemovePageItemAsync(PdfPageItemRef item, CancellationToken cancellationToken = default, PdfItemEditOptions? options = null);
 
     /// <summary>
@@ -146,6 +152,7 @@ public interface IPdfDocument : IAsyncDisposable
     /// is shown. Used for signatures supplied as PDF. Rotation is supported; opacity must be 1.
     /// </summary>
     /// <exception cref="NotSupportedException">The style requests opacity other than 1 for a PDF form.</exception>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1068", Justification = "Retain the established interface parameter order for implementations and positional callers.")]
     Task AddPdfPageAsync(int pageIndex, byte[] pdf, NormalizedRect sourceCrop, NormalizedRect bounds, CancellationToken cancellationToken = default, PlacementStyle? style = null);
 
     /// <summary>
@@ -184,7 +191,7 @@ public interface IPdfDocument : IAsyncDisposable
     // Text selection and annotations.
 
     /// <summary>The characters between two points (in reading order), or null when there is no text there.</summary>
-    Task<PdfTextSelection?> GetTextSelectionAsync(int pageIndex, NormalizedPoint start, NormalizedPoint end, CancellationToken cancellationToken = default);
+    Task<PdfTextSelection?> GetTextSelectionAsync(int pageIndex, NormalizedPoint start, NormalizedPoint endPoint, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<PdfAnnotation>> GetAnnotationsAsync(int pageIndex, CancellationToken cancellationToken = default);
 

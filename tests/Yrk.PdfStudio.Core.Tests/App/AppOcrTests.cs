@@ -388,7 +388,7 @@ public sealed class AppOcrTests
     {
         var proxy = DispatchProxy.Create<IPdfDocument, SignatureSecurityTests.TestProxy>();
         ((SignatureSecurityTests.TestProxy)(object)proxy).Handle = (method, args) =>
-            method.Name == nameof(IAsyncDisposable.DisposeAsync) ? DisposeAsync() : method.Invoke(document, args);
+            method.Name == nameof(IAsyncDisposable.DisposeAsync) ? new ValueTask(DisposeAsync().AsTask()) : method.Invoke(document, args);
         return proxy;
 
         async ValueTask DisposeAsync()

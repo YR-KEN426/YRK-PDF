@@ -37,7 +37,7 @@ public sealed class ScanGlassRegressionTests
     {
         var page = WhiteGlass(ink: ink);
         Assert.Null(ScanCleanup.Check(page.Bitmap).Keep);
-        var bounds = new ScanPageProcessor(new WpfImageCodec()).DetectCropBounds(page, new(AutoStraighten: false));
+        var bounds = ScanPageProcessor.DetectCropBounds(page, new(AutoStraighten: false));
         Assert.Null(bounds.Paper);
         Assert.Equal(new NormalizedRect(150.0 / 600, 250.0 / 800, 292.0 / 600, 283.0 / 800), bounds.Content);
         var frame = new ScanCropFrame(600, 800, null, bounds.Paper, bounds.Content, 100, 100);
@@ -45,7 +45,7 @@ public sealed class ScanGlassRegressionTests
         Assert.Equal(150 - margin, frame.Box.X, 6); Assert.Equal(250 - margin, frame.Box.Y, 6);
         Assert.Equal(292 + margin * 2, frame.Box.Width, 6); Assert.Equal(283 + margin * 2, frame.Box.Height, 6);
         var adjusted = page with { Adjustments = new(Brightness: -20, Contrast: 15, Straighten: false) };
-        Assert.Equal(bounds.Content, new ScanPageProcessor(new WpfImageCodec()).DetectCropBounds(adjusted, new(AutoStraighten: false)).Content);
+        Assert.Equal(bounds.Content, ScanPageProcessor.DetectCropBounds(adjusted, new(AutoStraighten: false)).Content);
     }
 
     [Fact]

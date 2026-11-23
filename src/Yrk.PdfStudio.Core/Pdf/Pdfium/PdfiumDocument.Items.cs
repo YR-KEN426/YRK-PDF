@@ -25,7 +25,7 @@ internal sealed partial class PdfiumDocument
             var origin = DeviceToPage(page, w, h, 0, 0);
             var end = DeviceToPage(page, w, h, delta.X, delta.Y);
             Transform(selection, new(1, 0, 0, 1, end.X - origin.X, end.Y - origin.Y));
-        }, false, cancellationToken, options);
+        }, false, options, cancellationToken);
     }
 
     public Task RotatePageItemAsync(PdfPageItemRef item, double degrees, CancellationToken cancellationToken = default, PdfItemEditOptions? options = null)
@@ -40,7 +40,7 @@ internal sealed partial class PdfiumDocument
             var c = Math.Cos(theta);
             var s = Math.Sin(theta);
             Transform(selection, new(c, -s, s, c, x - c * x - s * y, y + s * x - c * y));
-        }, false, cancellationToken, options);
+        }, false, options, cancellationToken);
     }
 
     public Task SetPageItemOpacityAsync(PdfPageItemRef item, double opacity, CancellationToken cancellationToken = default, PdfItemEditOptions? options = null)
@@ -53,7 +53,7 @@ internal sealed partial class PdfiumDocument
             if (PdfiumNative.FPDFPageObj_SetFillColor(obj, 0, 0, 0, alpha) == 0
                 || PdfiumNative.FPDFPageObj_SetStrokeColor(obj, 0, 0, 0, alpha) == 0)
                 throw new PdfException("The group's opacity could not be changed.");
-        }, false, cancellationToken, options);
+        }, false, options, cancellationToken);
     }
 
     public Task RemovePageItemAsync(PdfPageItemRef item, CancellationToken cancellationToken = default, PdfItemEditOptions? options = null) =>
@@ -65,9 +65,9 @@ internal sealed partial class PdfiumDocument
                     throw new PdfException("The placed item could not be removed.");
                 PdfiumNative.FPDFPageObj_Destroy(obj);
             }
-        }, true, cancellationToken, options);
+        }, true, options, cancellationToken);
 
-    private Task<bool> EditItem(PdfPageItemRef reference, Action<ItemObjects> edit, bool delete, CancellationToken cancellationToken, PdfItemEditOptions? options)
+    private Task<bool> EditItem(PdfPageItemRef reference, Action<ItemObjects> edit, bool delete, PdfItemEditOptions? options, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(reference);
         ValidatePageIndex(reference.PageIndex);

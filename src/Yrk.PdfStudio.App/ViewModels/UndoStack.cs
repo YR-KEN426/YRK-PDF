@@ -1,6 +1,7 @@
 namespace Yrk.PdfStudio.App.ViewModels;
 
 /// <summary>A simple undo/redo history of reversible actions.</summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Naming", "CA1711", Justification = "This public undo history is used across view models and tests as a stack.")]
 public sealed class UndoStack
 {
     private const int Capacity = 200;

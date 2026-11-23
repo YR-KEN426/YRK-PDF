@@ -236,7 +236,7 @@ public sealed class AppConvertScanTests
             ((SignatureSecurityTests.TestProxy)(object)proxy).Handle = (method, args) =>
             {
                 if (phase == "export" && method.Name == nameof(IPdfDocument.GetPageTextSpansAsync)) cancel!();
-                if (phase == "before-publish" && method.Name == nameof(IAsyncDisposable.DisposeAsync)) return DisposeAsync();
+                if (phase == "before-publish" && method.Name == nameof(IAsyncDisposable.DisposeAsync)) return new ValueTask(DisposeAsync().AsTask());
                 return method.Invoke(document, args);
             };
             async ValueTask DisposeAsync() { await document.DisposeAsync(); cancel!(); }
@@ -392,7 +392,7 @@ public sealed class AppConvertScanTests
             if (!document.FilePath.EndsWith("rotated.pdf", StringComparison.Ordinal)) return document;
             var proxy = DispatchProxy.Create<IPdfDocument, SignatureSecurityTests.TestProxy>();
             ((SignatureSecurityTests.TestProxy)(object)proxy).Handle = (method, args) =>
-                method.Name == nameof(IAsyncDisposable.DisposeAsync) ? DisposeAsync() : method.Invoke(document, args);
+                method.Name == nameof(IAsyncDisposable.DisposeAsync) ? new ValueTask(DisposeAsync().AsTask()) : method.Invoke(document, args);
             async ValueTask DisposeAsync()
             {
                 await document.DisposeAsync();
@@ -435,7 +435,7 @@ public sealed class AppConvertScanTests
             var proxy = DispatchProxy.Create<IPdfDocument, SignatureSecurityTests.TestProxy>();
             ((SignatureSecurityTests.TestProxy)(object)proxy).Handle = (method, args) =>
             {
-                if (method.Name == nameof(IAsyncDisposable.DisposeAsync)) return DisposeAsync();
+                if (method.Name == nameof(IAsyncDisposable.DisposeAsync)) return new ValueTask(DisposeAsync().AsTask());
                 if (!injected && phase == "export" && method.Name == nameof(IPdfDocument.GetPageTextSpansAsync))
                 {
                     injected = true;
@@ -486,7 +486,7 @@ public sealed class AppConvertScanTests
             if (!document.FilePath.EndsWith("rotated.pdf", StringComparison.Ordinal)) return document;
             var proxy = DispatchProxy.Create<IPdfDocument, SignatureSecurityTests.TestProxy>();
             ((SignatureSecurityTests.TestProxy)(object)proxy).Handle = (method, args) =>
-                method.Name == nameof(IAsyncDisposable.DisposeAsync) ? DisposeAsync() : method.Invoke(document, args);
+                method.Name == nameof(IAsyncDisposable.DisposeAsync) ? new ValueTask(DisposeAsync().AsTask()) : method.Invoke(document, args);
             async ValueTask DisposeAsync()
             {
                 await document.DisposeAsync();
@@ -538,14 +538,14 @@ public sealed class AppConvertScanTests
     [InlineData(true, true)]
     [InlineData(true, false)]
     [InlineData(false, true)]
-    public async Task Signature_notice_is_in_summary_only_for_signed_searchable_pdf(bool signed, bool searchable)
+    public async Task Signature_notice_is_in_summary_only_for_signed_searchable_pdf(bool signedPdf, bool searchable)
     {
         await using var app = new AppTestHarness();
         using var key = RSA.Create(2048);
         var certificateRequest = new CertificateRequest("CN=Generated test signer", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         using var certificate = certificateRequest.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
         var bytes = ScanPdfFixture.Build("");
-        if (signed) bytes = await PdfSigner.SignAsync(bytes, new PdfSignRequest(certificate));
+        if (signedPdf) bytes = await PdfSigner.SignAsync(bytes, new PdfSignRequest(certificate));
         var source = WritePdf(app, bytes);
         var request = Configure(app, [source]);
         // Configure queues one request; consume it before replacing its output selection.
@@ -555,7 +555,7 @@ public sealed class AppConvertScanTests
         await app.Model.ConvertScanCommand.ExecuteAsync(null);
 
         const string notice = "The signature in the output PDF will show that the document was modified. The original file remains valid.";
-        Assert.Equal(signed && searchable, Result(app).Summary.Contains(notice, StringComparison.Ordinal));
+        Assert.Equal(signedPdf && searchable, Result(app).Summary.Contains(notice, StringComparison.Ordinal));
         Assert.Empty(app.Dialogs.Named("Confirm"));
         Assert.Equal(bytes, File.ReadAllBytes(source));
         AssertClean(app);

@@ -15,6 +15,7 @@ namespace Yrk.PdfStudio.App.ViewModels;
 
 public enum ScanAdjustmentScope { ThisPage, Selected, AllPages }
 
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "The preview semaphore must remain alive for in-flight renders to release it after the WPF dialog closes.")]
 public sealed class ScanViewModel(ScanSession session, IScannerService scanner, Dispatcher dispatcher) : ObservableObject
 {
     public ScanSession Session { get; } = session;
@@ -200,7 +201,7 @@ public sealed class ScanViewModel(ScanSession session, IScannerService scanner, 
             var side = await CaptureTemporaryAsync(device, settings, ct);
             if (CardFront is null) CardFront = side; else CardBack = side;
             side.Page.Adjustments = new(Straighten: false);
-            side.Page.Crop = (await Task.Run(() => Processor.Analyze(Session.Read(side.Page), settings, ct: ct), ct)).Keep;
+            side.Page.Crop = (await Task.Run(() => ScanPageProcessor.Analyze(Session.Read(side.Page), settings, ct: ct), ct)).Keep;
             AdjustmentMessage = side.Page.Crop is null ? Loc.T("No edges to crop were found") : string.Empty;
         }
         catch (InvalidOperationException) when (CardBack is not null && !ct.IsCancellationRequested) { throw; }
@@ -290,7 +291,7 @@ public sealed class ScanViewModel(ScanSession session, IScannerService scanner, 
         return Task.Run(() =>
         {
             var proxy = ScanPageProcessor.CreatePreviewPage(entry.PreviewPage ?? Session.Read(entry.Page), 1000, ct);
-            return Processor.DetectCropBounds(proxy with { Adjustments = edits }, settings, rotation, ct);
+            return ScanPageProcessor.DetectCropBounds(proxy with { Adjustments = edits }, settings, rotation, ct);
         }, ct);
     }
 
@@ -302,7 +303,7 @@ public sealed class ScanViewModel(ScanSession session, IScannerService scanner, 
         return await Task.Run(() =>
         {
             var proxy = ScanPageProcessor.CreatePreviewPage(entry.PreviewPage ?? Session.Read(entry.Page), 1000, ct);
-            return Processor.Analyze(proxy with { Adjustments = edits }, settings, rotation, ct).Keep;
+            return ScanPageProcessor.Analyze(proxy with { Adjustments = edits }, settings, rotation, ct).Keep;
         }, ct);
     }
     public void RemoveSelected()
@@ -499,7 +500,7 @@ public sealed class ScanViewModel(ScanSession session, IScannerService scanner, 
                     // The old thumbnail cache is 1400px. Read original dimensions only on a geometry miss.
                     if (entry.PreviewPage is not null) original = Session.Read(entry.Page).Bitmap;
                     var proxy = ScanPageProcessor.CreatePreviewPage(source, 1000, ct) with { Adjustments = edits };
-                    var geometry = Processor.PreparePreview(proxy, settings, rotation, 1000, rectangle, crop, ct);
+                    var geometry = ScanPageProcessor.PreparePreview(proxy, settings, rotation, 1000, rectangle, crop, ct);
                     var ratio = Math.Max(original.Width, original.Height) / (double)Math.Max(proxy.Bitmap.Width, proxy.Bitmap.Height);
                     _sourceSize = new(geometry.Width * ratio, geometry.Height * ratio);
                     _proxyGeometry = geometry;
@@ -517,7 +518,7 @@ public sealed class ScanViewModel(ScanSession session, IScannerService scanner, 
                     if (!plan.IsRegion)
                         maxSide = Math.Min(maxSide, (int)Math.Ceiling(plan.MaxSide / Math.Max(.001,
                             Math.Max(_sourceSize.Width, _sourceSize.Height) / Math.Max(source.Bitmap.Width, source.Bitmap.Height))));
-                    bitmap = Processor.PreparePreview(source, settings, rotation, maxSide, rectangle, crop, ct);
+                    bitmap = ScanPageProcessor.PreparePreview(source, settings, rotation, maxSide, rectangle, crop, ct);
                     region = plan.Region;
                     if (plan.IsRegion)
                         bitmap = ScanRegion.Crop(bitmap, new(region.X, region.Y, region.Width, region.Height), ct);
@@ -570,7 +571,7 @@ public sealed class ScanViewModel(ScanSession session, IScannerService scanner, 
             entry.Page.WhiteBackground = true;
             var page = entry.PreviewPage ??= await Task.Run(() => ScanPageProcessor.CreatePreviewPage(Session.Read(entry.Page), 1400));
             if (AutoOrientationEnabled) await AutoOrientAsync(entry, () => { });
-            entry.Page.Crop = (await Task.Run(() => Processor.Analyze(page with { Adjustments = entry.Page.Adjustments },
+            entry.Page.Crop = (await Task.Run(() => ScanPageProcessor.Analyze(page with { Adjustments = entry.Page.Adjustments },
                 Settings with { AutoCrop = true, AutoStraighten = true }, entry.Page.Rotation))).Keep;
             if (entry.Page.Crop is null) AdjustmentMessage = Loc.T("No edges to crop were found");
             await RefreshAsync(entry);
