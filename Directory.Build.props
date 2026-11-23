@@ -14,8 +14,8 @@
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <AnalysisModeSecurity>All</AnalysisModeSecurity>
   </PropertyGroup>
-  <!-- Test method names use underscores (Method_Case_Result) by convention. -->
+  <!-- Test method names use underscores (Method_Case_Result) by convention; inline arrays in InlineData/Assert are fine in tests (CA1861). -->
   <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Yrk.PdfStudio.Core.Tests'">
-    <NoWarn>$(NoWarn);CA1707</NoWarn>
+    <NoWarn>$(NoWarn);CA1707;CA1861</NoWarn>
   </PropertyGroup>
 </Project>

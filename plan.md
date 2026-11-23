@@ -30,6 +30,8 @@
 ## ขั้น 2: analyzers 234 ข้อ → 0 — แยก 2 ส่วน
 - **2a กลไก** `gpt-6-luna` · low: CA1806 (64), CA1859 (33) และกลุ่มที่แก้ตรงตัว ไม่เปลี่ยนพฤติกรรม
 - **2b ต้องคิด** `gpt-6.1-sol` · medium: CA2101 ใน `Pdf/Pdfium/PdfiumNative.cs` 5 จุด (กำหนด CharSet/marshalling ให้ถูก), MD5 `CosCrypt.cs` และ SHA1 `PdfSignatureVerifier.cs:1323` suppress เฉพาะจุดพร้อมเหตุผล (มาตรฐาน PDF), ข้อที่เหลือ
+- **เหลือหลัง 2a (นับ unique, Opus 2026-11-24):** CA1822 19, CA5351 18, CA1068 12, CA1001 12, CA2201 10, CA1711 9, CA2012 7, CA2101 5, CA1838 4, CA5350 3, CA1720 3, CA1716 3, CA2208 2, CA1725 2; CA1861 ในเทสต์ปิดใน `Directory.Build.props` แล้ว (แบบ CA1707); CA1711/CA1720/CA1716 (ชื่อ) ถ้าเปลี่ยนชื่อแล้วกระทบ API/XAML มาก ให้ suppress พร้อมเหตุผลแทน
+- ตรวจเพิ่มใน 2b: เทสต์ crop ของ `AppScanLayoutTests` ต้องรอปุ่ม Apply พร้อมเพราะเฟรม preview ซ้อน → ดูว่า `ScanDialog` (`_cropPreviewVersion` / `_previewVersion`) มีบั๊กจริงที่ผู้ใช้เจอได้ไหม
 - หลังเป็น 0: ใส่ `WarningsAsErrors` เฉพาะกลุ่ม Security ใน `Directory.Build.props` กันข้อใหม่
 - **ทดสอบ:** `dotnet build` 0 warning จาก analyzers, เทสต์ทั้งชุดผ่าน, Ken เปิด PDF/เซ็น/ปิดทับได้ปกติ; Claude ตรวจ 2b
 
