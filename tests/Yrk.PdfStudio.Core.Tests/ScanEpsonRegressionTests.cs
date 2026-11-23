@@ -10,6 +10,7 @@ using Yrk.PdfStudio.Core.Pdf.Scan;
 
 namespace Yrk.PdfStudio.Core.Tests;
 
+[Collection("WPF Application")]
 public sealed class ScanEpsonRegressionTests
 {
     private static readonly HttpClient Client = new();

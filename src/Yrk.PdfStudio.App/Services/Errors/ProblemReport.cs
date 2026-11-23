@@ -15,7 +15,8 @@ public static class ProblemReport
     private static readonly Regex StackFrame = new(@"^   at [\p{L}\p{M}\p{N}_.,+`<>|\[\]]+\([\p{L}\p{M}\p{N}_.,+`<>\[\]&*?\s]*\)", Options);
     private static readonly Regex SourceLine = new(@"^ in [^\r\n]+:line (?<line>[0-9]+)", Options);
 
-    public static string Build(string version, ErrorInfo? code, Exception? ex, string logFolder, DateTime now)
+    public static string Build(string version, ErrorInfo? code, Exception? ex, string logFolder, DateTime now,
+        Func<string, string>? redact = null)
     {
         var report = new StringBuilder(Feedback.ProgramInfo(version));
         if (code is not null) report.Append("\nError code: ").Append(code.Code);
@@ -24,7 +25,7 @@ public static class ProblemReport
         var lines = ReadLogTail(logFolder, now).Where(line => line.Length > 0).ToArray();
         if (lines.Length > 0) report.Append("\n\nRecent log:\n").AppendJoin('\n', lines);
 
-        return ReportRedactor.Redact(report.ToString());
+        return (redact ?? ReportRedactor.Redact)(report.ToString());
     }
 
     private static Queue<string> ReadLogTail(string logFolder, DateTime now)

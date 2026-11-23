@@ -6,6 +6,12 @@ namespace Yrk.PdfStudio.Core.Tests;
 public sealed class ProblemReportTests : IDisposable
 {
     private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("yrk-problem-report-");
+    private const string UserName = "ReportTestUser";
+    private const string MachineName = "ReportTestMachine";
+    private const string UserProfile = @"C:\Users\ReportTestUser";
+    private static string Redact(string text) => ReportRedactor.Redact(text, UserName, MachineName, UserProfile);
+    private static string Build(string version, ErrorInfo? code, Exception? ex, string logFolder, DateTime now)
+        => ProblemReport.Build(version, code, ex, logFolder, now, Redact);
     private static readonly DateTime Now = new(2026, 11, 15, 12, 0, 0);
     private string TodayLog => Path.Combine(_root.FullName, "errors-2026-11-15.log");
 
@@ -26,42 +32,42 @@ public sealed class ProblemReportTests : IDisposable
         File.WriteAllLines(TodayLog, lines);
         File.WriteAllText(Path.Combine(_root.FullName, "errors-2026-11-14.log"), "yesterday must not appear");
 
-        var report = ProblemReport.Build("1.2.3", null, null, _root.FullName, Now);
+        var report = Build("1.2.3", null, null, _root.FullName, Now);
 
-        var marker = ReportRedactor.Redact("\n\nRecent log:\n");
+        var marker = Redact("\n\nRecent log:\n");
         var markerIndex = report.IndexOf(marker, StringComparison.Ordinal);
         var tail = markerIndex < 0 ? "" : report[(markerIndex + marker.Length)..];
-        Assert.Equal(ReportRedactor.Redact(string.Join('\n', structure.TakeLast(40))), tail);
+        Assert.Equal(Redact(string.Join('\n', structure.TakeLast(40))), tail);
         Assert.True(tail.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length <= 40);
         Assert.DoesNotContain("yesterday must not appear", report);
         Assert.DoesNotContain("Acme", report);
-        if (count > 40) Assert.DoesNotContain(ReportRedactor.Redact(structure[0]), tail);
+        if (count > 40) Assert.DoesNotContain(Redact(structure[0]), tail);
     }
 
     [Fact]
     public void Program_info_comes_first_followed_by_optional_code_and_exception_type_only()
     {
-        var report = ProblemReport.Build("1.2.3", ErrorCatalog.AppDispatcherUnhandled,
+        var report = Build("1.2.3", ErrorCatalog.AppDispatcherUnhandled,
             new InvalidOperationException("exception message must not be included", new Exception("inner exception")), _root.FullName, Now);
 
-        Assert.Equal(ReportRedactor.Redact(Feedback.ProgramInfo("1.2.3")
+        Assert.Equal(Redact(Feedback.ProgramInfo("1.2.3")
             + "\nError code: YRK-APP-001\nException: InvalidOperationException"), report);
-        Assert.StartsWith(ReportRedactor.Redact(Feedback.ProgramInfo("1.2.3")), report);
+        Assert.StartsWith(Redact(Feedback.ProgramInfo("1.2.3")), report);
     }
 
     [Fact]
     public void Entire_report_including_program_info_and_log_is_redacted()
     {
-        var version = $"1.2.3 person@example.com x{Environment.UserName.ToUpperInvariant()}x x{Environment.MachineName.ToLowerInvariant()}x";
+        var version = $"1.2.3 person@example.com x{UserName.ToUpperInvariant()}x x{MachineName.ToLowerInvariant()}x";
         var line = $"[2026-11-15T12:00:00.0000000] YRK-FILE-002 System.IO.IOException: \"C:\\Program Files\\Private App\\ลับ ใหม่.pdf\" \"\\\\server\\share\\secret.pdf\" "
-            + $"%USERPROFILE% \"{Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)}\" "
-            + $"x{Environment.UserName.ToUpperInvariant()}x x{Environment.MachineName.ToLowerInvariant()}x mail@example.com";
+            + $"%USERPROFILE% \"{UserProfile}\" "
+            + $"x{UserName.ToUpperInvariant()}x x{MachineName.ToLowerInvariant()}x mail@example.com";
         const string frame = @"   at Namespace.Type.Method(String path) in C:\Private Folder\Acme payroll.cs:line 42";
         File.WriteAllLines(TodayLog, [line, frame]);
 
-        var report = ProblemReport.Build(version, null, null, _root.FullName, Now);
+        var report = Build(version, null, null, _root.FullName, Now);
 
-        Assert.Equal(ReportRedactor.Redact(Feedback.ProgramInfo(version)
+        Assert.Equal(Redact(Feedback.ProgramInfo(version)
             + "\n\nRecent log:\n[2026-11-15T12:00:00.0000000] YRK-FILE-002 System.IO.IOException"
             + "\n   at Namespace.Type.Method(String path) in <path>:line 42"), report);
         Assert.Contains("<path>", report);
@@ -83,7 +89,7 @@ public sealed class ProblemReportTests : IDisposable
             File.WriteAllText(TodayLog, "YRK-FILE-002 System.IO.IOException: invariant calendar log");
             File.WriteAllText(Path.Combine(_root.FullName, "errors-2569-11-15.log"), "YRK-EDIT-005 wrong calendar");
 
-            var report = ProblemReport.Build("1.2.3", null, null, _root.FullName, Now);
+            var report = Build("1.2.3", null, null, _root.FullName, Now);
 
             Assert.Contains("YRK-FILE-002 System.IO.IOException", report);
             Assert.DoesNotContain("YRK-EDIT-005", report);
@@ -101,8 +107,8 @@ public sealed class ProblemReportTests : IDisposable
     public void Free_form_log_lines_are_omitted_completely(string line)
     {
         File.WriteAllText(TodayLog, line);
-        Assert.Equal(ReportRedactor.Redact(Feedback.ProgramInfo("1.2.3")),
-            ProblemReport.Build("1.2.3", null, null, _root.FullName, Now));
+        Assert.Equal(Redact(Feedback.ProgramInfo("1.2.3")),
+            Build("1.2.3", null, null, _root.FullName, Now));
     }
 
     [Fact]
@@ -120,12 +126,12 @@ public sealed class ProblemReportTests : IDisposable
             "arbitrary message without structure",
         ]);
 
-        Assert.Equal(ReportRedactor.Redact(Feedback.ProgramInfo("1.2.3") + "\n\nRecent log:\n"
+        Assert.Equal(Redact(Feedback.ProgramInfo("1.2.3") + "\n\nRecent log:\n"
             + "[2026-11-15T12:00:00.0000000+07:00] YRK-SIG-025 System.IO.IOException\n"
             + "System.Net.Http.HttpRequestException\nInvalidOperationException\nSystem.Exception\n"
             + "   at Namespace.Type.Method(String path, Int32 count) in <path>:line 7\n"
             + "   at Namespace.Type.Other()\n   at Namespace.Type.Generic[T](T value) in <path>:line 8"),
-            ProblemReport.Build("1.2.3", null, null, _root.FullName, Now));
+            Build("1.2.3", null, null, _root.FullName, Now));
     }
 
     [Fact]
@@ -133,17 +139,17 @@ public sealed class ProblemReportTests : IDisposable
     {
         File.WriteAllLines(TodayLog, new[] { "YRK-APP-001 System.Exception: old error" }
             .Concat(Enumerable.Repeat("Open Acme payroll.pdf failed.", 40)));
-        Assert.Equal(ReportRedactor.Redact(Feedback.ProgramInfo("1.2.3")),
-            ProblemReport.Build("1.2.3", null, null, _root.FullName, Now));
+        Assert.Equal(Redact(Feedback.ProgramInfo("1.2.3")),
+            Build("1.2.3", null, null, _root.FullName, Now));
     }
 
     [Fact]
     public void Missing_log_file_or_folder_still_returns_program_info()
     {
-        Assert.Equal(ReportRedactor.Redact(Feedback.ProgramInfo("1.2.3")),
-            ProblemReport.Build("1.2.3", null, null, _root.FullName, Now));
-        Assert.Equal(ReportRedactor.Redact(Feedback.ProgramInfo("1.2.3")),
-            ProblemReport.Build("1.2.3", null, null, Path.Combine(_root.FullName, "missing"), Now));
+        Assert.Equal(Redact(Feedback.ProgramInfo("1.2.3")),
+            Build("1.2.3", null, null, _root.FullName, Now));
+        Assert.Equal(Redact(Feedback.ProgramInfo("1.2.3")),
+            Build("1.2.3", null, null, Path.Combine(_root.FullName, "missing"), Now));
     }
 
     [Fact]
@@ -152,8 +158,8 @@ public sealed class ProblemReportTests : IDisposable
         File.WriteAllText(TodayLog, "private log");
         using var locked = new FileStream(TodayLog, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
 
-        Assert.Equal(ReportRedactor.Redact(Feedback.ProgramInfo("1.2.3")),
-            ProblemReport.Build("1.2.3", null, null, _root.FullName, Now));
+        Assert.Equal(Redact(Feedback.ProgramInfo("1.2.3")),
+            Build("1.2.3", null, null, _root.FullName, Now));
     }
 
     [Fact]
@@ -170,8 +176,8 @@ public sealed class ProblemReportTests : IDisposable
         Assert.Equal(0, process.ExitCode);
         try
         {
-            Assert.Equal(ReportRedactor.Redact(Feedback.ProgramInfo("1.2.3")),
-                ProblemReport.Build("1.2.3", null, null, junction, Now));
+            Assert.Equal(Redact(Feedback.ProgramInfo("1.2.3")),
+                Build("1.2.3", null, null, junction, Now));
         }
         finally { Directory.Delete(junction); }
         Assert.True(File.Exists(targetLog));

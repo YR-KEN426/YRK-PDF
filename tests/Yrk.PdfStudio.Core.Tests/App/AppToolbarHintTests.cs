@@ -3,6 +3,7 @@ using Yrk.PdfStudio.App.Localization;
 
 namespace Yrk.PdfStudio.Core.Tests;
 
+[Collection("WPF Application")] // flips the process-wide Loc.Language
 public sealed class AppToolbarHintTests
 {
     [Fact]

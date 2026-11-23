@@ -5,9 +5,9 @@ using Yrk.PdfStudio.App.Services;
 namespace Yrk.PdfStudio.Core.Tests;
 
 /// <summary>Crash recovery copies: kept while changes are unsaved, offered back after a run that was cut off.</summary>
-[Collection(nameof(RecoveryStoreTests))] // RecoveryStore.Folder is shared.
 public sealed class RecoveryStoreTests : IDisposable
 {
+    private readonly RecoveryFolderLock _recoveryLock = RecoveryFolderLock.Enter();
     private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("yrk-recovery-");
     private readonly string _savedFolder = RecoveryStore.Folder;
 
@@ -19,9 +19,13 @@ public sealed class RecoveryStoreTests : IDisposable
 
     public void Dispose()
     {
-        RecoveryStore.DeleteWritten();
-        RecoveryStore.Folder = _savedFolder;
-        _root.Delete(recursive: true);
+        try { RecoveryStore.DeleteWritten(); }
+        finally
+        {
+            RecoveryStore.Folder = _savedFolder;
+            try { _root.Delete(recursive: true); }
+            finally { _recoveryLock.Dispose(); }
+        }
     }
 
     [Fact]

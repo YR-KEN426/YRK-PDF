@@ -221,8 +221,7 @@ public sealed partial class SavedItemEditingTests
     }
 }
 
-// RecoveryStore.Folder is process-wide: this existing nonparallel collection also protects
-// the encrypted-recovery tests, and prevents overlap with RecoveryStoreTests.
+// Keep the security collection and share the recovery lock across collections.
 [Collection("Temporary file security")]
 public sealed class SignatureRecoveryOpacityTests
 {
@@ -230,6 +229,7 @@ public sealed class SignatureRecoveryOpacityTests
     [MemberData(nameof(SavedItemEditingTests.SignatureCases), MemberType = typeof(SavedItemEditingTests))]
     public async Task Signature_recovery_uses_the_real_signature_writer(string source, double opacity)
     {
+        using var recoveryLock = await RecoveryFolderLock.EnterAsync();
         var app = new AppTestHarness();
         var previousFolder = RecoveryStore.Folder;
         RecoveryStore.Folder = app.PathFor("recovery");

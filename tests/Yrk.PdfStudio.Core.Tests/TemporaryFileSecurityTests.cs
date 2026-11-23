@@ -198,6 +198,7 @@ public sealed class TemporaryFileSecurityTests : IDisposable
             Assert.Equal(2, asUser.PageCount);
         }
 
+        using var recoveryLock = await RecoveryFolderLock.EnterAsync();
         var oldFolder = RecoveryStore.Folder;
         RecoveryStore.Folder = Path.Combine(_folder.FullName, "Recovery");
         try

@@ -12,6 +12,7 @@ namespace Yrk.PdfStudio.Core.Tests;
 [Collection("WPF Application")]
 public sealed class CrashHandlerTests : IDisposable
 {
+    private readonly RecoveryFolderLock _recoveryLock = RecoveryFolderLock.Enter();
     private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("yrk-crash-handlers-");
     private readonly string _previousLogFolder = PdfApp.LogFolder;
     private readonly string _previousRecoveryFolder = RecoveryStore.Folder;
@@ -32,7 +33,8 @@ public sealed class CrashHandlerTests : IDisposable
         RecoveryStore.Folder = _previousRecoveryFolder;
         PdfApp.CrashMessageBox = _previousMessageBox;
         Loc.Language = _previousLanguage;
-        _root.Delete(recursive: true);
+        try { _root.Delete(recursive: true); }
+        finally { _recoveryLock.Dispose(); }
     }
 
     [Fact]

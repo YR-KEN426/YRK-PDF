@@ -27,10 +27,12 @@ public sealed class AppScanLayoutTests
             .GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, args);
         var first = model.Pages[0]; var second = model.Pages[1];
         Await(window.EnterCropAsync());
+        // Layout events can start one more preview render after the first one finishes; wait (bounded) until the crop draft is current.
+        PumpUntil(() => ((Button)window.FindName("CropApplyButton")).IsEnabled);
         var draftField = typeof(ScanDialog).GetField("_cropDraft", BindingFlags.Instance | BindingFlags.NonPublic)!;
         var oldDraft = (ScanCropFrame)draftField.GetValue(window)!;
         oldDraft.SetBox(new(5, 7, 20, 25));
-        Assert.True(((Button)window.FindName("CropApplyButton")).IsEnabled);
+        Assert.True(((Button)window.FindName("CropApplyButton")).IsEnabled, "A: apply enabled after SetBox");
         var gate = (SemaphoreSlim)typeof(ScanViewModel).GetField("_previewGate", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(model)!;
         gate.Wait();
         Task loading;
@@ -47,7 +49,8 @@ public sealed class AppScanLayoutTests
         }
         finally { gate.Release(); }
         Await(loading);
-        Assert.True(((Button)window.FindName("CropApplyButton")).IsEnabled);
+        PumpUntil(() => ((Button)window.FindName("CropApplyButton")).IsEnabled);
+        Assert.True(((Button)window.FindName("CropApplyButton")).IsEnabled, "B: apply enabled after preview ready");
         var currentDraft = (ScanCropFrame)draftField.GetValue(window)!;
         Assert.NotSame(oldDraft, currentDraft);
         Assert.Same(second, typeof(ScanDialog).GetField("_cropEntry", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window));
@@ -55,7 +58,7 @@ public sealed class AppScanLayoutTests
         var crop = currentDraft.Normalized;
         Await((Task)Invoke("ApplyCropAsync", false)!);
         Assert.Null(first.Page.Crop); Assert.Equal(crop, second.Page.Crop);
-        Assert.True(model.CanUndo);
+        Assert.True(model.CanUndo, "C: can undo after apply");
     });
 
     [Theory]
@@ -70,8 +73,8 @@ public sealed class AppScanLayoutTests
         var glass = model.GlassPreview!.Page.FilePath;
         var front = model.CardFront!.Page.FilePath;
         var back = model.CardBack!.Page.FilePath;
-        var timer = (DispatcherTimer)typeof(ScanDialog).GetField("_cropScrollTimer", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
-        timer.Start();
+        window.IsCropAutoScrolling = true;
+        Assert.True(window.IsCropAutoScrolling);
         using (var held = new FileStream(lockGlass ? glass : front, FileMode.Open, FileAccess.Read, FileShare.None))
         {
             Exception? closeFailure = null;
@@ -85,7 +88,7 @@ public sealed class AppScanLayoutTests
             finally { window.Dispatcher.UnhandledException -= onFailure; }
             Assert.Null(closeFailure);
             Assert.False(window.IsVisible);
-            Assert.False(timer.IsEnabled);
+            Assert.False(window.IsCropAutoScrolling);
             Assert.False(File.Exists(back));
             Assert.False(File.Exists(lockGlass ? front : glass));
             Assert.Throws<ObjectDisposedException>(() => model.Session.Add(ScanSessionTests.Page(2, 2)));
@@ -529,13 +532,19 @@ public sealed class AppScanLayoutTests
     }
     private static void PumpUntil(Func<bool> done)
     {
-        var limit = DateTime.UtcNow.AddSeconds(30);
-        while (!done())
+        if (done()) return;
+        var frame = new DispatcherFrame();
+        var elapsed = System.Diagnostics.Stopwatch.StartNew();
+        var timer = new DispatcherTimer(DispatcherPriority.ApplicationIdle)
+            { Interval = TimeSpan.FromMilliseconds(10) };
+        timer.Tick += (_, _) =>
         {
-            Assert.True(DateTime.UtcNow < limit, "Scan layout timed out.");
-            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
-            Thread.Sleep(10);
-        }
+            if (done() || elapsed.Elapsed >= TimeSpan.FromSeconds(30)) frame.Continue = false;
+        };
+        timer.Start();
+        try { Dispatcher.PushFrame(frame); }
+        finally { timer.Stop(); }
+        Assert.True(done(), "Scan layout timed out.");
     }
     private static void ResetApplication() => typeof(MainWindowLayoutTests)
         .GetMethod("ForgetApplicationFromEarlierTest", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, null);

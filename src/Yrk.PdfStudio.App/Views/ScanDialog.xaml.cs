@@ -35,6 +35,11 @@ public partial class ScanDialog : Window
     private bool _spaceUsed;
     private bool _spaceHeld, _syncingScroll;
     private readonly System.Windows.Threading.DispatcherTimer _cropScrollTimer = new() { Interval = TimeSpan.FromMilliseconds(30) };
+    internal bool IsCropAutoScrolling
+    {
+        get => _cropScrollTimer.IsEnabled;
+        set { if (value) _cropScrollTimer.Start(); else _cropScrollTimer.Stop(); }
+    }
     private ScanCropFrame? _cropDraft;
     private ScanPageEntry? _cropEntry;
     private int _cropVersion;
