@@ -1308,13 +1308,24 @@ public static class PdfSignatureVerifier
             return Result(PdfSignatureStatus.Invalid, "The signature data is damaged.", signedLength, covers);
         }
 
-        if (cms.SignerInfos.Count == 0)
+        SignerInfo signerInfo;
+        X509Certificate2? certificate;
+        try
         {
-            return Result(PdfSignatureStatus.Invalid, "The signature has no signer.", signedLength, covers);
+            if (cms.SignerInfos.Count == 0)
+            {
+                return Result(PdfSignatureStatus.Invalid, "The signature has no signer.", signedLength, covers);
+            }
+
+            signerInfo = cms.SignerInfos[0];
+            certificate = signerInfo.Certificate;
+        }
+        catch (Exception ex) when (ex is CryptographicException or AsnContentException)
+        {
+            // Damaged signed attributes or an unreadable embedded certificate: never a valid signature.
+            return Result(PdfSignatureStatus.Invalid, "The signature data is damaged.", signedLength, covers);
         }
 
-        var signerInfo = cms.SignerInfos[0];
-        var certificate = signerInfo.Certificate;
         var signerName = certificate?.GetNameInfo(X509NameType.SimpleName, forIssuer: false) ?? claimedName ?? string.Empty;
 
         string? problem = null;
@@ -1352,7 +1363,14 @@ public static class PdfSignatureVerifier
         var revocationChecked = false;
         if (certificate is not null)
         {
-            (identity, revocationChecked) = CheckIdentity(certificate, cms.Certificates, timestampTime, options, validationData);
+            try
+            {
+                (identity, revocationChecked) = CheckIdentity(certificate, cms.Certificates, timestampTime, options, validationData);
+            }
+            catch (CryptographicException)
+            {
+                // A certificate the platform cannot build a chain for establishes no identity (never Valid).
+            }
         }
 
         var status = !intact || identity == PdfSignerIdentity.Revoked || forbiddenChange

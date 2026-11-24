@@ -51,4 +51,20 @@ public sealed class FuzzRegressionTests
 
         Assert.True(error is null or PdfException, error?.ToString());
     }
+
+    // Synthetic signed PDF (ephemeral self-signed signer) with one damaged part of the CMS signature:
+    // signed attributes, the embedded signer certificate, and a certificate that breaks chain building.
+    // Each used to escape Verify as a CryptographicException.
+    [Theory]
+    [InlineData("sig-signed-attributes.pdf")]
+    [InlineData("sig-embedded-certificate.pdf")]
+    [InlineData("sig-chain-build.pdf")]
+    public void Verifier_never_throws_and_never_reports_valid_for_a_damaged_cms_signature(string name)
+    {
+        var file = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestData", "FuzzRegression", name));
+
+        var results = PdfSignatureVerifier.Verify(file, new PdfVerifyOptions(CheckRevocation: false));
+
+        Assert.All(results, result => Assert.NotEqual(PdfSignatureStatus.Valid, result.Status));
+    }
 }
