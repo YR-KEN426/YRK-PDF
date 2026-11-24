@@ -105,7 +105,7 @@
 - [x] ขั้น 2a analyzers กลไก (เหลือ CA1861 96 ข้อในเทสต์ + CA1822 19 ข้อ ย้ายไป 2b)
 - [x] ขั้น 2b analyzers ต้องคิด + Security เป็น error
 - [x] ขั้น 3 ชุด PDF ตัวอย่าง + ความเร็ว
-- [ ] ขั้น 4 fuzz + แก้แครช
+- [x] ขั้น 4 fuzz + แก้แครช (SharpFuzz 2.3.0 + libfuzzer-dotnet v2025.05.02.0904; 15 เป้าหมาย ๆ ละ 10 นาที; เจอ 6 จุด แก้ครบ; ดู tools/Fuzz/README.md)
 - [ ] ขั้น 5 Stryker
 - [ ] ขั้น 6 ปุ่มคัดลอกแจ้งปัญหา
 - [ ] ขั้น 7 คีย์บอร์ด + AutomationProperties
