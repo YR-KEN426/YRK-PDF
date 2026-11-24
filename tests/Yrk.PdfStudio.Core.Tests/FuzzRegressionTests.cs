@@ -37,4 +37,18 @@ public sealed class FuzzRegressionTests
 
         Assert.Empty(result);
     }
+
+    // A standard security handler with no /O entry: the owner-password route used to slice an empty array.
+    private const string EncryptWithoutOwnerEntry = "trailer<</ 7/Encrypt 6 0 R/[<>]/Root 1>>6 0 obj<</Filter/Standard///[]/ 1>>";
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("secret")]
+    public void Encryption_dictionary_without_owner_entry_does_not_escape_with_an_argument_error(string? password)
+    {
+        var error = Record.Exception(() => CosDocument.Load(Encoding.Latin1.GetBytes(EncryptWithoutOwnerEntry), password));
+
+        Assert.True(error is null or PdfException, error?.ToString());
+    }
 }

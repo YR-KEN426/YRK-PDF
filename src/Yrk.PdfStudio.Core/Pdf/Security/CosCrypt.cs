@@ -131,10 +131,15 @@ internal sealed class CosCrypt : CosEncryption
                 }
             }
 
-            var key = FileKey(user, o, p, id, r, length, encryptMetadata);
-            if (UserMatches(key, u, id, r))
+            // A damaged /O shorter than 32 bytes gives no padded user password, so only the user-password route is tried.
+            byte[] key;
+            if (user.Length == 32)
             {
-                return new CosCrypt(key, encrypt, strings, streams, encryptMetadata, true, p);
+                key = FileKey(user, o, p, id, r, length, encryptMetadata);
+                if (UserMatches(key, u, id, r))
+                {
+                    return new CosCrypt(key, encrypt, strings, streams, encryptMetadata, true, p);
+                }
             }
 
             key = FileKey(Pad(bytes), o, p, id, r, length, encryptMetadata);
