@@ -251,9 +251,11 @@ internal sealed class CosParser(ReadOnlyMemory<byte> data, Func<CosObjectId, Cos
                 Position++;
             }
 
-            if (genStart > afterFirst && Position > genStart &&Position < span.Length && !IsRegular(span[Position]))
+            // A generation or object number beyond Int32 cannot be a reference; it stays a plain integer.
+            if (genStart > afterFirst && Position > genStart && Position < span.Length && !IsRegular(span[Position])
+                && integer <= int.MaxValue
+                && int.TryParse(span[genStart..Position], NumberStyles.None, CultureInfo.InvariantCulture, out var generation))
             {
-                var generation = int.Parse(span[genStart..Position], CultureInfo.InvariantCulture);
                 SkipWhitespace();
                 if (PeekKeyword("R"))
                 {

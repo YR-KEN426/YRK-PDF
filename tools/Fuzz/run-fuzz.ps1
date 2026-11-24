@@ -116,7 +116,7 @@ try {
         $seeds = @(Get-ChildItem -LiteralPath (Join-Path $fuzzRoot "seeds/$target") -File)
         if (!$seeds.Count) { throw "No seeds for $target; run gen-seeds first." }
         foreach ($file in $seeds) { Copy-Item -LiteralPath $file.FullName -Destination (Assert-WorkPath (Join-Path $corpus $file.Name)) -Force }
-        $env:YRK_FUZZ_OUT = $output
+        $env:YRK_FUZZ_OUT = $output; $env:YRK_FUZZ_TARGET = $target
         $watch = [Diagnostics.Stopwatch]::StartNew()
         $exec = 0L; $abnormal = 0L; $part = 0; $status = 'ok'
         # Split long campaigns into <=120s processes; no command may run for three minutes.
@@ -133,7 +133,7 @@ try {
             } else {
                 $counter = Join-Path $output 'exec-count.txt'
                 [IO.File]::WriteAllText($counter, '0')
-                $result = Invoke-Bounded $driver @("--target_path=$(Join-Path $bin 'Yrk.Fuzz.exe')", "--target_args=libfuzzer $target",
+                $result = Invoke-Bounded $driver @("--target_path=$(Join-Path $bin 'Yrk.Fuzz.exe')", "--target_arg=libfuzzer",
                     "-max_total_time=$budget", '-timeout=10', '-rss_limit_mb=2048', '-max_len=1048576', "-seed=$partSeed",
                     '-print_final_stats=1', "-artifact_prefix=$crashes/", $corpus) ([int]$budget + 25) $log
                 $done = [long](Get-Content -LiteralPath $counter -Raw)
@@ -159,5 +159,5 @@ try {
     }
 } finally {
     $env:TEMP = $oldTemp; $env:TMP = $oldTmp
-    $env:YRK_FUZZ_OUT = $oldOut
+    $env:YRK_FUZZ_OUT = $oldOut; $env:YRK_FUZZ_TARGET = $null
 }

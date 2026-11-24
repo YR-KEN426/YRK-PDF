@@ -1702,7 +1702,17 @@ public static class PdfSignatureVerifier
 
     private static IEnumerable<(string Name, CosDictionary Field)> FindSignatureFields(CosDocument document)
     {
-        if (document.Resolve(document.Catalog["AcroForm"]) is not CosDictionary acroForm
+        CosDictionary catalog;
+        try
+        {
+            catalog = document.Catalog;
+        }
+        catch (PdfException)
+        {
+            yield break; // A readable file without a catalog has no signature fields.
+        }
+
+        if (document.Resolve(catalog["AcroForm"]) is not CosDictionary acroForm
             || document.Resolve(acroForm["Fields"]) is not CosArray fields)
         {
             yield break;

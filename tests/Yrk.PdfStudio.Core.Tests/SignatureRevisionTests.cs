@@ -230,7 +230,7 @@ public sealed class SignatureRevisionTests
         var info = Assert.Single(Verify(signed, signer));
         var document = CosDocument.Load(signed);
         var update = new CosIncrementalUpdate(document);
-        // Resolving this object overflows the parser's reference-generation lookahead.
+        // The oversized generation used to overflow the parser (found by tools/Fuzz); it must now read as plain numbers, not throw.
         var broken = update.Add(new CosPlaceholder("[0 2147483648 R]"));
         update.Replace(((CosReference)document.Trailer["Root"]!).Id, document.Catalog.Clone()
             .Set("DSS", new CosDictionary()).Set("Broken", broken));
@@ -238,12 +238,10 @@ public sealed class SignatureRevisionTests
         var current = CosDocument.Load(file);
         Assert.False(current.WasReconstructed);
         var laterChanges = typeof(PdfSignatureVerifier).GetMethod("LaterChanges", BindingFlags.Static | BindingFlags.NonPublic)!;
-        var error = Assert.Throws<TargetInvocationException>(() => laterChanges.Invoke(null, [current, document, null]));
-        Assert.IsType<OverflowException>(error.InnerException);
+        Assert.Null(Record.Exception(() => laterChanges.Invoke(null, [current, document, null])));
 
         var result = PdfSignatureVerifier.GetRevisionBeforeSignature(file, info);
-        Assert.Null(result.Bytes);
-        Assert.Equal(PdfRevisionFailureReason.NoEarlierRevision, result.FailureReason);
+        IsPrefix(file, Source, result);
         Assert.True(result.LosesLaterEdits);
     }
 

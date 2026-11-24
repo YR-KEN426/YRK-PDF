@@ -23,6 +23,8 @@ internal static class Program
             Directory.CreateDirectory(runtimeTemp);
             Environment.SetEnvironmentVariable("TEMP", runtimeTemp);
             Environment.SetEnvironmentVariable("TMP", runtimeTemp);
+            // libfuzzer-dotnet passes a single --target_arg, so the target name arrives in the environment.
+            if (args is ["libfuzzer"] && Environment.GetEnvironmentVariable("YRK_FUZZ_TARGET") is { Length: > 0 } envTarget) args = ["libfuzzer", envTarget];
             if (args.Length == 0) throw new ArgumentException("list | gen-seeds | libfuzzer/mutate/run/minimize <target> ...");
             if (args[0] == "list")
             {
