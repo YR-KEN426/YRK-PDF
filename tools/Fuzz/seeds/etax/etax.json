@@ -1,0 +1,9 @@
+{
+  "Seller": null,
+  "LastNumber": "INV-0001",
+  "LastNumbers": {},
+  "LastInvoiceType": "TaxInvoice",
+  "Type": "TaxInvoice",
+  "VatRate": 7,
+  "PricesIncludeVat": false
+}

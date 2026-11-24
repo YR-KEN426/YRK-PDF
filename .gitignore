@@ -32,3 +32,9 @@ stats/
 
 # Generated corpus benchmark measurements (local only)
 tests/Corpus/perf-results/
+
+# Fuzz tools and generated results (only synthetic seeds belong in git).
+tools/Fuzz/work/
+tools/Fuzz/.tools/
+tools/Fuzz/bin/
+tools/Fuzz/obj/

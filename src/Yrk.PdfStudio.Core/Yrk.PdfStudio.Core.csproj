@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Yrk.PdfStudio.Core.Tests" />
+    <InternalsVisibleTo Include="Yrk.Fuzz" />
   </ItemGroup>
 
   <ItemGroup>
