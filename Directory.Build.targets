@@ -1,0 +1,20 @@
+<Project>
+  <!-- Stryker.NET only (set YRK_STRYKER=1, see stryker-config.app.json); normal builds are unaffected.
+       1) The design-time build of the WPF app project sees the generated *.g.cs files twice (duplicate Compile items).
+       2) Stryker compiles the mutated app without honouring StartupObject, so Program.Main and the generated App.Main clash:
+          App.xaml is built as a Page so that no second entry point is generated. -->
+  <ItemGroup Condition="'$(YRK_STRYKER)' == '1' And '$(MSBuildProjectName.StartsWith(`Yrk.PdfStudio.App`))' == 'True'">
+    <ApplicationDefinition Remove="App.xaml" />
+    <Page Include="App.xaml" />
+  </ItemGroup>
+  <Target Name="YrkStrykerRemoveDuplicateCompile" BeforeTargets="CheckForDuplicateItems"
+          Condition="'$(YRK_STRYKER)' == '1' And '$(MSBuildProjectName.StartsWith(`Yrk.PdfStudio.App`))' == 'True'">
+    <RemoveDuplicates Inputs="@(Compile)">
+      <Output TaskParameter="Filtered" ItemName="_YrkUniqueCompile" />
+    </RemoveDuplicates>
+    <ItemGroup>
+      <Compile Remove="@(Compile)" />
+      <Compile Include="@(_YrkUniqueCompile)" />
+    </ItemGroup>
+  </Target>
+</Project>

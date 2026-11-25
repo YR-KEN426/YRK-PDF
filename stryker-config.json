@@ -1,0 +1,16 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stryker-mutator/stryker-net/master/src/Stryker.Core/Stryker.Core/stryker-config.schema.json",
+  "stryker-config": {
+    "project": "Yrk.PdfStudio.Core.csproj",
+    "mutate": [
+      "**/Security/UpdateSignature.cs",
+      "**/Pdf/Security/CosCrypt.cs"
+    ],
+    "concurrency": 4,
+    "coverage-analysis": "perTest",
+    "additional-timeout": 30000,
+    "test-case-filter": "FullyQualifiedName~UpdateSignatureTests|FullyQualifiedName~UpdateSignerVerifyTests|FullyQualifiedName~UpdateSignatureMutationTests|FullyQualifiedName~CosCryptMutationTests|FullyQualifiedName~ProtectedEditTests|FullyQualifiedName~PdfEditingTests|FullyQualifiedName~.SecurityTests|FullyQualifiedName~FuzzRegressionTests",
+    "reporters": [ "json", "html", "progress" ],
+    "thresholds": { "high": 90, "low": 80, "break": 0 }
+  }
+}

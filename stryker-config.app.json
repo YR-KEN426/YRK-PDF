@@ -1,0 +1,19 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stryker-mutator/stryker-net/master/src/Stryker.Core/Stryker.Core/stryker-config.schema.json",
+  "stryker-config": {
+    "project": "Yrk.PdfStudio.App.csproj",
+    "mutate": [
+      "**/Services/VerifiedUpdateSource.cs",
+      "**/Services/Backup/BackupReader.cs",
+      "**/Services/Backup/BackupWriter.cs",
+      "**/Services/Backup/BackupManifest.cs",
+      "**/Services/Backup/BackupImportCoordinator.cs"
+    ],
+    "concurrency": 4,
+    "coverage-analysis": "perTest",
+    "additional-timeout": 30000,
+    "test-case-filter": "FullyQualifiedName~VerifiedUpdateSourceTests|FullyQualifiedName~VerifiedUpdateSourceMutationTests|FullyQualifiedName~AppUpdaterTests|FullyQualifiedName~Yrk.PdfStudio.Core.Tests.BackupTests|FullyQualifiedName~BackupReaderChecksTests|FullyQualifiedName~BackupMutationTests|FullyQualifiedName~BackupCoordinatorMutationTests|FullyQualifiedName~Yrk.PdfStudio.Core.Tests.BackupImportTests",
+    "reporters": [ "json", "html", "progress" ],
+    "thresholds": { "high": 90, "low": 80, "break": 0 }
+  }
+}

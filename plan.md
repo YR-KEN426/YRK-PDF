@@ -106,8 +106,12 @@
 - [x] ขั้น 2b analyzers ต้องคิด + Security เป็น error
 - [x] ขั้น 3 ชุด PDF ตัวอย่าง + ความเร็ว
 - [x] ขั้น 4 fuzz + แก้แครช (SharpFuzz 2.3.0 + libfuzzer-dotnet v2025.05.02.0904; 15 เป้าหมาย ๆ ละ 10 นาที; เจอ 6 จุด แก้ครบ; ดู tools/Fuzz/README.md)
-- [ ] ขั้น 5 Stryker
-- [ ] ขั้น 6 ปุ่มคัดลอกแจ้งปัญหา
+- [x] ขั้น 5 Stryker
+  - Core: UpdateSignature 96%, CosCrypt 95% (ที่เหลือเป็นข้อความ exception และ equivalent); App: Manifest 90%, Reader 79%, Writer 78%, Coordinator 71%, VerifiedUpdateSource 69% — ตัวที่รอดเป็นการล้างหน่วยความจำ, ConfigureAwait, รั้วซ้ำซ้อน และ HttpClient ดาวน์โหลดลายเซ็นที่ไม่มี seam (ไม่แก้ src); เหตุผลรายตัวใน tests/MUTANTS-STEP5.md
+  - รัน Stryker ฝั่ง App ต้องตั้ง YRK_STRYKER=1 และรันจาก tests/Yrk.PdfStudio.Core.Tests; ตัวกรองไม่รวมเทสต์ WPF; build ครั้งแรกนาน ~18 นาที
+- [x] ขั้น 6 ปุ่มคัดลอกแจ้งปัญหา
+  - ใช้รหัสใหม่ YRK-SIG-027–030 เพราะ YRK-SIG-023–026 มีความหมายเดิมใช้อยู่แล้ว; อัปเดตตารางรหัสและคู่มือ th/en
+  - Release: เทสต์กลุ่มที่กำหนด 249/249 และเทสต์ใหม่ 18/18 ผ่าน; build 0 errors, มี xUnit analyzer warnings เดิม 16 รายการในเทสต์นอกขอบเขต (ไม่มี warning ในไฟล์ที่เพิ่ม/แก้ของขั้นนี้)
 - [ ] ขั้น 7 คีย์บอร์ด + AutomationProperties
 - [ ] ขั้น 8 ข้อมูลผู้ใช้ตอนถอนการติดตั้ง
 - [ ] ขั้น 9 ใช้งานนาน

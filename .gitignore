@@ -38,3 +38,6 @@ tools/Fuzz/work/
 tools/Fuzz/.tools/
 tools/Fuzz/bin/
 tools/Fuzz/obj/
+
+# Stryker mutation-testing reports (local only)
+StrykerOutput/
