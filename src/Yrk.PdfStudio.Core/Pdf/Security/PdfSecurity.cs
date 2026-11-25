@@ -25,6 +25,14 @@ public enum PdfPermissions : uint
 /// <param name="Allowed">What anyone who can open the file may do.</param>
 public sealed record PdfProtection(string? UserPassword, string? OwnerPassword, PdfPermissions Allowed);
 
+[Flags]
+public enum PdfProtectionProblems
+{
+    None = 0,
+    SamePassword = 1,
+    PasswordTooLong = 2,
+}
+
 /// <summary>
 /// Password protection with AES-256 (standard security handler, revision 6, as in PDF 2.0 and Acrobat X
 /// and later). The file is rewritten as one clean revision; every string and stream is encrypted with
@@ -33,12 +41,42 @@ public sealed record PdfProtection(string? UserPassword, string? OwnerPassword, 
 public static class PdfSecurity
 {
     private const int KeyLength = 32;
+    public const int MaxPasswordBytes = 127;
 
-    /// <summary>Encrypts an unencrypted PDF.</summary>
-    /// <exception cref="PdfException">The PDF is already encrypted or cannot be read.</exception>
-    public static byte[] Protect(byte[] pdf, PdfProtection protection)
+    /// <summary>Checks passwords using the same FormKC normalization and UTF-8 truncation as encryption.</summary>
+    public static PdfProtectionProblems GetProtectionProblems(PdfProtection protection)
     {
         ArgumentNullException.ThrowIfNull(protection);
+        var user = Password(protection.UserPassword, truncate: false);
+        var owner = Password(protection.OwnerPassword, truncate: false);
+        var problems = user.Length > MaxPasswordBytes || owner.Length > MaxPasswordBytes
+            ? PdfProtectionProblems.PasswordTooLong : PdfProtectionProblems.None;
+        // An absent owner password is replaced by a random secret, not by the empty password.
+        if (!string.IsNullOrEmpty(protection.OwnerPassword)
+            && user.AsSpan(0, Math.Min(user.Length, MaxPasswordBytes))
+                .SequenceEqual(owner.AsSpan(0, Math.Min(owner.Length, MaxPasswordBytes))))
+        {
+            problems |= PdfProtectionProblems.SamePassword;
+        }
+
+        return problems;
+    }
+
+    /// <summary>Encrypts an unencrypted PDF.</summary>
+    /// <exception cref="PdfException">The passwords are invalid, or the PDF is already encrypted or cannot be read.</exception>
+    public static byte[] Protect(byte[] pdf, PdfProtection protection)
+    {
+        var problems = GetProtectionProblems(protection);
+        if (problems.HasFlag(PdfProtectionProblems.PasswordTooLong))
+        {
+            throw new PdfException("Passwords must not exceed 127 UTF-8 bytes after normalization.");
+        }
+
+        if (problems.HasFlag(PdfProtectionProblems.SamePassword))
+        {
+            throw new PdfException("The owner password must be different from the password to open.");
+        }
+
         var document = CosDocument.Load(pdf);
         if (document.IsEncrypted)
         {
@@ -130,6 +168,13 @@ public static class PdfSecurity
         CosCompactWriter.Write(Open(pdf, password, needed), decrypt: true);
 
     /// <summary>
+    /// Removes encryption from the supplied bytes, including incremental edits prepared after a native save.
+    /// Unencrypted bytes are returned unchanged. The caller is responsible for authorizing security changes.
+    /// </summary>
+    public static byte[] RemoveProtection(byte[] pdf, string? password) =>
+        PdfFiles.IsEncrypted(pdf) ? Unlock(pdf, password, PdfPermissions.None) : pdf;
+
+    /// <summary>
     /// Encrypts <paramref name="plain"/> exactly as <paramref name="original"/> was: same file key, passwords,
     /// restrictions and method (RC4, AES-128 or AES-256).
     /// </summary>
@@ -163,11 +208,11 @@ public static class PdfSecurity
         return document;
     }
 
-    /// <summary>A password as UTF-8, at most 127 bytes (§7.6.4.3.3; SASLprep is not applied).</summary>
-    private static byte[] Password(string? password)
+    /// <summary>FormKC UTF-8 bytes, optionally truncated to 127 bytes (§7.6.4.3.3; SASLprep is not applied).</summary>
+    private static byte[] Password(string? password, bool truncate = true)
     {
         var bytes = Encoding.UTF8.GetBytes((password ?? string.Empty).Normalize(NormalizationForm.FormKC));
-        return bytes.Length > 127 ? bytes[..127] : bytes;
+        return truncate && bytes.Length > MaxPasswordBytes ? bytes[..MaxPasswordBytes] : bytes;
     }
 
     /// <summary>Algorithm 2.B: the hardened SHA-2 hash of revision 6.</summary>

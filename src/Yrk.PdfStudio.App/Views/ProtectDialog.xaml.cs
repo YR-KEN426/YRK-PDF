@@ -60,9 +60,15 @@ public partial class ProtectDialog : Window
             return Loc.T("The owner passwords don't match.");
         }
 
-        return open && restrict && OpenPassword.Password == OwnerPassword.Password
-            ? Loc.T("The owner password must be different from the password to open.")
-            : null;
+        var problems = PdfSecurity.GetProtectionProblems(new PdfProtection(
+            open ? OpenPassword.Password : null, restrict ? OwnerPassword.Password : null, PdfPermissions.All));
+        if (problems.HasFlag(PdfProtectionProblems.PasswordTooLong))
+        {
+            return Loc.F("Passwords must be at most {0} UTF-8 bytes after normalization (about 42 Thai characters).", PdfSecurity.MaxPasswordBytes);
+        }
+
+        return problems.HasFlag(PdfProtectionProblems.SamePassword)
+            ? Loc.T("The owner password must be different from the password to open.") : null;
     }
 
     private void OnOk(object sender, RoutedEventArgs e)

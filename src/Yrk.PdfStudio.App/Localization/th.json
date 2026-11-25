@@ -846,6 +846,7 @@
   "Use an owner password of at least {0} characters.": "ใช้รหัสผ่านเจ้าของอย่างน้อย {0} ตัวอักษร",
   "The owner passwords don't match.": "รหัสผ่านเจ้าของไม่ตรงกัน",
   "The owner password must be different from the password to open.": "รหัสผ่านเจ้าของต้องต่างจากรหัสผ่านเปิดเอกสาร",
+  "Passwords must be at most {0} UTF-8 bytes after normalization (about 42 Thai characters).": "รหัสผ่านหลังปรับรูปแบบต้องไม่เกิน {0} ไบต์ UTF-8 (อักษรไทยประมาณ 42 ตัว)",
   "Save the protected document": "บันทึกเอกสารที่ป้องกันแล้ว",
   "Save without protection": "บันทึกแบบไม่มีรหัสผ่าน",
   "Protecting…": "กำลังใส่รหัสผ่าน…",
