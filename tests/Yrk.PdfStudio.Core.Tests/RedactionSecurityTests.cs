@@ -124,8 +124,9 @@ public sealed class RedactionSecurityTests : IDisposable
         var result = await Redact(input);
         Assert.Equal([0], result.ImagePages);
         var decoded = DecodedObjects(result.Output);
-        // Untouched page resources are retained even if this simple page does not execute Do.
-        Assert.Contains(Encoding.ASCII.GetString(pixels), decoded, StringComparison.Ordinal);
+        // An image painted on an untouched page stays; one that page only lists but never paints must not survive (step 10b).
+        if (shared) Assert.Contains(Encoding.ASCII.GetString(pixels), decoded, StringComparison.Ordinal);
+        else Assert.DoesNotContain(Encoding.ASCII.GetString(pixels), decoded, StringComparison.Ordinal);
         var output = CosDocument.Load(result.Output);
         var redactedResources = (CosDictionary)output.Resolve(output.GetPages()[0].Resources)!;
         var redactedXobjects = (CosDictionary)output.Resolve(redactedResources["XObject"])!;
