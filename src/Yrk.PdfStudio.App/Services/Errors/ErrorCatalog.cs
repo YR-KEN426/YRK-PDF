@@ -141,6 +141,10 @@ public static class ErrorCatalog
     public static ErrorInfo EditFields { get; } = new("YRK-EDIT-009", "The form fields could not be added.", "Check the document and try adding the fields again.");
     public static ErrorInfo EditSavedItem { get; } = new("YRK-EDIT-010", "The saved item could not be changed safely.", "Try another item or save a copy before editing again.");
 
+    public static ErrorInfo SignatureNameRequired { get; } = new("YRK-SIG-027", "Enter your name.", "Check the information and try again.");
+    public static ErrorInfo SignatureEmailInvalid { get; } = new("YRK-SIG-028", "The email address doesn't look right.", "Check the information and try again.");
+    public static ErrorInfo SignaturePasswordTooShort { get; } = new("YRK-SIG-029", "Use a password of at least {0} characters.", "Check the information and try again.");
+    public static ErrorInfo SignaturePasswordsMismatch { get; } = new("YRK-SIG-030", "The passwords don't match.", "Check the information and try again.");
     public static IReadOnlyList<ErrorInfo> All { get; } = Array.AsReadOnly<ErrorInfo>([
         FileMissing,
         FileOpen,
@@ -193,6 +197,7 @@ public static class ErrorCatalog
         SignatureCreateId, SignaturePassword, SignatureCopyId, SignatureChangePassword,
         SignaturePasswordRequired, SignatureImportId, SignatureIdRequired, SignatureTimestampUrl,
         SignatureNoPrivateKey, SignatureExpired, SignatureNotYetValid, SignatureImageImport, SignatureTrustedCertificates, SignatureReadIds,
+        SignatureNameRequired, SignatureEmailInvalid, SignaturePasswordTooShort, SignaturePasswordsMismatch,
         SecurityRead, SecurityUnlock, SecurityRedactionSearch,
         UpdateTimeout, UpdateVerification, UpdateCheck, UpdateApply, UpdateVerificationDeleteFailed,
         OcrLanguageDownload, OcrScanRecognition, OcrReviewRender,

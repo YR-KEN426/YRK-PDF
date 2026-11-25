@@ -10,6 +10,9 @@ namespace Yrk.PdfStudio.App.Views;
 
 public partial class ConvertScanDialog : Window
 {
+    private readonly InlineProblemReport? _problemReport;
+    internal Action<string> CopyReportText { get => _problemReport!.CopyText; set => _problemReport!.CopyText = value; }
+
     private const int MaxFiles = 2000;
     private static readonly HashSet<string> Extensions = new(StringComparer.OrdinalIgnoreCase)
         { ".pdf", ".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp" };
@@ -19,6 +22,7 @@ public partial class ConvertScanDialog : Window
     public ConvertScanDialog(IEnumerable<string> initialFiles)
     {
         InitializeComponent();
+        _problemReport = new InlineProblemReport(ErrorText, CopyButton, CopyFeedback);
         WindowSizing.FitToWorkArea(this);
         FileList.ItemsSource = _files;
         var data = new OcrLanguageData();
@@ -60,7 +64,7 @@ public partial class ConvertScanDialog : Window
             ErrorText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "ErrorBrush");
             var error = ErrorCatalog.ConvertScanAddFiles;
             App.LogError(error, ex);
-            ErrorText.Text = Loc.T(error.Message) + "\n" + Loc.T(error.NextStep);
+            _problemReport!.Show(error, ex);
         }
     }
 
@@ -121,6 +125,7 @@ public partial class ConvertScanDialog : Window
         EmptyFileHint.Visibility = _files.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         CountText.Text = _files.Count == 1 ? Loc.T("1 file") : Loc.F("{0} files", _files.Count);
         var problem = Problem();
+        _problemReport?.Clear();
         ErrorText.Text = problem ?? string.Empty;
         ErrorText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty,
             _files.Count == 0 ? "SecondaryTextBrush" : "ErrorBrush");

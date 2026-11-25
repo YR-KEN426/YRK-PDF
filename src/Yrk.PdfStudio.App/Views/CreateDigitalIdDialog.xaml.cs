@@ -1,14 +1,20 @@
 using System.Windows;
+using Yrk.PdfStudio.App.Services;
 
 namespace Yrk.PdfStudio.App.Views;
 
 public partial class CreateDigitalIdDialog : Window
 {
+    private readonly InlineProblemReport? _problemReport;
+    internal Action<string> CopyReportText { get => _problemReport!.CopyText; set => _problemReport!.CopyText = value; }
+
     private const int MinPasswordLength = 6;
 
     public CreateDigitalIdDialog()
     {
         InitializeComponent();
+        _problemReport = new InlineProblemReport(ErrorText, CopyButton, CopyFeedback);
+        WindowSizing.FitToWorkArea(this);
         Loaded += (_, _) => NameInput.Focus();
     }
 
@@ -20,20 +26,27 @@ public partial class CreateDigitalIdDialog : Window
 
     public string Password => PasswordInput.Password;
 
+    private void OnInputChanged(object sender, RoutedEventArgs e)
+    {
+        _problemReport?.Clear();
+        if (ErrorText is not null) ErrorText.Visibility = Visibility.Collapsed;
+    }
+
     private void OnCreate(object sender, RoutedEventArgs e)
     {
-        var problem = SignerName.Length == 0 ? Loc.T("Enter your name.")
-            : Email is { } email && !email.Contains('@', StringComparison.Ordinal) ? Loc.T("The email address doesn't look right.")
-            : Password.Length < MinPasswordLength ? Loc.F("Use a password of at least {0} characters.", MinPasswordLength)
-            : Password != ConfirmInput.Password ? Loc.T("The passwords don't match.")
+        var problem = SignerName.Length == 0 ? ErrorCatalog.SignatureNameRequired
+            : Email is { } email && !email.Contains('@', StringComparison.Ordinal) ? ErrorCatalog.SignatureEmailInvalid
+            : Password.Length < MinPasswordLength ? ErrorCatalog.SignaturePasswordTooShort
+            : Password != ConfirmInput.Password ? ErrorCatalog.SignaturePasswordsMismatch
             : null;
         if (problem is not null)
         {
-            ErrorText.Text = problem;
-            ErrorText.Visibility = Visibility.Visible;
+            _problemReport!.Show(problem, null, MinPasswordLength);
             return;
         }
 
+        _problemReport!.Clear();
+        ErrorText.Visibility = Visibility.Collapsed;
         DialogResult = true;
     }
 }

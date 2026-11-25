@@ -8,6 +8,12 @@
     <DockPanel Margin="20">
         <StackPanel DockPanel.Dock="Bottom" Margin="0,16,0,0">
             <TextBlock x:Name="ErrorText" Foreground="{DynamicResource ErrorBrush}" TextWrapping="Wrap" AutomationProperties.Name="Conversion error" />
+            <Button x:Name="CopyButton" Content="Copy info for problem report"
+                    AutomationProperties.Name="Copy info for problem report" Style="{StaticResource SecondaryButton}"
+                    HorizontalAlignment="Left" Margin="0,8,0,0" Visibility="Collapsed" />
+            <TextBlock x:Name="CopyFeedback" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed"
+                       Foreground="{DynamicResource SecondaryTextBrush}" AutomationProperties.Name="Copy status"
+                       AutomationProperties.LiveSetting="Polite" />
             <WrapPanel HorizontalAlignment="Right" Margin="0,8,0,0">
                 <Button Content="Open folder" AutomationProperties.Name="Open folder" Style="{StaticResource SecondaryButton}" Click="OnOpenFolder" Margin="0,0,8,8" />
                 <Button x:Name="CopyTextButton" Content="Copy all text" AutomationProperties.Name="Copy all text" Style="{StaticResource SecondaryButton}" Click="OnCopyText" Margin="0,0,8,8" />

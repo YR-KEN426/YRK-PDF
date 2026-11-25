@@ -11,6 +11,12 @@
     <DockPanel Margin="20">
         <StackPanel DockPanel.Dock="Bottom">
             <TextBlock x:Name="ErrorText" Foreground="{DynamicResource ErrorBrush}" TextWrapping="Wrap" Margin="0,8,0,0" AutomationProperties.Name="Conversion error" />
+            <Button x:Name="CopyButton" Content="Copy info for problem report"
+                    AutomationProperties.Name="Copy info for problem report" Style="{StaticResource SecondaryButton}"
+                    HorizontalAlignment="Left" Margin="0,8,0,0" Visibility="Collapsed" />
+            <TextBlock x:Name="CopyFeedback" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed"
+                       Foreground="{DynamicResource SecondaryTextBrush}" AutomationProperties.Name="Copy status"
+                       AutomationProperties.LiveSetting="Polite" />
             <Border Background="{DynamicResource WarningBannerBrush}" BorderBrush="{DynamicResource WarningBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,12,0,0">
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Left" Text="⚠" Foreground="{DynamicResource TextBrush}" Margin="0,0,8,0" />

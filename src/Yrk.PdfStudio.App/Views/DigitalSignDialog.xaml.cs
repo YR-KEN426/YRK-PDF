@@ -10,6 +10,9 @@ namespace Yrk.PdfStudio.App.Views;
 
 public partial class DigitalSignDialog : Window
 {
+    private readonly InlineProblemReport? _problemReport;
+    internal Action<string> CopyReportText { get => _problemReport!.CopyText; set => _problemReport!.CopyText = value; }
+
     private readonly DigitalIdStore _store;
     private readonly bool _lockOnly;
     private readonly bool _alreadySigned;
@@ -19,8 +22,8 @@ public partial class DigitalSignDialog : Window
     public DigitalSignDialog(DigitalIdStore store, IReadOnlyList<SavedSignature> signatures, bool lockOnly = false, bool alreadySigned = false)
     {
         InitializeComponent();
-        MaxHeight = SystemParameters.WorkArea.Height - 24;
-        MinHeight = Math.Min(MinHeight, MaxHeight);
+        _problemReport = new InlineProblemReport(ErrorText, CopyButton, CopyFeedback);
+        WindowSizing.FitToWorkArea(this);
         _store = store;
         _lockOnly = lockOnly;
         _alreadySigned = alreadySigned;
@@ -72,6 +75,7 @@ public partial class DigitalSignDialog : Window
         PasswordPanel.Visibility = IdList.SelectedItem is DigitalId { IsFile: true } ? Visibility.Visible : Visibility.Collapsed;
         PasswordInput.Clear();
         ErrorText.Visibility = Visibility.Collapsed;
+        _problemReport?.Clear();
     }
 
     private void OnAppearanceChanged(object sender, RoutedEventArgs e)
@@ -354,8 +358,7 @@ public partial class DigitalSignDialog : Window
     private void ShowError(ErrorInfo error, Exception? ex = null)
     {
         App.LogError(error, ex);
-        ErrorText.Text = Loc.T(error.Message) + "\n" + Loc.T(error.NextStep) + " (" + error.Code + ")";
-        ErrorText.Visibility = Visibility.Visible;
+        _problemReport!.Show(error, ex);
     }
 
 }

@@ -130,7 +130,15 @@
                 <TextBlock Text="Stores your certificates and their revocation lists in the file (PAdES B-LT). Best together with a trusted timestamp."
                            FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" Margin="20,2,0,0" />
 
-                <TextBlock x:Name="ErrorText" Foreground="{DynamicResource ErrorBrush}" TextWrapping="Wrap" Margin="0,12,0,0" Visibility="Collapsed" />
+                <DockPanel Margin="0,12,0,0">
+                    <Button x:Name="CopyButton" DockPanel.Dock="Right" Content="Copy info for problem report"
+                            AutomationProperties.Name="Copy info for problem report" Style="{StaticResource SecondaryButton}"
+                            VerticalAlignment="Top" Margin="12,0,0,0" Visibility="Collapsed" />
+                    <TextBlock x:Name="ErrorText" Foreground="{DynamicResource ErrorBrush}" TextWrapping="Wrap" Visibility="Collapsed" />
+                </DockPanel>
+                <TextBlock x:Name="CopyFeedback" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed"
+                           Foreground="{DynamicResource SecondaryTextBrush}" AutomationProperties.Name="Copy status"
+                           AutomationProperties.LiveSetting="Polite" />
             </StackPanel>
         </ScrollViewer>
 

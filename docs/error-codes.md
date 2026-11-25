@@ -104,6 +104,10 @@
 | YRK-SIG-020 | ใช้ไฟล์นี้เป็นลายเซ็นไม่ได้ | The file could not be used as a signature. | เลือกไฟล์รูปภาพหรือ PDF อื่น<br>Choose another image or PDF file. |
 | YRK-SIG-021 | อัปเดตรายการใบรับรองที่เชื่อถือไม่สำเร็จ | The trusted certificates could not be updated. | ตรวจสอบสิทธิ์เข้าถึงไฟล์ใบรับรองแล้วลองอีกครั้ง<br>Check access to the certificate files and try again. |
 | YRK-SIG-022 | โหลด Digital ID ไม่ได้ | The digital IDs could not be loaded. | ตรวจสอบสิทธิ์เข้าถึงไฟล์ Digital ID แล้วลองอีกครั้ง<br>Check access to the digital ID files and try again. |
+| YRK-SIG-027 | ใส่ชื่อของคุณ | Enter your name. | ตรวจสอบข้อมูลแล้วลองอีกครั้ง<br>Check the information and try again. |
+| YRK-SIG-028 | รูปแบบอีเมลไม่ถูกต้อง | The email address doesn't look right. | ตรวจสอบข้อมูลแล้วลองอีกครั้ง<br>Check the information and try again. |
+| YRK-SIG-029 | ใช้รหัสผ่านอย่างน้อย {0} ตัวอักษร | Use a password of at least {0} characters. | ตรวจสอบข้อมูลแล้วลองอีกครั้ง<br>Check the information and try again. |
+| YRK-SIG-030 | รหัสผ่านไม่ตรงกัน | The passwords don't match. | ตรวจสอบข้อมูลแล้วลองอีกครั้ง<br>Check the information and try again. |
 
 ## APP
 

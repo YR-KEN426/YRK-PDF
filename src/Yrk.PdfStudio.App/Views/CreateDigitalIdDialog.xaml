@@ -11,27 +11,35 @@
         Background="{DynamicResource SurfaceBrush}"
         FontFamily="{StaticResource UiFont}"
         TextOptions.TextFormattingMode="Display">
-    <StackPanel Margin="20">
-        <TextBlock Text="Create a self-signed digital ID" FontSize="16" FontWeight="SemiBold" />
-        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,4,0,14"
-                   Text="Good for internal use. Others will see your identity as unverified unless they trust your ID; for legally recognised signatures use a certificate from a certificate authority." />
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="20">
+            <TextBlock Text="Create a self-signed digital ID" FontSize="16" FontWeight="SemiBold" />
+            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,4,0,14"
+                       Text="Good for internal use. Others will see your identity as unverified unless they trust your ID; for legally recognised signatures use a certificate from a certificate authority." />
 
-        <TextBlock Text="Name" Margin="0,0,0,4" />
-        <TextBox x:Name="NameInput" Padding="6,4" AutomationProperties.Name="Name" />
-        <TextBlock Text="Email (optional)" Margin="0,10,0,4" />
-        <TextBox x:Name="EmailInput" Padding="6,4" AutomationProperties.Name="Email" />
-        <TextBlock Text="Organization (optional)" Margin="0,10,0,4" />
-        <TextBox x:Name="OrganizationInput" Padding="6,4" AutomationProperties.Name="Organization" />
-        <TextBlock Text="Password (protects the ID; asked each time you sign)" Margin="0,10,0,4" />
-        <PasswordBox Style="{StaticResource RevealPasswordStyle}" x:Name="PasswordInput" Padding="6,5" AutomationProperties.Name="Password" />
-        <TextBlock Text="Confirm password" Margin="0,10,0,4" />
-        <PasswordBox Style="{StaticResource RevealPasswordStyle}" x:Name="ConfirmInput" Padding="6,5" AutomationProperties.Name="Confirm password" />
+            <TextBlock Text="Name" Margin="0,0,0,4" />
+            <TextBox x:Name="NameInput" TextChanged="OnInputChanged" Padding="6,4" AutomationProperties.Name="Name" />
+            <TextBlock Text="Email (optional)" Margin="0,10,0,4" />
+            <TextBox x:Name="EmailInput" TextChanged="OnInputChanged" Padding="6,4" AutomationProperties.Name="Email" />
+            <TextBlock Text="Organization (optional)" Margin="0,10,0,4" />
+            <TextBox x:Name="OrganizationInput" Padding="6,4" AutomationProperties.Name="Organization" />
+            <TextBlock Text="Password (protects the ID; asked each time you sign)" Margin="0,10,0,4" />
+            <PasswordBox Style="{StaticResource RevealPasswordStyle}" x:Name="PasswordInput" PasswordChanged="OnInputChanged" Padding="6,5" AutomationProperties.Name="Password" />
+            <TextBlock Text="Confirm password" Margin="0,10,0,4" />
+            <PasswordBox Style="{StaticResource RevealPasswordStyle}" x:Name="ConfirmInput" PasswordChanged="OnInputChanged" Padding="6,5" AutomationProperties.Name="Confirm password" />
 
-        <TextBlock x:Name="ErrorText" Foreground="{DynamicResource ErrorBrush}" TextWrapping="Wrap" Margin="0,12,0,0" Visibility="Collapsed" />
+            <TextBlock x:Name="ErrorText" Foreground="{DynamicResource ErrorBrush}" TextWrapping="Wrap" Margin="0,12,0,0" Visibility="Collapsed" />
+            <Button x:Name="CopyButton" Content="Copy info for problem report"
+                    AutomationProperties.Name="Copy info for problem report" Style="{StaticResource SecondaryButton}"
+                    HorizontalAlignment="Left" Margin="0,8,0,0" Visibility="Collapsed" />
+            <TextBlock x:Name="CopyFeedback" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed"
+                       Foreground="{DynamicResource SecondaryTextBrush}" AutomationProperties.Name="Copy status"
+                       AutomationProperties.LiveSetting="Polite" />
 
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-            <Button Content="Create" IsDefault="True" Style="{StaticResource PrimaryButton}" Click="OnCreate" />
-            <Button Content="Cancel" IsCancel="True" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+                <Button Content="Create" IsDefault="True" Style="{StaticResource PrimaryButton}" Click="OnCreate" />
+                <Button Content="Cancel" IsCancel="True" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" />
+            </StackPanel>
         </StackPanel>
-    </StackPanel>
+    </ScrollViewer>
 </Window>
