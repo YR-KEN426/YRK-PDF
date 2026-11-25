@@ -17,9 +17,9 @@
                 <TextBlock Text="Import data" FontSize="20" FontWeight="SemiBold" />
                 <TextBlock Text="Choose a backup and enter its password to check its contents before importing." TextWrapping="Wrap" Margin="0,8,0,16" />
                 <StackPanel x:Name="Inputs">
-                    <DockPanel>
-                        <Button Content="Choose backup…" Style="{StaticResource SecondaryButton}" Click="OnChoose" DockPanel.Dock="Right" Margin="8,0,0,0" />
-                        <TextBox x:Name="FileInput" IsReadOnly="True" AutomationProperties.Name="Backup file" VerticalContentAlignment="Center" />
+                    <DockPanel KeyboardNavigation.TabNavigation="Local">
+                        <Button KeyboardNavigation.TabIndex="1" Content="Choose backup…" Style="{StaticResource SecondaryButton}" Click="OnChoose" DockPanel.Dock="Right" Margin="8,0,0,0" />
+                        <TextBox KeyboardNavigation.TabIndex="0" x:Name="FileInput" IsReadOnly="True" AutomationProperties.Name="Backup file" VerticalContentAlignment="Center" />
                     </DockPanel>
                     <TextBlock Text="Backup password" Margin="0,14,0,5" />
                     <PasswordBox Style="{StaticResource RevealPasswordStyle}" x:Name="PasswordInput" AutomationProperties.Name="Backup password" Padding="6" MaxLength="1024" PasswordChanged="OnPasswordChanged" />
@@ -42,7 +42,7 @@
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Grid.Row="1" Margin="0,16,0,0">
             <Button x:Name="RestartButton" Content="Restart now" Visibility="Collapsed" Style="{StaticResource SecondaryButton}" Click="OnRestart" Margin="0,0,8,0" />
-            <Button x:Name="CloseButton" Content="Close" IsCancel="True" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" />
+            <Button x:Name="CloseButton" IsDefault="True" Content="Close" IsCancel="True" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" />
             <Button x:Name="ImportButton" Content="Import data" IsEnabled="False" Style="{StaticResource PrimaryButton}" Click="OnImport" />
         </StackPanel>
     </Grid>

@@ -31,8 +31,8 @@
             <Setter Property="Margin" Value="0,3" />
         </Style>
     </Window.Resources>
-    <DockPanel Margin="20">
-        <DockPanel DockPanel.Dock="Bottom" Margin="0,16,0,0">
+    <DockPanel KeyboardNavigation.TabNavigation="Local" Margin="20">
+        <DockPanel KeyboardNavigation.TabIndex="2" KeyboardNavigation.TabNavigation="Local" DockPanel.Dock="Bottom" Margin="0,16,0,0">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                 <Button x:Name="PrintButton" Content="Print" IsDefault="True" Style="{StaticResource PrimaryButton}" Click="OnPrint"
                         IsEnabled="{Binding CanPrint}" AutomationProperties.Name="Print" />
@@ -44,7 +44,7 @@
         </DockPanel>
 
         <!-- Settings -->
-        <ScrollViewer x:Name="SettingsScroll" DockPanel.Dock="Left" Width="360" VerticalScrollBarVisibility="Auto" Margin="0,0,20,0">
+        <ScrollViewer KeyboardNavigation.TabIndex="0" KeyboardNavigation.TabNavigation="Local" x:Name="SettingsScroll" DockPanel.Dock="Left" Width="360" VerticalScrollBarVisibility="Auto" Margin="0,0,20,0">
             <StackPanel>
                 <TextBlock x:Name="PrinterHeading" Text="Printer" FontWeight="SemiBold" Margin="0,0,0,6" />
                 <ComboBox ItemsSource="{Binding Printers}" SelectedItem="{Binding Printer}" AutomationProperties.Name="Printer" />
@@ -125,7 +125,7 @@
         </ScrollViewer>
 
         <!-- Preview -->
-        <DockPanel>
+        <DockPanel KeyboardNavigation.TabIndex="1" KeyboardNavigation.TabNavigation="Local">
             <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
                 <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}">
                     <Run Text="{Binding Summary, Mode=OneWay}" /> <Run Text="·" /> <Run Text="{Binding ScaleText, Mode=OneWay}" />

@@ -701,7 +701,7 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Button Style="{StaticResource SwatchButton}" ToolTip="Colour"
+                                    <Button Style="{StaticResource SwatchButton}" ToolTip="Colour" AutomationProperties.Name="Colour"
                                             Command="{Binding DataContext.SetColorCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                             CommandParameter="{Binding}" Background="{Binding Converter={StaticResource ColorToBrush}}" />
                                 </DataTemplate>
@@ -1058,7 +1058,7 @@
                         </Style>
                     </TabControl.Resources>
                     <TabItem Header="Pages" Tag="&#xE8A5;">
-                        <ListBox x:Name="ThumbnailList"
+                        <ListBox x:Name="ThumbnailList" AutomationProperties.Name="Pages"
                                  ItemsSource="{Binding Pages}"
                                  Background="Transparent"
                                  BorderThickness="0"
@@ -1123,7 +1123,7 @@
                     </TabItem>
                     <TabItem x:Name="CommentsTab" Header="Comments" Tag="&#xE90A;">
                         <Grid>
-                            <ListBox x:Name="CommentList" ItemsSource="{Binding Comments}" SelectedItem="{Binding SelectedComment}"
+                            <ListBox x:Name="CommentList" AutomationProperties.Name="Comments" ItemsSource="{Binding Comments}" SelectedItem="{Binding SelectedComment}"
                                      Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                 <ListBox.ItemTemplate>
@@ -1293,7 +1293,7 @@
                     </TabItem>
                     <TabItem Header="Reading marks" Tag="&#xE735;">
                         <Grid>
-                            <ListBox x:Name="ReadingMarkList" ItemsSource="{Binding ReadingMarks}"
+                            <ListBox x:Name="ReadingMarkList" AutomationProperties.Name="Reading marks" ItemsSource="{Binding ReadingMarks}"
                                      Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                 <ListBox.ItemTemplate>

@@ -18,14 +18,14 @@
         <RadioButton x:Name="EveryMode" GroupName="Mode" IsChecked="True" Checked="OnChanged">
             <StackPanel Orientation="Horizontal">
                 <TextBlock Text="Every" VerticalAlignment="Center" />
-                <TextBox x:Name="EveryInput" Width="50" Margin="6,0" Text="1" TextAlignment="Center" TextChanged="OnChanged" />
+                <TextBox x:Name="EveryInput" AutomationProperties.Name="Pages per file" Width="50" Margin="6,0" Text="1" TextAlignment="Center" TextChanged="OnChanged" />
                 <TextBlock Text="pages" VerticalAlignment="Center" />
             </StackPanel>
         </RadioButton>
         <RadioButton x:Name="RangeMode" GroupName="Mode" Margin="0,10,0,0" Checked="OnChanged">
             <StackPanel Orientation="Horizontal">
                 <TextBlock Text="Page ranges, one file each:" VerticalAlignment="Center" />
-                <TextBox x:Name="RangeInput" Width="190" Margin="6,0" TextChanged="OnRangeTextChanged" ToolTip="For example: 1-3, 4, 5-" />
+                <TextBox x:Name="RangeInput" AutomationProperties.Name="Page ranges" Width="190" Margin="6,0" TextChanged="OnRangeTextChanged" ToolTip="For example: 1-3, 4, 5-" />
             </StackPanel>
         </RadioButton>
         <TextBlock Text="For example 1-3, 4, 5- (5- means page 5 to the end)." FontSize="11" Margin="22,3,0,0"
@@ -33,16 +33,16 @@
         <RadioButton x:Name="BookmarkMode" GroupName="Mode" Margin="0,10,0,0" Checked="OnChanged" Visibility="Collapsed">
             <StackPanel Orientation="Horizontal">
                 <TextBlock Text="At each bookmark, levels:" VerticalAlignment="Center" />
-                <ComboBox x:Name="LevelInput" Width="56" Margin="6,0" SelectionChanged="OnLevelChanged" />
+                <ComboBox x:Name="LevelInput" AutomationProperties.Name="Bookmark level" Width="56" Margin="6,0" SelectionChanged="OnLevelChanged" />
             </StackPanel>
         </RadioButton>
         <TextBlock x:Name="BookmarkHint" Text="Each chapter in the bookmarks becomes its own file, named after it." FontSize="11" Margin="22,3,0,0"
                    Foreground="{DynamicResource SecondaryTextBrush}" Visibility="Collapsed" />
 
         <TextBlock Text="Save to folder" Margin="0,16,0,4" />
-        <DockPanel>
-            <Button DockPanel.Dock="Right" Content="Browse…" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="OnBrowse" />
-            <TextBox x:Name="FolderInput" Padding="6,5" TextChanged="OnChanged" />
+        <DockPanel KeyboardNavigation.TabNavigation="Local">
+            <Button KeyboardNavigation.TabIndex="1" DockPanel.Dock="Right" Content="Browse…" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="OnBrowse" />
+            <TextBox KeyboardNavigation.TabIndex="0" x:Name="FolderInput" AutomationProperties.Name="Output folder" Padding="6,5" TextChanged="OnChanged" />
         </DockPanel>
 
         <TextBlock x:Name="Preview" Margin="0,14,0,0" TextWrapping="Wrap" />

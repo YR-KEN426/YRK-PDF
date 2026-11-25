@@ -43,10 +43,10 @@
             <StackPanel>
                 <WrapPanel x:Name="ScannerRow" Margin="0,0,0,8">
                     <TextBlock Text="Scanner" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                    <ComboBox x:Name="Devices" Width="240" DisplayMemberPath="Name" SelectionChanged="OnDeviceChanged"/>
+                    <ComboBox x:Name="Devices" AutomationProperties.Name="Scanner" Width="240" DisplayMemberPath="Name" SelectionChanged="OnDeviceChanged"/>
                     <Button Content="Find scanners again" Click="OnFind" Style="{StaticResource ToolbarButton}" Margin="6,0,12,0"/>
                     <TextBlock Text="Paper source" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                    <ComboBox x:Name="Sources" Width="150" DisplayMemberPath="Text" SelectedValuePath="Value" HorizontalAlignment="Left" SelectionChanged="OnSourceChanged"/>
+                    <ComboBox x:Name="Sources" AutomationProperties.Name="Paper source" Width="150" DisplayMemberPath="Text" SelectedValuePath="Value" HorizontalAlignment="Left" SelectionChanged="OnSourceChanged"/>
                     <Button x:Name="GlassButton" Content="Preview glass" Click="OnGlassPreview" Style="{StaticResource ToolbarButton}" Margin="8,0,0,0"/>
                 </WrapPanel>
                 <WrapPanel x:Name="PresetRow" Margin="0,0,0,8">
@@ -61,18 +61,18 @@
             <Expander x:Name="MoreSettings" Grid.Row="1" Header="More settings" Margin="0,0,0,10">
                 <WrapPanel Margin="0,8,0,0">
                     <TextBlock Text="Color mode" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                    <ComboBox x:Name="Colors" Width="140" DisplayMemberPath="Text" SelectedValuePath="Value" SelectionChanged="OnColorChanged"/>
-                    <TextBlock Text="DPI" VerticalAlignment="Center" Margin="12,0,8,0"/><ComboBox x:Name="Dpi" Width="80"/>
+                    <ComboBox x:Name="Colors" AutomationProperties.Name="Color mode" Width="140" DisplayMemberPath="Text" SelectedValuePath="Value" SelectionChanged="OnColorChanged"/>
+                    <TextBlock Text="DPI" VerticalAlignment="Center" Margin="12,0,8,0"/><ComboBox x:Name="Dpi" AutomationProperties.Name="DPI" Width="80"/>
                     <TextBlock Text="Paper size" VerticalAlignment="Center" Margin="12,0,8,0"/>
-                    <ComboBox x:Name="PaperSize" Width="250" SelectedValuePath="Tag" SelectionChanged="OnPaperChanged"/>
+                    <ComboBox x:Name="PaperSize" AutomationProperties.Name="Paper size" Width="250" SelectedValuePath="Tag" SelectionChanged="OnPaperChanged"/>
                     <StackPanel x:Name="CustomPaperPanel" Orientation="Horizontal" Visibility="Collapsed">
-                        <TextBox x:Name="CustomWidth" Width="55" Text="210" ToolTip="Width"/>
+                        <TextBox x:Name="CustomWidth" AutomationProperties.Name="Width" Width="55" Text="210" ToolTip="Width"/>
                         <TextBlock Text="×" Margin="4,0"/>
-                        <TextBox x:Name="CustomHeight" Width="55" Text="297" ToolTip="Height"/>
-                        <ComboBox x:Name="CustomUnit" Width="65" SelectedIndex="0"><ComboBoxItem Content="mm"/><ComboBoxItem Content="inch"/></ComboBox>
+                        <TextBox x:Name="CustomHeight" AutomationProperties.Name="Height" Width="55" Text="297" ToolTip="Height"/>
+                        <ComboBox x:Name="CustomUnit" AutomationProperties.Name="Unit" Width="65" SelectedIndex="0"><ComboBoxItem Content="mm"/><ComboBoxItem Content="inch"/></ComboBox>
                     </StackPanel>
                     <TextBlock Text="JPEG quality" VerticalAlignment="Center" Margin="12,0,8,0"/>
-                    <Slider x:Name="Quality" Width="100" Minimum="50" Maximum="95" Value="80" TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center"/>
+                    <Slider x:Name="Quality" AutomationProperties.Name="JPEG quality" Width="100" Minimum="50" Maximum="95" Value="80" TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center"/>
                     <TextBlock Text="{Binding ElementName=Quality, Path=Value, StringFormat={}{0:0}}" Margin="8,0,0,0" VerticalAlignment="Center"/>
                     <Button Content="Apply settings" Click="OnApplySettings" Style="{StaticResource ToolbarButton}" Margin="12,0,0,0"/>
                 </WrapPanel>
@@ -82,7 +82,7 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel>
                         <Button Content="Clear scan area" Style="{StaticResource SecondaryButton}" Click="OnClearArea" Padding="8,4" Margin="6,0,6,6" HorizontalAlignment="Stretch"/>
-                        <ListBox x:Name="PageList" HorizontalContentAlignment="Stretch" SelectionMode="Extended" SelectionChanged="OnSelectionChanged"
+                        <ListBox x:Name="PageList" AutomationProperties.Name="Scanned pages" HorizontalContentAlignment="Stretch" SelectionMode="Extended" SelectionChanged="OnSelectionChanged"
                                  ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                  AllowDrop="True" PreviewMouseLeftButtonDown="OnDragStart" PreviewMouseMove="OnDragMove" Drop="OnDrop">
                             <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
@@ -101,7 +101,7 @@
                                 </StackPanel>
                             </DataTemplate></ListBox.ItemTemplate>
                         </ListBox>
-                        <Button Content="+" ToolTip="Scan more" Click="OnAppend" Height="65" Margin="2,8" Style="{StaticResource SecondaryButton}"/>
+                        <Button Content="+" AutomationProperties.Name="Scan more" ToolTip="Scan more" Click="OnAppend" Height="65" Margin="2,8" Style="{StaticResource SecondaryButton}"/>
                     </StackPanel>
                 </ScrollViewer>
                 <Grid Grid.Column="2">
@@ -179,18 +179,18 @@
                         <TextBlock Text="Apply to:" FontWeight="SemiBold"/>
                         <WrapPanel x:Name="ScopeRow" Margin="0,6,0,8">
                             <RadioButton Tag="ThisPage" Content="This page" GroupName="AdjustmentScope" Click="OnScope" Style="{StaticResource PresetChip}" Padding="5,4"/>
-                            <RadioButton x:Name="SelectedScope" Tag="Selected" GroupName="AdjustmentScope" Click="OnScope" Style="{StaticResource PresetChip}" Padding="5,4"/>
+                            <RadioButton x:Name="SelectedScope" AutomationProperties.Name="Selected pages" Tag="Selected" GroupName="AdjustmentScope" Click="OnScope" Style="{StaticResource PresetChip}" Padding="5,4"/>
                             <RadioButton Tag="AllPages" Content="All pages" GroupName="AdjustmentScope" Click="OnScope" Style="{StaticResource PresetChip}" Padding="5,4"/>
                         </WrapPanel>
                         <TextBlock Text="Adjust page" FontWeight="SemiBold"/>
                         <TextBlock Text="Brightness" Margin="0,12,0,0"/>
-                        <Slider PreviewMouseLeftButtonDown="OnAdjustmentStart" PreviewMouseLeftButtonUp="OnAdjustmentEnd" LostMouseCapture="OnAdjustmentEnd" PreviewKeyDown="OnAdjustmentKeyStart" PreviewKeyUp="OnAdjustmentKeyEnd" LostKeyboardFocus="OnAdjustmentEnd" x:Name="Brightness" Minimum="-50" Maximum="50" Value="0" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="OnAdjustmentChanged"/>
+                        <Slider PreviewMouseLeftButtonDown="OnAdjustmentStart" PreviewMouseLeftButtonUp="OnAdjustmentEnd" LostMouseCapture="OnAdjustmentEnd" PreviewKeyDown="OnAdjustmentKeyStart" PreviewKeyUp="OnAdjustmentKeyEnd" LostKeyboardFocus="OnAdjustmentEnd" x:Name="Brightness" AutomationProperties.Name="Brightness" Minimum="-50" Maximum="50" Value="0" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="OnAdjustmentChanged"/>
                         <TextBlock Text="{Binding ElementName=Brightness, Path=Value, StringFormat={}{0:+0;-0;0}}" HorizontalAlignment="Center"/>
                         <TextBlock Text="Contrast" Margin="0,12,0,0"/>
-                        <Slider PreviewMouseLeftButtonDown="OnAdjustmentStart" PreviewMouseLeftButtonUp="OnAdjustmentEnd" LostMouseCapture="OnAdjustmentEnd" PreviewKeyDown="OnAdjustmentKeyStart" PreviewKeyUp="OnAdjustmentKeyEnd" LostKeyboardFocus="OnAdjustmentEnd" x:Name="Contrast" Minimum="-50" Maximum="50" Value="0" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="OnAdjustmentChanged"/>
+                        <Slider PreviewMouseLeftButtonDown="OnAdjustmentStart" PreviewMouseLeftButtonUp="OnAdjustmentEnd" LostMouseCapture="OnAdjustmentEnd" PreviewKeyDown="OnAdjustmentKeyStart" PreviewKeyUp="OnAdjustmentKeyEnd" LostKeyboardFocus="OnAdjustmentEnd" x:Name="Contrast" AutomationProperties.Name="Contrast" Minimum="-50" Maximum="50" Value="0" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="OnAdjustmentChanged"/>
                         <TextBlock Text="{Binding ElementName=Contrast, Path=Value, StringFormat={}{0:+0;-0;0}}" HorizontalAlignment="Center"/>
                         <TextBlock Text="Sharpness" Margin="0,12,0,0"/>
-                        <Slider PreviewMouseLeftButtonDown="OnAdjustmentStart" PreviewMouseLeftButtonUp="OnAdjustmentEnd" LostMouseCapture="OnAdjustmentEnd" PreviewKeyDown="OnAdjustmentKeyStart" PreviewKeyUp="OnAdjustmentKeyEnd" LostKeyboardFocus="OnAdjustmentEnd" x:Name="Sharpness" Minimum="-50" Maximum="50" Value="0" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="OnAdjustmentChanged"/>
+                        <Slider PreviewMouseLeftButtonDown="OnAdjustmentStart" PreviewMouseLeftButtonUp="OnAdjustmentEnd" LostMouseCapture="OnAdjustmentEnd" PreviewKeyDown="OnAdjustmentKeyStart" PreviewKeyUp="OnAdjustmentKeyEnd" LostKeyboardFocus="OnAdjustmentEnd" x:Name="Sharpness" AutomationProperties.Name="Sharpness" Minimum="-50" Maximum="50" Value="0" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="OnAdjustmentChanged"/>
                         <TextBlock Text="{Binding ElementName=Sharpness, Path=Value, StringFormat={}{0:+0;-0;0}}" HorizontalAlignment="Center"/>
                         <CheckBox x:Name="WhiteBackground" Content="White background" Margin="0,12,0,0" Checked="OnAdjustmentChanged" Unchecked="OnAdjustmentChanged"/>
                         <CheckBox x:Name="Straighten" Content="Straighten" Margin="0,12,0,12" Checked="OnAdjustmentChanged" Unchecked="OnAdjustmentChanged"/>
@@ -215,16 +215,16 @@
                 <ProgressBar IsIndeterminate="True" Height="6"/>
             </DockPanel>
         </StackPanel>
-        <DockPanel Grid.Row="3" Margin="0,14,0,0">
-            <Button x:Name="ScanButton" Content="Scan" Click="OnScan" Style="{StaticResource PrimaryButton}" Margin="0,0,14,0"/>
-            <Button x:Name="CancelCardButton" Content="Cancel card" Click="OnCancelCard" Style="{StaticResource SecondaryButton}" Visibility="Collapsed"/>
-            <Button x:Name="CloseButton" Content="Close" DockPanel.Dock="Right" Click="OnClose" Style="{StaticResource SecondaryButton}"/>
-            <Button x:Name="CreateButton" Content="Save PDF" DockPanel.Dock="Right" Click="OnCreate" Style="{StaticResource SecondaryButton}" Margin="8,0"/>
-            <ComboBox x:Name="OutputFormat" DockPanel.Dock="Right" Width="85" SelectedIndex="0" SelectedValuePath="Tag" SelectionChanged="OnOutputFormatChanged">
+        <DockPanel KeyboardNavigation.TabNavigation="Local" Grid.Row="3" Margin="0,14,0,0">
+            <Button KeyboardNavigation.TabIndex="0" x:Name="ScanButton" Content="Scan" IsDefault="True" Click="OnScan" Style="{StaticResource PrimaryButton}" Margin="0,0,14,0"/>
+            <Button KeyboardNavigation.TabIndex="1" x:Name="CancelCardButton" Content="Cancel card" Click="OnCancelCard" Style="{StaticResource SecondaryButton}" Visibility="Collapsed"/>
+            <Button KeyboardNavigation.TabIndex="5" x:Name="CloseButton" Content="Close" IsCancel="True" DockPanel.Dock="Right" Click="OnClose" Style="{StaticResource SecondaryButton}"/>
+            <Button KeyboardNavigation.TabIndex="4" x:Name="CreateButton" Content="Save PDF" DockPanel.Dock="Right" Click="OnCreate" Style="{StaticResource SecondaryButton}" Margin="8,0"/>
+            <ComboBox KeyboardNavigation.TabIndex="3" x:Name="OutputFormat" AutomationProperties.Name="Output format" DockPanel.Dock="Right" Width="85" SelectedIndex="0" SelectedValuePath="Tag" SelectionChanged="OnOutputFormatChanged">
                 <ComboBoxItem Tag="Pdf" Content="PDF"/><ComboBoxItem Tag="Jpeg" Content="JPEG"/><ComboBoxItem Tag="Png" Content="PNG"/>
             </ComboBox>
             <TextBlock x:Name="SizeText" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0"/>
-            <CheckBox x:Name="Ocr" Content="Searchable text (OCR)" VerticalAlignment="Center"/>
+            <CheckBox KeyboardNavigation.TabIndex="2" x:Name="Ocr" Content="Searchable text (OCR)" VerticalAlignment="Center"/>
         </DockPanel>
     </Grid>
 </Window>

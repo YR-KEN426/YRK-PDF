@@ -5,16 +5,16 @@
         ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
         Foreground="{DynamicResource TextBrush}"
         Background="{DynamicResource SurfaceBrush}" FontFamily="{StaticResource UiFont}">
-    <DockPanel Margin="20">
+    <DockPanel KeyboardNavigation.TabNavigation="Local" Margin="20">
         <TextBlock DockPanel.Dock="Top" Text="This trust applies only in YRK on this computer. Other programs may still show an unknown signer."
                    TextWrapping="Wrap" Margin="0,0,0,12" />
-        <WrapPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+        <WrapPanel KeyboardNavigation.TabIndex="1" KeyboardNavigation.TabNavigation="Local" DockPanel.Dock="Bottom" Margin="0,12,0,0">
             <Button Content="Import .cer / .crt…" Style="{StaticResource SecondaryButton}" Click="OnImport" />
             <Button Content="Certificate" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="OnView" />
             <Button Content="Delete" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="OnDelete" />
-            <Button Content="Close" IsCancel="True" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" />
+            <Button Content="Close" IsDefault="True" IsCancel="True" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" />
         </WrapPanel>
-        <Grid>
+        <Grid KeyboardNavigation.TabIndex="0" KeyboardNavigation.TabNavigation="Local">
             <ListBox x:Name="CertificateList" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="My trusted certificates">
                 <ListBox.ItemTemplate>
                     <DataTemplate><TextBlock Text="{Binding Description}" TextWrapping="Wrap" Margin="4,6" /></DataTemplate>

@@ -17,8 +17,8 @@
                    Foreground="{DynamicResource SecondaryTextBrush}"
                    Text="You have unsaved changes. Earlier signatures will show as edited after signing." />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-            <Button Content="Continue signing" Style="{StaticResource PrimaryButton}" Click="OnContinue" />
-            <Button Content="Cancel" IsCancel="True" IsDefault="True" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" />
+            <Button Content="Continue signing" AutomationProperties.Name="Continue signing" Style="{StaticResource PrimaryButton}" Click="OnContinue" />
+            <Button Content="Cancel" AutomationProperties.Name="Cancel" IsCancel="True" IsDefault="True" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" />
         </StackPanel>
     </StackPanel>
 </Window>

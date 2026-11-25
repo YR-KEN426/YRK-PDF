@@ -25,15 +25,15 @@
         <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,0,12"
                    Text="Do the same job to every file. The originals are not changed: the results are saved as new files in the folder you choose." />
 
-        <DockPanel>
-            <StackPanel DockPanel.Dock="Right" Margin="8,0,0,0" Width="150">
+        <DockPanel KeyboardNavigation.TabNavigation="Local">
+            <StackPanel KeyboardNavigation.TabIndex="1" KeyboardNavigation.TabNavigation="Local" DockPanel.Dock="Right" Margin="8,0,0,0" Width="150">
                 <Button Content="Add files…" Style="{StaticResource SecondaryButton}" Click="OnAddFiles" Margin="0,0,0,6" />
                 <Button Content="Add a folder…" Style="{StaticResource SecondaryButton}" Click="OnAddFolder" Margin="0,0,0,6" />
                 <CheckBox x:Name="SubfoldersBox" Content="Include subfolders" Margin="2,0,0,10" />
                 <Button x:Name="RemoveButton" Content="Remove" Style="{StaticResource SecondaryButton}" Click="OnRemove" Margin="0,0,0,6" />
                 <Button Content="Clear" Style="{StaticResource SecondaryButton}" Click="OnClear" />
             </StackPanel>
-            <ListBox x:Name="FileList" Height="200" SelectionMode="Extended" SelectionChanged="OnSelectionChanged"
+            <ListBox KeyboardNavigation.TabIndex="0" x:Name="FileList" Height="200" SelectionMode="Extended" SelectionChanged="OnSelectionChanged"
                      AutomationProperties.Name="Files" ToolTip="Drop PDF files or folders here">
                 <ListBox.ItemContainerStyle>
                     <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
@@ -64,9 +64,9 @@
         </StackPanel>
 
         <TextBlock Text="Save the results in" FontWeight="SemiBold" Margin="0,14,0,4" />
-        <DockPanel>
-            <Button DockPanel.Dock="Right" Content="Browse…" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="OnBrowse" />
-            <TextBox x:Name="FolderBox" Padding="4,3" AutomationProperties.Name="Output folder" TextChanged="OnChanged" />
+        <DockPanel KeyboardNavigation.TabNavigation="Local">
+            <Button KeyboardNavigation.TabIndex="1" DockPanel.Dock="Right" Content="Browse…" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="OnBrowse" />
+            <TextBox KeyboardNavigation.TabIndex="0" x:Name="FolderBox" Padding="4,3" AutomationProperties.Name="Output folder" TextChanged="OnChanged" />
         </DockPanel>
         <TextBlock x:Name="ErrorText" Foreground="{DynamicResource ErrorBrush}" TextWrapping="Wrap" Margin="0,8,0,0" AutomationProperties.Name="Batch error" />
 

@@ -21,12 +21,12 @@
             <Setter Property="Margin" Value="0,2,0,0" />
         </Style>
     </Window.Resources>
-    <DockPanel Margin="20">
-        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+    <DockPanel KeyboardNavigation.TabNavigation="Local" Margin="20">
+        <StackPanel KeyboardNavigation.TabIndex="1" KeyboardNavigation.TabNavigation="Local" DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
             <Button Content="Read the full privacy policy" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="OnReadPrivacyPolicy" />
             <Button Content="Close" IsCancel="True" IsDefault="True" Style="{StaticResource PrimaryButton}" />
         </StackPanel>
-        <ScrollViewer MaxHeight="620" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer KeyboardNavigation.TabIndex="0" KeyboardNavigation.TabNavigation="Local" MaxHeight="620" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel>
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Style="{StaticResource IconText}" Text="&#xE72E;" FontSize="22" Foreground="{DynamicResource AccentTextBrush}" />

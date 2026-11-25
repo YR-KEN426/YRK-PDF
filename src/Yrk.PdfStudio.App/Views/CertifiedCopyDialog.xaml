@@ -17,7 +17,7 @@
                    Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,4,0,14" TextWrapping="Wrap" />
 
         <TextBlock Text="Purpose" Margin="0,0,0,4" />
-        <TextBox x:Name="PurposeInput" Padding="6,5" TextChanged="OnOptionsChanged"
+        <TextBox x:Name="PurposeInput" AutomationProperties.Name="Purpose" Padding="6,5" TextChanged="OnOptionsChanged"
                  ToolTip="For example: Job application at ABC Co., Ltd." />
         <TextBlock Text="For example: Job application at ABC Co., Ltd. Leave empty to omit." FontSize="11"
                    Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,3,0,10" />
@@ -25,7 +25,7 @@
         <CheckBox x:Name="DateBox" Content="Include today's date" IsChecked="True" Checked="OnOptionsChanged" Unchecked="OnOptionsChanged" />
 
         <TextBlock Text="Signature" Margin="0,12,0,4" />
-        <ComboBox x:Name="SignatureChoice" SelectionChanged="OnOptionsChanged" Height="52">
+        <ComboBox x:Name="SignatureChoice" AutomationProperties.Name="Signature" SelectionChanged="OnOptionsChanged" Height="52">
             <ComboBox.ItemTemplate>
                 <DataTemplate>
                     <Grid Height="40">

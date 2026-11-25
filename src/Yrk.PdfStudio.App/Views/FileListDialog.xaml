@@ -31,7 +31,7 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <ListBox x:Name="FileList" SelectionMode="Extended" HorizontalContentAlignment="Stretch"
+            <ListBox x:Name="FileList" AutomationProperties.Name="Files" SelectionMode="Extended" HorizontalContentAlignment="Stretch"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="OnSelectionChanged">
                 <ListBox.ItemTemplate>
                     <DataTemplate>
@@ -66,7 +66,7 @@
 
         <StackPanel x:Name="ImageOptions" Grid.Row="2" Orientation="Horizontal" Margin="0,12,0,0">
             <TextBlock Text="Page size:" VerticalAlignment="Center" Margin="0,0,8,0" />
-            <ComboBox x:Name="PageSizeChoice" Width="240" SelectedIndex="0">
+            <ComboBox x:Name="PageSizeChoice" AutomationProperties.Name="Page size" Width="240" SelectedIndex="0">
                 <ComboBoxItem Content="A4 (fit image, 10 mm margin)" />
                 <ComboBoxItem Content="Letter (fit image, 10 mm margin)" />
                 <ComboBoxItem Content="Same as image (150 dpi)" />
@@ -76,7 +76,7 @@
         <DockPanel Grid.Row="3" Margin="0,16,0,0">
             <TextBlock x:Name="Summary" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" />
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button x:Name="OkButton" IsDefault="True" Style="{StaticResource PrimaryButton}" Click="OnOk" />
+                <Button x:Name="OkButton" AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}, TargetNullValue=''}" IsDefault="True" Style="{StaticResource PrimaryButton}" Click="OnOk" />
                 <Button Content="Cancel" IsCancel="True" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" />
             </StackPanel>
         </DockPanel>

@@ -6,8 +6,8 @@
         Foreground="{DynamicResource TextBrush}"
         Background="{DynamicResource SurfaceBrush}" FontFamily="{StaticResource UiFont}"
         PreviewKeyDown="OnKeyDown" TextOptions.TextFormattingMode="Display">
-    <DockPanel Margin="16">
-        <StackPanel DockPanel.Dock="Top">
+    <DockPanel KeyboardNavigation.TabNavigation="Local" Margin="16">
+        <StackPanel KeyboardNavigation.TabIndex="0" KeyboardNavigation.TabNavigation="Local" DockPanel.Dock="Top">
             <Border Background="{DynamicResource WarningBannerBrush}" BorderBrush="{DynamicResource WarningBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,12">
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Left" Text="⚠" Foreground="{DynamicResource TextBrush}" Margin="0,0,8,0" />
@@ -27,18 +27,18 @@
             <TextBlock Text="Ctrl+S: save · Ctrl+K: skip remaining reviews · Ctrl+Delete: delete word · Alt+Left/Right: page" TextWrapping="Wrap" Margin="0,4,0,8" />
             <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ErrorBrush}" TextWrapping="Wrap" />
         </StackPanel>
-        <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+        <StackPanel KeyboardNavigation.TabIndex="2" KeyboardNavigation.TabNavigation="Local" DockPanel.Dock="Bottom" Margin="0,12,0,0">
             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                 <TextBlock Text="{Binding RemainingText}" FontWeight="SemiBold" Margin="0,0,24,0" />
                 <TextBlock Text="{Binding PageText}" />
             </StackPanel>
             <WrapPanel HorizontalAlignment="Right">
                 <Button x:Name="SkipButton" Content="Skip review for remaining files" AutomationProperties.Name="Skip review for remaining files" Style="{StaticResource SecondaryButton}" Click="OnSkip" Margin="0,0,8,0" />
-                <Button Content="Cancel this file" AutomationProperties.Name="Cancel this file" Style="{StaticResource SecondaryButton}" Click="OnCancel" Margin="0,0,8,0" />
-                <Button x:Name="SaveButton" Content="Save" AutomationProperties.Name="Save" Style="{StaticResource PrimaryButton}" Click="OnSave" MinWidth="90" />
+                <Button Content="Cancel this file" IsCancel="True" AutomationProperties.Name="Cancel this file" Style="{StaticResource SecondaryButton}" Click="OnCancel" Margin="0,0,8,0" />
+                <Button x:Name="SaveButton" Content="Save" IsDefault="True" AutomationProperties.Name="Save" Style="{StaticResource PrimaryButton}" Click="OnSave" MinWidth="90" />
             </WrapPanel>
         </StackPanel>
-        <ScrollViewer x:Name="PageScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+        <ScrollViewer KeyboardNavigation.TabIndex="1" KeyboardNavigation.TabNavigation="Local" x:Name="PageScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
                       Focusable="True" Background="{DynamicResource ViewerBrush}" AutomationProperties.Name="Review page">
             <Grid Width="{Binding PageWidth}" Height="{Binding PageHeight}" HorizontalAlignment="Center" VerticalAlignment="Top">
                 <Image Source="{Binding Image}" Stretch="Fill" IsHitTestVisible="False" />

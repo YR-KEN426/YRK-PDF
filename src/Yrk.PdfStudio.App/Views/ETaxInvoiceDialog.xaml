@@ -38,8 +38,8 @@
             <Setter Property="Margin" Value="0,0,0,4" />
         </Style>
     </Window.Resources>
-    <DockPanel Margin="20,16,20,16">
-        <Border DockPanel.Dock="Bottom" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="16,10,16,0"><StackPanel>
+    <DockPanel KeyboardNavigation.TabNavigation="Local" Margin="20,16,20,16">
+        <Border KeyboardNavigation.TabIndex="1" KeyboardNavigation.TabNavigation="Local" DockPanel.Dock="Bottom" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="16,10,16,0"><StackPanel>
             <TextBlock x:Name="TotalText" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" />
             <TextBlock x:Name="GrandTotalText" FontSize="22" FontWeight="Bold" Margin="0,6,0,0" TextWrapping="Wrap" />
             <TextBlock x:Name="ErrorText" Foreground="{DynamicResource ErrorBrush}" Margin="0,6,0,0" TextWrapping="Wrap" />
@@ -49,7 +49,7 @@
             </StackPanel>
         </StackPanel></Border>
 
-        <ScrollViewer x:Name="FormScrollViewer" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer KeyboardNavigation.TabIndex="0" KeyboardNavigation.TabNavigation="Local" x:Name="FormScrollViewer" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="0,0,8,0">
         <StackPanel Margin="0,0,0,12">
             <TextBlock Text="Make an e-Tax document (tax invoice, debit note, credit note)" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />

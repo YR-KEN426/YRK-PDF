@@ -26,6 +26,6 @@
             <StackPanel x:Name="LeftColumn" Grid.Column="0" />
             <StackPanel x:Name="RightColumn" Grid.Column="2" />
         </Grid>
-        <Button Content="Close" IsCancel="True" IsDefault="True" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right" Margin="0,18,0,0" />
+        <Button Content="Close" AutomationProperties.Name="Close" IsCancel="True" IsDefault="True" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right" Margin="0,18,0,0" />
     </StackPanel>
 </Window>

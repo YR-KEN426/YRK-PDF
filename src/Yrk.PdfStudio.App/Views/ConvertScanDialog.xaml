@@ -8,8 +8,8 @@
         Foreground="{DynamicResource TextBrush}"
         Background="{DynamicResource SurfaceBrush}" FontFamily="{StaticResource UiFont}"
         TextOptions.TextFormattingMode="Display">
-    <DockPanel Margin="20">
-        <StackPanel DockPanel.Dock="Bottom">
+    <DockPanel KeyboardNavigation.TabNavigation="Local" Margin="20">
+        <StackPanel KeyboardNavigation.TabIndex="1" KeyboardNavigation.TabNavigation="Local" DockPanel.Dock="Bottom">
             <TextBlock x:Name="ErrorText" Foreground="{DynamicResource ErrorBrush}" TextWrapping="Wrap" Margin="0,8,0,0" AutomationProperties.Name="Conversion error" />
             <Button x:Name="CopyButton" Content="Copy info for problem report"
                     AutomationProperties.Name="Copy info for problem report" Style="{StaticResource SecondaryButton}"
@@ -30,19 +30,19 @@
                 <Button Content="Cancel" AutomationProperties.Name="Cancel" IsCancel="True" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" />
             </StackPanel>
         </StackPanel>
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <ScrollViewer KeyboardNavigation.TabIndex="0" KeyboardNavigation.TabNavigation="Local" VerticalScrollBarVisibility="Auto">
             <StackPanel>
                 <TextBlock Text="Convert scanned documents" FontSize="16" FontWeight="SemiBold" />
                 <TextBlock Text="Scans to searchable PDF, editable Word or text" TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,4,0,12" />
-                <DockPanel>
-                    <StackPanel DockPanel.Dock="Right" Margin="8,0,0,0" Width="150">
+                <DockPanel KeyboardNavigation.TabNavigation="Local">
+                    <StackPanel KeyboardNavigation.TabIndex="1" KeyboardNavigation.TabNavigation="Local" DockPanel.Dock="Right" Margin="8,0,0,0" Width="150">
                         <Button Content="Add files…" AutomationProperties.Name="Add files…" Style="{StaticResource SecondaryButton}" Click="OnAddFiles" Margin="0,0,0,6" />
                         <Button Content="Add a folder…" AutomationProperties.Name="Add a folder…" Style="{StaticResource SecondaryButton}" Click="OnAddFolder" Margin="0,0,0,6" />
                         <CheckBox x:Name="SubfoldersBox" Content="Include subfolders" AutomationProperties.Name="Include subfolders" Margin="2,0,0,10" />
                         <Button x:Name="RemoveButton" Content="Remove" AutomationProperties.Name="Remove" Style="{StaticResource SecondaryButton}" Click="OnRemove" Margin="0,0,0,6" />
                         <Button Content="Clear" AutomationProperties.Name="Clear" Style="{StaticResource SecondaryButton}" Click="OnClear" />
                     </StackPanel>
-                    <Grid Height="170">
+                    <Grid KeyboardNavigation.TabIndex="0" KeyboardNavigation.TabNavigation="Local" Height="170">
                     <ListBox x:Name="FileList" SelectionMode="Extended" SelectionChanged="OnSelectionChanged" PreviewKeyDown="OnFileKeyDown"
                              AutomationProperties.Name="Files" ToolTip="Drop PDF files, images or folders here">
                         <ListBox.ItemContainerStyle>
@@ -91,9 +91,9 @@
                 </WrapPanel>
                 <CheckBox x:Name="ReviewBox" Content="Review uncertain words before saving" AutomationProperties.Name="Review uncertain words before saving" IsChecked="True" Margin="0,12,0,0" />
                 <TextBlock Text="Save the results in" FontWeight="SemiBold" Margin="0,12,0,4" />
-                <DockPanel>
-                    <Button DockPanel.Dock="Right" Content="Browse…" AutomationProperties.Name="Browse…" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="OnBrowse" />
-                    <TextBox x:Name="FolderBox" Padding="4,3" AutomationProperties.Name="Output folder" TextChanged="OnChanged" />
+                <DockPanel KeyboardNavigation.TabNavigation="Local">
+                    <Button KeyboardNavigation.TabIndex="1" DockPanel.Dock="Right" Content="Browse…" AutomationProperties.Name="Browse…" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="OnBrowse" />
+                    <TextBox KeyboardNavigation.TabIndex="0" x:Name="FolderBox" Padding="4,3" AutomationProperties.Name="Output folder" TextChanged="OnChanged" />
                 </DockPanel>
                 <TextBlock Text="Leave blank to use each source file's folder." Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
                 <TextBlock x:Name="ScanTipText" Text="Tip: scan at 300 dpi with the page straight for the best result." FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />

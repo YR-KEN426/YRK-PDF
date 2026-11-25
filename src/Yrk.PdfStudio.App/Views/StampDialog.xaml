@@ -76,9 +76,9 @@
                                              ToolTip="The Thai word with the English one under it" />
                             </StackPanel>
                         </DockPanel>
-                        <ListBox x:Name="PresetList" Style="{StaticResource StampList}" SelectionChanged="OnStampChosen" />
+                        <ListBox x:Name="PresetList" AutomationProperties.Name="Preset stamps" Style="{StaticResource StampList}" SelectionChanged="OnStampChosen" />
                         <TextBlock Text="My stamps" FontWeight="SemiBold" Margin="0,12,0,4" />
-                        <ListBox x:Name="MyList" Style="{StaticResource StampList}" SelectionChanged="OnStampChosen" MaxHeight="200" />
+                        <ListBox x:Name="MyList" AutomationProperties.Name="My stamps" Style="{StaticResource StampList}" SelectionChanged="OnStampChosen" MaxHeight="200" />
                         <TextBlock x:Name="NoMyStamps" Text="None yet. Make one on the right and click Save to my stamps."
                                    Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" TextWrapping="Wrap" />
                         <TextBlock x:Name="ManyFilesLink" Margin="0,14,0,0">
@@ -88,10 +88,10 @@
 
                     <StackPanel Grid.Column="2">
                         <TextBlock Text="Words" Margin="0,0,0,4" />
-                        <TextBox x:Name="WordsInput" Padding="6,5" FontSize="14" TextChanged="OnDesignChanged" />
+                        <TextBox x:Name="WordsInput" AutomationProperties.Name="Stamp text" Padding="6,5" FontSize="14" TextChanged="OnDesignChanged" />
 
                         <TextBlock Text="Smaller lines (company, name; optional)" Style="{StaticResource Label}" />
-                        <TextBox x:Name="DetailInput" Padding="6,5" AcceptsReturn="True" Height="48" VerticalScrollBarVisibility="Auto"
+                        <TextBox x:Name="DetailInput" AutomationProperties.Name="Details" Padding="6,5" AcceptsReturn="True" Height="48" VerticalScrollBarVisibility="Auto"
                                  TextChanged="OnDesignChanged" ToolTip="For example: ABC Co., Ltd." />
 
                         <TextBlock Text="Colour" Style="{StaticResource Label}" />
@@ -114,11 +114,11 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel>
                                 <TextBlock Text="Shape" Margin="0,0,0,4" />
-                                <ComboBox x:Name="ShapeChoice" SelectionChanged="OnDesignChanged" />
+                                <ComboBox x:Name="ShapeChoice" AutomationProperties.Name="Shape" SelectionChanged="OnDesignChanged" />
                             </StackPanel>
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="Date style" Margin="0,0,0,4" />
-                                <ComboBox x:Name="DateChoice" SelectionChanged="OnDesignChanged" />
+                                <ComboBox x:Name="DateChoice" AutomationProperties.Name="Date" SelectionChanged="OnDesignChanged" />
                             </StackPanel>
                         </Grid>
                         <DatePicker x:Name="DateInput" Margin="0,8,0,0" SelectedDateChanged="OnDesignChanged" ToolTip="The date on the stamp" />
@@ -143,11 +143,11 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel>
                                 <TextBlock Text="Position" Margin="0,0,0,4" />
-                                <ComboBox x:Name="PositionChoice" />
+                                <ComboBox x:Name="PositionChoice" AutomationProperties.Name="Position" />
                             </StackPanel>
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="Pages" Margin="0,0,0,4" />
-                                <ComboBox x:Name="PagesChoice" />
+                                <ComboBox x:Name="PagesChoice" AutomationProperties.Name="Pages" />
                             </StackPanel>
                         </Grid>
                     </StackPanel>

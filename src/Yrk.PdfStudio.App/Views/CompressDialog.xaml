@@ -16,19 +16,19 @@
         <TextBlock Text="Large photos and scans are reduced and re-encoded. A new copy is saved; the original is not changed. Digital signatures in the copy will no longer be valid."
                    Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,4,0,14" TextWrapping="Wrap" />
 
-        <RadioButton x:Name="Balanced" GroupName="Preset" IsChecked="True">
+        <RadioButton x:Name="Balanced" AutomationProperties.Name="Recommended" GroupName="Preset" IsChecked="True">
             <StackPanel>
                 <TextBlock Text="Recommended" FontWeight="SemiBold" />
                 <TextBlock Text="150 dpi. Good for email and most upload forms; text stays sharp." Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" />
             </StackPanel>
         </RadioButton>
-        <RadioButton x:Name="Smallest" GroupName="Preset" Margin="0,10,0,0">
+        <RadioButton x:Name="Smallest" AutomationProperties.Name="Smallest file" GroupName="Preset" Margin="0,10,0,0">
             <StackPanel>
                 <TextBlock Text="Smallest file" FontWeight="SemiBold" />
                 <TextBlock Text="96 dpi, stronger JPEG compression. For strict size limits (for example 1–2 MB)." Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" />
             </StackPanel>
         </RadioButton>
-        <RadioButton x:Name="Quality" GroupName="Preset" Margin="0,10,0,0">
+        <RadioButton x:Name="Quality" AutomationProperties.Name="High quality" GroupName="Preset" Margin="0,10,0,0">
             <StackPanel>
                 <TextBlock Text="High quality" FontWeight="SemiBold" />
                 <TextBlock Text="220 dpi. For printing; saves less space." Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" />

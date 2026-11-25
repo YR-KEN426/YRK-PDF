@@ -1,4 +1,13 @@
 {
+  "Selected pages": "หน้าที่เลือก",
+  "Output format": "รูปแบบไฟล์ผลลัพธ์",
+  "Bookmark level": "ระดับที่คั่นหนังสือ",
+  "Preset stamps": "ตรายางสำเร็จรูป",
+  "Page ranges": "ช่วงหน้า",
+  "Pages per file": "จำนวนหน้าต่อไฟล์",
+  "Scanned pages": "หน้าที่สแกน",
+  "Stamp text": "ข้อความตรายาง",
+  "Page size": "ขนาดกระดาษ",
   "The recent files list and opening times will always be cleared. Choose any reading data to clear too.": "รายการไฟล์ล่าสุดและเวลาเปิดจะถูกล้างเสมอ เลือกข้อมูลการอ่านที่ต้องการล้างเพิ่มเติม",
   "Saved reading positions": "ตำแหน่งที่อ่านค้าง",
   "Clear recent files, reading marks and saved reading positions?": "ล้างไฟล์ล่าสุด ที่คั่นหนังสือ และตำแหน่งที่อ่านค้างทั้งหมดหรือไม่?",

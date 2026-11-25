@@ -24,8 +24,8 @@
             <Setter Property="Padding" Value="4,3" />
         </Style>
     </Window.Resources>
-    <DockPanel Margin="20">
-        <DockPanel DockPanel.Dock="Bottom" Margin="0,16,0,0">
+    <DockPanel KeyboardNavigation.TabNavigation="Local" Margin="20">
+        <DockPanel KeyboardNavigation.TabIndex="2" KeyboardNavigation.TabNavigation="Local" DockPanel.Dock="Bottom" Margin="0,16,0,0">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                 <Button Content="Apply" IsDefault="True" Style="{StaticResource PrimaryButton}" MinWidth="90" Click="OnApply" IsEnabled="{Binding CanApply}" />
                 <Button Content="Cancel" IsCancel="True" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" />
@@ -34,7 +34,7 @@
                        Text="A new copy is saved; the text in it can be searched and copied." />
         </DockPanel>
 
-        <ScrollViewer DockPanel.Dock="Left" Width="400" VerticalScrollBarVisibility="Auto" Margin="0,0,20,0">
+        <ScrollViewer KeyboardNavigation.TabIndex="0" KeyboardNavigation.TabNavigation="Local" DockPanel.Dock="Left" Width="400" VerticalScrollBarVisibility="Auto" Margin="0,0,20,0">
             <StackPanel>
                 <!-- One font for the watermark and the header and footer text -->
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
@@ -161,7 +161,7 @@
         </ScrollViewer>
 
         <!-- Preview -->
-        <DockPanel>
+        <DockPanel KeyboardNavigation.TabIndex="1" KeyboardNavigation.TabNavigation="Local">
             <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,8,0,0">
                 <Button Style="{StaticResource ToolbarButton}" Command="{Binding PreviousPageCommand}" AutomationProperties.Name="Previous preview page">
                     <TextBlock Style="{StaticResource IconText}" Text="&#xE76B;" />

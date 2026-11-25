@@ -5,8 +5,8 @@
         ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
         Foreground="{DynamicResource TextBrush}"
         Background="{DynamicResource SurfaceBrush}" FontFamily="{StaticResource UiFont}">
-    <DockPanel Margin="20">
-        <StackPanel DockPanel.Dock="Bottom" Margin="0,16,0,0">
+    <DockPanel KeyboardNavigation.TabNavigation="Local" Margin="20">
+        <StackPanel KeyboardNavigation.TabIndex="1" KeyboardNavigation.TabNavigation="Local" DockPanel.Dock="Bottom" Margin="0,16,0,0">
             <TextBlock x:Name="ErrorText" Foreground="{DynamicResource ErrorBrush}" TextWrapping="Wrap" AutomationProperties.Name="Conversion error" />
             <Button x:Name="CopyButton" Content="Copy info for problem report"
                     AutomationProperties.Name="Copy info for problem report" Style="{StaticResource SecondaryButton}"
@@ -21,7 +21,7 @@
             </WrapPanel>
         </StackPanel>
         <TextBlock x:Name="OutputWarningText" DockPanel.Dock="Top" Text="Check the text in the output files before you use it, especially names, numbers, dates and amounts." FontWeight="SemiBold" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,0,0,12" />
-        <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="500">
+        <ScrollViewer KeyboardNavigation.TabIndex="0" KeyboardNavigation.TabNavigation="Local" VerticalScrollBarVisibility="Auto" MaxHeight="500">
             <TextBox x:Name="SummaryText" IsReadOnly="True" TextWrapping="Wrap" BorderThickness="0" Background="{DynamicResource SurfaceBrush}" AutomationProperties.Name="Scan conversion results" />
         </ScrollViewer>
     </DockPanel>

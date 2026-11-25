@@ -47,13 +47,13 @@
         <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11"
                    Text="Say what you did and what happened, add a screenshot if you can, and paste the program information. If the app showed an error, the log file in the log folder helps too. Do not send documents with private information." />
         <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-            <Button Content="Copy program information" Style="{StaticResource SecondaryButton}" Click="OnCopyInfo" />
-            <Button Content="Open the log folder" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="OnLogs" />
+            <Button Content="Copy program information" AutomationProperties.Name="Copy program information" Style="{StaticResource SecondaryButton}" Click="OnCopyInfo" />
+            <Button Content="Open the log folder" AutomationProperties.Name="Open the log folder" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="OnLogs" />
         </StackPanel>
         <TextBlock x:Name="CopiedText" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" Margin="0,6,0,0" />
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-            <Button Content="Close" IsCancel="True" IsDefault="True" Style="{StaticResource PrimaryButton}" />
+            <Button Content="Close" AutomationProperties.Name="Close" IsCancel="True" IsDefault="True" Style="{StaticResource PrimaryButton}" />
         </StackPanel>
     </StackPanel>
 </Window>

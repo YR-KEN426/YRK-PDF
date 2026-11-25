@@ -44,8 +44,8 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
-                    <TextBox x:Name="TypedName" Padding="6,5" TextChanged="OnInputChanged" />
-                    <ListBox x:Name="FontList" Grid.Row="1" Margin="0,8,0,0" SelectionChanged="OnInputChanged"
+                    <TextBox x:Name="TypedName" AutomationProperties.Name="Name" Padding="6,5" TextChanged="OnInputChanged" />
+                    <ListBox x:Name="FontList" AutomationProperties.Name="Font" Grid.Row="1" Margin="0,8,0,0" SelectionChanged="OnInputChanged"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                         <ListBox.ItemTemplate>
                             <DataTemplate>

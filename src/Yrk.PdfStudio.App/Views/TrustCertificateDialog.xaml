@@ -8,7 +8,7 @@
         PreviewKeyDown="OnPreviewKeyDown">
     <StackPanel Margin="20">
         <TextBlock Text="Certificate details" FontSize="16" FontWeight="SemiBold" />
-        <TextBox x:Name="DetailsText" IsReadOnly="True" TextWrapping="Wrap" BorderThickness="0" Background="Transparent" Margin="0,12" />
+        <TextBox x:Name="DetailsText" AutomationProperties.Name="Certificate details" IsReadOnly="True" TextWrapping="Wrap" BorderThickness="0" Background="Transparent" Margin="0,12" />
         <TextBlock Text="Before trusting, compare the SHA-256 fingerprint with the owner through another channel, such as a phone call. A matching name alone does not prove identity."
                    TextWrapping="Wrap" />
         <TextBlock Text="This trust applies only in YRK on this computer. Other programs may still show an unknown signer."
