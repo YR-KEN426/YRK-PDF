@@ -80,6 +80,17 @@
 ## ขั้น 9b: ไฟล์ 500 หน้าไม่คืนหน่วยความจำหลังปิด — `gpt-6.1-sol` · high (หาสาเหตุก่อน)
 - ผลขั้น 9: private ~260 → ~970 MiB ตอนเลื่อนไฟล์ 500 หน้า และค้างอยู่หลังปิดแท็บ; managed heap ลดลงแล้ว (76 → 57 MiB) จึงน่าจะเป็น native (PDFium document/page/bitmap ที่ยังไม่ปิด, แคชภาพหน้า, WriteableBitmap/BitmapSource ที่ยังมีคนถือ) หรือ visual tree ของทุกหน้าที่ไม่ virtualize
 - 9b-1 หาสาเหตุ: วัดแยกส่วน (นับ handle PDFium ที่เปิดค้าง, ขนาดแคชภาพ, จำนวน visual หน้า, `GC.GetGCMemoryInfo`, native heap) บน `SoakTests` แล้วระบุจุดที่ถือหน่วยความจำไว้ พร้อมหลักฐาน **ห้ามแก้ก่อนรายงาน**
+- **ผล 9b-1 (วัดแล้ว; เครื่องมือ: `tests/Yrk.PdfStudio.Core.Tests/App/SoakDiagnosisTests.cs`, รัน `YRK_SOAK_DIAG=1`, รายงานดิบ `tests/Soak/results/diag-*.txt`)**
+  - **PDFium ไม่ใช่สาเหตุ:** โหมด render-only (ไม่มี UI) ไล่ 500 หน้า private 145 → peak 241 → 135 MiB หลังปิด; document ที่เปิดค้าง 1 → 0, page cache 8 หน้าถูกเก็บกวาด; bitmap ที่เรนเดอร์ 12 ใบคืน native heap ~108 MiB เมื่อเคลียร์ภาพ (BitmapFactory ไม่รั่ว); ภาพหน้าเต็มถูกปล่อยถูกต้อง (เหลือ 5 ภาพ = 21 MiB ท้ายการเลื่อน)
+  - **สาเหตุ 1 (ใหญ่สุด) รายการหน้าหลักไม่ virtualize:** `PageScroller` สร้างครบ 500 container × 53 visual = 26,526 visual, 1,500 `Image`; แค่เปิดไฟล์ (ยังไม่เลื่อน) private 135 → 352 MiB (+217), managed live 39 → 183 MiB (+144, ตกหน้าละ ~290 KB), Win32 heap +32 MiB. ปิดแล้ว managed live กลับ 45 MiB (คือไม่รั่วแต่แพงมาก)
+  - **สาเหตุ 2 GC กันเนื้อที่ไว้ (ไม่ใช่วัตถุที่ถูกอ้าง):** ตอนเลื่อน GC committed ~342 MiB ทั้งที่ live ~184; ปิดแท็บแล้ว committed ยัง 190–270 MiB ขณะ live 45 MiB (byte[] พิกเซลหน้า ~4 MB ต่อใบอยู่ LOH แล้วแตกเป็นช่อง); `GC.Collect` แบบ aggressive + LOH compaction ลด committed 190 → 45 และ private 548 → 337 MiB ทันที ส่วน working-set trim / HeapCompact / pump render thread ไม่ช่วย private (ลดแค่ WS)
+  - **สาเหตุ 3 thumbnail ค้าง 500 ใบ (54 MiB, native):** ท้ายการเลื่อน `Thumbnail` ไม่ null ครบ 500 หน้า แม้ ThumbnailList realize แค่ 5 container (`ReleaseThumbnail` ที่ MainWindow.xaml.cs:714 ไม่ถูกเรียกครบเมื่อเลื่อนข้ามเร็ว) ปิดแล้วหายไปพร้อม `Pages`
+  - **ที่ยังอธิบายไม่ได้:** หลังปิดหน้าต่างและบีบทุกอย่างแล้ว private ยังสูงกว่า baseline ~155–200 MiB (VirtualQuery private นอก GC และ Win32 heap) น่าจะเป็นแคชของ WPF/WIC ที่เทสต์ไม่มีตัวนับ ไม่มีหลักฐานว่าเป็นของแอป; แก้ข้อ 1–3 แล้วค่อยวัดซ้ำ ค่า assert baseline+150 MiB อาจต้องปรับตามจริง
+  - **วิธีแก้ที่เสนอ:**
+    1. (เล็ก ผลเร็ว) หลังปิดเอกสารใหญ่ (หน้า > ~50) ตั้ง `GCSettings.LargeObjectHeapCompactionMode = CompactOnce` + `GC.Collect(2, GCCollectionMode.Forced, true, true)` และเคลียร์ `Image`/`Thumbnail` ของทุกหน้าก่อนปล่อย `Pages` — `MainViewModel.cs` (`ReleaseDocumentAsync`) ~10 บรรทัด; ไม่กระทบความเร็วเลื่อน
+    2. (เล็ก) ให้ thumbnail นอกช่วงมองเห็น ±N ถูกล้างเมื่อ ThumbnailList เลื่อน — `MainWindow.xaml.cs` + `MainViewModel.cs` ~15–25 บรรทัด
+    3. (เล็ก) ลด LOH: `GCConserveMemory` ใน runtimeconfig (csproj) ~1–3 บรรทัด ต้องวัด `YRK_PERF`
+    4. (ผลมากสุด แต่ใหญ่) **ต้อง virtualize หรืออย่างน้อยลดจำนวน visual ต่อหน้า** (53 → ไม่กี่ตัว สร้าง overlay แบบ lazy เมื่อหน้าอยู่ในช่วงมองเห็นหรือมีของให้แสดง) — `MainWindow.xaml` (template ของ `PageScroller`) + `MainWindow.xaml.cs` ~80–200 บรรทัด หลายไฟล์ เสี่ยง (ตำแหน่งเลื่อน, กระโดดหน้า, ไฮไลต์ค้นหา, ฟอร์ม, คีย์บอร์ด/Narrator); **ให้ Claude ตัดสินใจก่อนส่ง Codex**; ทางเบากว่า: คงโครง 500 container แต่สร้าง overlay เมื่อหน้าเข้าช่วงมองเห็น
 - 9b-2 แก้: ปิด/คืนทรัพยากรตอนปิดแท็บ และ/หรือจำกัดแคชภาพหน้า; ถ้าต้อง virtualize รายการหน้า (หลายไฟล์) ให้ Claude ตัดสินใจก่อน; ห้ามเปลี่ยนหน้าตาหรือความเร็วเลื่อน/เปิดที่วัดไว้ในขั้น 3
 - **ทดสอบ:** `YRK_SOAK=1` หลังปิดไฟล์ 500 หน้า private กลับมาไม่เกิน baseline + 150 MiB (เพิ่ม assert), GDI/USER นิ่งเหมือนเดิม, เทสต์ทั้งชุดผ่าน, `YRK_PERF=1` ไม่ช้ากว่าเดิมเกิน 20%
 
@@ -121,7 +132,7 @@
 - [x] ขั้น 7 คีย์บอร์ด + AutomationProperties (guard: AccessibilityGuardTests; ScanCleanup ตั้ง Enter=Cancel เมื่อมีหน้าว่างที่จะลบ; ยังรอ Ken ลอง Narrator)
 - [ ] ขั้น 8 ข้อมูลผู้ใช้ตอนถอนการติดตั้ง
 - [x] ขั้น 9 ใช้งานนาน (YRK_SOAK=1; GDI/USER นิ่ง 28/32; ไม่รั่ว แต่ไฟล์ 500 หน้าใช้ private ~1 GB และไม่คืนหลังปิด ไม่โตเมื่อเปิดซ้ำ; ยังรอ Ken เปิดทิ้งหลายชั่วโมง)
-- [ ] ขั้น 9b-1 หาสาเหตุไฟล์ 500 หน้าไม่คืนหน่วยความจำ
+- [x] ขั้น 9b-1 หาสาเหตุไฟล์ 500 หน้าไม่คืนหน่วยความจำ (ผลวัดอยู่ในส่วนขั้น 9b)
 - [ ] ขั้น 9b-2 แก้ + assert ใน SoakTests
 - [ ] ขั้น 10 ตรวจความปลอดภัยชั้น 3
 - [ ] ขั้น 11 ศึกษาสองช่องทาง + กุญแจ
