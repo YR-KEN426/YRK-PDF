@@ -161,8 +161,10 @@ public sealed class AccessibilityGuardTests
     }
 
     [Fact]
-    public void Cleanup_with_blank_page_deletion_defaults_to_cancel()
+    public void Cleanup_keeps_enter_on_clean_up_and_esc_on_cancel()
     {
+        // Enter = "Clean up" is the pre-1.2.6 behaviour (step 7 must not change behaviour);
+        // blank-page removal only edits the open document and can be undone.
         Sta.Run(() =>
         {
             using var app = new WpfTestApp("en");
@@ -170,8 +172,9 @@ public sealed class AccessibilityGuardTests
             try
             {
                 var buttons = Tree(window).OfType<Button>().ToArray();
-                Assert.True(Assert.Single(buttons.Where(b => b.IsDefault)).IsCancel);
-                Assert.False(((Button)window.FindName("OkButton")).IsDefault);
+                Assert.Same(window.FindName("OkButton"), Assert.Single(buttons.Where(b => b.IsDefault)));
+                Assert.False(((Button)window.FindName("OkButton")).IsCancel);
+                Assert.Single(buttons.Where(b => b.IsCancel));
             }
             finally { window.Close(); }
             return true;

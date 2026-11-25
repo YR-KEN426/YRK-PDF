@@ -25,8 +25,8 @@
             <TextBlock x:Name="BlankText" TextWrapping="Wrap" />
         </CheckBox>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
-            <Button x:Name="OkButton" Content="Clean up" Style="{StaticResource PrimaryButton}" Click="OnOk" />
-            <Button Content="Cancel" IsDefault="True" AutomationProperties.Name="Cancel" IsCancel="True" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" />
+            <Button x:Name="OkButton" Content="Clean up" IsDefault="True" Style="{StaticResource PrimaryButton}" Click="OnOk" />
+            <Button Content="Cancel" AutomationProperties.Name="Cancel" IsCancel="True" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" />
         </StackPanel>
     </StackPanel>
 </Window>
