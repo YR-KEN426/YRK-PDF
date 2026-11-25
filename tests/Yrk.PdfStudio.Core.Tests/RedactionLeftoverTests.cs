@@ -6,6 +6,7 @@ using Yrk.PdfStudio.Core.Pdf.Redaction;
 
 namespace Yrk.PdfStudio.Core.Tests;
 
+[Collection("Corpus")]
 public sealed class RedactionLeftoverTests : IDisposable
 {
     private const string Secret = "PRIVATE-10B-73921";
@@ -136,14 +137,192 @@ public sealed class RedactionLeftoverTests : IDisposable
         Assert.Throws<PdfException>(() => PdfRedactor.VerifyImages(CosDocument.Load(bytes), CosDocument.Load(bytes), [0], [0]));
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task Word_graphics_state_allows_text_redaction_and_preserves_painted_images(int pageCount)
+    {
+        const string image = "q /GS7 gs 20 0 0 20 5 5 cm /Im Do Q";
+        var fixture = new Fixture(Enumerable.Range(0, pageCount).Select(i => i == 0
+            ? $"BT /F1 4 Tf 42 50 Td ({Secret}) Tj ET {image}" : image).ToArray());
+        AddImage(fixture, secret: false);
+        fixture.Resources["ExtGState"] = new CosDictionary().Set("GS7", new CosDictionary()
+            .Set("CA", new CosInteger(1)).Set("ca", new CosInteger(1)));
+        var input = fixture.Build();
+        var result = await Redact(input);
+        AssertAbsent(result.Output, Secret);
+        Assert.Empty(result.ImagePages);
+        await using var before = await Open(input);
+        await using var after = await Open(result.Output);
+        for (var page = 0; page < pageCount; page++)
+        {
+            var a = await before.RenderPageAsync(page, 100, 100);
+            var b = await after.RenderPageAsync(page, 100, 100);
+            for (var y = 75; y < 95; y++)
+                Assert.Equal(a.Pixels.AsSpan(y * a.Stride + 5 * 4, 20 * 4).ToArray(),
+                    b.Pixels.AsSpan(y * b.Stride + 5 * 4, 20 * 4).ToArray());
+        }
+        if (pageCount == 2) await AssertPageTwoUnchanged(input, result.Output);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Unused_shared_soft_mask_cannot_keep_secret_form_text(bool ownResources)
+    {
+        var fixture = new Fixture("/GS gs 0 0 100 100 re f", "BT /F1 10 Tf 5 10 Td (KEEP-PAGE-TWO) Tj ET");
+        var group = SoftMaskGroup(fixture, $"BT /F1 4 Tf 42 50 Td ({Secret}) Tj ET", ownResources);
+        fixture.Resources["ExtGState"] = new CosDictionary().Set("GS", new CosDictionary().Set("SMask",
+            new CosDictionary().Set("S", new CosName("Alpha")).Set("G", group)));
+        var input = fixture.Build();
+        var result = await Redact(input);
+        Assert.Equal([0], result.ImagePages);
+        AssertAbsent(result.Output, Secret);
+        await AssertPageTwoUnchanged(input, result.Output);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Shared_tiling_pattern_redacts_without_retaining_unused_content(bool usedOnPageTwo)
+    {
+        const string paint = "/Pattern cs /P scn 0 0 100 100 re f";
+        var fixture = ImageFixture(usedOnPageTwo ? paint : "q Q");
+        fixture.Resources["Pattern"] = new CosDictionary().Set("P", TilingPattern(fixture, "/Im Do"));
+        var input = fixture.Build();
+        var result = await Redact(input);
+        Assert.Equal([0], result.ImagePages);
+        if (usedOnPageTwo) Assert.Contains(Secret, DecodedObjects(result.Output), StringComparison.Ordinal);
+        else AssertAbsent(result.Output, Secret);
+        await AssertPageTwoUnchanged(input, result.Output);
+    }
+
+    [Theory]
+    [InlineData("mask-own")]
+    [InlineData("mask-inherited")]
+    [InlineData("state-font-own")]
+    [InlineData("state-font-inherited")]
+    [InlineData("pattern")]
+    [InlineData("pattern-ambiguous")]
+    public void Indirect_painted_images_use_the_same_proof_in_pruning_and_verification(string consumer)
+    {
+        var fixture = ImageFixture(consumer.StartsWith("mask", StringComparison.Ordinal) ? "/GS gs"
+            : consumer.StartsWith("state-font", StringComparison.Ordinal) ? "BT /GS gs (A) Tj ET"
+            : consumer == "pattern" ? "/P scn" : "0 scn");
+        if (consumer.StartsWith("mask", StringComparison.Ordinal))
+            fixture.Resources["ExtGState"] = new CosDictionary().Set("GS", new CosDictionary().Set("SMask",
+                new CosDictionary().Set("S", new CosName("Alpha"))
+                    .Set("G", SoftMaskGroup(fixture, "/Im Do", consumer == "mask-own"))));
+        else if (consumer.StartsWith("state-font", StringComparison.Ordinal))
+        {
+            var font = new CosDictionary().Set("Subtype", new CosName("Type3"))
+                .Set("Encoding", new CosDictionary().Set("Differences", new CosArray([new CosInteger(65), new CosName("A")])))
+                .Set("CharProcs", new CosDictionary().Set("A", fixture.Document.Add(CosPageEdit.Stream("/Im Do"u8.ToArray()))));
+            if (consumer == "state-font-own") font["Resources"] = fixture.Resources.Clone();
+            fixture.Resources["ExtGState"] = new CosDictionary().Set("GS", new CosDictionary()
+                .Set("Font", new CosArray([font, new CosInteger(10)])));
+        }
+        else fixture.Resources["Pattern"] = new CosDictionary().Set("P", TilingPattern(fixture, "/Im Do"));
+        var bytes = fixture.Build();
+        var document = CosDocument.Load(bytes);
+        var page = document.GetPages()[1];
+        var edit = new CosPageEdit(document, page);
+        var resources = PdfRedactor.PruneResources(document, edit.ReadContent(), edit.Resources, requireProof: true);
+        Assert.NotNull(Assert.IsType<CosDictionary>(document.Resolve(resources["XObject"]))["Im"]);
+        PdfRedactor.VerifyImages(CosDocument.Load(bytes), document, [0], [0]);
+    }
+
+    [Fact]
+    public void Shadings_and_shading_patterns_do_not_execute_function_streams_as_xobjects()
+    {
+        var fixture = ImageFixture("/GS gs /P scn /Sh sh /Im Do");
+        var function = fixture.Document.Add(CosPageEdit.Stream("not PDF content"u8.ToArray(),
+            new CosDictionary().Set("FunctionType", new CosInteger(4))));
+        var shading = new CosDictionary().Set("ShadingType", new CosInteger(2)).Set("Function", function);
+        fixture.Resources["Shading"] = new CosDictionary().Set("Sh", shading);
+        fixture.Resources["Pattern"] = new CosDictionary().Set("P", new CosDictionary()
+            .Set("PatternType", new CosInteger(2)).Set("Shading", shading));
+        fixture.Resources["ExtGState"] = new CosDictionary().Set("GS", new CosDictionary().Set("SMask", new CosName("None")));
+        var bytes = fixture.Build();
+        var document = CosDocument.Load(bytes);
+        var edit = new CosPageEdit(document, document.GetPages()[1]);
+        PdfRedactor.PruneResources(document, edit.ReadContent(), edit.Resources, requireProof: true);
+        PdfRedactor.VerifyImages(CosDocument.Load(bytes), document, [0], [0]);
+    }
+
+    [Theory]
+    [InlineData("missing-group")]
+    [InlineData("invalid-mask")]
+    [InlineData("invalid-font")]
+    public void Malformed_graphics_states_still_fail_closed(string malformed)
+    {
+        var fixture = ImageFixture("/GS gs /Im Do");
+        var state = new CosDictionary();
+        if (malformed == "missing-group") state["SMask"] = new CosDictionary().Set("S", new CosName("Alpha"));
+        if (malformed == "invalid-mask") state["SMask"] = new CosName("Invalid");
+        if (malformed == "invalid-font") state["Font"] = new CosArray([new CosInteger(42)]);
+        fixture.Resources["ExtGState"] = new CosDictionary().Set("GS", state);
+        var bytes = fixture.Build();
+        var document = CosDocument.Load(bytes);
+        var edit = new CosPageEdit(document, document.GetPages()[1]);
+        Assert.Throws<PdfException>(() => PdfRedactor.PruneResources(document, edit.ReadContent(), edit.Resources, requireProof: true));
+        Assert.Throws<PdfException>(() => PdfRedactor.VerifyImages(CosDocument.Load(bytes), document, [0], [0]));
+    }
+
+    public static IEnumerable<object[]> CorpusNames => CorpusPdfFactory.Names.Select(name => new object[] { name });
+
+    [Theory]
+    [MemberData(nameof(CorpusNames))]
+    public async Task Every_corpus_document_can_redact_a_small_area(string name)
+    {
+        var sample = await CorpusPdfFactory.CreateAsync(name, _folder.FullName, _engine);
+        var bytes = await File.ReadAllBytesAsync(sample.Path);
+        Task<PdfRedactionResult> Run() => PdfRedactor.RedactAsync(bytes,
+            [new PdfRedactionArea(0, new NormalizedRect(.01, .01, .02, .02))], _engine);
+        if (sample.Password is not null)
+        {
+            await Assert.ThrowsAsync<PdfPasswordRequiredException>(Run);
+            return;
+        }
+        var error = await Record.ExceptionAsync(async () =>
+        {
+            var result = await Run();
+            Assert.NotEmpty(result.Output);
+            await using var output = await Open(result.Output);
+            Assert.Equal(sample.Pages, output.PageSizes.Count);
+        });
+        Assert.DoesNotContain("could not be verified", error?.ToString() ?? "", StringComparison.OrdinalIgnoreCase);
+        Assert.Null(error);
+    }
+
+    private static CosReference SoftMaskGroup(Fixture fixture, string content, bool ownResources)
+    {
+        var dictionary = new CosDictionary().Set("Type", new CosName("XObject")).Set("Subtype", new CosName("Form"))
+            .Set("BBox", CosArray.FromNumbers(0, 0, 100, 100))
+            .Set("Group", new CosDictionary().Set("S", new CosName("Transparency")));
+        if (ownResources) dictionary["Resources"] = fixture.Resources.Clone();
+        return fixture.Document.Add(CosPageEdit.Stream(Encoding.ASCII.GetBytes(content), dictionary));
+    }
+
+    private static CosReference TilingPattern(Fixture fixture, string content) => fixture.Document.Add(CosPageEdit.Stream(
+        Encoding.ASCII.GetBytes(content), new CosDictionary().Set("Type", new CosName("Pattern"))
+            .Set("PatternType", new CosInteger(1)).Set("PaintType", new CosInteger(1)).Set("TilingType", new CosInteger(1))
+            .Set("BBox", CosArray.FromNumbers(0, 0, 1, 1)).Set("XStep", new CosInteger(1)).Set("YStep", new CosInteger(1))
+            .Set("Resources", new CosDictionary().Set("XObject", fixture.XObjects.Clone()))));
+
     private static Fixture ImageFixture(string pageTwo)
     {
         var fixture = new Fixture("q 100 0 0 100 0 0 cm /Im Do Q", pageTwo);
-        fixture.XObjects["Im"] = fixture.Document.Add(CosPageEdit.Stream(Encoding.ASCII.GetBytes(Secret.PadRight(18, 'x')),
+        AddImage(fixture);
+        return fixture;
+    }
+
+    private static void AddImage(Fixture fixture, bool secret = true)
+    {
+        fixture.XObjects["Im"] = fixture.Document.Add(CosPageEdit.Stream(Encoding.ASCII.GetBytes((secret ? Secret : "image").PadRight(18, 'x')),
             new CosDictionary().Set("Subtype", new CosName("Image")).Set("Width", new CosInteger(3))
                 .Set("Height", new CosInteger(2)).Set("ColorSpace", new CosName("DeviceRGB"))
                 .Set("BitsPerComponent", new CosInteger(8))));
-        return fixture;
     }
 
     private Task<PdfRedactionResult> Redact(byte[] bytes) => PdfRedactor.RedactAsync(bytes,

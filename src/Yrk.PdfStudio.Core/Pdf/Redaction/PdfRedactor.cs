@@ -623,81 +623,28 @@ public static class PdfRedactor
     internal static CosDictionary PruneResources(CosDocument document, byte[] content, CosDictionary resources, bool requireProof = false)
     {
         var copy = resources.Clone();
-        var xobjects = document.Resolve(resources["XObject"]) as CosDictionary;
-        if (xobjects is null && !requireProof) return copy;
-        var used = new HashSet<string>(StringComparer.Ordinal);
-        var seen = new HashSet<CosStream>(ReferenceEqualityComparer.Instance);
-        var uncertain = false;
-        var budget = 100000;
-        CosDictionary Unproven() => requireProof
-            ? throw new PdfException("Resource use could not be verified, so nothing was saved.") : copy;
-        if (resources["XObject"] is not null && xobjects is null) return Unproven();
-        // These consumers can use the enclosing scope. If their use cannot be proven,
-        // retaining resources is safer than changing the rendered result.
-        foreach (var category in new[] { "Pattern", "Shading", "ExtGState" })
-            if (document.Resolve(resources[category]) is CosDictionary { Entries.Count: > 0 }) return Unproven();
-        if (document.Resolve(resources["Font"]) is CosDictionary fonts)
+        var painted = new HashSet<CosStream>(ReferenceEqualityComparer.Instance);
+        var consumers = new HashSet<CosObject>(ReferenceEqualityComparer.Instance);
+        try
         {
-            foreach (var fontValue in fonts.Entries.Values)
-            {
-                if (document.Resolve(fontValue) is not CosDictionary font) return Unproven();
-                if ((document.Resolve(font["Subtype"]) as CosName)?.Value != "Type3") continue;
-                if (font["Resources"] is not null)
-                {
-                    if (requireProof) return Unproven();
-                    continue;
-                }
-                if (document.Resolve(font["CharProcs"]) is not CosDictionary procs) return Unproven();
-                foreach (var proc in procs.Entries.Values)
-                {
-                    if (document.Resolve(proc) is not CosStream glyph) return Unproven();
-                    Read(CosFilters.Decode(glyph, document.Resolve));
-                }
-            }
+            PaintedImages(document, content, resources, null, painted, consumers);
         }
-        void Read(byte[] bytes, int depth = 0)
+        catch (PdfException) when (!requireProof)
         {
-            if (depth > 32) { uncertain = true; return; }
-            foreach (var op in ContentTokenizer.Parse(bytes))
-            {
-                if (--budget < 0) { uncertain = true; return; }
-                if (op.Operator != "Do") continue;
-                if (op.Operands.Count != 1 || op.Operands[0] is not CosName name) { uncertain = true; continue; }
-                used.Add(name.Value);
-                var target = document.Resolve(xobjects?[name.Value]) as CosStream;
-                if (target is null || (document.Resolve(target.Dictionary["Subtype"]) as CosName)?.Value is not ("Image" or "Form"))
-                    uncertain = true;
-                // A form without its own resources uses this same resource scope.
-                if (target is CosStream form
-                    && (document.Resolve(form.Dictionary["Subtype"]) as CosName)?.Value == "Form"
-                    && form.Dictionary["Resources"] is null && seen.Add(form))
-                {
-                    Read(CosFilters.Decode(form, document.Resolve), depth + 1);
-                }
-            }
+            // Ordinary editing can keep an uncertain scope; secure redaction cannot.
+            return copy;
         }
 
-        if (requireProof)
+        foreach (var category in new[] { "XObject", "ExtGState", "Pattern" })
         {
-            // Potential uses in every Type 3 glyph are enough for ordinary editing, but
-            // redaction may retain an original only when that glyph/form actually executes.
-            var painted = new HashSet<CosStream>(ReferenceEqualityComparer.Instance);
-            PaintedImages(document, content, resources, null, painted);
-            used.Clear();
-            if (xobjects is not null)
-                foreach (var (name, value) in xobjects.Entries)
-                    if (document.Resolve(value) is CosStream target && painted.Contains(target)) used.Add(name);
+            if (document.Resolve(resources[category]) is not CosDictionary entries) continue;
+            var kept = new CosDictionary();
+            foreach (var (name, value) in entries.Entries)
+                if (document.Resolve(value) is { } target
+                    && (category == "XObject" ? target is CosStream stream && painted.Contains(stream) : consumers.Contains(target)))
+                    kept[name] = value;
+            copy[category] = kept;
         }
-        else Read(content);
-        if (uncertain) return Unproven();
-        if (xobjects is null) return copy;
-        var kept = new CosDictionary();
-        foreach (var (key, value) in xobjects.Entries)
-        {
-            if (used.Contains(key)) kept[key] = value;
-        }
-
-        copy["XObject"] = kept;
         return copy;
     }
 
@@ -720,7 +667,8 @@ public static class PdfRedactor
                     foreach (var item in array.Items) pending.Push(item);
                 var dictionary = resolved is CosStream stream ? stream.Dictionary : resolved as CosDictionary;
                 if (dictionary is null) continue;
-                if (resolved is CosStream xobject && (doc.Resolve(dictionary["Subtype"]) as CosName)?.Value is "Form" or "Image")
+                if (resolved is CosStream xobject && ((doc.Resolve(dictionary["Subtype"]) as CosName)?.Value is "Form" or "Image"
+                    || doc.Resolve(dictionary["PatternType"]) is CosInteger { Value: 1 }))
                     yield return xobject;
                 foreach (var (key, child) in dictionary.Entries)
                     if (key != "Parent") pending.Push(child);
@@ -736,13 +684,10 @@ public static class PdfRedactor
         {
             if (depth > 32) throw new PdfException("Nested resource use could not be verified, so nothing was saved.");
             var copy = PruneResources(document, content, resources, requireProof: true);
-            if (document.Resolve(copy["XObject"]) is not CosDictionary xobjects) return copy;
-            var kept = xobjects.Clone();
-            foreach (var (name, value) in xobjects.Entries)
+
+            CosObject PruneStream(CosObject value)
             {
-                if (document.Resolve(value) is not CosStream form
-                    || (document.Resolve(form.Dictionary["Subtype"]) as CosName)?.Value != "Form") continue;
-                if (form.Dictionary["Resources"] is null) continue;
+                if (document.Resolve(value) is not CosStream form || form.Dictionary["Resources"] is null) return value;
                 if (document.Resolve(form.Dictionary["Resources"]) is not CosDictionary own)
                     throw new PdfException("Form resources could not be verified, so nothing was saved.");
                 if (!active.Add(form)) throw new PdfException("Cyclic resource use could not be verified, so nothing was saved.");
@@ -750,9 +695,36 @@ public static class PdfRedactor
                 dictionary["Resources"] = Prune(CosFilters.Decode(form, document.Resolve), own, active, depth + 1);
                 active.Remove(form);
                 // Never modify a shared form or either shared resource dictionary in place.
-                kept[name] = document.AddObject(new CosStream(dictionary, form.Data));
+                return document.AddObject(new CosStream(dictionary, form.Data));
             }
-            copy["XObject"] = kept;
+
+            foreach (var category in new[] { "XObject", "Pattern" })
+            {
+                if (document.Resolve(copy[category]) is not CosDictionary entries) continue;
+                var kept = entries.Clone();
+                foreach (var (name, value) in entries.Entries)
+                    if (document.Resolve(value) is CosStream stream
+                        && ((document.Resolve(stream.Dictionary["Subtype"]) as CosName)?.Value == "Form"
+                            || document.Resolve(stream.Dictionary["PatternType"]) is CosInteger { Value: 1 }))
+                        kept[name] = PruneStream(value);
+                copy[category] = kept;
+            }
+            if (document.Resolve(copy["ExtGState"]) is CosDictionary states)
+            {
+                var kept = states.Clone();
+                foreach (var (name, value) in states.Entries)
+                {
+                    var state = ((CosDictionary)document.Resolve(value)!).Clone();
+                    if (document.Resolve(state["SMask"]) is CosDictionary mask)
+                    {
+                        var clonedMask = mask.Clone();
+                        clonedMask["G"] = PruneStream(mask["G"]!);
+                        state["SMask"] = clonedMask;
+                    }
+                    kept[name] = state;
+                }
+                copy["ExtGState"] = kept;
+            }
             return copy;
         }
 
@@ -852,13 +824,64 @@ public static class PdfRedactor
     }
 
     private static void PaintedImages(CosDocument document, byte[] content, CosDictionary resources,
-        HashSet<string>? hashes, HashSet<CosStream>? painted = null)
+        HashSet<string>? hashes, HashSet<CosStream>? painted = null, HashSet<CosObject>? consumers = null)
     {
         var budget = 100000;
         var active = new HashSet<CosStream>(ReferenceEqualityComparer.Instance);
         static PdfException Unproven() => new("Image use could not be verified, so nothing was saved.");
         CosDictionary Scope(CosDictionary owner, CosDictionary fallback) => owner["Resources"] is null
             ? fallback : document.Resolve(owner["Resources"]) as CosDictionary ?? throw Unproven();
+
+        CosDictionary? Category(CosDictionary scope, string name) => scope[name] is null
+            ? null : document.Resolve(scope[name]) as CosDictionary ?? throw Unproven();
+
+        void ValidateFont(CosDictionary font)
+        {
+            if ((document.Resolve(font["Subtype"]) as CosName)?.Value != "Type3") return;
+            if (document.Resolve(font["CharProcs"]) is not CosDictionary procs
+                || procs.Entries.Values.Any(p => document.Resolve(p) is not CosStream)) throw Unproven();
+            if (font["Resources"] is not null && document.Resolve(font["Resources"]) is not CosDictionary) throw Unproven();
+        }
+
+        CosDictionary? StateFont(CosDictionary state)
+        {
+            if (state["Font"] is null) return null;
+            if (document.Resolve(state["Font"]) is not CosArray { Count: 2 } pair
+                || document.Resolve(pair[0]) is not CosDictionary font
+                || document.Resolve(pair[1]) is not (CosInteger or CosReal)) throw Unproven();
+            ValidateFont(font);
+            return font;
+        }
+
+        CosStream? SoftMask(CosDictionary state)
+        {
+            if (state["SMask"] is null || document.Resolve(state["SMask"]) is CosName { Value: "None" }) return null;
+            if (document.Resolve(state["SMask"]) is not CosDictionary mask
+                || document.Resolve(mask["G"]) is not CosStream group
+                || (document.Resolve(group.Dictionary["Subtype"]) as CosName)?.Value != "Form") throw Unproven();
+            return group;
+        }
+
+        int PatternType(CosObject value)
+        {
+            var dictionary = value is CosStream stream ? stream.Dictionary : value as CosDictionary;
+            return document.Resolve(dictionary?["PatternType"]) switch
+            {
+                CosInteger { Value: 1 } when value is CosStream => 1,
+                CosInteger { Value: 2 } when value is CosDictionary => 2,
+                _ => throw Unproven(),
+            };
+        }
+
+        void Pattern(CosObject value, CosDictionary scope, CosDictionary? font, int depth)
+        {
+            consumers?.Add(value);
+            if (PatternType(value) == 1)
+            {
+                var stream = (CosStream)value;
+                ReadStream(stream, Scope(stream.Dictionary, scope), font, depth);
+            }
+        }
 
         void ReadStream(CosStream stream, CosDictionary scope, CosDictionary? font, int depth)
         {
@@ -892,8 +915,27 @@ public static class PdfRedactor
         void Read(byte[] bytes, CosDictionary scope, CosDictionary? font, int depth)
         {
             if (depth > 32) throw Unproven();
-            foreach (var category in new[] { "Pattern", "Shading", "ExtGState" })
-                if (document.Resolve(scope[category]) is CosDictionary { Entries.Count: > 0 }) throw Unproven();
+            _ = Category(scope, "XObject");
+            if (Category(scope, "Font") is { } fontsInScope)
+                foreach (var value in fontsInScope.Entries.Values)
+                    if (document.Resolve(value) is CosDictionary candidate) ValidateFont(candidate);
+                    else throw Unproven();
+            var states = Category(scope, "ExtGState");
+            if (states is not null)
+                foreach (var value in states.Entries.Values)
+                {
+                    if (document.Resolve(value) is not CosDictionary state) throw Unproven();
+                    _ = SoftMask(state);
+                    _ = StateFont(state);
+                }
+            var patterns = Category(scope, "Pattern");
+            if (patterns is not null)
+                foreach (var value in patterns.Entries.Values)
+                    _ = PatternType(document.Resolve(value) ?? throw Unproven());
+            // Shading dictionaries (including their function streams) do not execute XObjects.
+            if (Category(scope, "Shading") is { } shadings)
+                foreach (var value in shadings.Entries.Values)
+                    if (document.Resolve(value) is not (CosDictionary or CosStream)) throw Unproven();
             var stack = new Stack<CosDictionary?>();
             foreach (var op in ContentTokenizer.Parse(bytes))
             {
@@ -903,6 +945,26 @@ public static class PdfRedactor
                     case "q": stack.Push(font); break;
                     case "Q":
                         if (!stack.TryPop(out font)) throw Unproven();
+                        break;
+                    case "gs":
+                        if (op.Operands.Count != 1 || op.Operands[0] is not CosName stateName
+                            || document.Resolve(states?[stateName.Value]) is not CosDictionary state) throw Unproven();
+                        consumers?.Add(state);
+                        if (SoftMask(state) is { } group)
+                        {
+                            painted?.Add(group);
+                            ReadStream(group, Scope(group.Dictionary, scope), font, depth);
+                        }
+                        if (StateFont(state) is { } stateFont) font = stateFont;
+                        break;
+                    case "scn" or "SCN":
+                        var names = op.Operands.OfType<CosName>().ToList();
+                        if (names.Count == 1 && document.Resolve(patterns?[names[0].Value]) is { } pattern)
+                            Pattern(pattern, scope, font, depth);
+                        else if (patterns is not null)
+                            // Ambiguous selection keeps every possible tiling pattern and its uses.
+                            foreach (var value in patterns.Entries.Values)
+                                Pattern(document.Resolve(value) ?? throw Unproven(), scope, font, depth);
                         break;
                     case "Tf":
                         if (op.Operands.Count != 2 || op.Operands[0] is not CosName fontName
