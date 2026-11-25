@@ -33,6 +33,9 @@ stats/
 # Generated corpus benchmark measurements (local only)
 tests/Corpus/perf-results/
 
+# Generated soak memory and GUI resource measurements (local only)
+tests/Soak/results/
+
 # Fuzz tools and generated results (only synthetic seeds belong in git).
 tools/Fuzz/work/
 tools/Fuzz/.tools/
