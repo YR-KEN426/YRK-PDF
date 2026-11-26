@@ -295,6 +295,70 @@ public sealed class RedactionLeftoverTests : IDisposable
         Assert.Null(error);
     }
 
+    [Theory]
+    [InlineData("unused-font")]
+    [InlineData("used-font")]
+    [InlineData("unused-glyph")]
+    [InlineData("state-font")]
+    [InlineData("cyclic-font")]
+    public async Task Type3_font_resources_cannot_retain_a_redacted_secret_form(string route)
+    {
+        var fixture = new Fixture("/Secret Do", route == "unused-font" ? "q Q" : "BT /F3 10 Tf 5 10 Td (A) Tj ET");
+        var secret = fixture.Form($"BT /F1 4 Tf 42 50 Td ({Secret}) Tj ET", fixture.Resources.Clone());
+        fixture.XObjects["Secret"] = secret;
+        var glyphs = new CosDictionary().Set("A", fixture.Document.Add(CosPageEdit.Stream("600 0 d0 0 0 600 600 re f"u8.ToArray())));
+        if (route == "unused-glyph") glyphs["B"] = fixture.Document.Add(CosPageEdit.Stream("600 0 d0 /Secret Do"u8.ToArray()));
+        var font = new CosDictionary().Set("Type", new CosName("Font")).Set("Subtype", new CosName("Type3"))
+            .Set("FontBBox", CosArray.FromNumbers(0, 0, 600, 600)).Set("FontMatrix", CosArray.FromNumbers(.001, 0, 0, .001, 0, 0))
+            .Set("FirstChar", new CosInteger(65)).Set("LastChar", new CosInteger(66)).Set("Widths", CosArray.FromNumbers(600, 600))
+            .Set("Encoding", new CosDictionary().Set("Differences", new CosArray([new CosInteger(65), new CosName("A"), new CosName("B")])))
+            .Set("CharProcs", glyphs).Set("Resources", new CosDictionary().Set("XObject", new CosDictionary().Set("Secret", secret)));
+        var fontReference = fixture.Document.Add(font);
+        Assert.IsType<CosDictionary>(fixture.Resources["Font"])["F3"] = fontReference;
+        if (route == "cyclic-font")
+            Assert.IsType<CosDictionary>(font["Resources"])["Font"] = new CosDictionary().Set("F3", fontReference);
+        if (route == "state-font")
+        {
+            fixture.Resources["ExtGState"] = new CosDictionary().Set("GS", new CosDictionary().Set("Type", new CosName("ExtGState"))
+                .Set("Font", new CosArray([fontReference, new CosInteger(10)])));
+            fixture.Pages[1]["Contents"] = fixture.Document.Add(CosPageEdit.Stream("BT /F1 10 Tf /GS gs 5 10 Td (A) Tj ET"u8.ToArray()));
+        }
+        var input = fixture.Build();
+        Assert.Contains(Secret, DecodedObjects(input), StringComparison.Ordinal);
+        await using var before = await Open(input);
+        Assert.Contains(Secret, await before.GetTextInAreaAsync(0, new NormalizedRect(.35, .3, .6, .4)), StringComparison.Ordinal);
+        if (route is "used-font" or "unused-glyph" or "cyclic-font")
+        {
+            var painted = await before.RenderPageAsync(1, 200, 200);
+            Assert.Contains(Enumerable.Range(168, 12), y => painted.Pixels.AsSpan(y * painted.Stride + 10 * 4, 12 * 4).Contains((byte)0));
+        }
+        if (route == "cyclic-font")
+        {
+            var error = await Assert.ThrowsAsync<PdfException>(() => Redact(input));
+            Assert.Contains("could not be verified", error.Message, StringComparison.Ordinal);
+            Assert.Same(Yrk.PdfStudio.App.Services.ErrorCatalog.EditTransform,
+                Yrk.PdfStudio.App.ViewModels.MainViewModel.TransformError(error));
+            return;
+        }
+        var result = await Redact(input);
+        AssertAbsent(result.Output, Secret);
+        Assert.Empty(result.ImagePages);
+        if (route == "state-font")
+        {
+            var output = CosDocument.Load(result.Output);
+            var pageResources = Assert.IsType<CosDictionary>(output.Resolve(output.GetPages()[1].Resources));
+            var states = Assert.IsType<CosDictionary>(output.Resolve(pageResources["ExtGState"]));
+            var state = Assert.IsType<CosDictionary>(output.Resolve(states["GS"]));
+            var pair = Assert.IsType<CosArray>(output.Resolve(state["Font"]));
+            var keptFont = Assert.IsType<CosDictionary>(output.Resolve(pair[0]));
+            var procs = Assert.IsType<CosDictionary>(output.Resolve(keptFont["CharProcs"]));
+            Assert.IsType<CosStream>(output.Resolve(procs["A"]));
+            var resources = Assert.IsType<CosDictionary>(output.Resolve(keptFont["Resources"]));
+            Assert.Null(Assert.IsType<CosDictionary>(output.Resolve(resources["XObject"]))["Secret"]);
+        }
+        await AssertPageTwoUnchanged(input, result.Output);
+    }
+
     private static CosReference SoftMaskGroup(Fixture fixture, string content, bool ownResources)
     {
         var dictionary = new CosDictionary().Set("Type", new CosName("XObject")).Set("Subtype", new CosName("Form"))

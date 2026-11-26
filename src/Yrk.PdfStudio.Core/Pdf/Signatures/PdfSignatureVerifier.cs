@@ -270,11 +270,17 @@ public static class PdfSignatureVerifier
     }
 
     // XMP properties that editors refresh on every save; everything else must be unchanged.
-    private static readonly HashSet<string> VolatileXmp = new(StringComparer.Ordinal)
-    { "ModifyDate", "MetadataDate", "InstanceID", "History", "Producer", "xmptk" };
+    private static readonly HashSet<System.Xml.Linq.XName> VolatileXmp =
+    [
+        System.Xml.Linq.XName.Get("ModifyDate", "http://ns.adobe.com/xap/1.0/"),
+        System.Xml.Linq.XName.Get("MetadataDate", "http://ns.adobe.com/xap/1.0/"),
+        System.Xml.Linq.XName.Get("InstanceID", "http://ns.adobe.com/xap/1.0/mm/"),
+        System.Xml.Linq.XName.Get("History", "http://ns.adobe.com/xap/1.0/mm/"),
+        System.Xml.Linq.XName.Get("Producer", "http://ns.adobe.com/pdf/1.3/"),
+    ];
 
     /// <summary>Canonical form of an XMP packet without its per-save properties, or null when it is not readable XML.</summary>
-    private static string? NormalizedXmp(byte[] xmp)
+    private static System.Xml.Linq.XElement? NormalizedXmp(byte[] xmp)
     {
         try
         {
@@ -282,15 +288,21 @@ public static class PdfSignatureVerifier
             using var reader = System.Xml.XmlReader.Create(stream, new System.Xml.XmlReaderSettings
             { DtdProcessing = System.Xml.DtdProcessing.Prohibit, XmlResolver = null, IgnoreComments = true, IgnoreProcessingInstructions = true, IgnoreWhitespace = true });
             var root = System.Xml.Linq.XElement.Load(reader);
-            foreach (var element in root.DescendantsAndSelf().Where(e => VolatileXmp.Contains(e.Name.LocalName)).ToList())
+            foreach (var element in root.DescendantsAndSelf().Where(e => VolatileXmp.Contains(e.Name)).ToList())
                 if (element != root) element.Remove();
             foreach (var element in root.DescendantsAndSelf())
             {
-                foreach (var attribute in element.Attributes().Where(a => VolatileXmp.Contains(a.Name.LocalName)).ToList()) attribute.Remove();
+                // Namespace declarations only choose spellings; XName already carries the full URI.
+                var attributes = element.Attributes().Where(a => !a.IsNamespaceDeclaration
+                    && !VolatileXmp.Contains(a.Name)
+                    && a.Name != System.Xml.Linq.XName.Get("xmptk", "adobe:ns:meta/"))
+                    .OrderBy(a => a.Name.NamespaceName, StringComparer.Ordinal)
+                    .ThenBy(a => a.Name.LocalName, StringComparer.Ordinal).ToList();
+                element.ReplaceAttributes(attributes);
             }
             foreach (var text in root.DescendantNodes().OfType<System.Xml.Linq.XText>().ToList())
                 if (string.IsNullOrWhiteSpace(text.Value)) text.Remove();
-            return root.ToString(System.Xml.Linq.SaveOptions.DisableFormatting);
+            return root;
         }
         catch (System.Xml.XmlException)
         {
@@ -726,7 +738,8 @@ public static class PdfSignatureVerifier
             {
                 return false;
             }
-            return now.AsSpan().SequenceEqual(then) || NormalizedXmp(now) is { } a && a == NormalizedXmp(then);
+            return now.AsSpan().SequenceEqual(then) || NormalizedXmp(now) is { } a
+                && NormalizedXmp(then) is { } b && System.Xml.Linq.XNode.DeepEquals(a, b);
         }
 
         bool SameInfoValue(CosObject? value, CosObject? oldValue) =>

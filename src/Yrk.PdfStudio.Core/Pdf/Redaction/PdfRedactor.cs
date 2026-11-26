@@ -635,13 +635,24 @@ public static class PdfRedactor
             return copy;
         }
 
-        foreach (var category in new[] { "XObject", "ExtGState", "Pattern" })
+        return PruneResources(document, copy, painted, consumers);
+    }
+
+    private static CosDictionary PruneResources(CosDocument document, CosDictionary resources,
+        HashSet<CosStream> painted, HashSet<CosObject> consumers, bool pruneFonts = false)
+    {
+        var copy = resources.Clone();
+        foreach (var category in new[] { "XObject", "ExtGState", "Pattern", "Font" })
         {
+            if (category == "Font" && !pruneFonts) continue;
             if (document.Resolve(resources[category]) is not CosDictionary entries) continue;
             var kept = new CosDictionary();
             foreach (var (name, value) in entries.Entries)
                 if (document.Resolve(value) is { } target
-                    && (category == "XObject" ? target is CosStream stream && painted.Contains(stream) : consumers.Contains(target)))
+                    && (category == "XObject" ? target is CosStream stream && painted.Contains(stream)
+                        : category == "Font" ? target is CosDictionary font
+                            && ((document.Resolve(font["Subtype"]) as CosName)?.Value != "Type3" || consumers.Contains(font))
+                        : consumers.Contains(target)))
                     kept[name] = value;
             copy[category] = kept;
         }
@@ -680,10 +691,11 @@ public static class PdfRedactor
         foreach (var index in markedPages.Where(i => i >= 0 && i < sourcePages.Count))
             foreach (var stream in XObjects(source, sourcePages[index].Resources)) originals.Add(Fingerprint(source, stream));
 
-        CosDictionary Prune(byte[] content, CosDictionary resources, HashSet<CosStream> active, int depth = 0)
+        CosDictionary Prune(CosDictionary resources, HashSet<CosObject> active,
+            HashSet<CosStream> painted, HashSet<CosObject> consumers, int depth = 0)
         {
             if (depth > 32) throw new PdfException("Nested resource use could not be verified, so nothing was saved.");
-            var copy = PruneResources(document, content, resources, requireProof: true);
+            var copy = PruneResources(document, resources, painted, consumers, pruneFonts: true);
 
             CosObject PruneStream(CosObject value)
             {
@@ -692,12 +704,40 @@ public static class PdfRedactor
                     throw new PdfException("Form resources could not be verified, so nothing was saved.");
                 if (!active.Add(form)) throw new PdfException("Cyclic resource use could not be verified, so nothing was saved.");
                 var dictionary = form.Dictionary.Clone();
-                dictionary["Resources"] = Prune(CosFilters.Decode(form, document.Resolve), own, active, depth + 1);
+                dictionary["Resources"] = Prune(own, active, painted, consumers, depth + 1);
                 active.Remove(form);
                 // Never modify a shared form or either shared resource dictionary in place.
                 return document.AddObject(new CosStream(dictionary, form.Data));
             }
 
+            CosObject PruneFont(CosObject value)
+            {
+                if (document.Resolve(value) is not CosDictionary font
+                    || (document.Resolve(font["Subtype"]) as CosName)?.Value != "Type3") return value;
+                if (!active.Add(font)) throw new PdfException("Cyclic resource use could not be verified, so nothing was saved.");
+                var clone = font.Clone();
+                var procs = new CosDictionary();
+                if (document.Resolve(font["CharProcs"]) is not CosDictionary charProcs)
+                    throw new PdfException("Font glyphs could not be verified, so nothing was saved.");
+                foreach (var (name, glyph) in charProcs.Entries)
+                    if (document.Resolve(glyph) is { } target && consumers.Contains(target)) procs[name] = glyph;
+                clone["CharProcs"] = procs;
+                if (font["Resources"] is not null)
+                {
+                    if (document.Resolve(font["Resources"]) is not CosDictionary own)
+                        throw new PdfException("Font resources could not be verified, so nothing was saved.");
+                    clone["Resources"] = Prune(own, active, painted, consumers, depth + 1);
+                }
+                active.Remove(font);
+                return document.AddObject(clone);
+            }
+
+            if (document.Resolve(copy["Font"]) is CosDictionary fonts)
+            {
+                var kept = fonts.Clone();
+                foreach (var (name, value) in fonts.Entries) kept[name] = PruneFont(value);
+                copy["Font"] = kept;
+            }
             foreach (var category in new[] { "XObject", "Pattern" })
             {
                 if (document.Resolve(copy[category]) is not CosDictionary entries) continue;
@@ -715,6 +755,8 @@ public static class PdfRedactor
                 foreach (var (name, value) in states.Entries)
                 {
                     var state = ((CosDictionary)document.Resolve(value)!).Clone();
+                    if (document.Resolve(state["Font"]) is CosArray pair)
+                        state["Font"] = new CosArray([PruneFont(pair[0]), pair[1]]);
                     if (document.Resolve(state["SMask"]) is CosDictionary mask)
                     {
                         var clonedMask = mask.Clone();
@@ -737,7 +779,12 @@ public static class PdfRedactor
             if (!markedPages.Contains(index)
                 && !pageObjects.Any(s => originals.Contains(Fingerprint(document, s)))) continue;
             var edit = new CosPageEdit(document, page);
-            page.Dictionary["Resources"] = Prune(ReadPageContent(document, page), edit.Resources, new(ReferenceEqualityComparer.Instance));
+            // Prove uses once in their actual execution scopes, including Type 3 glyphs.
+            // Re-parsing a glyph alone would lose its inherited graphics-state font.
+            var painted = new HashSet<CosStream>(ReferenceEqualityComparer.Instance);
+            var consumers = new HashSet<CosObject>(ReferenceEqualityComparer.Instance);
+            PaintedImages(document, ReadPageContent(document, page), edit.Resources, null, painted, consumers);
+            page.Dictionary["Resources"] = Prune(edit.Resources, new(ReferenceEqualityComparer.Instance), painted, consumers);
         }
     }
 
@@ -908,6 +955,7 @@ public static class PdfRedactor
             foreach (var b in text.Bytes)
             {
                 if (!names.TryGetValue(b, out var name) || document.Resolve(procs[name]) is not CosStream glyph) throw Unproven();
+                consumers?.Add(glyph);
                 ReadStream(glyph, glyphResources, font, depth);
             }
         }
@@ -955,7 +1003,11 @@ public static class PdfRedactor
                             painted?.Add(group);
                             ReadStream(group, Scope(group.Dictionary, scope), font, depth);
                         }
-                        if (StateFont(state) is { } stateFont) font = stateFont;
+                        if (StateFont(state) is { } stateFont)
+                        {
+                            consumers?.Add(stateFont);
+                            font = stateFont;
+                        }
                         break;
                     case "scn" or "SCN":
                         var names = op.Operands.OfType<CosName>().ToList();
@@ -972,6 +1024,7 @@ public static class PdfRedactor
                             || document.Resolve(scope["Font"]) is not CosDictionary fonts
                             || document.Resolve(fonts[fontName.Value]) is not CosDictionary selected) throw Unproven();
                         font = selected;
+                        consumers?.Add(selected);
                         break;
                     case "Tj" or "TJ" or "'" or "\"":
                         if (font is null) throw Unproven();
