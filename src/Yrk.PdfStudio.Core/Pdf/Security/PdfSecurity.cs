@@ -284,7 +284,7 @@ internal class CosEncryption(byte[] fileKey, CosDictionary encryptDictionary)
     {
         // Signature contents are excluded from encryption, as in CosCrypt.Transform.
         var isSignature = (dictionary["Type"] as CosName)?.Value is "Sig" or "DocTimeStamp" || dictionary["ByteRange"] is not null;
-        var copy = new CosDictionary();
+        var copy = new CosDictionary { HasDuplicateKeys = dictionary.HasDuplicateKeys };
         foreach (var (key, value) in dictionary.Entries)
         {
             copy[key] = isSignature && key == "Contents" ? value : EncryptObject(value, id);

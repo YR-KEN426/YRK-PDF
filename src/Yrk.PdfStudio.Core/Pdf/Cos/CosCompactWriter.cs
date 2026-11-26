@@ -156,7 +156,7 @@ internal static class CosCompactWriter
 
     private static CosDictionary RemapDictionary(CosDictionary dictionary, Dictionary<CosObjectId, int> numbers)
     {
-        var copy = new CosDictionary();
+        var copy = new CosDictionary { HasDuplicateKeys = dictionary.HasDuplicateKeys };
         foreach (var (key, value) in dictionary.Entries)
         {
             var remapped = Remap(value, numbers);

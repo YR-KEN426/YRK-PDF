@@ -10,6 +10,37 @@ public sealed class CosCryptMutationTests
     private static readonly CosObjectId ObjectId = new(0x123456, 0x1234);
 
     [Theory]
+    [InlineData("clone")]
+    [InlineData("encrypt")]
+    [InlineData("remap")]
+    [InlineData("crypt-encrypt")]
+    [InlineData("crypt-decrypt")]
+    public void Dictionary_copies_preserve_duplicate_key_evidence(string operation)
+    {
+        foreach (var duplicate in new[] { false, true })
+        {
+            var dictionary = new CosDictionary { HasDuplicateKeys = duplicate };
+            dictionary.Set("Value", new CosInteger(7));
+            var copy = operation switch
+            {
+                "clone" => dictionary.Clone(),
+                "encrypt" => Assert.IsType<CosDictionary>(new CosEncryption(new byte[32], new CosDictionary())
+                    .EncryptObject(dictionary, ObjectId)),
+                "crypt-encrypt" => Assert.IsType<CosDictionary>(Open(new StandardSecurityFixture(6), "owner")
+                    .EncryptObject(dictionary, ObjectId)),
+                "crypt-decrypt" => Assert.IsType<CosDictionary>(Open(new StandardSecurityFixture(6), "owner")
+                    .Decrypt(dictionary, ObjectId)),
+                _ => Assert.IsType<CosDictionary>(typeof(CosCompactWriter).GetMethod("RemapDictionary",
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
+                    .Invoke(null, [dictionary, new Dictionary<CosObjectId, int>()])),
+            };
+            Assert.NotSame(dictionary, copy);
+            Assert.Equal(7, Assert.IsType<CosInteger>(copy["Value"]).Value);
+            Assert.Equal(duplicate, copy.HasDuplicateKeys);
+        }
+    }
+
+    [Theory]
     [InlineData(2)]
     [InlineData(3)]
     [InlineData(4)]

@@ -1,10 +1,37 @@
+using System.Reflection;
+using System.Runtime.CompilerServices;
 using Yrk.PdfStudio.App.Localization;
+using Yrk.PdfStudio.App.ViewModels;
 
 namespace Yrk.PdfStudio.Core.Tests;
 
 [Collection("WPF Application")] // flips the process-wide Loc.Language
 public sealed class AppTabTests
 {
+    [Fact]
+    public void Open_many_files_confirmation_uses_current_language_after_each_switch()
+    {
+        var model = (MainViewModel)RuntimeHelpers.GetUninitializedObject(typeof(MainViewModel));
+        var dialogs = new ScriptedDialogs();
+        typeof(MainViewModel).GetField("_dialogs", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(model, dialogs.Service);
+        var previous = Loc.Language;
+        try
+        {
+            foreach (var language in new[] { Loc.Thai, Loc.English, Loc.Thai })
+            {
+                Loc.Language = language;
+                dialogs.Answer("Confirm", true);
+                Assert.True(model.ConfirmOpenManyFiles(21));
+            }
+            var messages = dialogs.Named("Confirm").Select(call => Assert.IsType<string>(call.Arguments[0])).ToArray();
+            Assert.Equal(new[] { "เปิด 21 ไฟล์ในแท็บหรือไม่? อาจใช้เวลาสักครู่",
+                "Open 21 files in tabs? This may take a while.", "เปิด 21 ไฟล์ในแท็บหรือไม่? อาจใช้เวลาสักครู่" }, messages);
+            Assert.True(model.ConfirmOpenManyFiles(20));
+            Assert.Equal(3, dialogs.Named("Confirm").Length);
+        }
+        finally { Loc.Language = previous; }
+    }
+
     [Fact]
     public async Task Single_file_open_on_empty_model_and_cancel_keep_existing_behavior()
     {

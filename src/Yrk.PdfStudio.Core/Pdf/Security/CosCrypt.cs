@@ -177,7 +177,7 @@ internal sealed class CosCrypt : CosEncryption
             case CosDictionary d:
                 // The /Contents of a signature is never encrypted (§7.6.2).
                 var isSignature = (d["Type"] as CosName)?.Value is "Sig" or "DocTimeStamp" || d["ByteRange"] is not null;
-                var copy = new CosDictionary();
+                var copy = new CosDictionary { HasDuplicateKeys = d.HasDuplicateKeys };
                 foreach (var (key, entry) in d.Entries)
                 {
                     copy[key] = isSignature && key == "Contents" ? entry : Transform(entry, id, encrypt);

@@ -13,6 +13,45 @@ namespace Yrk.PdfStudio.Core.Tests;
 [Collection("WPF Application")]
 public sealed class ErrorDialogTests
 {
+    [Theory]
+    [InlineData(Loc.Thai)]
+    [InlineData(Loc.English)]
+    public void Save_incomplete_dialog_displays_recovery_path_in_next_step(string language)
+    {
+        Sta.Run(() =>
+        {
+            void Reset() => typeof(MainWindowLayoutTests).GetMethod("ForgetApplicationFromEarlierTest",
+                BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, null);
+            Reset();
+            typeof(Application).GetField("_resourceAssembly", BindingFlags.NonPublic | BindingFlags.Static)!
+                .SetValue(null, typeof(MainWindow).Assembly);
+            var application = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            application.Resources.MergedDictionaries.Add(ThemeTestResources.Create());
+            application.Resources.MergedDictionaries.Add(new ResourceDictionary
+                { Source = new Uri("/YrkEasyPdf;component/Themes/Styles.xaml", UriKind.Relative) });
+            var previous = Loc.Language;
+            ErrorDialog? dialog = null;
+            try
+            {
+                Loc.Language = language;
+                const string path = @"D:\Recovery\เอกสาร.0123456789abcdef0123456789abcdef.yrk-saving";
+                dialog = new ErrorDialog(ErrorCatalog.FileSaveIncomplete, null, path);
+                var displayed = ((TextBlock)dialog.FindName("NextStepText")).Text;
+                Assert.Contains(path, displayed);
+                Assert.DoesNotContain("{0}", displayed, StringComparison.Ordinal);
+                Assert.Equal(Loc.T("What you can do:") + " " + Loc.F(ErrorCatalog.FileSaveIncomplete.NextStep, path), displayed);
+            }
+            finally
+            {
+                dialog?.Close();
+                Loc.Language = previous;
+                application.Shutdown();
+                Reset();
+            }
+            return true;
+        });
+    }
+
     [Fact]
     public void LogError_prefixes_payload_with_code_and_problem_report_redacts_the_log()
     {

@@ -183,7 +183,7 @@ internal class CosDictionary : CosObject
 
     public CosDictionary Clone()
     {
-        var copy = new CosDictionary();
+        var copy = new CosDictionary { HasDuplicateKeys = HasDuplicateKeys };
         foreach (var (key, value) in Entries)
         {
             copy.Entries[key] = value;

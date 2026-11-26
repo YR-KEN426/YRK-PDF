@@ -15,7 +15,8 @@ public partial class ErrorDialog : Window
         _error = error;
         _exception = ex;
         MessageText.Text = args.Length == 0 ? Loc.T(error.Message) : Loc.F(error.Message, args);
-        NextStepText.Text = Loc.T("What you can do:") + " " + Loc.T(error.NextStep);
+        NextStepText.Text = Loc.T("What you can do:") + " " +
+            (args.Length == 0 ? Loc.T(error.NextStep) : Loc.F(error.NextStep, args));
         CodeText.Text = error.Code;
         DetailsText.Text = ex is null ? Loc.T("No technical details available.") :
             $"{ex.GetType().FullName}\n{ReportRedactor.Redact(ex.Message)}\nHRESULT: 0x{ex.HResult:X8}";

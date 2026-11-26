@@ -1,9 +1,14 @@
 using System.IO;
+using System.Text.RegularExpressions;
 
 namespace Yrk.PdfStudio.App.Services;
 
 internal static class StaleFileCleanup
 {
+    private const RegexOptions NameOptions = RegexOptions.CultureInvariant | RegexOptions.NonBacktracking;
+    private static readonly Regex BackupName = new(@"\Ayrk-backup-[0-9a-fA-F]{32}\z", NameOptions);
+    private static readonly Regex SaveName = new(@"\A~(?:.+\.)?[0-9a-fA-F]{32}\.yrk-(?:saving|writing)\z", NameOptions);
+
     internal static bool HasReparseAncestor(string path)
     {
         var ancestors = new Stack<string>();
@@ -46,12 +51,11 @@ internal static class StaleFileCleanup
                             var name = Path.GetFileName(path);
                             if (staging)
                             {
-                                if (directory && name.StartsWith("yrk-backup-", StringComparison.Ordinal) && name.Length > 11 &&
+                                if (directory && BackupName.IsMatch(name) &&
                                     Directory.GetLastWriteTimeUtc(path) < stagingCutoff)
                                     DeleteStaging(path);
                             }
-                            else if (!directory && name.StartsWith('~') &&
-                                (name.EndsWith(".yrk-saving", StringComparison.Ordinal) || name.EndsWith(".yrk-writing", StringComparison.Ordinal)) &&
+                            else if (!directory && SaveName.IsMatch(name) &&
                                 File.GetLastWriteTimeUtc(path) < saveCutoff)
                                 File.Delete(path);
                         });
