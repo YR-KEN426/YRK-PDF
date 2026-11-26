@@ -12,6 +12,21 @@ public sealed class AppSettingsTests : IDisposable
 
     public AppSettingsTests() => AppSettings.ResetSavingForTests();
 
+    [Fact]
+    public void Sidebar_defaults_open_for_old_settings_and_persists_both_choices()
+    {
+        File.WriteAllText(SettingsPath, "{\"Language\":\"th\"}");
+        Assert.True(AppSettings.Load(SettingsPath).IsSidebarOpen);
+        AppSettings.Update(settings => settings.IsSidebarOpen = false, SettingsPath);
+        Assert.False(AppSettings.Load(SettingsPath).IsSidebarOpen);
+        // Another settings writer must not restore an obsolete sidebar choice.
+        var stale = AppSettings.Load(SettingsPath);
+        AppSettings.Update(settings => settings.IsSidebarOpen = true, SettingsPath);
+        stale.Language = "en";
+        stale.Save(SettingsPath);
+        Assert.True(AppSettings.Load(SettingsPath).IsSidebarOpen);
+    }
+
     public void Dispose()
     {
         AppSettings.ResetSavingForTests();

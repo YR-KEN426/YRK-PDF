@@ -37,7 +37,7 @@ internal sealed class AppTestHarness : IAsyncDisposable
             })
             : Engine;
         TrustedCertificates = new TrustedCertificateStore(PathFor("trusted-certificates"), File.Delete);
-        Model = new MainViewModel(modelEngine, Dialogs.Service, store, TrustedCertificates);
+        Model = new MainViewModel(modelEngine, Dialogs.Service, store, TrustedCertificates, PathFor("settings.json"));
     }
 
     private async Task<IPdfDocument> WrapDocumentAsync(Task<IPdfDocument> opening, Func<IPdfDocument, IPdfDocument>? wrapOpenedDocument)

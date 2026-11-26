@@ -531,6 +531,7 @@ public partial class MainWindow
                 await tab.CleanUpScanCommand.ExecuteAsync(null);
                 break;
             case "pages":
+                // Explicit page-management tool, not ordinary file opening; leave the saved choice alone.
                 tab.IsSidebarOpen = true;
                 PagesTab.IsChecked = true;
                 break;

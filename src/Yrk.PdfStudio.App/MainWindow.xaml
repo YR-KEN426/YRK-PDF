@@ -363,7 +363,7 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <WrapPanel x:Name="TopButtons" Grid.Column="0" Orientation="Horizontal">
-                    <Button Style="{StaticResource ToolbarButton}" Command="{Binding ToggleSidebarCommand}" ToolTip="Show or hide the sidebar" AutomationProperties.Name="Sidebar">
+                    <Button Style="{StaticResource ToolbarButton}" Command="{Binding ToggleSidebarCommand}" ToolTip="Show or hide the sidebar (F4)" AutomationProperties.Name="Sidebar">
                         <TextBlock Style="{StaticResource IconText}" Text="&#xE700;" />
                     </Button>
                     <!-- On the start page only: the logo and name, in place of the buttons that need a document. -->

@@ -120,6 +120,7 @@ public partial class MainWindow : Window
 
     private void Attach(MainViewModel tab)
     {
+        tab.RestoreSidebarPreference();
         _viewModel = tab;
         tab.ScrollRequested += OnScrollRequested;
         tab.PropertyChanged += OnViewModelPropertyChanged;
@@ -327,6 +328,7 @@ public partial class MainWindow : Window
 
     private void OnSignaturePanelRequested(object? sender, EventArgs e)
     {
+        // Explicitly requested from the signature banner; do not save this temporary reveal.
         _viewModel.IsSidebarOpen = true;
         SignaturesTab.IsSelected = true;
     }
@@ -361,6 +363,24 @@ public partial class MainWindow : Window
 
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
+        // Handle only bare F4 here, before child editors. ComboBox owns F4 for its dropdown;
+        // Alt+F4 (Key.System) and all modified gestures continue through WPF unchanged.
+        if (!e.Handled && e.Key == Key.F4 && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            if (!IsEnabled || (IsVisible && !IsActive)
+                || OwnedWindows.Cast<Window>().Any(window => window.IsVisible)
+                || FindAncestor<ComboBox>(e.OriginalSource as DependencyObject) is not null
+                || FindAncestor<ComboBox>(Keyboard.FocusedElement as DependencyObject) is not null)
+            {
+                base.OnPreviewKeyDown(e);
+                return;
+            }
+
+            if (!e.IsRepeat) _viewModel.ToggleSidebarCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
+
         // Ctrl+Tab and Ctrl+Shift+Tab move between tabs, Ctrl+PageDown/PageUp too (as in browsers).
         if ((Keyboard.Modifiers & ModifierKeys.Control) != 0 && e.Key is Key.Tab or Key.PageDown or Key.PageUp)
         {
@@ -1133,6 +1153,7 @@ public partial class MainWindow : Window
     /// <summary>A new note: show the comments panel and put the caret in its text.</summary>
     private void OnCommentEditRequested(object? sender, CommentViewModel comment)
     {
+        // The user just placed a note. Reveal its editor without changing the saved preference.
         _viewModel.IsSidebarOpen = true;
         CommentsTab.IsSelected = true;
         Dispatcher.InvokeAsync(
@@ -1609,7 +1630,7 @@ public partial class MainWindow : Window
         var home = new MenuItem { Header = "Start page" };
         home.Click += (_, _) => ShowHome();
         menu.Items.Add(home);
-        menu.Items.Add(new MenuItem { Header = "Sidebar", Command = _viewModel.ToggleSidebarCommand, IsCheckable = true, IsChecked = _viewModel.IsSidebarOpen });
+        menu.Items.Add(new MenuItem { Header = "Sidebar (F4)", Command = _viewModel.ToggleSidebarCommand, IsCheckable = true, IsChecked = _viewModel.IsSidebarOpen });
         menu.Items.Add(new MenuItem { Header = "Rulers", Command = _viewModel.ToggleRulersCommand, InputGestureText = "Ctrl+R", IsCheckable = true, IsChecked = _viewModel.ShowRulers, IsEnabled = hasDocument });
         var hand = new MenuItem { Header = "Hand tool", InputGestureText = "H", IsCheckable = true, IsChecked = HandToggle.IsChecked == true, IsEnabled = hasDocument };
         hand.Click += (_, _) => HandToggle.IsChecked = hand.IsChecked;

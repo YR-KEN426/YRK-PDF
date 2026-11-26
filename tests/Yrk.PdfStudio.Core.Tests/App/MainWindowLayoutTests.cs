@@ -19,6 +19,116 @@ namespace Yrk.PdfStudio.Core.Tests;
 [Collection("WPF Application")] // Only one System.Windows.Application can exist at a time; shared with ETaxTests.
 public sealed class MainWindowLayoutTests
 {
+    [Fact]
+    public void Sidebar_F4_routes_once_and_preserves_the_explicit_choice_across_files_and_tabs()
+    {
+        Sta.Run(() =>
+        {
+            typeof(Application).GetField("_resourceAssembly", BindingFlags.NonPublic | BindingFlags.Static)!
+                .SetValue(null, typeof(MainWindow).Assembly);
+            ForgetApplicationFromEarlierTest();
+            var application = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            application.Resources.MergedDictionaries.Add(ThemeTestResources.Create());
+            application.Resources.MergedDictionaries.Add(new ResourceDictionary
+                { Source = new Uri("/YrkEasyPdf;component/Themes/Styles.xaml", UriKind.Relative) });
+            var priorContext = SynchronizationContext.Current;
+            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+            var app = new AppTestHarness();
+            MainWindow? window = null;
+            try
+            {
+                window = new MainWindow(app.Model, () => throw new NotSupportedException());
+                var handle = new System.Windows.Interop.WindowInteropHelper(window).EnsureHandle();
+                var source = (PresentationSource)System.Windows.Interop.HwndSource.FromHwnd(handle)!;
+                KeyEventArgs Press(Key key, UIElement? origin = null)
+                {
+                    var e = new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, key)
+                        { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+                    (origin ?? window).RaiseEvent(e);
+                    return e;
+                }
+
+                // F4 is handled only in preview, with no competing window or child binding.
+                void CheckBindings(DependencyObject root)
+                {
+                    if (root is UIElement element)
+                        Assert.DoesNotContain(element.InputBindings.OfType<KeyBinding>(), binding => binding.Key == Key.F4);
+                    for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+                        CheckBindings(VisualTreeHelper.GetChild(root, i));
+                }
+                CheckBindings(window);
+                Assert.Equal("แถบด้านข้าง (F4)", Yrk.PdfStudio.App.Localization.Loc.InThai("Sidebar (F4)"));
+                Assert.Equal("แสดงหรือซ่อนแถบด้านข้าง (F4)",
+                    Yrk.PdfStudio.App.Localization.Loc.InThai("Show or hide the sidebar (F4)"));
+                var groups = ((string Group, (string Keys, string Action)[] Items)[])typeof(Yrk.PdfStudio.App.Views.ShortcutsDialog)
+                    .GetField("Groups", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
+                var shortcut = Assert.Single(groups.SelectMany(group => group.Items).Where(item => item.Keys == "F4"));
+                Assert.Equal("Show or hide the sidebar", shortcut.Action);
+                Assert.Equal("แสดงหรือซ่อนแถบด้านข้าง", Yrk.PdfStudio.App.Localization.Loc.InThai(shortcut.Action));
+                Assert.True(app.Model.IsSidebarOpen);
+                Assert.True(Press(Key.F4).Handled);
+                Assert.False(app.Model.IsSidebarOpen);
+                Assert.False(AppSettings.Load(app.PathFor("settings.json")).IsSidebarOpen);
+
+                // Both normal and editable ComboBoxes must get F4 unchanged.
+                var combo = new ComboBox();
+                ((Grid)window.Content).Children.Add(combo);
+                Assert.False(Press(Key.F4, combo).Handled);
+                combo.IsEditable = true;
+                combo.Template = new ControlTemplate(typeof(ComboBox))
+                    { VisualTree = new FrameworkElementFactory(typeof(TextBox), "PART_EditableTextBox") };
+                combo.ApplyTemplate();
+                var editor = (TextBox)combo.Template.FindName("PART_EditableTextBox", combo);
+                Assert.False(Press(Key.F4, combo).Handled);
+                Press(Key.F4, editor); // ComboBox itself may handle F4 (dropdown); the window must not toggle the sidebar.
+                ((Grid)window.Content).Children.Remove(combo);
+                Assert.False(app.Model.IsSidebarOpen);
+                window.IsEnabled = false; // WPF disables the owner throughout ShowDialog (also native dialogs).
+                Assert.False(Press(Key.F4).Handled);
+                window.IsEnabled = true;
+                Assert.False(Press(Key.System).Handled); // Alt+F4 enters WPF as Key.System.
+                Assert.False(app.Model.IsSidebarOpen);
+
+                // Explicit signature-panel request temporarily reveals the panel, without writing settings.
+                var saved = File.ReadAllBytes(app.PathFor("settings.json"));
+                app.Model.ShowSignaturePanelCommand.Execute(null);
+                Assert.True(app.Model.IsSidebarOpen);
+                Assert.Equal(saved, File.ReadAllBytes(app.PathFor("settings.json")));
+
+                var opening = app.OpenAsync(app.CreatePdf());
+                AwaitBatch(opening);
+                Assert.True(opening.Result);
+                Assert.False(app.Model.IsSidebarOpen);
+                // A second file in the same tab also keeps the saved closed state.
+                opening = app.OpenAsync(Path.Combine(AppContext.BaseDirectory, "Assets", "sample.pdf"));
+                AwaitBatch(opening);
+                Assert.True(opening.Result);
+                Assert.False(app.Model.IsSidebarOpen);
+                var signatures = DispatchProxy.Create<ISignatureStore, SignatureSecurityTests.TestProxy>();
+                ((SignatureSecurityTests.TestProxy)(object)signatures).Handle = (method, _) => method.Name == "LoadAll"
+                    ? Array.Empty<SavedSignature>() : throw new InvalidOperationException(method.Name);
+                var next = new MainViewModel(app.Engine, app.Dialogs.Service,
+                    signatures,
+                    app.TrustedCertificates, app.PathFor("settings.json"));
+                Assert.False(next.IsSidebarOpen);
+                AwaitBatch(next.CloseTabAsync());
+
+                Assert.True(Press(Key.F4).Handled);
+                Assert.True(app.Model.IsSidebarOpen);
+                Assert.True(AppSettings.Load(app.PathFor("settings.json")).IsSidebarOpen);
+                return true;
+            }
+            finally
+            {
+                window?.Close();
+                AwaitBatch(app.DisposeAsync().AsTask());
+                application.Shutdown();
+                ForgetApplicationFromEarlierTest();
+                SynchronizationContext.SetSynchronizationContext(priorContext);
+            }
+        });
+    }
+
     [Theory]
     [InlineData(1280, "th")]
     [InlineData(1280, "en")]

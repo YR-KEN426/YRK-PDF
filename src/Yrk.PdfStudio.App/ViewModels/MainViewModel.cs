@@ -59,6 +59,7 @@ public sealed partial class MainViewModel : ObservableObject
     private ZoomMode _zoomMode = ZoomMode.FitWidth;
     private int _currentPageIndex;
     private bool _isSidebarOpen = true;
+    private readonly string? _sidebarSettingsPath;
     private double _dpiScale = 1.0;
 
     private string _searchText = string.Empty;
@@ -78,7 +79,16 @@ public sealed partial class MainViewModel : ObservableObject
 
     internal MainViewModel(IPdfEngine engine, IDialogService dialogs, ISignatureStore signatureStore,
         TrustedCertificateStore trustedCertificateStore)
+        : this(engine, dialogs, signatureStore, trustedCertificateStore, null)
     {
+    }
+
+    // The explicit settings path is for tests; the four-argument form above is kept for reflection-based callers.
+    internal MainViewModel(IPdfEngine engine, IDialogService dialogs, ISignatureStore signatureStore,
+        TrustedCertificateStore trustedCertificateStore, string? sidebarSettingsPath)
+    {
+        _sidebarSettingsPath = sidebarSettingsPath;
+        RestoreSidebarPreference();
         _trustedCertificateStore = trustedCertificateStore;
         _engine = engine;
         lock (ReadingDataTabs)
@@ -103,7 +113,11 @@ public sealed partial class MainViewModel : ObservableObject
         LastPageCommand = new RelayCommand(() => GoToPage(Pages.Count - 1));
         FindNextCommand = new RelayCommand(() => Find(forward: true));
         FindPreviousCommand = new RelayCommand(() => Find(forward: false));
-        ToggleSidebarCommand = new RelayCommand(() => IsSidebarOpen = !IsSidebarOpen);
+        ToggleSidebarCommand = new RelayCommand(() =>
+        {
+            IsSidebarOpen = !IsSidebarOpen;
+            AppSettings.Update(settings => settings.IsSidebarOpen = IsSidebarOpen, _sidebarSettingsPath);
+        });
         InitializeEditing();
     }
 
@@ -210,6 +224,8 @@ public sealed partial class MainViewModel : ObservableObject
         get => _isSidebarOpen;
         set => SetProperty(ref _isSidebarOpen, value);
     }
+
+    internal void RestoreSidebarPreference() => IsSidebarOpen = AppSettings.Load(_sidebarSettingsPath).IsSidebarOpen;
 
     public int CurrentPageIndex => _currentPageIndex;
 
@@ -411,6 +427,7 @@ public sealed partial class MainViewModel : ObservableObject
                 _password = password;
                 if (restore is null)
                 {
+                    RestoreSidebarPreference();
                     var page = ReadingPositions.GetPageIndex(path);
                     if (page > 0 && page < document.PageSizes.Count)
                     {
