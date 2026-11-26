@@ -208,7 +208,13 @@ public sealed class UpdateVerificationException(string message, Exception? inner
     : Exception(message, innerException)
 {
     public bool DeleteFailed { get; } = deleteFailed;
+    public bool SizeExceeded { get; } = IsSizeFailure(innerException);
+
+    private static bool IsSizeFailure(Exception? error) => error is UpdatePackageSizeException or UpdateVerificationException { SizeExceeded: true } ||
+        error is AggregateException aggregate && aggregate.InnerExceptions.Any(IsSizeFailure);
 }
+
+internal sealed class UpdatePackageSizeException(string message) : IOException(message);
 
 /// <summary>Small per-user preferences, kept in %LOCALAPPDATA%\YRK\EasyPdf\settings.json.</summary>
 public sealed class AppSettings
@@ -349,8 +355,7 @@ public sealed class AppSettings
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             if (state == ReadState.Corrupt)
             {
-                // Copy without overwrite. An existing backup (or any backup failure) blocks the save.
-                File.Copy(path, path + ".bad", overwrite: false);
+                BackupCorruptSettings(path);
             }
             temporary = Path.Combine(Path.GetDirectoryName(path)!, $".{Path.GetFileName(path)}.{Guid.NewGuid():N}.tmp");
             using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
@@ -374,6 +379,35 @@ public sealed class AppSettings
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
             }
         }
+    }
+
+    private static void BackupCorruptSettings(string path)
+    {
+        var folder = Path.GetDirectoryName(path)!;
+        if (StaleFileCleanup.HasReparseAncestor(folder) ||
+            (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+            throw new IOException("Settings backup path contains a reparse point.");
+        var prefix = Path.GetFileName(path) + ".bad";
+        for (var index = 0; ; index++)
+        {
+            var candidate = path + ".bad" + (index == 0 ? "" : index.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            try
+            {
+                File.Copy(path, candidate, overwrite: false);
+            }
+            catch (IOException) when (File.Exists(candidate) || Directory.Exists(candidate)) { continue; }
+            File.SetLastWriteTimeUtc(candidate, DateTime.UtcNow);
+            break;
+        }
+        var backups = Directory.EnumerateFiles(folder).Where(file =>
+        {
+            var name = Path.GetFileName(file);
+            if (!name.StartsWith(prefix, StringComparison.Ordinal)) return false;
+            var suffix = name[prefix.Length..];
+            return (suffix.Length == 0 || (suffix[0] is >= '1' and <= '9' && suffix.All(c => c is >= '0' and <= '9'))) &&
+                (File.GetAttributes(file) & FileAttributes.ReparsePoint) == 0;
+        }).OrderBy(File.GetLastWriteTimeUtc).ThenBy(file => file, StringComparer.Ordinal).ToArray();
+        foreach (var backup in backups.Take(Math.Max(0, backups.Length - 3))) File.Delete(backup);
     }
 
     private static void MergeChanges(JsonObject baseline, JsonObject current, JsonObject latest)

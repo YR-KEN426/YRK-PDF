@@ -127,7 +127,7 @@ public sealed class AppSettingsTests : IDisposable
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Existing_bad_backup_or_failed_backup_blocks_both_save_apis(bool backupIsDirectory)
+    public void Existing_bad_backup_does_not_block_either_save_api(bool backupIsDirectory)
     {
         File.WriteAllText(SettingsPath, "new damaged file");
         if (backupIsDirectory) Directory.CreateDirectory(SettingsPath + ".bad");
@@ -136,10 +136,36 @@ public sealed class AppSettingsTests : IDisposable
         settings.Language = "th";
         settings.Save(SettingsPath);
         AppSettings.Update(s => s.MeasureUnit = "cm", SettingsPath);
-        Assert.Equal("new damaged file", File.ReadAllText(SettingsPath));
+        Assert.Equal("th", AppSettings.Load(SettingsPath).Language);
+        Assert.Equal("cm", AppSettings.Load(SettingsPath).MeasureUnit);
+        Assert.Equal("new damaged file", File.ReadAllText(SettingsPath + ".bad1"));
         if (backupIsDirectory) Assert.Empty(Directory.GetFileSystemEntries(SettingsPath + ".bad"));
         else Assert.Equal("earlier damaged file", File.ReadAllText(SettingsPath + ".bad"));
-        Assert.Equal(2, Directory.GetFileSystemEntries(_root).Length);
+        Assert.Equal(3, Directory.GetFileSystemEntries(_root).Length);
+    }
+
+    [Fact]
+    public void Repeated_corruption_keeps_three_backups_and_trims_only_oldest_exact_names()
+    {
+        var old = DateTime.UtcNow.AddDays(-10);
+        foreach (var suffix in new[] { ".bad", ".bad1", ".bad2", ".bad3", ".bad4" })
+        {
+            File.WriteAllText(SettingsPath + suffix, suffix);
+            File.SetLastWriteTimeUtc(SettingsPath + suffix, old = old.AddDays(1));
+        }
+        File.WriteAllText(SettingsPath + ".bad-not-a-backup", "keep");
+        File.WriteAllText(SettingsPath + ".bad01", "keep");
+        File.WriteAllText(SettingsPath, "new damage");
+        AppSettings.Update(s => s.Language = "th", SettingsPath);
+        Assert.Equal("th", AppSettings.Load(SettingsPath).Language);
+        Assert.False(File.Exists(SettingsPath + ".bad"));
+        Assert.False(File.Exists(SettingsPath + ".bad1"));
+        Assert.False(File.Exists(SettingsPath + ".bad2"));
+        Assert.Equal(".bad3", File.ReadAllText(SettingsPath + ".bad3"));
+        Assert.Equal(".bad4", File.ReadAllText(SettingsPath + ".bad4"));
+        Assert.Equal("new damage", File.ReadAllText(SettingsPath + ".bad5"));
+        Assert.Equal("keep", File.ReadAllText(SettingsPath + ".bad-not-a-backup"));
+        Assert.Equal("keep", File.ReadAllText(SettingsPath + ".bad01"));
     }
 
     [Fact]

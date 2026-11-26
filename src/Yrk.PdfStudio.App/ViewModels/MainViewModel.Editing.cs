@@ -914,14 +914,25 @@ public sealed partial class MainViewModel
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 savedPath = UniqueSiblingPath(targetPath, "recovered");
-                File.Move(tempPath, savedPath);
+                try { File.Move(tempPath, savedPath); }
+                catch (Exception moveError) when (moveError is IOException or UnauthorizedAccessException)
+                {
+                    StatusMessage = string.Empty;
+                    _dialogs.ShowError(ErrorCatalog.FileSaveIncomplete, moveError, tempPath);
+                    return false;
+                }
                 _dialogs.ShowError(ErrorCatalog.FileReplace, ex);
             }
 
             SaveReadingMarks(readingMarksPath, savedPath);
             AcknowledgeSavedCuts();
             ClearEdits();
-            await OpenDocumentAsync(savedPath, _password, restore, keepEdits: false);
+            if (!await OpenDocumentAsync(savedPath, _password, restore, keepEdits: false))
+            {
+                StatusMessage = string.Empty;
+                _dialogs.ShowError(ErrorCatalog.FileSaveIncomplete, null, savedPath);
+                return false;
+            }
             RecentFiles.Add(savedPath);
             StatusMessage = Loc.F("Saved {0}", Path.GetFileName(savedPath));
             return savedPath == targetPath;

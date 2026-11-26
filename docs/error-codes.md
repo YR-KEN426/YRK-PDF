@@ -10,6 +10,7 @@
 | YRK-FILE-002 | เปิดเอกสารไม่ได้ | The document could not be opened. | ตรวจว่าไฟล์เปิดอ่านได้ แล้วลองอีกครั้ง<br>Check that the file is readable and try again. |
 | YRK-FILE-003 | เปิดเอกสาร Illustrator ไม่ได้ | The Illustrator document could not be opened. | บันทึกใน Illustrator โดยเปิด Create PDF Compatible File แล้วลองอีกครั้ง<br>Save it in Illustrator with Create PDF Compatible File enabled, then try again. |
 | YRK-FILE-004 | บันทึกเอกสารไม่ได้ | The document could not be saved. | ตรวจสิทธิ์เข้าถึงโฟลเดอร์ แล้วลองบันทึกอีกครั้ง<br>Check folder access and try saving again. |
+| YRK-FILE-008 | เขียนเอกสารแล้ว แต่บันทึกไม่สำเร็จ | The document was written, but saving could not be completed. | เอกสารของคุณอยู่ที่: {0}<br>Your document is at: {0} |
 | YRK-FILE-005 | แทนที่ไฟล์เดิมไม่ได้ บันทึกสำเนาแยกไว้แล้ว | The original could not be replaced. A separate copy was saved. | ตรวจสำเนาที่บันทึกไว้ ปิดโปรแกรมอื่นที่ใช้ไฟล์เดิม แล้วบันทึกอีกครั้ง<br>Check the saved copy, then close other programs using the original and save again. |
 | YRK-FILE-006 | กู้คืนเอกสารที่ยังไม่บันทึกไม่ได้ | The unsaved document could not be recovered. | ลองกู้คืนอีกครั้ง หรือเปิดสำเนาล่าสุดที่บันทึกไว้<br>Try recovery again or open your latest saved copy. |
 | YRK-FILE-007 | เปิดลิงก์หรือโฟลเดอร์ไม่ได้ | The link or folder could not be opened. | ตรวจแอปเริ่มต้นและสิทธิ์เข้าถึง แล้วลองอีกครั้ง<br>Check the default app and access permissions, then try again. |
@@ -150,6 +151,7 @@
 | YRK-UPD-003 | ตรวจสอบอัปเดตไม่ได้ | Updates could not be checked. | ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้งภายหลัง<br>Check the internet connection and try again later. |
 | YRK-UPD-004 | ติดตั้งอัปเดตไม่ได้ | The update could not be installed. | ตรวจสอบอัปเดตแล้วดาวน์โหลดอีกครั้ง<br>Check for updates and download it again. |
 | YRK-UPD-005 | พบอัปเดตที่ไม่ได้เซ็นโดย YRK จึงไม่ได้ติดตั้ง แต่ลบไฟล์ที่ดาวน์โหลดมาไม่ได้ | An update was found, but it was not signed by YRK. It was not installed. The downloaded file could not be deleted. | เริ่มคอมพิวเตอร์ใหม่ แล้วตรวจหาอัปเดตอีกครั้ง<br>Restart the computer, then check for updates again. |
+| YRK-UPD-006 | แพ็กเกจอัปเดตใหญ่เกินไปหรือขนาดไม่ตรงกับข้อมูลดาวน์โหลด | The update package is too large or its size does not match the download information. | ลองตรวจสอบอัปเดตอีกครั้งภายหลัง<br>Try checking for updates again later. |
 
 ## OCR
 

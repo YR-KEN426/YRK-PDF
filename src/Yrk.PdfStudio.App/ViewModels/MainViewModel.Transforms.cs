@@ -59,6 +59,7 @@ public sealed partial class MainViewModel
         var tempPath = Path.Combine(folder, $"~{Path.GetFileNameWithoutExtension(targetPath)}.{Guid.NewGuid():N}.yrk-writing");
         ErrorInfo? error = null;
         Exception? failure = null;
+        string? failurePath = null;
         var reopening = false;
         try
         {
@@ -124,7 +125,15 @@ public sealed partial class MainViewModel
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 savedPath = UniqueSiblingPath(targetPath, "new");
-                File.Move(tempPath, savedPath);
+                try { File.Move(tempPath, savedPath); }
+                catch (Exception moveError) when (moveError is IOException or UnauthorizedAccessException)
+                {
+                    error = ErrorCatalog.FileSaveIncomplete;
+                    failure = moveError;
+                    failurePath = tempPath;
+                    StatusMessage = string.Empty;
+                    return null;
+                }
                 App.LogMessage("Document replacement failed: " + ex);
                 error = ErrorCatalog.FileReplace;
                 failure = ex;
@@ -133,7 +142,13 @@ public sealed partial class MainViewModel
             SaveReadingMarks(readingMarksPath, savedPath);
             AcknowledgeSavedCuts();
             ClearEdits();
-            await OpenDocumentAsync(savedPath, _password, restore, keepEdits: false);
+            if (!await OpenDocumentAsync(savedPath, _password, restore, keepEdits: false))
+            {
+                error = ErrorCatalog.FileSaveIncomplete;
+                failurePath = savedPath;
+                StatusMessage = string.Empty;
+                return null;
+            }
             return savedPath;
         }
         finally
@@ -152,7 +167,7 @@ public sealed partial class MainViewModel
             // ShowError is modal: release the progress UI before entering its message loop.
             if (error is not null)
             {
-                _dialogs.ShowError(error, failure);
+                _dialogs.ShowError(error, failure, failurePath is null ? [] : [failurePath]);
             }
         }
     }

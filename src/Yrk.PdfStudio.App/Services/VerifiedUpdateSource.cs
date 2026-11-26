@@ -13,6 +13,9 @@ namespace Yrk.PdfStudio.App.Services;
 internal sealed class VerifiedUpdateSource : IUpdateSource
 {
     internal const int MaximumSignatureBytes = 4096;
+    // Full releases include the self-contained runtime, PDFium and OCR (build/release.ps1).
+    internal const long MaximumPackageBytes = 512L * 1024 * 1024;
+    private const string InvalidPackageSize = "Update package exceeds its declared size or the 512 MiB limit.";
     // Internal diagnostics are logged; the update UI displays its existing translated error.
     private const string NoUpdateKey = "This copy has no update key.";
     private const string OversizedSignature = "Update signature exceeds 4 KB.";
@@ -27,7 +30,7 @@ internal sealed class VerifiedUpdateSource : IUpdateSource
     private const string InsecureRedirect = "Signature redirect must use HTTPS.";
     private const string TooManyRedirects = "Too many signature redirects.";
 
-#pragma warning disable CA5399 // Preserve network behavior: this client fetches only signatures; packages require verification with the embedded update key.
+#pragma warning disable CA5399 // Packages and signatures are authenticated with the embedded update key.
     private static readonly HttpClient SignatureClient = new(new HttpClientHandler { AllowAutoRedirect = false })
     {
         Timeout = TimeSpan.FromSeconds(30)
@@ -35,14 +38,16 @@ internal sealed class VerifiedUpdateSource : IUpdateSource
 #pragma warning restore CA5399
 
     private readonly IUpdateSource _inner;
+    private readonly string? _feedBase;
     private readonly string _packageId;
     private readonly string? _publicKey;
     private readonly Func<string, string, CancellationToken, Task<string>> _readSignature;
     private readonly ConcurrentDictionary<(string PackageId, string Version, string FileName), string> _verifiedSignatures = new();
 
     internal VerifiedUpdateSource(IUpdateSource inner, string packageId, string? publicKey, string feedBase)
-        : this(inner, packageId, publicKey, CreateSignatureReader(feedBase)) { }
+        : this(inner, packageId, publicKey, CreateSignatureReader(feedBase)) { _feedBase = feedBase; }
 
+    // Fault-injection seam for verification tests; the app uses the feed constructor and bounded transport.
     internal VerifiedUpdateSource(IUpdateSource inner, string packageId, string? publicKey,
         Func<string, string, CancellationToken, Task<string>> readSignature)
     {
@@ -67,7 +72,11 @@ internal sealed class VerifiedUpdateSource : IUpdateSource
         try
         {
             RequireAllowedAsset(releaseEntry);
-            await _inner.DownloadReleaseEntry(logger, releaseEntry, localFile, progress, cancelToken).ConfigureAwait(false);
+            RequirePackageSize(releaseEntry.Size);
+            if (_feedBase is null)
+                await _inner.DownloadReleaseEntry(logger, releaseEntry, localFile, progress, cancelToken).ConfigureAwait(false);
+            else
+                await DownloadPackageAsync(releaseEntry, localFile, progress, cancelToken).ConfigureAwait(false);
             await VerifyFileAsync(releaseEntry, localFile, cancelToken).ConfigureAwait(false);
         }
         catch (Exception ex)
@@ -120,11 +129,87 @@ internal sealed class VerifiedUpdateSource : IUpdateSource
     private async Task VerifySignatureAsync(VelopackAsset asset, string localFile, string signature,
         CancellationToken cancellationToken)
     {
+        var length = new FileInfo(localFile).Length;
+        if (asset.Size < 0 || asset.Size > MaximumPackageBytes || length > MaximumPackageBytes || (asset.Size > 0 && length != asset.Size))
+            throw new UpdatePackageSizeException(message: InvalidPackageSize);
         var valid = await Task.Run(() => UpdateSignature.Verify(_publicKey!, asset.PackageId, asset.Version.ToString(),
             asset.FileName, UpdateSignature.Sha256Hex(localFile), signature), cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         if (!valid)
             throw new InvalidDataException(message: SignatureMismatch);
+    }
+
+    private static void RequirePackageSize(long size)
+    {
+        if (size <= 0 || size > MaximumPackageBytes)
+            throw new UpdatePackageSizeException(message: InvalidPackageSize);
+    }
+
+    private async Task DownloadPackageAsync(VelopackAsset asset, string path, Action<int> progress, CancellationToken token)
+    {
+        if (!IsWebFeed(_feedBase!))
+        {
+            var sourcePath = Path.Combine(_feedBase!, asset.FileName);
+            if (StaleFileCleanup.HasReparseAncestor(sourcePath))
+                throw new IOException("Update feed path contains a reparse point.");
+            using var input = File.OpenRead(sourcePath);
+            await CopyPackageAsync(input, input.Length, asset.Size, path, progress, token).ConfigureAwait(false);
+            return;
+        }
+        var feed = _feedBase!.TrimEnd('/');
+        var url = new Uri(feed.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase)
+            ? $"{feed}/releases/download/v{Uri.EscapeDataString(asset.Version.ToString())}/{Uri.EscapeDataString(asset.FileName)}"
+            : $"{feed}/{Uri.EscapeDataString(asset.FileName)}");
+        for (var redirects = 0; redirects <= 5; redirects++)
+        {
+            using var response = await SignatureClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
+            if ((int)response.StatusCode is >= 300 and < 400 && response.Headers.Location is { } location)
+            {
+                url = new Uri(url, location);
+                if (url.Scheme != Uri.UriSchemeHttps) throw new InvalidDataException(message: InsecureRedirect);
+                continue;
+            }
+            response.EnsureSuccessStatusCode();
+            RequireDeclaredSize(response.Content.Headers.ContentLength, asset.Size);
+            using var input = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
+            await CopyPackageAsync(input, response.Content.Headers.ContentLength, asset.Size, path, progress, token).ConfigureAwait(false);
+            return;
+        }
+        throw new HttpRequestException(message: TooManyRedirects);
+    }
+
+    private static void RequireDeclaredSize(long? length, long manifestSize)
+    {
+        RequirePackageSize(manifestSize);
+        if (length is { } size && (size <= 0 || size > MaximumPackageBytes || size != manifestSize))
+            throw new UpdatePackageSizeException(message: InvalidPackageSize);
+    }
+
+    internal static async Task CopyPackageAsync(Stream input, long? declaredSize, long manifestSize, string path,
+        Action<int> progress, CancellationToken token)
+    {
+        try
+        {
+            RequireDeclaredSize(declaredSize, manifestSize);
+            if (StaleFileCleanup.HasReparseAncestor(Path.GetDirectoryName(Path.GetFullPath(path))!))
+                throw new IOException("Update download path contains a reparse point.");
+            using var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            var buffer = new byte[81920];
+            long total = 0;
+            while (true)
+            {
+                // Read at most one byte beyond the bound; never write that excess byte to disk.
+                var read = await input.ReadAsync(buffer.AsMemory(0, (int)Math.Min(buffer.Length, manifestSize - total + 1)), token).ConfigureAwait(false);
+                if (read == 0) break;
+                total += read;
+                if (total > manifestSize || total > MaximumPackageBytes)
+                    throw new UpdatePackageSizeException(message: InvalidPackageSize);
+                await output.WriteAsync(buffer.AsMemory(0, read), token).ConfigureAwait(false);
+                progress((int)(total * 100 / manifestSize));
+            }
+            if (total != manifestSize) throw new UpdatePackageSizeException(message: InvalidPackageSize);
+        }
+        catch (Exception ex) { throw DeleteRejectedFile(path, ex); }
     }
 
     internal static bool IsPlainFileName(string? name) =>
@@ -165,6 +250,8 @@ internal sealed class VerifiedUpdateSource : IUpdateSource
     {
         try
         {
+            if (StaleFileCleanup.HasReparseAncestor(Path.GetDirectoryName(Path.GetFullPath(path))!))
+                throw new IOException("Update deletion path contains a reparse point.");
             File.Delete(path);
         }
         catch (Exception deletionError)

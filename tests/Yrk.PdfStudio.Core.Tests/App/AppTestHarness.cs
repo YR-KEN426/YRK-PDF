@@ -19,17 +19,21 @@ internal sealed class AppTestHarness : IAsyncDisposable
     public string? FailedWritePath { get; private set; }
     public bool PartialFileExistedAtFailure { get; private set; }
 
-    public AppTestHarness(bool failWriteMidway = false, Func<IPdfDocument, IPdfDocument>? wrapOpenedDocument = null)
+    public AppTestHarness(bool failWriteMidway = false, Func<IPdfDocument, IPdfDocument>? wrapOpenedDocument = null, bool failReopen = false)
     {
         _recentFiles = RecentFiles.UseStorage(PathFor("recent.json"));
         var store = DispatchProxy.Create<ISignatureStore, SignatureSecurityTests.TestProxy>();
         ((SignatureSecurityTests.TestProxy)(object)store).Handle = (method, _) => method.Name == "LoadAll"
             ? Array.Empty<SavedSignature>() : throw new InvalidOperationException(method.Name);
-        var modelEngine = failWriteMidway || wrapOpenedDocument is not null
+        var opens = 0;
+        var modelEngine = failWriteMidway || wrapOpenedDocument is not null || failReopen
             ? Forward<IPdfEngine>((method, args) =>
             {
+                if (failReopen && method.Name == nameof(IPdfEngine.OpenAsync) && ++opens > 1)
+                    return Task.FromException<IPdfDocument>(new IOException("Simulated reopen failure."));
                 var result = ForwardCall(Engine, method, args);
-                return result is Task<IPdfDocument> opening ? WrapDocumentAsync(opening, wrapOpenedDocument) : result;
+                return result is Task<IPdfDocument> opening && (failWriteMidway || wrapOpenedDocument is not null)
+                    ? WrapDocumentAsync(opening, wrapOpenedDocument) : result;
             })
             : Engine;
         TrustedCertificates = new TrustedCertificateStore(PathFor("trusted-certificates"), File.Delete);
@@ -88,6 +92,8 @@ internal sealed class AppTestHarness : IAsyncDisposable
     public object CaptureViewState() => Invoke<object>("CaptureViewState");
     public Task<bool> OpenWithViewStateAsync(string path, object state) => Invoke<Task<bool>>("OpenDocumentAsync", path, null, state, false, null, null);
     public Task<bool> SaveToAsync(string path) => Invoke<Task<bool>>("SaveToAsync", path);
+    public Task<string?> TransformToAsync(string path) => Invoke<Task<string?>>("TransformToFileAsync", path, "Saving…",
+        (Func<IPdfDocument, byte[], CancellationToken, Task<byte[]?>>)((_, bytes, _) => Task.FromResult<byte[]?>(bytes)));
 
     private T Invoke<T>(string name, params object?[] args) =>
         (T)typeof(MainViewModel).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(Model, args)!;

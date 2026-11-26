@@ -14,6 +14,15 @@ namespace Yrk.PdfStudio.Core.Tests;
 
 public sealed class VerifiedUpdateSourceTests
 {
+    [Fact]
+    public async Task Production_local_transport_downloads_and_verifies_a_normal_package()
+    {
+        using var fixture = new UpdateFixture();
+        var source = new VerifiedUpdateSource(fixture.Inner, Id, fixture.PublicKey, fixture.Feed);
+        var partial = fixture.Complete + ".partial";
+        await source.DownloadReleaseEntry(Log, fixture.Asset, partial, _ => { }, default);
+        Assert.Equal(File.ReadAllBytes(fixture.Package), File.ReadAllBytes(partial));
+    }
     private const string Id = "YRK.EasyPdf";
     private const string Version = "1.1.0";
     private const string Name = Id + "-" + Version + "-full.nupkg";
@@ -426,7 +435,9 @@ public sealed class VerifiedUpdateSourceTests
                 FileName = Name, SHA1 = sha1, SHA256 = sha256, Size = bytes.Length };
         }
 
-        internal VerifiedUpdateSource CreateSource(string? key) => new(Inner, Id, key, Feed);
+        // Keep the tracking source's fault injection; production transport is tested separately.
+        internal VerifiedUpdateSource CreateSource(string? key) => new(Inner, Id, key,
+            (_, _, token) => File.ReadAllTextAsync(Signature, token));
 
         internal AppUpdater CreateUpdater(VerifiedUpdateSource? source = null)
         {

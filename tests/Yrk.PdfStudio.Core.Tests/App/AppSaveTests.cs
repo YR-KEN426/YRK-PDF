@@ -6,6 +6,51 @@ namespace Yrk.PdfStudio.Core.Tests;
 
 public sealed class AppSaveTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Failed_second_rename_reports_exact_surviving_file_and_no_success(bool transform)
+    {
+        await using var app = new AppTestHarness();
+        var source = app.CreatePdf();
+        var original = File.ReadAllBytes(source);
+        Assert.True(await app.OpenAsync(source));
+        await app.RotateAsync();
+        var target = app.PathFor("blocked.pdf");
+        Directory.CreateDirectory(target);
+        Directory.CreateDirectory(app.PathFor(transform ? "blocked (new).pdf" : "blocked (recovered).pdf"));
+        if (transform) Assert.Null(await app.TransformToAsync(target));
+        else Assert.False(await app.SaveToAsync(target));
+        var surviving = Assert.Single(Directory.GetFiles(app.Folder, transform ? "~*.yrk-writing" : "~*.yrk-saving"));
+        var error = Assert.Single(app.Dialogs.Named("ShowError"));
+        Assert.Equal(Yrk.PdfStudio.App.Services.ErrorCatalog.FileSaveIncomplete, error.Arguments[0]);
+        Assert.Equal(surviving, Assert.Single(Assert.IsType<object[]>(error.Arguments[2])));
+        Assert.Equal(original, File.ReadAllBytes(source));
+        Assert.False(app.Model.IsBusy);
+        Assert.DoesNotContain("Saved ", app.Model.StatusMessage);
+        await using var reopened = await app.Engine.OpenAsync(surviving);
+        Assert.Equal(1, reopened.PageCount);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Failed_reopen_reports_saved_location_and_returns_failure(bool transform)
+    {
+        await using var app = new AppTestHarness(failReopen: true);
+        var source = app.CreatePdf();
+        Assert.True(await app.OpenAsync(source));
+        await app.RotateAsync();
+        var target = app.PathFor("saved.pdf");
+        if (transform) Assert.Null(await app.TransformToAsync(target));
+        else Assert.False(await app.SaveToAsync(target));
+        Assert.True(File.Exists(target));
+        var error = Assert.Single(app.Dialogs.Named("ShowError"), call => Equals(call.Arguments[0], Yrk.PdfStudio.App.Services.ErrorCatalog.FileSaveIncomplete));
+        Assert.Equal(target, Assert.Single(Assert.IsType<object[]>(error.Arguments[2])));
+        Assert.DoesNotContain("Saved ", app.Model.StatusMessage);
+        Assert.False(app.Model.IsBusy);
+    }
+
     [Fact]
     public async Task Save_overwrites_source_with_the_edited_document()
     {

@@ -346,7 +346,8 @@ public sealed class AppUpdaterTests
                 FileName = Name, SHA1 = sha1, SHA256 = sha256, Size = bytes.Length };
         }
 
-        internal VerifiedUpdateSource CreateSource(string? key) => new(Inner, Id, key, Feed);
+        internal VerifiedUpdateSource CreateSource(string? key) => new(Inner, Id, key,
+            (_, _, token) => File.ReadAllTextAsync(Signature, token));
 
         internal AppUpdater CreateUpdater(VerifiedUpdateSource? source = null, TimeSpan? checkTimeout = null, TimeSpan? idleTimeout = null)
         {

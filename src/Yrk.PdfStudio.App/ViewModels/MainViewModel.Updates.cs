@@ -335,7 +335,8 @@ public sealed partial class MainViewModel
         PageClipboard.ConfirmClose(_dialogs) && await ConfirmDiscardOrSaveAsync();
 
     internal static ErrorInfo UpdateVerificationError(UpdateVerificationException ex) =>
-        ex.DeleteFailed ? ErrorCatalog.UpdateVerificationDeleteFailed : ErrorCatalog.UpdateVerification;
+        ex.DeleteFailed ? ErrorCatalog.UpdateVerificationDeleteFailed :
+        ex.SizeExceeded ? ErrorCatalog.UpdatePackageSize : ErrorCatalog.UpdateVerification;
 
     private void ReportUpdateApplyFailure(ErrorInfo error, Exception ex)
     {

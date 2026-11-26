@@ -5,6 +5,12 @@ namespace Yrk.PdfStudio.App.Services;
 /// <summary>Stable error codes and English keys for the existing translation dictionary.</summary>
 public static class ErrorCatalog
 {
+    public static ErrorInfo UpdatePackageSize { get; } = new("YRK-UPD-006",
+        "The update package is too large or its size does not match the download information.",
+        "Try checking for updates again later.");
+    public static ErrorInfo FileSaveIncomplete { get; } = new("YRK-FILE-008",
+        "The document was written, but saving could not be completed.",
+        "Your document is at: {0}");
     public static ErrorInfo AppDispatcherUnhandled { get; } = new("YRK-APP-001",
         "Something went wrong while using the app.",
         "Try again. If the problem continues, copy the problem report and contact support.");
@@ -150,6 +156,7 @@ public static class ErrorCatalog
         FileOpen,
         FileOpenIllustrator,
         FileSave,
+        FileSaveIncomplete,
         FileReplace,
         FileRecover,
         FileOpenExternal,
@@ -199,7 +206,7 @@ public static class ErrorCatalog
         SignatureNoPrivateKey, SignatureExpired, SignatureNotYetValid, SignatureImageImport, SignatureTrustedCertificates, SignatureReadIds,
         SignatureNameRequired, SignatureEmailInvalid, SignaturePasswordTooShort, SignaturePasswordsMismatch,
         SecurityRead, SecurityUnlock, SecurityRedactionSearch,
-        UpdateTimeout, UpdateVerification, UpdateCheck, UpdateApply, UpdateVerificationDeleteFailed,
+        UpdateTimeout, UpdateVerification, UpdateCheck, UpdateApply, UpdateVerificationDeleteFailed, UpdatePackageSize,
         OcrLanguageDownload, OcrScanRecognition, OcrReviewRender,
         ConvertScanInput, ConvertScanInterrupted, ConvertScanFailed, ConvertScanPublish,
         ConvertScanAddFiles, ConvertScanOpenFolder, ConvertScanCopyText, ConvertScanProtected, ConvertScanAlreadyText, ScannerSave,
