@@ -12,6 +12,19 @@
 - บัญชีนักพัฒนา**ฟรี** ต้องยืนยันตัวตนด้วยบัตรที่ราชการออกและเซลฟี
 - **จุดเสี่ยงที่ต้องตัดสินใจ:** ข้อ 10.8.3 และ 10.14 อาจทำให้ต้องใช้บัญชีแบบบริษัท (ดูข้อ 3 และ 6)
 
+## ตรวจซ้ำ 2026-11-26 (ขั้น 11 ของ 1.2.6)
+
+- **ฉบับที่ใช้อยู่:** Store Policies 7.20 ลงวันที่ 2026-09-15 **มีผลตั้งแต่ 2026-10-22** ยังไม่มีฉบับใหม่กว่า (ดูหน้า change history)
+- สิ่งที่เปลี่ยนใน 7.20 เกี่ยวกับเกม/XBOX (10.13.12–14), อายุผู้ใช้ (11.11), เนื้อหาจากผู้ใช้ (11.12) **ไม่กระทบ YRK**
+- ข้อที่เกี่ยวกับ YRK ไม่เปลี่ยนจากที่จดไว้ข้างล่าง: 10.2.2, 10.2.5 (Store-only เฉพาะเกม/XBOX), 10.2.7, 10.5.1, 10.7, 10.8.1, 10.8.2
+- **10.8.3 เขียนชัดขึ้น (มีมาตั้งแต่ 7.18):** แอปที่ "require financial account information" ต้องส่งจากบัญชีบริษัท บัญชีบุคคลห้ามเรียกข้อมูลการเงินเป็นฟังก์ชันหลัก รายการที่นับรวม "tax ID information" และ "private keys"
+  - ข้อสรุปเดิมยังใช้ได้: ฟังก์ชันหลักของ YRK คือแก้ PDF, e-Tax และ Digital ID เป็นฟีเจอร์เสริม ไม่บังคับ ต้องเขียนเรื่องนี้ใน certification notes
+  - ยังเป็นความเสี่ยงอันดับ 1 ของการตัดสินใจบัญชีบุคคล/บริษัท
+- **10.8.2.7 (มีมาตั้งแต่ 7.19):** ถ้าใช้ช่องทางจ่ายเงินภายนอก ต้องติ๊กช่องใน Partner Center ตอนส่งแอป
+- **10.14:** บัญชีบริษัทสำหรับองค์กรหรือคนที่ทำในเชิงอาชีพ บัญชีบุคคลเหมาะกับนักพัฒนาคนเดียว (ตรวจจากสรุป ไม่ได้อ่านคำต่อคำ)
+- **ไม่มีกฎเรื่องข้อมูลใน AppData หายตอนถอน** และไม่มีกฎห้ามแอปที่มีตัวอัปเดตของตัวเองในช่องทางอื่น → การย้ายข้อมูลยังออกแบบตามข้อ 2 ได้เลย แต่ต้องเตือนผู้ใช้เอง (10.2.7 บังคับแค่ "ถอนได้สะอาด")
+- ยังไม่ได้อ่าน: App Developer Agreement และ Developer Code of Conduct (ลิงก์จากหน้า policy)
+
 ---
 
 ## 1. Velopack ในรุ่น Store
@@ -171,7 +184,8 @@
 
 ## แหล่งที่มา (ตรวจ 2026-11-06)
 
-- Microsoft Store Policies 7.20: https://learn.microsoft.com/en-us/windows/apps/publish/store-policies
+- Microsoft Store Policies 7.20 (มีผล 2026-10-22, ตรวจซ้ำ 2026-11-26): https://learn.microsoft.com/en-us/windows/apps/publish/store-policies
+- Store Policies change history: https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-change-history
 - การทำงานของแอป desktop ที่เป็นแพ็กเกจ (AppData, ไฟล์อ่านอย่างเดียว, การถอน): https://learn.microsoft.com/en-us/windows/msix/desktop/desktop-to-uwp-behind-the-scenes
 - Flexible virtualization: https://learn.microsoft.com/en-us/windows/msix/desktop/flexible-virtualization
 - App capability declarations (runFullTrust, unvirtualizedResources): https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/app-capability-declarations
