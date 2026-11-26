@@ -1,7 +1,7 @@
 {
   "The update package is too large or its size does not match the download information.": "แพ็กเกจอัปเดตใหญ่เกินไปหรือขนาดไม่ตรงกับข้อมูลดาวน์โหลด",
   "The document was written, but saving could not be completed.": "เขียนเอกสารแล้ว แต่บันทึกไม่สำเร็จ",
-  "Your document is at: {0}": "เอกสารของคุณอยู่ที่: {0}",
+  "Your document is at: {0}. Rename it to .pdf or move it to keep it.": "เอกสารของคุณอยู่ที่: {0} ให้เปลี่ยนนามสกุลเป็น .pdf หรือย้ายไฟล์ไปเก็บไว้",
   "Valid, but revocation could not be checked": "ถูกต้อง แต่ยังตรวจการเพิกถอนไม่ได้",
   "Revocation could not be checked.": "ยังตรวจการเพิกถอนไม่ได้",
   "Old algorithm (SHA-1)": "อัลกอริทึมเก่า (SHA-1)",

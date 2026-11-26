@@ -10,7 +10,7 @@ public static class ErrorCatalog
         "Try checking for updates again later.");
     public static ErrorInfo FileSaveIncomplete { get; } = new("YRK-FILE-008",
         "The document was written, but saving could not be completed.",
-        "Your document is at: {0}");
+        "Your document is at: {0}. Rename it to .pdf or move it to keep it.");
     public static ErrorInfo AppDispatcherUnhandled { get; } = new("YRK-APP-001",
         "Something went wrong while using the app.",
         "Try again. If the problem continues, copy the problem report and contact support.");

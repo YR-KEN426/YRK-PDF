@@ -15,16 +15,17 @@ public sealed class AppUpdaterCleanupTests : IDisposable
         var recovery = Directory.CreateDirectory(Path.Combine(_root, "recovery")).FullName;
         var nested = Directory.CreateDirectory(Path.Combine(recent, "nested")).FullName;
         var unrelated = Directory.CreateDirectory(Path.Combine(_root, "unrelated")).FullName;
-        string FileAt(string folder, string name, bool old = true)
+        string FileAt(string folder, string name, int ageDays = 15)
         {
             var path = Path.Combine(folder, name);
             File.WriteAllText(path, "keep or delete");
-            File.SetLastWriteTimeUtc(path, old ? Now.AddDays(-2) : Now.AddHours(-1));
+            File.SetLastWriteTimeUtc(path, Now.AddDays(-ageDays));
             return path;
         }
         var removed = new[] { FileAt(recent, "~a.yrk-saving"), FileAt(recovery, "~a.yrk-writing") };
         var kept = new[] {
-            FileAt(recent, "~fresh.yrk-saving", false), FileAt(recovery, "~fresh.yrk-writing", false),
+            FileAt(recent, "~fresh.yrk-saving", 2), FileAt(recovery, "~fresh.yrk-writing", 2),
+            FileAt(recent, "~boundary.yrk-saving", 14), FileAt(recovery, "~boundary.yrk-writing", 14),
             FileAt(recent, "a.yrk-saving"), FileAt(recent, "prefix~a.yrk-writing"),
             FileAt(recent, "~a.yrk-saving.bak"), FileAt(recent, "ordinary.pdf"),
             FileAt(nested, "~a.yrk-saving"), FileAt(unrelated, "~a.yrk-writing"),
@@ -58,7 +59,7 @@ public sealed class AppUpdaterCleanupTests : IDisposable
     {
         var path = Path.Combine(_root, "~old.yrk-writing");
         File.WriteAllText(path, "old");
-        File.SetLastWriteTimeUtc(path, Now.AddDays(-2));
+        File.SetLastWriteTimeUtc(path, Now.AddDays(-15));
         var logs = new List<string>();
         StaleFileCleanup.Run(Path.Combine(_root, "missing"), [Path.Combine(_root, "also-missing"), _root], () => Now, logs.Add);
         Assert.False(File.Exists(path));
@@ -73,7 +74,7 @@ public sealed class AppUpdaterCleanupTests : IDisposable
         var target = Directory.CreateDirectory(Path.Combine(_root, "target")).FullName;
         var protectedFile = Path.Combine(target, "~keep.yrk-saving");
         File.WriteAllText(protectedFile, "keep");
-        File.SetLastWriteTimeUtc(protectedFile, Now.AddDays(-2));
+        File.SetLastWriteTimeUtc(protectedFile, Now.AddDays(-15));
         var rootLink = Path.Combine(_root, "root-link");
         var stageLink = Path.Combine(temp, "yrk-backup-link");
         var fileLink = Path.Combine(recent, "~link.yrk-saving");

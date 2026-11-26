@@ -86,6 +86,7 @@ public sealed class VerifiedUpdateSourceMutationTests : IDisposable
     public async Task Verified_cache_survives_signature_removal_but_rejects_changed_package_bytes()
     {
         File.WriteAllText(Package, "verified package bytes");
+        var asset = Asset with { Size = new FileInfo(Package).Length };
         var signature = UpdateSignature.Sign(_key, Id, Version, Name, UpdateSignature.Sha256Hex(Package));
         var reads = 0;
         var inner = new Source();
@@ -97,12 +98,12 @@ public sealed class VerifiedUpdateSourceMutationTests : IDisposable
             reads++;
             return Task.FromResult(signature);
         });
-        await source.VerifyFileAsync(Asset, Package, CancellationToken.None);
-        await source.VerifyCachedAsync(Asset, Package, CancellationToken.None);
+        await source.VerifyFileAsync(asset, Package, CancellationToken.None);
+        await source.VerifyCachedAsync(asset, Package, CancellationToken.None);
         Assert.Equal(1, reads);
         Assert.True(File.Exists(Package));
         File.AppendAllText(Package, "tampered");
-        var error = await Assert.ThrowsAsync<UpdateVerificationException>(() => source.VerifyCachedAsync(Asset, Package, CancellationToken.None));
+        var error = await Assert.ThrowsAsync<UpdateVerificationException>(() => source.VerifyCachedAsync(asset, Package, CancellationToken.None));
         Assert.False(error.DeleteFailed);
         Assert.False(File.Exists(Package));
     }
@@ -116,14 +117,15 @@ public sealed class VerifiedUpdateSourceMutationTests : IDisposable
     public async Task Rejection_removes_package_for_each_verification_failure(string failure)
     {
         File.WriteAllText(Package, "untrusted");
+        var asset = Asset with { Size = new FileInfo(Package).Length };
         var inner = new Source();
         var source = new VerifiedUpdateSource(inner, Id, failure == "missing-key" ? " " : _key.ExportSubjectPublicKeyInfoPem(),
             (_, _, _) => Task.FromResult(failure == "oversized-utf8" ? new string('ก', 1366) : "invalid"));
         using var cancellation = new CancellationTokenSource();
         if (failure == "canceled") cancellation.Cancel();
         await Assert.ThrowsAsync<UpdateVerificationException>(() => failure == "uncached"
-            ? source.VerifyCachedAsync(Asset, Package, cancellation.Token)
-            : source.VerifyFileAsync(Asset, Package, cancellation.Token));
+            ? source.VerifyCachedAsync(asset, Package, cancellation.Token)
+            : source.VerifyFileAsync(asset, Package, cancellation.Token));
         Assert.False(File.Exists(Package));
     }
 

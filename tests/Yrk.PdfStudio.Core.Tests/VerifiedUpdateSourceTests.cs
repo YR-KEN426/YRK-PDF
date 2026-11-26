@@ -22,6 +22,7 @@ public sealed class VerifiedUpdateSourceTests
         var partial = fixture.Complete + ".partial";
         await source.DownloadReleaseEntry(Log, fixture.Asset, partial, _ => { }, default);
         Assert.Equal(File.ReadAllBytes(fixture.Package), File.ReadAllBytes(partial));
+        Assert.Equal(1, fixture.Inner.Downloads);
     }
     private const string Id = "YRK.EasyPdf";
     private const string Version = "1.1.0";

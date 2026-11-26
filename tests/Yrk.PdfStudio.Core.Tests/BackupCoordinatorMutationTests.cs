@@ -359,6 +359,7 @@ public sealed class BackupCoordinatorMutationTests : IDisposable
         var asset = fault == "asset" ? Asset with { PackageId = "Other" } : Asset;
         var path = Path.Combine(_root, Asset.FileName);
         File.WriteAllText(path, "untrusted");
+        asset = asset with { Size = new FileInfo(path).Length };
         var reads = 0;
         // A valid signature isolates the asset and cancellation guards from later rejection.
         var signature = UpdateSignature.Sign(key, asset.PackageId, asset.Version.ToString(), asset.FileName, UpdateSignature.Sha256Hex(path));

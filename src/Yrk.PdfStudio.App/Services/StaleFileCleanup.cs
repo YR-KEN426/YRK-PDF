@@ -24,7 +24,9 @@ internal static class StaleFileCleanup
         }
         Attempt(() =>
         {
-            var cutoff = utcNow().AddDays(-1);
+            var now = utcNow();
+            var stagingCutoff = now.AddDays(-1);
+            var saveCutoff = now.AddDays(-14);
             Visit(tempFolder, true);
             foreach (var folder in saveFolders.Distinct(StringComparer.OrdinalIgnoreCase))
                 Visit(folder, false);
@@ -45,12 +47,12 @@ internal static class StaleFileCleanup
                             if (staging)
                             {
                                 if (directory && name.StartsWith("yrk-backup-", StringComparison.Ordinal) && name.Length > 11 &&
-                                    Directory.GetLastWriteTimeUtc(path) < cutoff)
+                                    Directory.GetLastWriteTimeUtc(path) < stagingCutoff)
                                     DeleteStaging(path);
                             }
                             else if (!directory && name.StartsWith('~') &&
                                 (name.EndsWith(".yrk-saving", StringComparison.Ordinal) || name.EndsWith(".yrk-writing", StringComparison.Ordinal)) &&
-                                File.GetLastWriteTimeUtc(path) < cutoff)
+                                File.GetLastWriteTimeUtc(path) < saveCutoff)
                                 File.Delete(path);
                         });
                 });
