@@ -159,6 +159,10 @@ public sealed class SoakTests(ITestOutputHelper output)
         Assert.True(Stage("open-close-50").PrivateBytes - Stage("open-close-40").PrivateBytes <= 50 * Mib, "open/close has not plateaued.");
         Assert.True(Stage("scroll-500-closed-3").PrivateBytes <= Stage("scroll-500-closed-1").PrivateBytes + 100 * Mib, "Repeated 500-page rounds keep growing.");
         Assert.True(Stage("eight-tabs-closed").PrivateBytes <= Stage("scroll-500-closed-3").PrivateBytes + 100 * Mib, "Tab churn grew private bytes.");
+        // After closing the 500-page document (9b-2: images and thumbnails cleared, LOH compacted) private bytes
+        // were measured at up to 860 MiB (was ~1083 MiB); the page visuals are still not virtualized. Limit = measured + 100 MiB.
+        foreach (var stage in new[] { "scroll-500-closed-1", "scroll-500-closed-2", "scroll-500-closed-3", "eight-tabs-closed" })
+            Assert.True(Stage(stage).PrivateBytes <= 960 * Mib, $"{stage}: private bytes after closing 500 pages exceed 960 MiB.");
     }
 
     private Measurement Measure(string stage)

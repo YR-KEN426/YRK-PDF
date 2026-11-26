@@ -18,6 +18,7 @@ public partial class MainWindow : Window
     private readonly Func<MainViewModel> _createTab;
     private MainViewModel _viewModel;
     private bool _syncingThumbnailSelection;
+    private bool _thumbnailTrimPending;
     private bool _closeConfirmed;
     private bool _closeInProgress;
     private bool _restoringScroll;
@@ -29,6 +30,7 @@ public partial class MainWindow : Window
         WindowSizing.FitToWorkArea(this);
         _createTab = createTab;
         _viewModel = viewModel;
+        ThumbnailList.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(OnThumbnailScrollChanged));
         PageScroller.AddHandler(ScrollBar.ScrollEvent, new ScrollEventHandler(OnPageScrollerUserScroll));
         Tabs.Add(viewModel);
         TabStrip.ItemsSource = Tabs;
@@ -705,6 +707,28 @@ public partial class MainWindow : Window
         {
             _viewModel.RequestThumbnail(page);
         }
+    }
+
+    private void OnThumbnailScrollChanged(object sender, ScrollChangedEventArgs e)
+    {
+        if (!ReferenceEquals(e.OriginalSource, FindDescendant<ScrollViewer>(ThumbnailList))
+            || _thumbnailTrimPending) return;
+        _thumbnailTrimPending = true;
+        // ScrollChanged can precede the final arrangement of recycled containers.
+        Dispatcher.BeginInvoke(TrimThumbnailCache, DispatcherPriority.Background);
+    }
+
+    private void TrimThumbnailCache()
+    {
+        _thumbnailTrimPending = false;
+        if (FindDescendant<VirtualizingStackPanel>(ThumbnailList) is not { } panel) return;
+        var realized = panel.Children.OfType<ListBoxItem>()
+            .Where(item => item.TransformToAncestor(ThumbnailList).TransformBounds(new Rect(item.RenderSize))
+                .IntersectsWith(new Rect(ThumbnailList.RenderSize)))
+            .Select(item => item.DataContext).OfType<PageViewModel>().ToArray();
+        if (realized.Length == 0) return;
+        _viewModel.ReleaseThumbnailsOutsideRange(realized.Min(page => page.Index), realized.Max(page => page.Index));
+        foreach (var page in realized) _viewModel.RequestThumbnail(page);
     }
 
     private void OnThumbnailUnloaded(object sender, RoutedEventArgs e)

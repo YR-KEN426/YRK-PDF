@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
+using System.Runtime;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -536,6 +537,16 @@ public sealed partial class MainViewModel : ObservableObject
         if (!IsReopeningDocument) page.Thumbnail = null;
     }
 
+    internal void ReleaseThumbnailsOutsideRange(int firstIndex, int lastIndex)
+    {
+        const int margin = 20;
+        if (IsReopeningDocument || firstIndex < 0 || lastIndex < firstIndex) return;
+        foreach (var page in Pages)
+            if ((page.Thumbnail is not null || page.PendingThumbnail is not null)
+                && (page.Index < firstIndex - margin || page.Index > lastIndex + margin))
+                ReleaseThumbnail(page);
+    }
+
     private async Task OpenWithDialogAsync()
     {
         var paths = _dialogs.PickPdfFiles();
@@ -605,6 +616,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         if (IsReopeningDocument) _reopeningFileName = DisplayFileName;
+        var compactAfterClose = !IsReopeningDocument && Pages.Count > 50;
         SaveReadingPosition();
         ClearSearch();
         CancelPageGesture();
@@ -622,6 +634,11 @@ public sealed partial class MainViewModel : ObservableObject
             page.CancelPendingDetail();
             page.PendingThumbnail?.Cancel();
             page.PendingThumbnail = null;
+            if (compactAfterClose)
+            {
+                page.ReleaseImage();
+                page.Thumbnail = null;
+            }
         }
 
         _document = null;
@@ -637,6 +654,11 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         ClearVersions(); // Kept when the document is only reopened for a step (see ApplyNowAsync).
+        if (compactAfterClose)
+        {
+            GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
+            GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
+        }
     }
 
     private void ClearDocumentView()
