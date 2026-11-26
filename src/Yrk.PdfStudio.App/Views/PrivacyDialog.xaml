@@ -68,7 +68,7 @@
                     <Button Content="Import data…" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="OnImport"/>
                 </StackPanel>
 
-                <TextBlock Style="{StaticResource Body}" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" Margin="0,14,0,0"
+                <TextBlock x:Name="UninstallNoteText" Style="{StaticResource Body}" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" Margin="0,14,0,0"
                            Text="Uninstalling the app does not delete its data folder. Open the data folder to delete files you no longer need." />
             </StackPanel>
         </ScrollViewer>

@@ -19,6 +19,9 @@ public partial class PrivacyDialog : Window
     {
         _about = about;
         InitializeComponent();
+        UninstallNoteText.Text = PackageIdentity.Current.UsesStoreUpdates
+            ? Loc.T("Uninstalling the Microsoft Store version deletes the data it created, such as stamps, signatures and Digital IDs. Back up your data before you uninstall.")
+            : Loc.T("Uninstalling the app does not delete its data folder. Open the data folder to delete files you no longer need.");
         AutoUpdateBox.IsChecked = about?.CheckAutomatically ?? false;
         AutoUpdateBox.Visibility = about?.CanUpdate == true ? Visibility.Visible : Visibility.Collapsed;
         ShowRecentBox.IsChecked = about?.ShowRecentOnHome ?? true;
