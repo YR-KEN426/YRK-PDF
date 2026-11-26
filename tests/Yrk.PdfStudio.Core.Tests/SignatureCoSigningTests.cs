@@ -43,7 +43,7 @@ public sealed class SignatureCoSigningTests
     [InlineData(PdfCertification.None, true)]
     [InlineData(PdfCertification.FormFilling, true)]
     [InlineData(PdfCertification.FormFillingAndComments, true)]
-    public async Task Two_app_signatures_are_valid_and_green(PdfCertification permission, bool visible)
+    public async Task Two_app_signatures_are_valid_but_warn_when_revocation_is_unchecked(PdfCertification permission, bool visible)
     {
         using var a = NewSigner();
         using var b = NewSigner();
@@ -63,7 +63,10 @@ public sealed class SignatureCoSigningTests
             Assert.Equal(PdfSignatureStatus.Valid, r.Status);
             Assert.True(r.IsIntact);
             Assert.False(r.ModifiedAfterSigning);
-            Assert.Equal("SuccessBrush", new SignatureInfoViewModel(r).StatusBrushKey);
+            Assert.Equal(PdfSignerIdentity.Trusted, r.Identity);
+            Assert.False(r.RevocationChecked);
+            Assert.True(r.IsRevocationUnchecked);
+            Assert.Equal("SignatureWarningBrush", new SignatureInfoViewModel(r).StatusBrushKey);
         });
         Assert.False(results[0].CoversWholeDocument);
         var firstView = new SignatureInfoViewModel(results[0]);
@@ -71,7 +74,7 @@ public sealed class SignatureCoSigningTests
         Assert.Contains(Loc.T("Only signatures or validation data were added after this signature."), firstView.Details);
         Assert.True(results[1].CoversWholeDocument);
         var banner = Banner(results.ToArray());
-        Assert.Equal(Loc.T("Signed and all signatures are valid."), banner.SignatureBannerText);
+        Assert.Equal(Loc.T("Valid, but revocation could not be checked"), banner.SignatureBannerText);
         Assert.Equal(results[0], banner.BannerSample!.Info);
 
         // Without explicit test trust, cryptographic validity must not confer trust on our IDs.

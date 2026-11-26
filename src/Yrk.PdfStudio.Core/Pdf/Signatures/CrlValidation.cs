@@ -12,8 +12,13 @@ internal static class CrlValidation
 
     internal static bool TryCheck(byte[] data, X509Certificate2 certificate, X509Certificate2 issuer,
         DateTimeOffset time, out bool revoked)
+        => TryCheck(data, certificate, issuer, time, out revoked, out _);
+
+    internal static bool TryCheck(byte[] data, X509Certificate2 certificate, X509Certificate2 issuer,
+        DateTimeOffset time, out bool revoked, out bool usesSha1)
     {
         revoked = false;
+        usesSha1 = false;
         if (data.Length is 0 or > MaxCrlBytes
             || !certificate.IssuerName.RawData.AsSpan().SequenceEqual(issuer.SubjectName.RawData))
         {
@@ -90,6 +95,8 @@ internal static class CrlValidation
             }
             tbs.ThrowIfNotEmpty();
             revoked = found; // Publish a result only after the entire CRL has been validated.
+            var algorithm = new AsnReader(algorithmBytes, AsnEncodingRules.DER).ReadSequence();
+            usesSha1 = algorithm.ReadObjectIdentifier() is "1.2.840.113549.1.1.5" or "1.2.840.10045.4.1";
             return true;
         }
         catch (Exception ex) when (ex is AsnContentException or CryptographicException or ArgumentException)
@@ -270,7 +277,7 @@ internal static class CrlValidation
         return urls;
     }
 
-    private static bool VerifySignature(ReadOnlySpan<byte> data, ReadOnlyMemory<byte> encodedAlgorithm,
+    internal static bool VerifySignature(ReadOnlySpan<byte> data, ReadOnlyMemory<byte> encodedAlgorithm,
         byte[] signature, X509Certificate2 issuer)
     {
         var algorithm = new AsnReader(encodedAlgorithm, AsnEncodingRules.DER).ReadSequence();

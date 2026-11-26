@@ -9,6 +9,7 @@ internal sealed class DssValidationData : IDisposable
 {
     internal X509Certificate2Collection Certificates { get; } = [];
     internal List<byte[]> Crls { get; } = [];
+    internal List<byte[]> Ocsps { get; } = [];
 
     internal static DssValidationData Read(CosDocument document)
     {
@@ -21,6 +22,7 @@ internal sealed class DssValidationData : IDisposable
             {
                 ReadArray(dss["Certs"], certificates: true);
                 ReadArray(dss["CRLs"], certificates: false);
+                ReadArray(dss["OCSPs"], certificates: false, ocsp: true);
                 if (document.Resolve(dss["VRI"]) is CosDictionary vri)
                 {
                     foreach (var value in vri.Entries.Take(256).Select(e => e.Value))
@@ -29,6 +31,7 @@ internal sealed class DssValidationData : IDisposable
                         {
                             ReadArray(entry["Cert"], certificates: true);
                             ReadArray(entry["CRL"], certificates: false);
+                            ReadArray(entry["OCSP"], certificates: false, ocsp: true);
                         }
                     }
                 }
@@ -40,7 +43,7 @@ internal sealed class DssValidationData : IDisposable
         }
         return data;
 
-        void ReadArray(CosObject? value, bool certificates)
+        void ReadArray(CosObject? value, bool certificates, bool ocsp = false)
         {
             if (document.Resolve(value) is not CosArray array)
             {
@@ -67,7 +70,7 @@ internal sealed class DssValidationData : IDisposable
                     }
                     else
                     {
-                        data.Crls.Add(bytes);
+                        (ocsp ? data.Ocsps : data.Crls).Add(bytes);
                     }
                 }
                 catch (Exception ex) when (ex is PdfException or CryptographicException or ArgumentException)

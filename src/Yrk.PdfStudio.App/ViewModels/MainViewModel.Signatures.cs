@@ -109,6 +109,7 @@ public sealed partial class MainViewModel
         : _signatures.Any(s => s.Info.FormFilledAfterSigning) ? "Signed, but form fields were filled in after signing"
         : _signatures.Any(s => s.Info.Status == PdfSignatureStatus.Unsupported) ? "Signed, but at least one signature can't be checked."
         : _signatures.Any(s => s.Info.Status != PdfSignatureStatus.Valid) ? (_signatures.Count == 1 ? "Signed, but the signer's identity couldn't be verified." : "Signed, but at least one signer's identity couldn't be verified.")
+        : _signatures.Any(s => s.Info.IsRevocationUnchecked) ? "Valid, but revocation could not be checked"
         : _signatures.Count == 1 ? "Signed and the signature is valid."
         : "Signed and all signatures are valid.");
 
@@ -117,6 +118,7 @@ public sealed partial class MainViewModel
           ?? _signatures.FirstOrDefault(s => s.Info.ModifiedAfterSigning)
           ?? _signatures.FirstOrDefault(s => s.Info.FormFilledAfterSigning)
           ?? _signatures.FirstOrDefault(s => s.Info.Status != PdfSignatureStatus.Valid)
+          ?? _signatures.FirstOrDefault(s => s.Info.IsRevocationUnchecked)
           ?? (_signatures.Count > 0 ? _signatures[0] : null);
 
     // --- Signing ------------------------------------------------------------------------------

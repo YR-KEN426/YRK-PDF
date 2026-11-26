@@ -1,4 +1,7 @@
 {
+  "Valid, but revocation could not be checked": "ถูกต้อง แต่ยังตรวจการเพิกถอนไม่ได้",
+  "Revocation could not be checked.": "ยังตรวจการเพิกถอนไม่ได้",
+  "Old algorithm (SHA-1)": "อัลกอริทึมเก่า (SHA-1)",
   "Selected pages": "หน้าที่เลือก",
   "Output format": "รูปแบบไฟล์ผลลัพธ์",
   "Bookmark level": "ระดับที่คั่นหนังสือ",

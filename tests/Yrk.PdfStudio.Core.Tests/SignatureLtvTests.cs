@@ -13,7 +13,7 @@ using Yrk.PdfStudio.App.ViewModels;
 
 namespace Yrk.PdfStudio.Core.Tests;
 
-public sealed class SignatureLtvTests
+public sealed partial class SignatureLtvTests
 {
     [Theory]
     [InlineData("unavailable", "YRK-SIG-025")]

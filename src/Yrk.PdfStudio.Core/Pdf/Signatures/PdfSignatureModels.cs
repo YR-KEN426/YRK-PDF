@@ -99,6 +99,13 @@ public sealed record PdfSignatureInfo(
     long SignedLength,
     string? Problem)
 {
+    /// <summary>A trusted, intact signature whose revocation check is incomplete.</summary>
+    public bool IsRevocationUnchecked => Status == PdfSignatureStatus.Valid
+        && Identity == PdfSignerIdentity.Trusted && !RevocationChecked;
+
+    /// <summary>The signature digest or a validated CRL used SHA-1.</summary>
+    public bool UsesSha1 { get; init; }
+
     /// <summary>Start of the /Contents gap (ByteRange[1]); zero if the byte range is invalid.</summary>
     public long ContentsOffset { get; init; }
 

@@ -13,14 +13,14 @@ public sealed class SignatureInfoViewModel(PdfSignatureInfo info)
 
     public string Glyph => Info.Status switch
     {
-        PdfSignatureStatus.Valid when !Info.ModifiedAfterSigning && !Info.FormFilledAfterSigning => "", // Check mark
+        PdfSignatureStatus.Valid when !Info.IsRevocationUnchecked && !Info.ModifiedAfterSigning && !Info.FormFilledAfterSigning => "", // Check mark
         PdfSignatureStatus.Invalid => "",        // Cancel
         _ => "",                                 // Warning
     };
 
     public string StatusBrushKey => Info.Status switch
     {
-        PdfSignatureStatus.Valid when !Info.ModifiedAfterSigning && !Info.FormFilledAfterSigning => "SuccessBrush",
+        PdfSignatureStatus.Valid when !Info.IsRevocationUnchecked && !Info.ModifiedAfterSigning && !Info.FormFilledAfterSigning => "SuccessBrush",
         PdfSignatureStatus.Invalid => "ErrorBrush",
         _ => "SignatureWarningBrush",
     };
@@ -32,6 +32,7 @@ public sealed class SignatureInfoViewModel(PdfSignatureInfo info)
     {
         _ when Info.ModifiedAfterSigning && Info.Status != PdfSignatureStatus.Invalid => "Signed, but the document was changed after signing",
         PdfSignatureStatus.Valid when Info.Identity == PdfSignerIdentity.TrustedByUser => "Valid: you chose to trust this signer",
+        PdfSignatureStatus.Valid when Info.IsRevocationUnchecked => "Valid, but revocation could not be checked",
         PdfSignatureStatus.Valid => "Signature is valid.",
         PdfSignatureStatus.Invalid => Info.Problem ?? "Signature is invalid.",
         PdfSignatureStatus.Unsupported => Info.Problem ?? "This signature format can't be checked.",
@@ -48,6 +49,8 @@ public sealed class SignatureInfoViewModel(PdfSignatureInfo info)
         get
         {
             var lines = new List<string>();
+            if (Info.UsesSha1)
+                lines.Add(Loc.T("Old algorithm (SHA-1)"));
             if (Info.Identity == PdfSignerIdentity.TrustedByUser)
                 lines.Add(Loc.T("This trust applies only in YRK on this computer. Other programs may still show an unknown signer."));
             if (Info.ModifiedAfterSigning && Info.IsCertification)
@@ -82,7 +85,7 @@ public sealed class SignatureInfoViewModel(PdfSignatureInfo info)
 
             if (Info.Identity == PdfSignerIdentity.Trusted && !Info.RevocationChecked)
             {
-                lines.Add(Loc.T("Revocation wasn't checked (offline)."));
+                lines.Add(Loc.T("Revocation could not be checked."));
             }
 
             if (Info.PageIndex is { } page)

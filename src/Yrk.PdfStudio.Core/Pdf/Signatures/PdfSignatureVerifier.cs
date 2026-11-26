@@ -1501,11 +1501,12 @@ public static class PdfSignatureVerifier
 
         var identity = PdfSignerIdentity.Unknown;
         var revocationChecked = false;
+        var crlUsesSha1 = false;
         if (certificate is not null)
         {
             try
             {
-                (identity, revocationChecked) = CheckIdentity(certificate, cms.Certificates, timestampTime, options, validationData);
+                (identity, revocationChecked, crlUsesSha1) = CheckIdentity(certificate, cms.Certificates, timestampTime, options, validationData);
             }
             catch (CryptographicException)
             {
@@ -1530,11 +1531,12 @@ public static class PdfSignatureVerifier
         return new PdfSignatureInfo(
             fieldName, pageIndex, signerName, certificate, signingTime, isTimestamped, reason, location, subFilter,
             status, intact, identity, revocationChecked, covers, isCertification, signedLength, problem)
-        { ContentsOffset = contentsOffset, Certification = certification, ModifiedAfterSigning = modifiedAfterSigning,
+        { UsesSha1 = crlUsesSha1 || subFilter == "adbe.pkcs7.sha1" || signerInfo.DigestAlgorithm.Value == "1.3.14.3.2.26",
+            ContentsOffset = contentsOffset, Certification = certification, ModifiedAfterSigning = modifiedAfterSigning,
             FormFilledAfterSigning = formFilledAfterSigning, FilledFieldNames = filledFieldNames };
     }
 
-    private static (PdfSignerIdentity Identity, bool RevocationChecked) CheckIdentity(
+    private static (PdfSignerIdentity Identity, bool RevocationChecked, bool UsesSha1) CheckIdentity(
         X509Certificate2 certificate,
         X509Certificate2Collection extra,
         DateTimeOffset? trustedTime,
@@ -1559,15 +1561,27 @@ public static class PdfSignatureVerifier
         chain.ChainPolicy.VerificationTime = verificationTime.UtcDateTime;
 
         chain.Build(certificate);
+        var issuerChain = chain.ChainElements.Cast<X509ChainElement>().Select(e => e.Certificate).ToArray();
         var covered = new HashSet<string>(StringComparer.Ordinal);
         var dssRevoked = false;
+        var usesSha1 = false;
         for (var i = 0; i + 1 < chain.ChainElements.Count; i++)
         {
             var subject = chain.ChainElements[i].Certificate;
             var issuer = chain.ChainElements[i + 1].Certificate;
             foreach (var crl in validationData.Crls)
             {
-                if (CrlValidation.TryCheck(crl, subject, issuer, verificationTime, out var revoked))
+                if (CrlValidation.TryCheck(crl, subject, issuer, verificationTime, out var revoked, out var sha1))
+                {
+                    covered.Add(subject.Thumbprint);
+                    dssRevoked |= revoked;
+                    usesSha1 |= sha1;
+                }
+            }
+            foreach (var ocsp in validationData.Ocsps)
+            {
+                if (OcspValidation.TryCheck(ocsp, subject, issuer, verificationTime, out var revoked,
+                    issuerChain))
                 {
                     covered.Add(subject.Thumbprint);
                     dssRevoked |= revoked;
@@ -1642,7 +1656,7 @@ public static class PdfSignatureVerifier
                 }
             }
         }
-        return (identity, revocationChecked);
+        return (identity, revocationChecked, usesSha1);
     }
 
     private static X509ChainStatusFlags ChainFlags(X509Chain chain) =>
