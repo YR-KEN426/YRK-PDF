@@ -180,7 +180,7 @@
 - [x] ขั้น 10 ตรวจความปลอดภัยชั้น 3 (ผลอยู่ใต้ขั้น 10)
 - [x] ขั้น 10a รหัสผ่านแล้วงานไม่หาย
 - [x] ขั้น 10b + regression fix ปิดทับไม่เหลือข้อมูลเดิม (ExtGState/Shading/Pattern พิสูจน์การใช้จริง ไม่ fail ไฟล์ Word)
-- [ ] ขั้น 10c ตรวจลายเซ็น ByteRange + ลายเซ็นทีหลัง
+- [x] ขั้น 10c ตรวจลายเซ็น ByteRange + ลายเซ็นทีหลัง (gap=hex ล้วน+ตรง /Contents, key ซ้ำ=Invalid, ลายเซ็นทีหลังต้องผ่าน crypto, XMP ยกเว้นเฉพาะ ModifyDate/MetadataDate/InstanceID/History/Producer)
 - [ ] ขั้น 10d แสดงผลตรวจไม่ครบ (รอ Ken)
 - [ ] ขั้น 10e เก็บกวาด
 - [ ] ขั้น 11 ศึกษาสองช่องทาง + กุญแจ

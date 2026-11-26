@@ -164,7 +164,7 @@ public sealed class SignatureAcrobatCoSignTests
         .Set("Subtype", new CosName("Type1")).Set("BaseFont", new CosName(name));
 
     private static CosStream Metadata(string value) => new(new CosDictionary().Set("Type", new CosName("Metadata"))
-        .Set("Subtype", new CosName("XML")), Encoding.UTF8.GetBytes($"<x:xmpmeta>{value}</x:xmpmeta>"));
+        .Set("Subtype", new CosName("XML")), Encoding.UTF8.GetBytes($"<x:xmpmeta xmlns:x=\"adobe:ns:meta/\" xmlns:xmp=\"http://ns.adobe.com/xap/1.0/\"><xmp:ModifyDate>{value}</xmp:ModifyDate></x:xmpmeta>"));
 
     private static async Task<byte[]> CoSign(byte[] first, X509Certificate2 signer, string? change = null)
     {

@@ -175,6 +175,7 @@ internal sealed class CosParser(ReadOnlyMemory<byte> data, Func<CosObjectId, Cos
     private CosDictionary ReadDictionary(int depth)
     {
         var dictionary = new CosDictionary();
+        var keys = new HashSet<string>(StringComparer.Ordinal);
         while (true)
         {
             SkipWhitespace();
@@ -192,6 +193,7 @@ internal sealed class CosParser(ReadOnlyMemory<byte> data, Func<CosObjectId, Cos
 
             Position++;
             var key = ReadNameBody();
+            if (!keys.Add(key)) dictionary.HasDuplicateKeys = true;
             var value = ParseObject(depth + 1);
             if (value is not CosNull)
             {

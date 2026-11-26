@@ -156,6 +156,9 @@ internal class CosDictionary : CosObject
 {
     public OrderedDictionary<string, CosObject> Entries { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>Set by the parser when a key appeared more than once in the source text (the last value wins).</summary>
+    public bool HasDuplicateKeys { get; set; }
+
     public CosObject? this[string key]
     {
         get => Entries.TryGetValue(key, out var value) ? value : null;

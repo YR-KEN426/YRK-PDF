@@ -95,7 +95,7 @@ public sealed class SignatureFormFillTests
     }
 
     private static CosStream Metadata(string text) => new(new CosDictionary().Set("Type", new CosName("Metadata"))
-        .Set("Subtype", new CosName("XML")), Encoding.UTF8.GetBytes($"<x:xmpmeta>{text}</x:xmpmeta>"));
+        .Set("Subtype", new CosName("XML")), Encoding.UTF8.GetBytes($"<x:xmpmeta xmlns:x=\"adobe:ns:meta/\" xmlns:xmp=\"http://ns.adobe.com/xap/1.0/\"><xmp:ModifyDate>{text}</xmp:ModifyDate></x:xmpmeta>"));
 
     private static CosStream Appearance(CosReference font, string text) => new(new CosDictionary()
         .Set("Type", new CosName("XObject")).Set("Subtype", new CosName("Form"))

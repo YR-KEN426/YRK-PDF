@@ -269,13 +269,85 @@ public static class PdfSignatureVerifier
         }
     }
 
+    // XMP properties that editors refresh on every save; everything else must be unchanged.
+    private static readonly HashSet<string> VolatileXmp = new(StringComparer.Ordinal)
+    { "ModifyDate", "MetadataDate", "InstanceID", "History", "Producer", "xmptk" };
+
+    /// <summary>Canonical form of an XMP packet without its per-save properties, or null when it is not readable XML.</summary>
+    private static string? NormalizedXmp(byte[] xmp)
+    {
+        try
+        {
+            using var stream = new MemoryStream(xmp);
+            using var reader = System.Xml.XmlReader.Create(stream, new System.Xml.XmlReaderSettings
+            { DtdProcessing = System.Xml.DtdProcessing.Prohibit, XmlResolver = null, IgnoreComments = true, IgnoreProcessingInstructions = true, IgnoreWhitespace = true });
+            var root = System.Xml.Linq.XElement.Load(reader);
+            foreach (var element in root.DescendantsAndSelf().Where(e => VolatileXmp.Contains(e.Name.LocalName)).ToList())
+                if (element != root) element.Remove();
+            foreach (var element in root.DescendantsAndSelf())
+            {
+                foreach (var attribute in element.Attributes().Where(a => VolatileXmp.Contains(a.Name.LocalName)).ToList()) attribute.Remove();
+            }
+            foreach (var text in root.DescendantNodes().OfType<System.Xml.Linq.XText>().ToList())
+                if (string.IsNullOrWhiteSpace(text.Value)) text.Remove();
+            return root.ToString(System.Xml.Linq.SaveOptions.DisableFormatting);
+        }
+        catch (System.Xml.XmlException)
+        {
+            return null;
+        }
+    }
+
+    // The bytes the signature skips must be exactly the /Contents value of the signed revision's own dictionary.
+    private static bool GapIsContentsOf(byte[] file, long[] range, CosDocument signed, CosDictionary signedSignature)
+    {
+        if (signed.IsEncrypted) return true;
+        var hex = new System.Text.StringBuilder();
+        for (var i = (int)range[1] + 1; i < range[2] - 1; i++)
+        {
+            if (file[i] is >= (byte)'0' and <= (byte)'9' or >= (byte)'a' and <= (byte)'f' or >= (byte)'A' and <= (byte)'F') hex.Append((char)file[i]);
+        }
+        if (hex.Length % 2 != 0) hex.Append('0');
+        return signed.Resolve(signedSignature["Contents"]) is CosString contents
+            && contents.Bytes.AsSpan().SequenceEqual(Convert.FromHexString(hex.ToString()));
+    }
+
     private static bool TryByteRange(CosDocument document, CosDictionary signature, byte[] file, out long[] range)
     {
         range = (document.Resolve(signature["ByteRange"]) as CosArray)?.Items
             .Select(i => (document.Resolve(i) as CosInteger)?.Value ?? -1).ToArray() ?? [];
-        return range.Length == 4 && range[0] == 0 && range[1] > 0 && range[1] < file.Length
+        if (!(range.Length == 4 && range[0] == 0 && range[1] > 0 && range[1] < file.Length
             && range[2] > range[1] && range[2] <= file.Length && range[3] >= 0 && range[3] <= file.Length - range[2]
-            && file[range[1]] == '<' && file[range[2] - 1] == '>';
+            && file[range[1]] == '<' && file[range[2] - 1] == '>')
+            // A repeated key means readers could disagree about which /Contents or /ByteRange is meant.
+            || signature.HasDuplicateKeys)
+        {
+            return false;
+        }
+
+        // The excluded gap must be exactly one hex string (nothing else may hide in the unsigned bytes) ...
+        // (checked bytewise; see GapIsContentsOf for the match with the signed dictionary)
+        for (var i = (int)range[1] + 1; i < range[2] - 1; i++)
+        {
+            var b = file[i];
+            if (b is >= (byte)'0' and <= (byte)'9' or >= (byte)'a' and <= (byte)'f' or >= (byte)'A' and <= (byte)'F') continue;
+            if (b is not (0 or 9 or 10 or 12 or 13 or 32)) return false;
+        }
+
+        // ... that is the value of this dictionary's own /Contents key.
+        var at = (int)range[1] - 1;
+        while (at >= 0 && file[at] is 0 or 9 or 10 or 12 or 13 or 32) at--;
+        var key = "/Contents"u8;
+        if (at + 1 < key.Length || !file.AsSpan(at + 1 - key.Length, key.Length).SequenceEqual(key)
+            || at + 1 - key.Length > 0 && !IsDelimiterOrSpace(file[at - key.Length]))
+        {
+            return false;
+        }
+
+        return true;
+
+        static bool IsDelimiterOrSpace(byte b) => b is 0 or 9 or 10 or 12 or 13 or 32 or (byte)'<' or (byte)'>' or (byte)'[' or (byte)']'
+            or (byte)'(' or (byte)')' or (byte)'/' or (byte)'%';
     }
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1068", Justification = "Retain the public verification API parameter order for positional callers.")]
@@ -498,6 +570,54 @@ public static class PdfSignatureVerifier
 
         bool Step(int depth) => --budget >= 0 && depth <= 32;
 
+        // A signature added after the signed revision is "only signing" when it holds up on its own:
+        // a forged widget with unreadable or non-matching contents is a modification of the document.
+        bool LaterSignatureIntact(CosDictionary signature)
+        {
+            if (!TryByteRange(document, signature, document.Data, out var range)
+                || document.Resolve(signature["Contents"]) is not CosString { Bytes.Length: > 0 } contents) return false;
+            var signedData = new byte[range[1] + range[3]];
+            document.Data.AsSpan(0, (int)range[1]).CopyTo(signedData);
+            document.Data.AsSpan((int)range[2], (int)range[3]).CopyTo(signedData.AsSpan((int)range[1]));
+            var subFilter = (document.Resolve(signature["SubFilter"]) as CosName)?.Value;
+            try
+            {
+                if (subFilter == "ETSI.RFC3161")
+                {
+                    var stamp = new SignedCms();
+                    stamp.Decode(TrimDer(contents.Bytes));
+                    stamp.CheckSignature(verifySignatureOnly: true);
+                    if (stamp.ContentInfo.ContentType.Value != "1.2.840.113549.1.9.16.1.4"
+                        || !Rfc3161TimestampTokenInfo.TryDecode(stamp.ContentInfo.Content, out var info, out _)) return false;
+                    var algorithm = info.HashAlgorithmId.Value switch
+                    {
+                        "1.3.14.3.2.26" => HashAlgorithmName.SHA1,
+                        "2.16.840.1.101.3.4.2.1" => HashAlgorithmName.SHA256,
+                        "2.16.840.1.101.3.4.2.2" => HashAlgorithmName.SHA384,
+                        "2.16.840.1.101.3.4.2.3" => HashAlgorithmName.SHA512,
+                        _ => default,
+                    };
+                    if (algorithm == default) return false;
+                    using var hasher = IncrementalHash.CreateHash(algorithm);
+                    hasher.AppendData(signedData);
+                    return info.GetMessageHash().Span.SequenceEqual(hasher.GetHashAndReset());
+                }
+                var detached = subFilter is "adbe.pkcs7.detached" or "ETSI.CAdES.detached";
+                if (!detached && subFilter != "adbe.pkcs7.sha1") return false;
+                var cms = detached ? new SignedCms(new ContentInfo(signedData), detached: true) : new SignedCms();
+                cms.Decode(TrimDer(contents.Bytes));
+                if (cms.SignerInfos.Count == 0) return false;
+                foreach (SignerInfo signer in cms.SignerInfos) signer.CheckSignature(verifySignatureOnly: true);
+#pragma warning disable CA5350 // The legacy adbe.pkcs7.sha1 PDF signature format requires SHA-1 verification.
+                return detached || cms.ContentInfo.Content.AsSpan().SequenceEqual(SHA1.HashData(signedData));
+#pragma warning restore CA5350
+            }
+            catch (Exception ex) when (ex is CryptographicException or AsnContentException)
+            {
+                return false;
+            }
+        }
+
         void Allow(CosObject? value)
         {
             if (value is CosReference r)
@@ -586,12 +706,27 @@ public static class PdfSignatureVerifier
                     Allow(oldInfo?[key]);
                 }
             }
-            if (document.Catalog["Metadata"] is not { } metadata) return signed.Catalog["Metadata"] is null;
-            return document.Resolve(metadata) is CosStream stream
-                && stream.Dictionary["Type"] is CosName { Value: "Metadata" }
-                && stream.Dictionary["Subtype"] is CosName { Value: "XML" }
-                && stream.Dictionary.Entries.Keys.All(k => k is "Type" or "Subtype" or "Length" or "Filter" or "DecodeParms" or "DL")
-                && Graph(metadata, 0, streams: true);
+            // The app's own signing never writes XMP. Other signers (Acrobat) refresh dates, IDs and
+            // history on every save, so only those properties may differ; titles, authors and the rest may not.
+            var oldMetadata = signed.Catalog["Metadata"];
+            if (document.Catalog["Metadata"] is not { } metadata) return oldMetadata is null;
+            if (oldMetadata is null || document.Resolve(metadata) is not CosStream stream
+                || signed.Resolve(oldMetadata) is not CosStream oldStream
+                || stream.Dictionary["Type"] is not CosName { Value: "Metadata" }
+                || stream.Dictionary["Subtype"] is not CosName { Value: "XML" }
+                || !stream.Dictionary.Entries.Keys.All(k => k is "Type" or "Subtype" or "Length" or "Filter" or "DecodeParms" or "DL")
+                || !Graph(metadata, 0, streams: true)) return false;
+            byte[] now, then;
+            try
+            {
+                now = CosFilters.Decode(stream, document.Resolve);
+                then = CosFilters.Decode(oldStream, signed.Resolve);
+            }
+            catch (PdfException)
+            {
+                return false;
+            }
+            return now.AsSpan().SequenceEqual(then) || NormalizedXmp(now) is { } a && a == NormalizedXmp(then);
         }
 
         bool SameInfoValue(CosObject? value, CosObject? oldValue) =>
@@ -651,6 +786,7 @@ public static class PdfSignatureVerifier
                     || signature["Type"] is not CosName { Value: "Sig" or "DocTimeStamp" }
                     || document.Resolve(signature["Contents"]) is not CosString { Bytes.Length: > 0 }
                     || document.Resolve(signature["ByteRange"]) is not CosArray { Items.Count: 4 }
+                    || !LaterSignatureIntact(signature)
                     || !Graph(signatureRef, depth + 1, streams: false, signatureRoot: true)
                     || old is not null && !ExistingFieldShape(field, old, "V", "AP", "Kids")
                     || old is null && !FieldShape(field))
@@ -1257,6 +1393,10 @@ public static class PdfSignatureVerifier
             || !Same(signedSignature["ByteRange"], signature["ByteRange"]))
         {
             return Result(PdfSignatureStatus.Invalid, "The signature is missing from the signed revision.", signedLength);
+        }
+        if (signedSignature.HasDuplicateKeys || !GapIsContentsOf(file, range, signed, signedSignature))
+        {
+            return Result(PdfSignatureStatus.Invalid, "The signature's byte range is invalid.");
         }
 
         if (signed.Resolve(signedSignature["Reference"]) is CosArray references)

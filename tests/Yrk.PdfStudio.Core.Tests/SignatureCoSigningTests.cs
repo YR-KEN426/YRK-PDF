@@ -396,7 +396,7 @@ public sealed class SignatureCoSigningTests
         prepare.Replace(((CosReference)source.Trailer["Root"]!).Id, source.Catalog.Clone()
             .Set("AcroForm", prepare.Add(initialForm))
             .Set("Metadata", prepare.Add(new CosStream(new CosDictionary().Set("Type", new CosName("Metadata"))
-                .Set("Subtype", new CosName("XML")), "<x:xmpmeta>original</x:xmpmeta>"u8.ToArray()))));
+                .Set("Subtype", new CosName("XML")), "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\" xmlns:xmp=\"http://ns.adobe.com/xap/1.0/\"><xmp:ModifyDate>original</xmp:ModifyDate></x:xmpmeta>"u8.ToArray()))));
         source.Trailer["Info"] = prepare.Add(new CosDictionary().Set("Title", CosString.FromText("preserved title"))
             .Set("ModDate", CosString.FromText("D:20260101000000Z")).Set("Producer", CosString.FromText("original producer")));
         source.Trailer["ID"] = new CosArray([CosString.FromText("first-id"), CosString.FromText("old-second-id")]);
@@ -434,7 +434,7 @@ public sealed class SignatureCoSigningTests
                 .Set("ModDate", CosString.FromText("D:20261105000000Z")).Set("Producer", CosString.FromText("External co-signer")));
             var metadata = (CosReference)doc.Catalog["Metadata"]!;
             update.Replace(metadata.Id, new CosStream(new CosDictionary().Set("Type", new CosName("Metadata"))
-                .Set("Subtype", new CosName("XML")), "<x:xmpmeta>co-signed</x:xmpmeta>"u8.ToArray()));
+                .Set("Subtype", new CosName("XML")), "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\" xmlns:xmp=\"http://ns.adobe.com/xap/1.0/\"><xmp:ModifyDate>co-signed</xmp:ModifyDate></x:xmpmeta>"u8.ToArray()));
             doc.Trailer["ID"] = new CosArray([CosString.FromText(change == "first-id" ? "changed" : "first-id"), CosString.FromText("new-second-id")]);
             if (change == "content") ChangeContent(doc, update);
             if (change == "shared-icon")
