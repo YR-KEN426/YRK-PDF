@@ -189,6 +189,15 @@
 - อ่าน Store Policies ฉบับ 2026-10-22 ส่วนที่เกี่ยว แล้วอัปเดต `docs/microsoft-store-research.md`; ผลใช้ออกแบบการย้ายข้อมูลใน 1.2.7/2.0.0
 - กุญแจเซ็นอัปเดต: Ken ยืนยันว่ามีสำเนาเข้ารหัสนอกเครื่อง แล้วจดแค่ "มีแล้ว"
 
+## ขั้น 11b: สแกนจากถาดป้อนกระดาษ (Ken 2026-11-27) — `gpt-6.1-sol` · high
+อาการ (Epson L6270, ถาดป้อนกระดาษ): สแกนได้ทีละหน้า ต้องกดสแกนใหม่ทุกหน้า และข้อความว่างกลางจอบอก "วางเอกสารบนกระจก" แม้เลือกถาดป้อน
+หลักฐาน: log 2026-11-27 09:11 และ 2026-11-24 มี YRK-SCN-002 (0x80210006 WIA device busy); ลูปใน `WiaScannerService.ScanAsync` จับแค่ 0x80210003 (ถาดว่าง) ส่วน busy ระหว่างหน้าทำให้หยุดทั้งงาน
+1. `Scanning/WiaScannerService.cs`: เมื่อ source เป็น Feeder/Duplex และ**ได้หน้าแล้วอย่างน้อย 1 หน้า** ถ้า `Transfer` ล้มด้วย 0x80210006 (busy) หรือ 0x80210007 (warming up) ให้รอแล้วลองใหม่ (เริ่ม 300 ms เพิ่มขึ้นทีละเท่า สูงสุดรวม ~15 วินาที) ตรวจ cancellation ระหว่างรอ; ครบเวลาแล้วยังไม่ว่าง → โยน error เดิม (หน้าที่ได้แล้วยังเก็บไว้ เพราะ ViewModel เพิ่มทีละหน้าอยู่แล้ว); แยกตรรกะ retry เป็นเมธอด `internal static` ที่ทดสอบได้โดยไม่ต้องมีเครื่องสแกน (ส่ง delay/func เข้าไป); flatbed และหน้าแรกไม่ retry (คงพฤติกรรมเดิม)
+2. `Views/ScanDialog.xaml.cs` (+ `.xaml` ถ้าจำเป็น): ข้อความ `EmptyHint` เปลี่ยนตามแหล่งกระดาษที่เลือก: Flatbed = ข้อความเดิม; Feeder/Duplex = "Put the pages in the document feeder, then press Scan. All pages are scanned in one go." อัปเดตตอน `OnSourceChanged` และตอนเปิดหน้าต่าง
+3. `Localization/th.json`: "ใส่เอกสารในถาดป้อนกระดาษ แล้วกด สแกน ระบบจะสแกนทุกแผ่นต่อเนื่องจนหมด"
+- **ทดสอบ:** เทสต์หน่วยของ retry (busy 2 ครั้งแล้วสำเร็จ = ได้ครบ, busy เกินเวลา = โยน error, หน้าแรก busy = ไม่ retry, ยกเลิกระหว่างรอ = หยุด), เทสต์คีย์แปลผ่าน, build analyzers 0; Ken ลองจริงกับ L6270 ใส่ 3–5 แผ่น
+- ถ้า Ken ลองแล้วยังหยุดทีละหน้าโดยไม่มีข้อความ error → ต้องเก็บ log ต่อ (อาจเป็น driver ส่งแค่ 1 หน้าต่อ Transfer แล้วตอบถาดว่าง)
+
 ## ขั้น 12: ตรวจรอบสุดท้าย + ปล่อยรุ่น (แชตหลัก, Ken ยืนยันทุกขั้น)
 - Codex read-only ตรวจ diff ทั้งรุ่น, เทสต์ทั้งชุด, changelog (`gpt-6-luna` · low), รวมหน้าเว็บ B จาก worktree, build/เซ็น/push/release
 - ตัวติดตั้งจริง (Velopack) ต้องโหลด `pdfium.dll` ได้หลัง 2b ใส่ `DefaultDllImportSearchPaths(SafeDirectories)` และรหัสผ่านไทยเปิดไฟล์ได้ (password เปลี่ยน ANSI → UTF-8); รวม branch หน้าเว็บ `claude/elegant-satoshi-6f460f` (Ken อนุมัติแล้ว)
@@ -233,6 +242,7 @@
   - [ ] MSIX อ่าน `%LOCALAPPDATA%\YRK\EasyPdf\` ของรุ่น GitHub ได้ไหม (Ken ติดตั้งเองด้วยสิทธิ์ admin)
   - [ ] Ken ยืนยันสำเนากุญแจเซ็นอัปเดตนอกเครื่อง
   - [x] (Codex gpt-6.1-sol medium; Release build analyzers 0 warning; เทสต์ Locali|Translation|Privacy 31/31; MSIX `msix-test/` build ก่อนแก้นี้ ยังไม่มีข้อความใหม่) ข้อความเตือนรุ่น Store ใน PrivacyDialog: ตอนนี้ทุกรุ่นขึ้น "ถอนแล้วไม่ลบโฟลเดอร์ข้อมูล" ซึ่งผิดสำหรับ MSIX (ผลทดสอบ 2026-11-11: ถอนแล้วข้อมูลหาย) → รุ่นที่ `UsesStoreUpdates` ต้องเตือนว่าถอนแล้วข้อมูลที่สร้างในรุ่นนี้หาย ให้สำรองก่อน
+- [ ] ขั้น 11b สแกนจากถาดป้อนต่อเนื่อง + ข้อความตามแหล่งกระดาษ
 - [ ] ขั้น 12 ตรวจรอบสุดท้าย + ปล่อยรุ่น
 
 ## ส่งต่อ (2026-11-26)
