@@ -4,7 +4,6 @@ using System.Runtime.ExceptionServices;
 using System.Windows.Media.Imaging;
 using Windows.Devices.Scanners;
 using Windows.Foundation;
-using Windows.Graphics.Printing;
 using Windows.Storage;
 using Yrk.PdfStudio.App.Imaging;
 using Yrk.PdfStudio.Core.Pdf;
@@ -17,8 +16,6 @@ namespace Yrk.PdfStudio.App.Scanning;
 internal static class WinRtFeederScanner
 {
     internal const string FallbackNotice = "Windows feeder scanning is unavailable for this scanner; using WIA.";
-    internal const string LongEdgeUnsupportedNotice = "This scanner cannot take this paper long edge first; insert it short edge first.";
-    internal const string LargerPortraitNotice = "The scanner is using a larger portrait scan area to capture the paper long edge first.";
     private static readonly StringComparer PageNameComparer = StringComparer.Create(
         CultureInfo.InvariantCulture, CompareOptions.IgnoreCase | CompareOptions.NumericOrdering);
 
@@ -53,40 +50,6 @@ internal static class WinRtFeederScanner
             : [ImageScannerFormat.Jpeg, ImageScannerFormat.Png, ImageScannerFormat.DeviceIndependentBitmap];
         foreach (var format in order)
             if (supported(format)) return format;
-        return null;
-    }
-
-    internal static PrintMediaSize? ToMediaSize(string paperSizeId) => paperSizeId switch
-    {
-        "A3" => PrintMediaSize.IsoA3,
-        "A4" => PrintMediaSize.IsoA4,
-        "A5" => PrintMediaSize.IsoA5,
-        "JisB4" => PrintMediaSize.JisB4,
-        "JisB5" => PrintMediaSize.JisB5,
-        "Letter" => PrintMediaSize.NorthAmericaLetter,
-        "Legal" => PrintMediaSize.NorthAmericaLegal,
-        _ => null
-    };
-
-    internal static (PrintMediaSize Size, PrintOrientation Orientation)? PickPageSize(ScanSettings settings, bool metric,
-        Func<PrintMediaSize, PrintOrientation, bool> supported, List<string> notices)
-    {
-        var id = settings.PaperSizeId == "Original" ? (metric ? "A4" : "Letter") : settings.PaperSizeId;
-        if (ToMediaSize(id) is not { } size) return null;
-        var longEdge = settings.PaperFeed == ScanPaperFeed.LongEdgeFirst;
-        var orientation = longEdge ? PrintOrientation.Landscape : PrintOrientation.Portrait;
-        if (supported(size, orientation)) return (size, orientation);
-        if (!longEdge) return null;
-
-        // For long-edge feed the paper's height is the width across the feeder.
-        var requiredWidth = ScanPaperSizes.Standard.First(p => p.Id == id).HeightMm;
-        foreach (var paper in ScanPaperSizes.Standard.Where(p => p.WidthMm >= requiredWidth).OrderBy(p => p.WidthMm))
-        {
-            if (ToMediaSize(paper.Id) is not { } larger || !supported(larger, PrintOrientation.Portrait)) continue;
-            notices.Add(LargerPortraitNotice);
-            return (larger, PrintOrientation.Portrait);
-        }
-        notices.Add(LongEdgeUnsupportedNotice);
         return null;
     }
 
@@ -199,12 +162,6 @@ internal static class WinRtFeederScanner
             if (PickFormat(config.ColorMode, config.IsFormatSupported) is not { } format)
                 return false; // Nothing scanned yet: WIA can still try.
             config.Format = format;
-            if (PickPageSize(settings, RegionInfo.CurrentRegion.IsMetric, config.IsPageSizeSupported, notices) is { } page)
-            {
-                if (config.CanAutoDetectPageSize) config.AutoDetectPageSize = false;
-                config.PageSize = page.Size;
-                config.PageOrientation = page.Orientation;
-            }
             if (settings.Region is not null) notices.Add(ScanRegion.FallbackNotice);
             await WithTemporaryFolderAsync(async directory =>
             {

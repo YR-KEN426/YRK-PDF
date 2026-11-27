@@ -22,21 +22,6 @@ public sealed class AppSettingsTests : IDisposable
     }
 
     [Fact]
-    public void Scan_paper_feed_defaults_to_short_edge_and_remembers_both_choices()
-    {
-        File.WriteAllText(SettingsPath, "{\"ScanSource\":\"Feeder\"}");
-        var settings = AppSettings.Load(SettingsPath);
-        Assert.Equal("ShortEdgeFirst", settings.ScanPaperFeed);
-        foreach (var feed in new[] { "LongEdgeFirst", "ShortEdgeFirst" })
-        {
-            settings.ScanPaperFeed = feed;
-            settings.Save(SettingsPath);
-            Assert.Equal(feed, AppSettings.Load(SettingsPath).ScanPaperFeed);
-        }
-        Assert.Equal("Feeder", AppSettings.Load(SettingsPath).ScanSource);
-    }
-
-    [Fact]
     public void Sidebar_defaults_open_for_old_settings_and_persists_both_choices()
     {
         File.WriteAllText(SettingsPath, "{\"Language\":\"th\"}");

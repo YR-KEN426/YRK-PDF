@@ -2,7 +2,6 @@ namespace Yrk.PdfStudio.Core.Pdf.Scan;
 
 public enum ScanColorMode { Color, Grayscale, BlackAndWhite }
 public enum ScanSource { Flatbed, Feeder, Duplex }
-public enum ScanPaperFeed { ShortEdgeFirst, LongEdgeFirst }
 
 public sealed record ScanDevice(string Id, string Name);
 public sealed record ScanPageAnalysis(bool IsBlank, NormalizedRect? Keep);
@@ -19,9 +18,7 @@ public sealed record ScanSettings(
     int JpegQuality = 80,
     bool AutoStraighten = true,
     bool AutoCrop = true,
-    NormalizedRect? Region = null,
-    ScanPaperFeed PaperFeed = ScanPaperFeed.ShortEdgeFirst,
-    string PaperSizeId = "Original")
+    NormalizedRect? Region = null)
 {
     public void Validate()
     {
@@ -29,7 +26,6 @@ public sealed record ScanSettings(
         if (JpegQuality is < 50 or > 95) throw new ArgumentOutOfRangeException(nameof(JpegQuality));
         if (!Enum.IsDefined(ColorMode)) throw new ArgumentOutOfRangeException(nameof(ColorMode));
         if (!Enum.IsDefined(Source)) throw new ArgumentOutOfRangeException(nameof(Source));
-        if (!Enum.IsDefined(PaperFeed)) throw new ArgumentOutOfRangeException(nameof(PaperFeed));
         if (Region is { } r) ScanRegion.Validate(r);
     }
 }

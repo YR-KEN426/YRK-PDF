@@ -72,8 +72,6 @@ public partial class ScanDialog : Window
         PreviewKeyUp += OnPreviewKeyUp;
         PageList.ItemsSource = _model.Pages;
         Quality.Value = Math.Clamp(_saved.ScanJpegQuality, 50, 95);
-        PaperFeed.SelectedValue = Enum.TryParse<ScanPaperFeed>(_saved.ScanPaperFeed, out var feed) && Enum.IsDefined(feed)
-            ? feed : ScanPaperFeed.ShortEdgeFirst;
         Ocr.IsChecked = _saved.ScanOcr;
         Loaded += OnLoaded;
         Closing += OnClosing;
@@ -280,16 +278,14 @@ public partial class ScanDialog : Window
     {
         var settings = new ScanSettings(Dpi.SelectedItem is int dpi ? dpi : 300,
         Colors.SelectedValue is ScanColorMode color ? color : ScanColorMode.Color,
-        Sources.SelectedValue is ScanSource source ? source : ScanSource.Flatbed, (int)Quality.Value,
-        PaperFeed: PaperFeed.SelectedValue is ScanPaperFeed feed ? feed : ScanPaperFeed.ShortEdgeFirst,
-        PaperSizeId: PaperSize.SelectedValue as string ?? "Original");
+        Sources.SelectedValue is ScanSource source ? source : ScanSource.Flatbed, (int)Quality.Value);
         if (_settingsReady && (settings.Dpi != _model.Settings.Dpi || settings.ColorMode != _model.Settings.ColorMode || settings.JpegQuality != _model.Settings.JpegQuality))
         {
             _model.ApplyPreset(ScanPreset.Custom);
             UpdatePresetSelection();
         }
         _model.Settings = settings with { Region = settings.Source == ScanSource.Flatbed ? _model.Settings.Region : null };
-        _model.PaperSize = settings.PaperSizeId;
+        _model.PaperSize = PaperSize.SelectedValue as string ?? "Original";
         if (_model.PaperSize == "Custom")
         {
             if (!double.TryParse(CustomWidth.Text, out var w) || !double.TryParse(CustomHeight.Text, out var h))
@@ -418,14 +414,7 @@ public partial class ScanDialog : Window
             else
             {
                 _model.ClearGlassPreview(); _cropping = false;
-                var paperSize = _model.PaperSize;
-                // The editor's paper-size crop is portrait. Keep the full acquisition when a
-                // supported paper size is requested long edge first, including partial jobs.
-                if (_model.Settings.Source is ScanSource.Feeder or ScanSource.Duplex
-                    && _model.Settings.PaperFeed == ScanPaperFeed.LongEdgeFirst && WinRtFeederScanner.ToMediaSize(paperSize) is not null)
-                    _model.PaperSize = "Original";
-                try { await _model.ScanAsync(device, UpdateButtons, _cancel!.Token); }
-                finally { _model.PaperSize = paperSize; }
+                await _model.ScanAsync(device, UpdateButtons, _cancel!.Token);
                 Message.Text = _model.AdjustmentMessage;
             }
         });
@@ -472,7 +461,7 @@ public partial class ScanDialog : Window
     }
 
     private void UpdateEmptyHint() => EmptyHint.Text = Sources.SelectedValue is ScanSource.Feeder or ScanSource.Duplex
-        ? Loc.T("Put the pages in the document feeder, then press Scan. All pages are scanned in one go.")
+        ? Loc.T("Put the pages in the feeder upright (short edge first), then press Scan. All pages are scanned in one go.")
         : Loc.T("Place a document on the glass, then press Scan");
 
     private void UpdateButtons()
@@ -485,13 +474,13 @@ public partial class ScanDialog : Window
         Ocr.IsEnabled = !_working && SelectedOutput == ScanOutputFormat.Pdf;
         OutputFormat.IsEnabled = !_working;
         GlassButton.IsEnabled = !_working && Sources.SelectedValue is ScanSource.Flatbed;
-        PaperFeedPanel.Visibility = Sources.SelectedValue is ScanSource.Feeder or ScanSource.Duplex
-            ? Visibility.Visible : Visibility.Collapsed;
         ScanButton.Content = Loc.T(_model.CardBack is not null ? "Combine card" : _model.CardFront is not null ? "Continue" : _model.Pages.Count == 0 ? "Scan" : "Scan next page");
         CancelCardButton.Visibility = _model.CardFront is not null ? Visibility.Visible : Visibility.Collapsed;
         CancelCardButton.IsEnabled = !_working;
         SizeText.Text = _model.SizeSummary;
         EmptyHint.Visibility = _model.Pages.Count == 0 && _model.TemporaryPreview is null ? Visibility.Visible : Visibility.Collapsed;
+        EmptyFeedIcon.Visibility = EmptyHint.Visibility == Visibility.Visible && Sources.SelectedValue is ScanSource.Feeder or ScanSource.Duplex
+            ? Visibility.Visible : Visibility.Collapsed;
         UndoButton.IsEnabled = _model.CanUndo;
         RedoButton.IsEnabled = _model.CanRedo;
         CreateButton.IsEnabled = !_working && _model.Pages.Count > 0 && _model.CardFront is null;
@@ -544,7 +533,6 @@ public partial class ScanDialog : Window
         _saved.ScanDpi = _model.Settings.Dpi;
         _saved.ScanColorMode = _model.Settings.ColorMode.ToString();
         _saved.ScanSource = _model.Settings.Source.ToString();
-        _saved.ScanPaperFeed = _model.Settings.PaperFeed.ToString();
         _saved.ScanJpegQuality = _model.Settings.JpegQuality;
         _saved.ScanOcr = Ocr.IsChecked == true;
         _saved.ScanDeviceName = (Devices.SelectedItem as ScanDevice)?.Name ?? string.Empty;

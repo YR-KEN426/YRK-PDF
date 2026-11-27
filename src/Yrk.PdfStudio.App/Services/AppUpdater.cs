@@ -242,7 +242,6 @@ public sealed class AppSettings
     public int ScanDpi { get; set; } = 200;
     public string ScanColorMode { get; set; } = "Color";
     public string ScanSource { get; set; } = "Flatbed";
-    public string ScanPaperFeed { get; set; } = "ShortEdgeFirst";
     public int ScanJpegQuality { get; set; } = 80;
     public string ScanPreset { get; set; } = "ColorDocument";
     public bool ScanOcr { get; set; }
