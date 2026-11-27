@@ -226,7 +226,7 @@
 - ไฟล์หลัก: csproj ของ App/Tests, `Scanning/WiaScannerService.cs`, `Scanning/WinRtFeederScanner.cs` (ใหม่), `Localization/th.json`, `WinRtFeederScannerTests.cs` (ใหม่), `plan.md`
 - เทสต์เดิมที่ปรับ assertion เท่านั้น: `App/AccessibilityGuardTests.cs`, `App/AppConvertScanTests.cs`, `App/AppFormTests.cs`, `App/HomePageCardsTests.cs`, `App/HomePageTests.cs`, `App/MainWindowLayoutTests.cs`, `App/MessageDialogTests.cs`, `App/ReadingMarksUiTests.cs`, `ErrorUsageGuardTests.cs`, `ExportTests.cs`, `SignaturePhotoTests.cs`
 
-## ขั้น 11d: หน้า Home — เครื่องมือเด่น + ใช้ล่าสุด (Ken อนุมัติ 2026-11-27) — `gpt-6.1-sol` · medium (ทำหลัง 11c เพราะชน th.json)
+## ขั้น 11d: หน้า Home — เครื่องมือเด่น + ใช้ล่าสุด (Ken อนุมัติ 2026-11-27) — `gpt-6.2-sol` · medium (ทำหลัง 11c เพราะชน th.json)
 ที่มา: หัวข้อ "เครื่องมือที่ใช้บ่อย" ทำให้คนเข้าใจว่าแอปจำพฤติกรรม แต่จริงเป็นรายการตายตัว (`MainWindow.Home.cs:55`, บรีฟ 4.0)
 1. **เปลี่ยนชื่อ + รายการ:** หัวข้อ "Frequently used tools" → **"Featured tools" / "เครื่องมือเด่น"**; ปุ่มแท็บ "Frequently used" → "Featured" / "เครื่องมือเด่น"; รายการ 8 ใบ (ลำดับนี้): `etax`, `certified`, `stamp`, `amount`, `scanpdf`, `convertscan`, `digital`, `dwg`; ตาราง 4×2 เหมือนเดิม; คงลิงก์ "เครื่องมือทั้งหมด →"
 2. **แถวใช้ล่าสุด:** เหนือเครื่องมือเด่น หัวข้อ "Recently used" / "ใช้ล่าสุด" การ์ด 4 ใบ (แถวเดียว แบบการ์ดเดิม) ล่าสุดอยู่ซ้าย
