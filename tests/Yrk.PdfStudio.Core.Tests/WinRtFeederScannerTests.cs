@@ -1,4 +1,6 @@
 using Windows.Devices.Scanners;
+using Windows.Graphics.Printing;
+using Yrk.PdfStudio.App.Localization;
 using Yrk.PdfStudio.App.Scanning;
 using Yrk.PdfStudio.Core.Pdf.Scan;
 
@@ -80,6 +82,68 @@ public sealed class WinRtFeederScannerTests
     public void No_usable_format_falls_back_before_scanning()
         => Assert.Null(WinRtFeederScanner.PickFormat(ImageScannerColorMode.Monochrome, f => f == ImageScannerFormat.Jpeg));
 
+    [Theory]
+    [InlineData("Original", true, PrintMediaSize.IsoA4)]
+    [InlineData("Original", false, PrintMediaSize.NorthAmericaLetter)]
+    [InlineData("A3", true, PrintMediaSize.IsoA3)]
+    [InlineData("A4", false, PrintMediaSize.IsoA4)]
+    [InlineData("A5", true, PrintMediaSize.IsoA5)]
+    [InlineData("JisB4", true, PrintMediaSize.JisB4)]
+    [InlineData("JisB5", true, PrintMediaSize.JisB5)]
+    [InlineData("Letter", true, PrintMediaSize.NorthAmericaLetter)]
+    [InlineData("Legal", true, PrintMediaSize.NorthAmericaLegal)]
+    public void Paper_size_and_feed_orientation_are_sent_as_a_supported_pair(string id, bool metric, PrintMediaSize size)
+    {
+        var notices = new List<string>();
+        var settings = new ScanSettings(Source: ScanSource.Feeder, PaperSizeId: id);
+        Assert.Equal((size, PrintOrientation.Portrait), WinRtFeederScanner.PickPageSize(settings, metric,
+            (candidate, orientation) => candidate == size && orientation == PrintOrientation.Portrait, notices));
+        Assert.Equal((size, PrintOrientation.Landscape), WinRtFeederScanner.PickPageSize(settings with
+            { PaperFeed = ScanPaperFeed.LongEdgeFirst }, metric,
+            (candidate, orientation) => candidate == size && orientation == PrintOrientation.Landscape, notices));
+        Assert.Empty(notices);
+    }
+
+    [Theory]
+    [InlineData("Custom")]
+    [InlineData("A6")]
+    [InlineData("Unknown")]
+    public void Unmapped_sizes_keep_the_driver_defaults(string id)
+    {
+        var notices = new List<string>();
+        Assert.Null(WinRtFeederScanner.PickPageSize(new(PaperFeed: ScanPaperFeed.LongEdgeFirst, PaperSizeId: id), true,
+            (_, _) => throw new InvalidOperationException("The driver should not be queried."), notices));
+        Assert.Empty(notices);
+    }
+
+    [Theory]
+    [InlineData("A4", PrintMediaSize.IsoA3)]
+    [InlineData("A5", PrintMediaSize.JisB4)]
+    public void Unsupported_landscape_uses_the_narrowest_supported_portrait_that_fits(string id, PrintMediaSize expected)
+    {
+        var notices = new List<string>();
+        var settings = new ScanSettings(PaperFeed: ScanPaperFeed.LongEdgeFirst, PaperSizeId: id);
+        Assert.Equal((expected, PrintOrientation.Portrait), WinRtFeederScanner.PickPageSize(settings, true,
+            (size, orientation) => orientation == PrintOrientation.Portrait && size is PrintMediaSize.IsoA3 or PrintMediaSize.JisB4, notices));
+        Assert.Equal(WinRtFeederScanner.LargerPortraitNotice, Assert.Single(notices));
+        Assert.NotEqual(WinRtFeederScanner.LargerPortraitNotice, Loc.InThai(WinRtFeederScanner.LargerPortraitNotice));
+    }
+
+    [Theory]
+    [InlineData(ScanPaperFeed.LongEdgeFirst)]
+    [InlineData(ScanPaperFeed.ShortEdgeFirst)]
+    public void Unsupported_orientation_keeps_driver_defaults_when_portrait_is_too_narrow(ScanPaperFeed feed)
+    {
+        var notices = new List<string>();
+        Assert.Null(WinRtFeederScanner.PickPageSize(new(PaperFeed: feed, PaperSizeId: "A4"), true,
+            (size, orientation) => size == PrintMediaSize.NorthAmericaLegal && orientation == PrintOrientation.Portrait, notices));
+        if (feed == ScanPaperFeed.LongEdgeFirst)
+            Assert.Equal(WinRtFeederScanner.LongEdgeUnsupportedNotice, Assert.Single(notices));
+        else
+            Assert.Empty(notices);
+        Assert.NotEqual(WinRtFeederScanner.LongEdgeUnsupportedNotice, Loc.InThai(WinRtFeederScanner.LongEdgeUnsupportedNotice));
+    }
+
     [Fact]
     public async Task Already_terminal_job_is_closed_without_cancelling_or_replacing_its_failure()
     {
@@ -123,8 +187,10 @@ public sealed class WinRtFeederScannerTests
         Assert.Equal(0, toshiba.Connections);
     }
 
-    [Fact]
-    public async Task WinRT_unavailable_uses_original_WIA_feeder_and_adds_a_notice()
+    [Theory]
+    [InlineData(ScanPaperFeed.ShortEdgeFirst)]
+    [InlineData(ScanPaperFeed.LongEdgeFirst)]
+    public async Task WinRT_unavailable_uses_original_WIA_feeder_and_adds_a_notice(ScanPaperFeed feed)
     {
         var device = new InventoryEntry("wia-epson", "pnp-epson", feeder: true);
         var scanner = new WiaScannerService(() => new Inventory(device), (pnp, _, _, _) =>
@@ -133,9 +199,11 @@ public sealed class WinRtFeederScannerTests
             return Task.FromResult(false);
         });
         var pages = new List<ScannedPage>();
-        await scanner.ScanAsync(new("wia-epson", "Epson"), new(Source: ScanSource.Feeder),
+        await scanner.ScanAsync(new("wia-epson", "Epson"), new(Source: ScanSource.Feeder, PaperFeed: feed),
             new ScanSessionTests.Sink<ScannedPage>(pages.Add));
-        Assert.Contains(WinRtFeederScanner.FallbackNotice, Assert.Single(pages).Notices!);
+        var notices = Assert.Single(pages).Notices!;
+        Assert.Contains(WinRtFeederScanner.FallbackNotice, notices);
+        Assert.Equal(feed == ScanPaperFeed.LongEdgeFirst, notices.Contains(WinRtFeederScanner.LongEdgeUnsupportedNotice));
         Assert.Equal(1, device.Connections);
         Assert.Equal(2, device.Driver.Acquisition.Transfers);
     }

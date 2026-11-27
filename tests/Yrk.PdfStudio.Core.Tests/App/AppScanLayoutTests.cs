@@ -28,6 +28,9 @@ public sealed class AppScanLayoutTests
         const string thaiFeeder = "ใส่เอกสารในถาดป้อนกระดาษ แล้วกด สแกน ระบบจะสแกนทุกแผ่นต่อเนื่องจนหมด";
         var sources = (ComboBox)window.FindName("Sources");
         var hint = (TextBlock)window.FindName("EmptyHint");
+        var paperFeed = (ComboBox)window.FindName("PaperFeed");
+        var paperFeedPanel = (StackPanel)window.FindName("PaperFeedPanel");
+        paperFeed.SelectedValue = ScanPaperFeed.LongEdgeFirst;
         Assert.Equal(Loc.T(sources.SelectedValue is ScanSource.Feeder or ScanSource.Duplex ? feeder : glass), hint.Text);
         Assert.Equal(thaiFeeder, Loc.InThai(feeder));
         var oldLanguage = Loc.Language;
@@ -41,11 +44,45 @@ public sealed class AppScanLayoutTests
                 {
                     sources.SelectedValue = source;
                     Assert.Equal(Loc.T(source == ScanSource.Flatbed ? glass : feeder), hint.Text);
+                    Assert.Equal(source == ScanSource.Flatbed ? Visibility.Collapsed : Visibility.Visible, paperFeedPanel.Visibility);
+                    Assert.Equal(ScanPaperFeed.LongEdgeFirst, paperFeed.SelectedValue);
                 }
                 sources.SelectedValue = ScanSource.Feeder;
+                typeof(UiTranslator).GetMethod("TranslateNow", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, [window]);
+                Assert.Equal(Loc.T("Paper feed"), System.Windows.Automation.AutomationProperties.GetName(paperFeed));
+                Assert.Equal(Loc.T("Short edge first"), ((TextBlock)window.FindName("PaperFeedShortText")).Text);
+                Assert.Equal(Loc.T("Long edge first"), ((TextBlock)window.FindName("PaperFeedLongText")).Text);
+                Assert.Equal(Loc.T("Short edge first"), System.Windows.Automation.AutomationProperties.GetName((ComboBoxItem)paperFeed.Items[0]));
             }
         }
         finally { Loc.Language = oldLanguage; }
+    });
+
+    [Fact]
+    public void Long_edge_feeder_passes_the_selected_size_without_applying_the_portrait_crop() => WithScanWindow((window, model) =>
+    {
+        var oldSaveSuspended = (bool)typeof(AppSettings).GetField("s_saveSuspended", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
+        AppSettings.SuspendSavingUntilRestart();
+        try
+        {
+            model.ApplyPreset(ScanPreset.ColorDocument);
+            ((ComboBox)window.FindName("Dpi")).SelectedItem = 100;
+            ((ComboBox)window.FindName("Sources")).SelectedValue = ScanSource.Feeder;
+            ((ComboBox)window.FindName("PaperFeed")).SelectedValue = ScanPaperFeed.LongEdgeFirst;
+            ((ComboBox)window.FindName("PaperSize")).SelectedValue = "A4";
+            var originalCount = model.Pages.Count;
+            Await((Task)typeof(ScanDialog).GetMethod("StartScanAsync", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, null)!);
+            Assert.Equal(ScanPaperFeed.LongEdgeFirst, model.Settings.PaperFeed);
+            Assert.Equal("A4", model.Settings.PaperSizeId);
+            Assert.Equal("A4", model.PaperSize);
+            var newPages = model.Pages.Skip(originalCount).ToArray();
+            Assert.NotEmpty(newPages);
+            Assert.All(newPages, page => Assert.Null(page.Page.Crop));
+        }
+        finally
+        {
+            if (!oldSaveSuspended) AppSettings.ResetSavingForTests();
+        }
     });
 
     [Fact]

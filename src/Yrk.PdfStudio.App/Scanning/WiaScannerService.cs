@@ -105,6 +105,8 @@ public sealed class WiaScannerService : IScannerService
             using var objects = new ComObjects();
             var connected = Connect(device, objects, cancellationToken);
             var notices = new List<string>(initialNotices ?? []);
+            if (settings.Source is ScanSource.Feeder or ScanSource.Duplex && settings.PaperFeed == ScanPaperFeed.LongEdgeFirst)
+                notices.Add(WinRtFeederScanner.LongEdgeUnsupportedNotice);
             var sources = Sources(connected, objects);
             var source = sources.Contains(settings.Source) ? settings.Source : sources[0];
             if (source != settings.Source) notices.Add($"Paper source adjusted from {settings.Source} to {source}.");

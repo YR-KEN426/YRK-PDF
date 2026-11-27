@@ -72,6 +72,8 @@ public partial class ScanDialog : Window
         PreviewKeyUp += OnPreviewKeyUp;
         PageList.ItemsSource = _model.Pages;
         Quality.Value = Math.Clamp(_saved.ScanJpegQuality, 50, 95);
+        PaperFeed.SelectedValue = Enum.TryParse<ScanPaperFeed>(_saved.ScanPaperFeed, out var feed) && Enum.IsDefined(feed)
+            ? feed : ScanPaperFeed.ShortEdgeFirst;
         Ocr.IsChecked = _saved.ScanOcr;
         Loaded += OnLoaded;
         Closing += OnClosing;
@@ -276,14 +278,16 @@ public partial class ScanDialog : Window
     {
         var settings = new ScanSettings(Dpi.SelectedItem is int dpi ? dpi : 300,
         Colors.SelectedValue is ScanColorMode color ? color : ScanColorMode.Color,
-        Sources.SelectedValue is ScanSource source ? source : ScanSource.Flatbed, (int)Quality.Value);
+        Sources.SelectedValue is ScanSource source ? source : ScanSource.Flatbed, (int)Quality.Value,
+        PaperFeed: PaperFeed.SelectedValue is ScanPaperFeed feed ? feed : ScanPaperFeed.ShortEdgeFirst,
+        PaperSizeId: PaperSize.SelectedValue as string ?? "Original");
         if (_settingsReady && (settings.Dpi != _model.Settings.Dpi || settings.ColorMode != _model.Settings.ColorMode || settings.JpegQuality != _model.Settings.JpegQuality))
         {
             _model.ApplyPreset(ScanPreset.Custom);
             UpdatePresetSelection();
         }
         _model.Settings = settings with { Region = settings.Source == ScanSource.Flatbed ? _model.Settings.Region : null };
-        _model.PaperSize = PaperSize.SelectedValue as string ?? "Original";
+        _model.PaperSize = settings.PaperSizeId;
         if (_model.PaperSize == "Custom")
         {
             if (!double.TryParse(CustomWidth.Text, out var w) || !double.TryParse(CustomHeight.Text, out var h))
@@ -412,7 +416,14 @@ public partial class ScanDialog : Window
             else
             {
                 _model.ClearGlassPreview(); _cropping = false;
-                await _model.ScanAsync(device, UpdateButtons, _cancel!.Token);
+                var paperSize = _model.PaperSize;
+                // The editor's paper-size crop is portrait. Keep the full acquisition when a
+                // supported paper size is requested long edge first, including partial jobs.
+                if (_model.Settings.Source is ScanSource.Feeder or ScanSource.Duplex
+                    && _model.Settings.PaperFeed == ScanPaperFeed.LongEdgeFirst && WinRtFeederScanner.ToMediaSize(paperSize) is not null)
+                    _model.PaperSize = "Original";
+                try { await _model.ScanAsync(device, UpdateButtons, _cancel!.Token); }
+                finally { _model.PaperSize = paperSize; }
                 Message.Text = _model.AdjustmentMessage;
             }
         });
@@ -472,6 +483,8 @@ public partial class ScanDialog : Window
         Ocr.IsEnabled = !_working && SelectedOutput == ScanOutputFormat.Pdf;
         OutputFormat.IsEnabled = !_working;
         GlassButton.IsEnabled = !_working && Sources.SelectedValue is ScanSource.Flatbed;
+        PaperFeedPanel.Visibility = Sources.SelectedValue is ScanSource.Feeder or ScanSource.Duplex
+            ? Visibility.Visible : Visibility.Collapsed;
         ScanButton.Content = Loc.T(_model.CardBack is not null ? "Combine card" : _model.CardFront is not null ? "Continue" : _model.Pages.Count == 0 ? "Scan" : "Scan next page");
         CancelCardButton.Visibility = _model.CardFront is not null ? Visibility.Visible : Visibility.Collapsed;
         CancelCardButton.IsEnabled = !_working;
@@ -529,6 +542,7 @@ public partial class ScanDialog : Window
         _saved.ScanDpi = _model.Settings.Dpi;
         _saved.ScanColorMode = _model.Settings.ColorMode.ToString();
         _saved.ScanSource = _model.Settings.Source.ToString();
+        _saved.ScanPaperFeed = _model.Settings.PaperFeed.ToString();
         _saved.ScanJpegQuality = _model.Settings.JpegQuality;
         _saved.ScanOcr = Ocr.IsChecked == true;
         _saved.ScanDeviceName = (Devices.SelectedItem as ScanDevice)?.Name ?? string.Empty;
