@@ -392,6 +392,28 @@ public sealed partial class HomePageTests
 
     // --- Texts -----------------------------------------------------------------------------------------------------
 
+    [Theory]
+    [InlineData("จำนวนเงินเป็นตัวหนังสือ", "จำนวนเงิน\u200Bเป็นตัวหนังสือ")]
+    [InlineData("Amount in words", "Amount in words")]
+    [InlineData("จำนวนเงิน\u200Bเป็นตัวหนังสือ", "จำนวนเงิน\u200Bเป็นตัวหนังสือ")]
+    public void Home_card_titles_add_the_known_Thai_break_once(string title, string expected)
+    {
+        var addBreaks = typeof(MainWindow).GetMethod("HomeTitleWithBreaks", BindingFlags.Static | BindingFlags.NonPublic)!;
+        Assert.Equal(expected, Assert.IsType<string>(addBreaks.Invoke(null, [title])));
+    }
+
+    [Fact]
+    public void The_Thai_amount_card_has_a_display_break_and_uses_the_original_name_for_automation()
+    {
+        WithWindow((app, window, _) =>
+        {
+            var card = Cards(window).Single(b => (string)b.Tag == "amount");
+            var title = Assert.Single(((Grid)card.Content).Children.OfType<StackPanel>()).Children.OfType<TextBlock>().First();
+            Assert.Equal("จำนวนเงิน\u200Bเป็นตัวหนังสือ", title.Text);
+            Assert.Equal("จำนวนเงินเป็นตัวหนังสือ", AutomationProperties.GetName(card));
+        }, language: "th");
+    }
+
     [Fact]
     public void Every_card_has_Thai_search_words_and_the_start_page_texts_are_translated()
     {
@@ -432,7 +454,7 @@ public sealed partial class HomePageTests
                     var full = tool.FullKey is { } k && (thai ? Loc.InThai(k) : k) != (thai ? Loc.InThai(tool.TextKey) : tool.TextKey) ? (thai ? Loc.InThai(k) : k) : null;
                     Assert.Equal(full is null ? 2 : 3, lines.Length);
                     if (full is not null) Assert.Equal(full, lines[1]); // A shortened card line shows in full here.
-                    Assert.Equal(texts[0].Text, lines[0]); // The tooltip starts with the card name,
+                    Assert.Equal(AutomationProperties.GetName(card), lines[0]); // The tooltip starts with the card name,
                     Assert.Equal(thai ? Loc.InThai(tool.TipKey) : tool.TipKey, lines[^1]); // then the detail.
                     Assert.False(string.IsNullOrWhiteSpace(texts[1].Text), tool.Id);
                     Assert.False(string.IsNullOrWhiteSpace(lines[1]), tool.Id);

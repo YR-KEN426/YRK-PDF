@@ -1,5 +1,5 @@
-using System.Reflection;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using Yrk.PdfStudio.App;
@@ -14,11 +14,8 @@ public sealed partial class HomePageTests
     private static string[] RecentToolIds(MainWindow window) =>
         WpfTestApp.Descendants(Find<Panel>(window, "HomeRecentToolsPanel")).OfType<Button>().Select(b => (string)b.Tag).ToArray();
 
-    private static void ClickCard(MainWindow window, string id)
-    {
-        var click = typeof(MainWindow).GetMethod("OnHomeCardClick", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        click.Invoke(window, [new Button { Tag = id }, new RoutedEventArgs()]);
-    }
+    private static void ClickCard(MainWindow window, string id) =>
+        Cards(window).Single(b => (string)b.Tag == id).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
 
     [Fact]
     public void The_recent_tools_row_is_above_the_featured_tools_and_shows_the_defaults_at_first()
@@ -28,13 +25,37 @@ public sealed partial class HomePageTests
             var row = Find<StackPanel>(window, "HomeRecentToolsPanel");
             Assert.Equal(Visibility.Visible, row.Visibility);
             Assert.Equal("Recently used", Assert.IsType<TextBlock>(row.Children[0]).Text);
-            Assert.Equal(4, Assert.Single(row.Children.OfType<UniformGrid>()).Columns);
+            var grid = Assert.Single(row.Children.OfType<UniformGrid>());
+            Assert.Equal("recent", grid.Tag);
+            Assert.Equal(4, grid.Columns);
             var header = Find<DockPanel>(window, "HomeFeaturedHeader");
             Assert.Equal("Featured tools", header.Children.OfType<TextBlock>().Single().Text);
             Assert.True(row.TranslatePoint(new Point(), window).Y < header.TranslatePoint(new Point(), window).Y);
             if (app.Model.ShowRecentOnHome) Assert.Empty(HomeRecentTools.Load());
             Assert.Equal(new[] { "combine", "compress", "word", "sign" }, RecentToolIds(window));
-        });
+            Assert.All(grid.Children.OfType<Button>(), chip =>
+            {
+                Assert.Same(window.FindResource("HomeCard"), chip.Style);
+                Assert.Equal(new Thickness(10, 8, 10, 8), chip.Padding);
+                Assert.IsType<ToolTip>(chip.ToolTip);
+                var content = Assert.IsType<Grid>(chip.Content);
+                Assert.Equal(0, content.MinHeight);
+                var icon = Assert.Single(content.Children.OfType<Border>());
+                Assert.Equal(28, icon.Width);
+                Assert.Equal(28, icon.Height);
+                Assert.Equal(new CornerRadius(8), icon.CornerRadius);
+                Assert.Equal(15, Assert.IsType<TextBlock>(icon.Child).FontSize);
+                var title = Assert.Single(Assert.Single(content.Children.OfType<StackPanel>()).Children.OfType<TextBlock>());
+                Assert.Equal(AutomationProperties.GetName(chip), title.Text);
+                Assert.Equal(TextWrapping.NoWrap, title.TextWrapping);
+                Assert.Equal(TextTrimming.CharacterEllipsis, title.TextTrimming);
+            });
+
+            var page = Find<ScrollViewer>(window, "HomePage");
+            var featured = Cards(window);
+            Assert.Equal(8, featured.Count);
+            Assert.All(featured, card => Assert.True(card.TranslatePoint(new Point(0, card.ActualHeight), page).Y <= page.ViewportHeight));
+        }, width: 1366, height: 768);
     }
 
     [Fact]
@@ -57,6 +78,13 @@ public sealed partial class HomePageTests
                 ClickCard(window, "amount");
                 Assert.Equal(new[] { "amount" }, HomeRecentTools.Load());
                 Assert.Equal(new[] { "amount", "combine", "compress", "word" }, HomeRecentTools.Resolve(HomeRecentTools.Load(), MainWindowToolIds(), true));
+
+                PumpUntil(() => RecentToolIds(window).FirstOrDefault() == "amount");
+                var chip = WpfTestApp.Descendants(Find<Panel>(window, "HomeRecentToolsPanel")).OfType<Button>().First();
+                var calls = app.Dialogs.Named("AskAmountWords").Length;
+                app.Dialogs.Answer("AskAmountWords", (object?)null);
+                chip.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                Assert.Equal(calls + 1, app.Dialogs.Named("AskAmountWords").Length);
             }
             finally { app.Model.ShowRecentOnHome = original; }
         });

@@ -331,7 +331,7 @@ public partial class MainWindow
     {
         var ids = HomeRecentTools.Resolve(HomeRecentTools.Load(), KnownToolIds(), _viewModel.ShowRecentOnHome);
         while (HomeRecentToolsPanel.Children.Count > 1) HomeRecentToolsPanel.Children.RemoveAt(1);
-        HomeRecentToolsPanel.Children.Add(CardGrid("recent", ids.Select(id => tools.Single(t => t.Id == id)).ToList()));
+        HomeRecentToolsPanel.Children.Add(CardGrid("recent", ids.Select(id => tools.Single(t => t.Id == id)).ToList(), compact: true));
     }
 
     /// <summary>Builds the row again (the history was cleared, or the recent-files option changed).</summary>
@@ -341,12 +341,12 @@ public partial class MainWindow
         BuildHomeCards();
     }
 
-    private UniformGrid CardGrid(string kind, List<HomeTool> tools)
+    private UniformGrid CardGrid(string kind, List<HomeTool> tools, bool compact = false)
     {
         var grid = new UniformGrid { Tag = kind, Margin = new Thickness(-7, 0, -7, 0) };
         foreach (var tool in tools)
         {
-            grid.Children.Add(MakeCard(tool));
+            grid.Children.Add(MakeCard(tool, compact));
         }
 
         _homeGrids.Add(grid);
@@ -355,37 +355,57 @@ public partial class MainWindow
 
     private const double HomeCardTitleLine = 20;
 
-    private Button MakeCard(HomeTool tool)
+    private static readonly string[] HomeTitleBreakPrefixes = ["จำนวนเงิน"];
+
+    private static string HomeTitleWithBreaks(string title)
+    {
+        const char wordBreak = '\u200B';
+        if (title.Contains(wordBreak)) return title;
+
+        foreach (var prefix in HomeTitleBreakPrefixes)
+        {
+            if (title.Length > prefix.Length && title.StartsWith(prefix, StringComparison.Ordinal))
+                return title.Insert(prefix.Length, "\u200B");
+        }
+
+        return title;
+    }
+
+    private Button MakeCard(HomeTool tool, bool compact = false)
     {
         var category = CategoryOf(tool.Category);
         var icon = ThemeResources.Apply(new Border
         {
-            Width = 36,
-            Height = 36,
-            CornerRadius = new CornerRadius(10),
+            Width = compact ? 28 : 36,
+            Height = compact ? 28 : 36,
+            CornerRadius = new CornerRadius(compact ? 8 : 10),
             Child = ThemeResources.Apply(new TextBlock
             {
                 Style = (Style)FindResource("IconText"),
                 Text = tool.Glyph,
-                FontSize = 18,
+                FontSize = compact ? 15 : 18,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
             }, (TextBlock.ForegroundProperty, category.Brush)),
         }, (Border.BackgroundProperty, category.SoftBrush));
-        // Titles may take two lines (a 4-column card is too narrow for the longest Thai and English names);
-        // every card reserves room for two, so cards in a row and across sections keep one height.
+        // Full cards reserve two title lines so cards keep one height across rows and sections.
         var text = new StackPanel { Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         text.Children.Add(new TextBlock
         {
-            Text = tool.Title, FontWeight = FontWeights.SemiBold, FontSize = 14, TextWrapping = TextWrapping.Wrap, TextTrimming = TextTrimming.CharacterEllipsis,
-            LineHeight = HomeCardTitleLine, LineStackingStrategy = LineStackingStrategy.BlockLineHeight, MaxHeight = HomeCardTitleLine * 2,
+            Text = HomeTitleWithBreaks(tool.Title), FontWeight = FontWeights.SemiBold, FontSize = 14,
+            TextWrapping = compact ? TextWrapping.NoWrap : TextWrapping.Wrap, TextTrimming = TextTrimming.CharacterEllipsis,
+            LineHeight = HomeCardTitleLine, LineStackingStrategy = LineStackingStrategy.BlockLineHeight, MaxHeight = HomeCardTitleLine * (compact ? 1 : 2),
             Tag = UiTranslator.KeepText,
         });
-        text.Children.Add(ThemeResources.Apply(new TextBlock
+        if (!compact)
         {
-            Text = tool.Text, FontSize = 12, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis, Tag = UiTranslator.KeepText,
-        }, (TextBlock.ForegroundProperty, "HomeMutedTextBrush")));
-        var content = new Grid { MinHeight = HomeCardTitleLine * 2 + 18 };
+            text.Children.Add(ThemeResources.Apply(new TextBlock
+            {
+                Text = tool.Text, FontSize = 12, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis, Tag = UiTranslator.KeepText,
+            }, (TextBlock.ForegroundProperty, "HomeMutedTextBrush")));
+        }
+
+        var content = new Grid { MinHeight = compact ? 0 : HomeCardTitleLine * 2 + 18 };
         content.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         content.Children.Add(icon);
@@ -409,6 +429,7 @@ public partial class MainWindow
             Style = (Style)FindResource("HomeCard"), Content = content, Tag = tool.Id,
             ToolTip = new ToolTip { Style = (Style)FindResource("CardToolTip"), Content = tip },
         };
+        if (compact) card.Padding = new Thickness(10, 8, 10, 8);
         ToolTipService.SetInitialShowDelay(card, 600);
         AutomationProperties.SetName(card, tool.Title);
         card.Click += OnHomeCardClick;

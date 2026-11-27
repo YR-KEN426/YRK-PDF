@@ -710,6 +710,7 @@
 
     <Style x:Key="HomeCard" TargetType="Button">
         <Setter Property="Margin" Value="7" />
+        <Setter Property="Padding" Value="16" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource HomeTextBrush}" />
@@ -720,7 +721,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="Card" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource HomeBorderBrush}" BorderThickness="1"
-                            CornerRadius="14" Padding="16">
+                            CornerRadius="14" Padding="{TemplateBinding Padding}">
                         <Border.RenderTransform>
                             <TranslateTransform x:Name="Lift" Y="0" />
                         </Border.RenderTransform>

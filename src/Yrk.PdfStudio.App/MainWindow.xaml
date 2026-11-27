@@ -1958,13 +1958,13 @@
                         </Grid>
 
                         <!-- Recently used: the 4 tools opened last (or the defaults), newest on the left; filled in MainWindow.Home.cs. -->
-                        <StackPanel x:Name="HomeRecentToolsPanel" Margin="0,28,0,0">
-                            <TextBlock Text="Recently used" FontSize="17" FontWeight="Bold" Margin="0,0,0,6" Foreground="{DynamicResource HomeTextBrush}" />
+                        <StackPanel x:Name="HomeRecentToolsPanel" Margin="0,16,0,0">
+                            <TextBlock Text="Recently used" FontSize="15" FontWeight="Bold" Margin="0,0,0,4" Foreground="{DynamicResource HomeTextBrush}" />
                         </StackPanel>
 
                         <!-- Tools: the featured ones first; "All" shows every tool by category (MainWindow.Home.cs). The category
                              buttons are a real TabControl, so a screen reader hears tabs and which one is selected. -->
-                        <DockPanel x:Name="HomeFeaturedHeader" Margin="0,24,0,6">
+                        <DockPanel x:Name="HomeFeaturedHeader" Margin="0,14,0,4">
                             <Button x:Name="HomeAllToolsLink" DockPanel.Dock="Right" Style="{StaticResource HomeLink}" Click="OnHomeAllToolsClick" />
                             <TextBlock Text="Featured tools" FontSize="17" FontWeight="Bold" VerticalAlignment="Center"
                                        Foreground="{DynamicResource HomeTextBrush}" />
