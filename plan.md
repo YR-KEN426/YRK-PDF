@@ -332,5 +332,5 @@
 ## ส่งต่อ (2026-11-27 ค่ำ, ก่อน Ken clear session)
 - **ทำถึง:** 11d ✔, 11e ย้อนออกแล้ว (driver ไม่ทำตามแนว/ขนาด), 11f ✔ (dpi 200, ข้อความตอบช้า, เช็กถาดว่าง), แก้ Toshiba: progress ผ่าน AsTask (90e8656) + อ่านหน้าหลังงานจบ (44fadde)
 - **ยังไม่ผ่าน:** Toshiba 0x80000019 ในแอปยังเกิดเป็นบางครั้ง (ล่าสุด Duplex 200 dpi) ทั้งที่สคริปต์ตรงผ่าน 8/8 → ดูรายการ "ยังไม่จบ" ในสถานะ; Epson ผ่าน Wi-Fi ค้างแผ่น 2 (ปัญหา WSD)
-- **ข้อควรระวัง:** เทสต์ทั้งชุดยังไม่ได้รันหลัง 44fadde; ห้ามสั่งสแกนจริงเองโดยไม่มี Ken; สคริปต์ทดสอบอยู่ที่ `tools/ScanProbe/winrt-feeder-probe.ps1` (ลบโฟลเดอร์ winrt-fmt-* หลังใช้ เพราะมีภาพเอกสารจริง)
+- **ข้อควรระวัง:** เทสต์ทั้งชุดหลัง 44fadde: ผ่าน 3841 ล้ม 2 ข้าม 10 — ล้ม `WindowSizingTests.Scan_adjustments_scroll_and_scanner_controls_wrap(scale: 2, th/en)` น่าจะมาจากไอคอนกระดาษ + ข้อความใหม่ใน `ScanDialog.xaml` (7759b15) ที่ 200% ต้องแก้ก่อนทำอย่างอื่น; ห้ามสั่งสแกนจริงเองโดยไม่มี Ken; สคริปต์ทดสอบอยู่ที่ `tools/ScanProbe/winrt-feeder-probe.ps1` (ลบโฟลเดอร์ winrt-fmt-* หลังใช้ เพราะมีภาพเอกสารจริง)
 - **คำสั่งถัดไป:** `dotnet test tests/Yrk.PdfStudio.Core.Tests -c Release` → แล้วลองตัด progress ออกจาก `WinRtFeederScanner` (นับหน้าจากไฟล์ตอนจบ) ทำ build ทดสอบให้ Ken ลอง Toshiba Duplex 3 ครั้ง
