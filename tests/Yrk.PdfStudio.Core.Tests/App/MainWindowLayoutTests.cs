@@ -62,7 +62,7 @@ public sealed class MainWindowLayoutTests
                     Yrk.PdfStudio.App.Localization.Loc.InThai("Show or hide the sidebar (F4)"));
                 var groups = ((string Group, (string Keys, string Action)[] Items)[])typeof(Yrk.PdfStudio.App.Views.ShortcutsDialog)
                     .GetField("Groups", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
-                var shortcut = Assert.Single(groups.SelectMany(group => group.Items).Where(item => item.Keys == "F4"));
+                var shortcut = Assert.Single(groups.SelectMany(group => group.Items), item => item.Keys == "F4");
                 Assert.Equal("Show or hide the sidebar", shortcut.Action);
                 Assert.Equal("แสดงหรือซ่อนแถบด้านข้าง", Yrk.PdfStudio.App.Localization.Loc.InThai(shortcut.Action));
                 Assert.True(app.Model.IsSidebarOpen);
@@ -291,7 +291,7 @@ public sealed class MainWindowLayoutTests
                 Settle();
                 Assert.Equal(Visibility.Visible, controls.Visibility);
                 Assert.True(editor.IsKeyboardFocusWithin);
-                Assert.Empty(application.Errors.Where(e => !e.Contains("Cannot find governing") && !e.StartsWith("System.Windows.Data Error: 2", StringComparison.Ordinal)));
+                Assert.DoesNotContain(application.Errors, e => !e.Contains("Cannot find governing") && !e.StartsWith("System.Windows.Data Error: 2", StringComparison.Ordinal));
                 return true;
             }
             finally { window.Close(); AwaitBatch(harness.DisposeAsync().AsTask()); }
@@ -398,7 +398,7 @@ public sealed class MainWindowLayoutTests
 
                 Assert.Equal(2, window.Tabs.Count);
                 Assert.Equal(alreadyOpen ? new[] { b, a } : new[] { a, b }, window.Tabs.Select(t => t.DocumentPath));
-                Assert.Equal(a, Assert.Single(window.Tabs.Where(t => t.IsActiveTab)).DocumentPath);
+                Assert.Equal(a, Assert.Single(window.Tabs, t => t.IsActiveTab).DocumentPath);
                 if (!alreadyOpen) Assert.Same(first.Model, window.Tabs[0]);
                 Assert.Single(models.SelectMany(m => m.Dialogs.Named("ShowError")));
                 Assert.Single(models.SelectMany(m => m.Dialogs.Named("PromptPassword")));
@@ -409,7 +409,7 @@ public sealed class MainWindowLayoutTests
                 active.Dialogs.Answer("PickPdfFiles", (object)new[] { b });
                 AwaitBatch(active.Model.OpenCommand.ExecuteAsync(null));
                 Assert.Equal(2, window.Tabs.Count);
-                Assert.Equal(b, Assert.Single(window.Tabs.Where(t => t.IsActiveTab)).DocumentPath);
+                Assert.Equal(b, Assert.Single(window.Tabs, t => t.IsActiveTab).DocumentPath);
                 return true;
             }
             finally

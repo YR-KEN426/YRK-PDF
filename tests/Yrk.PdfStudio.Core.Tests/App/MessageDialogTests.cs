@@ -92,7 +92,7 @@ public sealed class MessageDialogTests
                         Assert.Same(Application.Current.Resources[buttons[i].IsDefault ? "PrimaryButton" : "SecondaryButton"], buttons[i].Style);
                     }
                     var defaultIndex = site switch { "default-no" or "clear-recent" or "cut" => 1, "scan" => 2, _ => 0 };
-                    Assert.Same(buttons[defaultIndex], Assert.Single(buttons.Where(b => b.IsDefault)));
+                    Assert.Same(buttons[defaultIndex], Assert.Single(buttons, b => b.IsDefault));
                     Assert.Same(buttons[defaultIndex], FocusManager.GetFocusedElement(dialog));
                     if (site == "save") Assert.Equal(Loc.F("Save changes to \"{0}\"?", "example.pdf"), ((TextBlock)dialog.FindName("MessageText")).Text);
                     if (site == "scan") Assert.Equal(Loc.F("There are {0} unsaved pages. Close anyway?", 0), ((TextBlock)dialog.FindName("MessageText")).Text);
@@ -220,7 +220,7 @@ public sealed class MessageDialogTests
                     Assert.Same(privacy, dialog.Owner);
                     Assert.Equal(Loc.T("The recent files list and opening times will always be cleared. Choose any reading data to clear too."), ((TextBlock)dialog.FindName("MessageText")).Text);
                     var buttons = ((WrapPanel)dialog.FindName("Buttons")).Children.OfType<Button>().ToArray();
-                    Assert.Equal(MessageBoxResult.Cancel, Assert.Single(buttons.Where(button => button.IsDefault)).Tag);
+                    Assert.Equal(MessageBoxResult.Cancel, Assert.Single(buttons, button => button.IsDefault).Tag);
                 }
                 catch (Exception ex) { failure = ex; }
                 finally { dialog.Close(); }

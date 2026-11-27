@@ -386,7 +386,7 @@ public sealed partial class HomePageTests
             var (name, items) = read.Result;
             Assert.Equal("Tool categories", name);
             Assert.Equal(8, items.Length);
-            Assert.Equal("Accounting", Assert.Single(items.Where(i => i.IsSelected)).Name);
+            Assert.Equal("Accounting", Assert.Single(items, i => i.IsSelected).Name);
         });
     }
 

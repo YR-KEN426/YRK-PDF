@@ -21,7 +21,7 @@ public sealed class AppFormTests
         // Load through the app's field pipeline, including its edit callback.
         await (Task)typeof(MainViewModel).GetMethod("LoadFormFieldsAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
             .Invoke(app.Model, [AppTextEditTests.Document(app), app.Model.Pages[0]])!;
-        var field = Assert.Single(app.Model.Pages[0].Fields.Where(f => f.Field.Name == "Example"));
+        var field = Assert.Single(app.Model.Pages[0].Fields, f => f.Field.Name == "Example");
         field.Text = value;
         Assert.True(app.Model.IsDirty);
         var output = app.PathFor("filled.pdf");

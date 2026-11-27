@@ -355,7 +355,7 @@ public sealed class ExportTests : IDisposable
         Assert.Equal(1, result.PicturePages);
         using (var zip = ZipFile.OpenRead(wordOutput))
         {
-            Assert.Single(zip.Entries.Where(e => e.FullName.StartsWith("word/media/", StringComparison.Ordinal)));
+            Assert.Single(zip.Entries, e => e.FullName.StartsWith("word/media/", StringComparison.Ordinal));
             var xml = Xml(zip, "word/document.xml").ToString();
             Assert.Contains("Monthly report", xml, StringComparison.Ordinal);
             Assert.Contains("ภาษาไทย", xml, StringComparison.Ordinal);

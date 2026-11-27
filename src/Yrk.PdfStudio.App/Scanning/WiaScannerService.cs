@@ -17,11 +17,17 @@ public sealed class WiaScannerService : IScannerService
     private const string FlatbedCategory = "{FB607B1F-43F3-488B-855B-FB703EC342A6}";
     private const string FeederCategory = "{FE131934-F84C-42AD-8DA4-6129CDDD7288}";
     private readonly Func<object?> _deviceManagerFactory;
+    private readonly Func<string?, ScanSettings, IProgress<ScannedPage>, CancellationToken, Task<bool>> _feederScanner;
 
     public WiaScannerService() : this(CreateManager) { }
 
     // A managed factory lets tests exercise an empty inventory and unavailable WIA without COM.
-    internal WiaScannerService(Func<object?> deviceManagerFactory) => _deviceManagerFactory = deviceManagerFactory;
+    internal WiaScannerService(Func<object?> deviceManagerFactory,
+        Func<string?, ScanSettings, IProgress<ScannedPage>, CancellationToken, Task<bool>>? feederScanner = null)
+    {
+        _deviceManagerFactory = deviceManagerFactory;
+        _feederScanner = feederScanner ?? WinRtFeederScanner.TryScanAsync;
+    }
 
     public Task<IReadOnlyList<ScanDevice>> ListDevicesAsync(CancellationToken cancellationToken = default) => ScannerSta.RunAsync<IReadOnlyList<ScanDevice>>(() =>
     {
@@ -65,11 +71,40 @@ public sealed class WiaScannerService : IScannerService
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(progress);
         settings.Validate();
+        return settings.Source is ScanSource.Feeder or ScanSource.Duplex
+            ? ScanFeederAsync(device, settings, progress, cancellationToken)
+            : ScanWiaAsync(device, settings, progress, cancellationToken);
+    }
+
+    private async Task ScanFeederAsync(ScanDevice device, ScanSettings settings, IProgress<ScannedPage> progress, CancellationToken ct)
+    {
+        var pnpId = await ScannerSta.RunAsync(() =>
+        {
+            using var objects = new ComObjects();
+            var infos = objects.Own(Get(Manager(objects), "DeviceInfos"));
+            for (var i = 1; i <= Number(Get(infos, "Count")); i++)
+            {
+                ct.ThrowIfCancellationRequested();
+                using var entry = new ComObjects();
+                var info = entry.Own(Item(infos, i));
+                if (Number(Get(info, "Type")) == 1 && string.Equals(Get(info, "DeviceID").ToString(), device.Id, StringComparison.Ordinal))
+                    return PropertyValue(info, 16, entry)?.ToString(); // WIA_DIP_PNP_ID, not the WIA device ID or display name.
+            }
+            throw new ScannerException(ScannerErrorKind.NoDevice, "The selected scanner was not found.");
+        }, ct).ConfigureAwait(false);
+        // WinRT activation and acquisition run on a pool MTA, never the UI or the WIA STA.
+        if (await Task.Run(() => _feederScanner(pnpId, settings, progress, ct), CancellationToken.None).ConfigureAwait(false)) return;
+        await ScanWiaAsync(device, settings, progress, ct, [WinRtFeederScanner.FallbackNotice]).ConfigureAwait(false);
+    }
+
+    private Task<bool> ScanWiaAsync(ScanDevice device, ScanSettings settings, IProgress<ScannedPage> progress,
+        CancellationToken cancellationToken, IReadOnlyList<string>? initialNotices = null)
+    {
         return ScannerSta.RunAsync(() =>
         {
             using var objects = new ComObjects();
             var connected = Connect(device, objects, cancellationToken);
-            var notices = new List<string>();
+            var notices = new List<string>(initialNotices ?? []);
             var sources = Sources(connected, objects);
             var source = sources.Contains(settings.Source) ? settings.Source : sources[0];
             if (source != settings.Source) notices.Add($"Paper source adjusted from {settings.Source} to {source}.");

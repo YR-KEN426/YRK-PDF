@@ -252,7 +252,7 @@ public sealed partial class HomePageTests
         {
             var thai = Find<RadioButton>(window, "HomeThai");
             var english = Find<RadioButton>(window, "HomeEnglish");
-            Assert.True(TopBarElements(window).Contains(thai));
+            Assert.Contains(thai, TopBarElements(window));
             Assert.Equal("ไทย (Thai)", AutomationProperties.GetName(thai));
             Assert.Equal("English", AutomationProperties.GetName(english));
             Assert.True(english.IsChecked);

@@ -298,26 +298,26 @@ public sealed class ReadingMarksUiTests
                     window.UpdateLayout();
                 }
                 Layout();
-                var binding = Assert.Single(window.InputBindings.OfType<KeyBinding>().Where(b => b.Key == Key.D && b.Modifiers == ModifierKeys.Control));
+                var binding = Assert.Single(window.InputBindings.OfType<KeyBinding>(), b => b.Key == Key.D && b.Modifiers == ModifierKeys.Control);
                 Assert.Same(app.Model.ReadingMarkCommand, binding.Command);
                 var pages = (ItemsControl)window.FindName("PageItems");
                 var ribbons = Descendants<ContentControl>(pages).Where(c => c.Style == window.Resources["ReadingMarkOverlay"]).ToArray();
                 Assert.Equal(3, ribbons.Length);
-                var visible = Assert.Single(ribbons.Where(c => c.Visibility == Visibility.Visible));
+                var visible = Assert.Single(ribbons, c => c.Visibility == Visibility.Visible);
                 Assert.Equal(2, Assert.IsType<ReadingMarkViewModel>(visible.Content).PageIndex);
                 Assert.False(visible.IsHitTestVisible);
                 Assert.Equal(Brushes.MediumPurple, Assert.Single(Descendants<System.Windows.Shapes.Path>(visible)).Fill);
 
                 var thumbnails = (ListBox)window.FindName("ThumbnailList");
-                var thumbnailRibbon = Assert.Single(Descendants<ContentControl>(thumbnails)
-                    .Where(c => c.Style == window.Resources["ReadingMarkOverlay"] && c.Visibility == Visibility.Visible));
+                var thumbnailRibbon = Assert.Single(Descendants<ContentControl>(thumbnails),
+                    c => c.Style == window.Resources["ReadingMarkOverlay"] && c.Visibility == Visibility.Visible);
                 Assert.Equal(2, Assert.IsType<ReadingMarkViewModel>(thumbnailRibbon.Content).PageIndex);
 
                 var list = (ListBox)window.FindName("ReadingMarkList");
                 var tab = Ancestor<TabItem>(list)!;
                 tab.IsSelected = true;
                 Layout();
-                var row = Assert.Single(Descendants<Border>(list).Where(b => b.ContextMenu is not null));
+                var row = Assert.Single(Descendants<Border>(list), b => b.ContextMenu is not null);
                 row.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left)
                     { RoutedEvent = UIElement.MouseLeftButtonUpEvent });
                 Assert.Equal(2, app.Model.CurrentPageIndex);

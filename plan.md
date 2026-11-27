@@ -214,6 +214,18 @@
 - **ไฟล์ที่แก้ได้:** csproj ทั้งสอง, `Scanning/WiaScannerService.cs`, `Scanning/WinRtFeederScanner.cs` (ใหม่), `Localization/th.json` (ถ้ามี notice ใหม่), เทสต์ใน `tests/Yrk.PdfStudio.Core.Tests`
 - **ทดสอบ:** เทสต์หน่วยของข้อ 3, เทสต์เดิมทั้งชุดผ่าน, build Release analyzers 0; Claude ลองกับ L6270 (5 แผ่น ถาดป้อน) ผ่านแอปจริง; Ken ลองสแกน 2 หน้า/สีเทา/ยกเลิกกลางทาง
 
+ผลขั้น 11c (2026-11-27):
+- [x] ข้อ 1–3: เปลี่ยน App/Tests เป็น `net10.0-windows10.0.19041.0`, กำหนด `SupportedOSPlatformVersion=10.0.17763.0`; Feeder/Duplex ใช้ WinRT และ fallback WIA พร้อม notice; ไม่เปลี่ยนเนื้อหา flatbed/preview/ค้นหาเครื่องของ WIA หรือ MapError/ข้อความ error เดิม
+- [x] จับคู่ด้วย WIA DeviceInfo property 16 (PnP ID String) → `FromIdAsync` และตรวจ `ImageScanner.DeviceId` แบบ `OrdinalIgnoreCase`; อ่าน property จริงยืนยันตรงทั้ง Epson และ Toshiba โดยไม่เรียกสแกน (Epson feeder=true/duplex=false, Toshiba feeder=true/duplex=true)
+- [x] ใช้โฟลเดอร์สุ่มและ lock ของ `ScanSession` เดิม ลบผ่าน `Dispose` ใน `finally`; Cancel ล้มเหลวก็ต้องรอ native operation จบก่อน cleanup และเก็บหน้าที่อ่านได้เมื่อยกเลิก/ผิดพลาด
+- [x] Build Release ทั้ง solution เปิด analyzers ตามปกติ: 0 warning / 0 error; แก้ assertion ตาม xUnit warnings เดิม 19 จุดในเทสต์ 11 ไฟล์ โดยคง predicate เดิม
+- [x] `dotnet test tests/Yrk.PdfStudio.Core.Tests -c Release`: ผ่าน 3811, ล้มเหลว 0, ข้าม 10 (รวมหน่วยทดสอบ WinRT ใหม่ 45 กรณี)
+- [x] วัด publish self-contained win-x64: ก่อน 166,876,337 bytes = 166.88 MB (159.15 MiB, 309 ไฟล์); หลัง 192,340,173 bytes = 192.34 MB (183.43 MiB, 311 ไฟล์); เพิ่ม 25.46 MB โดย MB = 1,000,000 bytes รอบวัดขนาดปิด analyzer เฉพาะ command line และฝั่งหลังใช้ Core ที่ build ตรวจแล้ว; รอบตรวจ Release ด้านบนเปิดตามปกติ
+- [ ] ลองสแกนจริงผ่านแอป (L6270 5 แผ่น/สองหน้า/สีเทา/ยกเลิก): ไม่ได้สั่งเองตามข้อห้ามของ Ken
+- หมายเหตุสภาพแวดล้อม: หลัง build ที่ได้ 0 warning แล้ว restore ระหว่าง publish/เทสต์รอบสุดท้ายมี NU1900 เพราะ sandbox ติดต่อ NuGet vulnerability feed ไม่ได้; ไม่ได้ปิด audit หรือ suppress warning และรอ refresh cache ผ่าน PowerShell ปกติ
+- ไฟล์หลัก: csproj ของ App/Tests, `Scanning/WiaScannerService.cs`, `Scanning/WinRtFeederScanner.cs` (ใหม่), `Localization/th.json`, `WinRtFeederScannerTests.cs` (ใหม่), `plan.md`
+- เทสต์เดิมที่ปรับ assertion เท่านั้น: `App/AccessibilityGuardTests.cs`, `App/AppConvertScanTests.cs`, `App/AppFormTests.cs`, `App/HomePageCardsTests.cs`, `App/HomePageTests.cs`, `App/MainWindowLayoutTests.cs`, `App/MessageDialogTests.cs`, `App/ReadingMarksUiTests.cs`, `ErrorUsageGuardTests.cs`, `ExportTests.cs`, `SignaturePhotoTests.cs`
+
 ## ขั้น 11d: หน้า Home — เครื่องมือเด่น + ใช้ล่าสุด (Ken อนุมัติ 2026-11-27) — `gpt-6.1-sol` · medium (ทำหลัง 11c เพราะชน th.json)
 ที่มา: หัวข้อ "เครื่องมือที่ใช้บ่อย" ทำให้คนเข้าใจว่าแอปจำพฤติกรรม แต่จริงเป็นรายการตายตัว (`MainWindow.Home.cs:55`, บรีฟ 4.0)
 1. **เปลี่ยนชื่อ + รายการ:** หัวข้อ "Frequently used tools" → **"Featured tools" / "เครื่องมือเด่น"**; ปุ่มแท็บ "Frequently used" → "Featured" / "เครื่องมือเด่น"; รายการ 8 ใบ (ลำดับนี้): `etax`, `certified`, `stamp`, `amount`, `scanpdf`, `convertscan`, `digital`, `dwg`; ตาราง 4×2 เหมือนเดิม; คงลิงก์ "เครื่องมือทั้งหมด →"
@@ -274,7 +286,7 @@
   - [ ] Ken ยืนยันสำเนากุญแจเซ็นอัปเดตนอกเครื่อง
   - [x] (Codex gpt-6.1-sol medium; Release build analyzers 0 warning; เทสต์ Locali|Translation|Privacy 31/31; MSIX `msix-test/` build ก่อนแก้นี้ ยังไม่มีข้อความใหม่) ข้อความเตือนรุ่น Store ใน PrivacyDialog: ตอนนี้ทุกรุ่นขึ้น "ถอนแล้วไม่ลบโฟลเดอร์ข้อมูล" ซึ่งผิดสำหรับ MSIX (ผลทดสอบ 2026-11-11: ถอนแล้วข้อมูลหาย) → รุ่นที่ `UsesStoreUpdates` ต้องเตือนว่าถอนแล้วข้อมูลที่สร้างในรุ่นนี้หาย ให้สำรองก่อน
 - [x] ขั้น 11b สแกนจากถาดป้อนต่อเนื่อง + ข้อความตามแหล่งกระดาษ (ข้อ 1–3: Release App analyzers 0 warning/0 error; เทสต์ filter Scan|Wia|Locali|Translation ผ่าน 412, ข้าม benchmark 1)
-- [ ] ขั้น 11c ถาดป้อน/สองหน้าใช้ Windows.Devices.Scanners
+- [x] ขั้น 11c ข้อ 1–3 และทดสอบอัตโนมัติ ถาดป้อน/สองหน้าใช้ Windows.Devices.Scanners (Release analyzers 0 warning/0 error; เทสต์ผ่าน 3811 ข้าม 10; ยังไม่สั่งสแกนจริง และมีหมายเหตุ NuGet audit ด้านบน)
 - [ ] ขั้น 11d หน้า Home: เครื่องมือเด่น + ใช้ล่าสุด + ภาพเงาตอนลาก + ไฟล์ล่าสุดซ้ำ
 - [ ] ขั้น 12 ตรวจรอบสุดท้าย + ปล่อยรุ่น
 

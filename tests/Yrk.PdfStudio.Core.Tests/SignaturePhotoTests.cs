@@ -41,7 +41,7 @@ public sealed class SignaturePhotoTests(ITestOutputHelper output)
         Measure(photo, Assert.IsAssignableFrom<BitmapSource>(SignatureImaging.CleanPhoto(photo.Image, trim: false)));
         var trimmed = Assert.IsAssignableFrom<BitmapSource>(SignatureImaging.CleanPhoto(photo.Image));
         Assert.Equal(482, trimmed.PixelWidth); // x=0 through x=475, plus the six-pixel right margin.
-        Assert.True(Pixels(trimmed).Where((_, i) => i % (trimmed.PixelWidth * 4) == 3).Any(a => a > 200));
+        Assert.Contains(Pixels(trimmed).Where((_, i) => i % (trimmed.PixelWidth * 4) == 3), a => a > 200);
         return true;
     });
 

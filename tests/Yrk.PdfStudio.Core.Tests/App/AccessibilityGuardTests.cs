@@ -172,9 +172,9 @@ public sealed class AccessibilityGuardTests
             try
             {
                 var buttons = Tree(window).OfType<Button>().ToArray();
-                Assert.Same(window.FindName("OkButton"), Assert.Single(buttons.Where(b => b.IsDefault)));
+                Assert.Same(window.FindName("OkButton"), Assert.Single(buttons, b => b.IsDefault));
                 Assert.False(((Button)window.FindName("OkButton")).IsCancel);
-                Assert.Single(buttons.Where(b => b.IsCancel));
+                Assert.Single(buttons, b => b.IsCancel);
             }
             finally { window.Close(); }
             return true;

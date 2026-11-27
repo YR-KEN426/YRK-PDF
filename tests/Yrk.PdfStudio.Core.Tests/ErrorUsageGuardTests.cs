@@ -112,7 +112,7 @@ public sealed class ErrorUsageGuardTests
     {
         var source = File.ReadAllText(Path.Combine(AppSource, "Services", "IDialogService.cs"));
         Assert.DoesNotMatch(@"\bShowError\s*\(\s*(?:string|String|System\.String)\b", source);
-        var method = Assert.Single(typeof(IDialogService).GetMethods().Where(m => m.Name == "ShowError"));
+        var method = Assert.Single(typeof(IDialogService).GetMethods(), m => m.Name == "ShowError");
         Assert.Equal(typeof(ErrorInfo), method.GetParameters()[0].ParameterType);
     }
 

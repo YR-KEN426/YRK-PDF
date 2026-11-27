@@ -696,6 +696,6 @@ public sealed class AppConvertScanTests
         Assert.Empty(Directory.GetFiles(app.Folder, "*.yrk-tmp", SearchOption.AllDirectories));
         var work = PdfTemporaryFiles.Shared.GetFolder("convertscan");
         Assert.Empty(Directory.GetDirectories(work));
-        Assert.Empty(Directory.GetFiles(work).Where(p => Path.GetFileName(p) != ".session-lock"));
+        Assert.DoesNotContain(Directory.GetFiles(work), p => Path.GetFileName(p) != ".session-lock");
     }
 }
