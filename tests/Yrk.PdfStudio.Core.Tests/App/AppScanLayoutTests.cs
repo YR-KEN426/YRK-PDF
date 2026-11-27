@@ -254,7 +254,10 @@ public sealed class AppScanLayoutTests
                     Assert.Equal(state == "empty" ? 0 : state == "multi" ? 3 : 1, list.SelectedItems.Count);
                     var hint = (TextBlock)window.FindName("EmptyHint");
                     Assert.Equal(state == "empty", hint.IsVisible);
-                    Assert.Equal(Loc.T("Place a document on the glass, then press Scan"), hint.Text);
+                    // The saved paper source comes from the user's real settings, so follow what was selected.
+                    Assert.Equal(Loc.T(((ComboBox)window.FindName("Sources")).SelectedValue is ScanSource.Feeder or ScanSource.Duplex
+                        ? "Put the pages in the document feeder, then press Scan. All pages are scanned in one go."
+                        : "Place a document on the glass, then press Scan"), hint.Text);
                     var image = (Image)window.FindName("PageImage");
                     Assert.Equal(state != "empty", image.Source is not null);
                     if (state != "empty")

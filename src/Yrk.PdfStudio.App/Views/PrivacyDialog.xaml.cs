@@ -56,7 +56,10 @@ public partial class PrivacyDialog : Window
     {
         if (new DialogService(this).ConfirmClearRecent() is not { } choice) return;
         if (RecentFiles.Clear(choice))
+        {
+            HomeRecentTools.Clear();
             ClearRecentButton.IsEnabled = false;
+        }
         else
             new DialogService(this).ShowInfo(Loc.T("Some recent-file data could not be cleared. Close other programs that may be using it and try again."));
     }

@@ -106,6 +106,33 @@ public static class RecentFiles
 
     public static void Remove(string path) => Remove(path, save: true);
 
+    /// <summary>
+    /// Whether two paths name the same file: compared after normalizing (full path, one kind of separator, no long-path prefix,
+    /// no trailing separator) and ignoring case, so the same file written two ways is one line in the list.
+    /// </summary>
+    internal static bool SameFile(string a, string b) => string.Equals(Normalize(a), Normalize(b), StringComparison.OrdinalIgnoreCase);
+
+    private const string LongPathPrefix = @"\\?\";
+    private const string LongUncPrefix = @"\\?\UNC\";
+
+    private static string Normalize(string path)
+    {
+        try
+        {
+            var full = System.IO.Path.GetFullPath(path.Trim());
+            if (full.StartsWith(LongUncPrefix, StringComparison.OrdinalIgnoreCase)) full = @"\\" + full[LongUncPrefix.Length..];
+            else if (full.StartsWith(LongPathPrefix, StringComparison.Ordinal)) full = full[LongPathPrefix.Length..];
+            var root = System.IO.Path.GetPathRoot(full) ?? string.Empty;
+            return full.Length > root.Length
+                ? full.TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar)
+                : full;
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return path;
+        }
+    }
+
     /// <summary>Clears all local history and reading data, including open tabs.</summary>
     public static bool Clear() => Clear(new ClearRecentChoice(true, true));
 
@@ -154,7 +181,7 @@ public static class RecentFiles
 
     private static void Remove(string path, bool save)
     {
-        foreach (var item in Items.Where(i => string.Equals(i.Path, path, StringComparison.OrdinalIgnoreCase)).ToList())
+        foreach (var item in Items.Where(i => SameFile(i.Path, path)).ToList())
         {
             Items.Remove(item);
         }
@@ -173,7 +200,15 @@ public static class RecentFiles
     private static List<RecentFile> LoadItems()
     {
         var times = LoadTimes();
-        return Load().Select(p => new RecentFile(p, times.TryGetValue(p, out var time) ? time : null)).ToList();
+        var items = new List<RecentFile>();
+        foreach (var p in Load())
+        {
+            // The same file written two ways in an older list shows once (the newest line, the first, is kept).
+            if (items.Any(i => SameFile(i.Path, p))) continue;
+            items.Add(new RecentFile(p, times.TryGetValue(p, out var time) ? time : null));
+        }
+
+        return items;
     }
 
     private static List<string> Load()

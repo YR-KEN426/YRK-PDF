@@ -51,16 +51,16 @@ public partial class MainWindow
         ("security", K("Security"), "SecurityBrush", "SecuritySoftBrush"),
     ];
 
-    /// <summary>The cards of the "Frequently used" view, in this order. Fixed in one place; nothing is counted.</summary>
-    internal static readonly string[] FrequentToolIds = ["combine", "split", "compress", "word", "edittext", "sign", "etax", "dwg"];
+    /// <summary>The cards of the "Featured tools" view, in this order. Fixed in one place; nothing is counted.</summary>
+    internal static readonly string[] FeaturedToolIds = ["etax", "certified", "stamp", "amount", "scanpdf", "convertscan", "digital", "dwg"];
 
-    private const string FrequentTab = "frequent";
+    private const string FeaturedTab = "featured";
     private const string AllTab = "all";
 
-    /// <summary>The buttons in order: Frequently used, All, then the six categories.</summary>
-    internal static readonly string[] HomeTabIds = [FrequentTab, AllTab, .. HomeCategories.Select(c => c.Id)];
+    /// <summary>The buttons in order: Featured, All, then the six categories.</summary>
+    internal static readonly string[] HomeTabIds = [FeaturedTab, AllTab, .. HomeCategories.Select(c => c.Id)];
 
-    private string _homeTab = FrequentTab;
+    private string _homeTab = FeaturedTab;
     private string _homeQuery = string.Empty;
     private bool _buildingTabs;
     private readonly List<UniformGrid> _homeGrids = [];
@@ -159,21 +159,29 @@ public partial class MainWindow
         _homeRecent = new HomeRecentList(dispatcher: Dispatcher) { Enabled = _viewModel.ShowRecentOnHome };
         HomeRecentPanel.DataContext = _homeRecent;
         _homeRecent.PropertyChanged += (_, _) => UpdateHomeLayout();
-        void OnShowRecentChanged(object? sender, EventArgs e) => _homeRecent.Enabled = _viewModel.ShowRecentOnHome;
+        void OnShowRecentChanged(object? sender, EventArgs e)
+        {
+            _homeRecent.Enabled = _viewModel.ShowRecentOnHome;
+            Dispatcher.BeginInvoke(() => RefreshRecentTools());
+        }
+
+        void OnToolHistoryCleared(object? sender, EventArgs e) => Dispatcher.BeginInvoke(() => RefreshRecentTools());
         MainViewModel.ShowRecentOnHomeChanged += OnShowRecentChanged;
+        HomeRecentTools.Cleared += OnToolHistoryCleared;
         Closed += (_, _) =>
         {
             MainViewModel.ShowRecentOnHomeChanged -= OnShowRecentChanged;
+            HomeRecentTools.Cleared -= OnToolHistoryCleared;
             Loc.LanguageChanged -= OnHomeLanguageChanged;
             _homeRecent.Dispose();
         };
         // Each time the page comes back: look at the files again (one deleted meanwhile leaves the list), and start from the
-        // frequently used tools with an empty search.
+        // featured tools with an empty search.
         HomePage.IsVisibleChanged += (_, _) =>
         {
             if (!HomePage.IsVisible) return;
             _ = _homeRecent.RefreshAsync();
-            _homeTab = FrequentTab;
+            _homeTab = FeaturedTab;
             _homeQuery = string.Empty;
             HomeSearchBox.Clear();
             ShowHomeTabs();
@@ -206,9 +214,9 @@ public partial class MainWindow
         HomeTabs.Items.Clear();
         foreach (var id in HomeTabIds)
         {
-            var name = Loc.T(id switch { FrequentTab => "Frequently used", AllTab => "All tools", _ => CategoryOf(id).NameKey });
+            var name = Loc.T(id switch { FeaturedTab => "Featured", AllTab => "All tools", _ => CategoryOf(id).NameKey });
             var header = new StackPanel { Orientation = Orientation.Horizontal };
-            if (id is not (FrequentTab or AllTab))
+            if (id is not (FeaturedTab or AllTab))
             {
                 header.Children.Add(ThemeResources.Apply(new Ellipse { Width = 8, Height = 8, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center },
                     (Shape.FillProperty, CategoryOf(id).Brush)));
@@ -245,17 +253,18 @@ public partial class MainWindow
 
     private bool IsSearching => _homeQuery.Trim().Length > 0;
 
-    /// <summary>The cards of the view chosen: the frequent ones, every category, one category, or the search result.</summary>
+    /// <summary>The cards of the view chosen: the featured ones, every category, one category, or the search result.</summary>
     private void BuildHomeCards()
     {
         HomeCards.Children.Clear();
         _homeGrids.Clear();
         var tools = HomeTools();
         var searching = IsSearching;
-        var frequent = !searching && _homeTab == FrequentTab;
+        var featured = !searching && _homeTab == FeaturedTab;
         HomeDropZone.Visibility = searching ? Visibility.Collapsed : Visibility.Visible;
-        HomeFrequentHeader.Visibility = frequent ? Visibility.Visible : Visibility.Collapsed;
-        HomeTabs.Visibility = !searching && !frequent ? Visibility.Visible : Visibility.Collapsed;
+        HomeFeaturedHeader.Visibility = featured ? Visibility.Visible : Visibility.Collapsed;
+        HomeRecentToolsPanel.Visibility = featured ? Visibility.Visible : Visibility.Collapsed;
+        HomeTabs.Visibility = !searching && !featured ? Visibility.Visible : Visibility.Collapsed;
         HomeAllToolsLink.Tag = UiTranslator.KeepText;
         HomeAllToolsLink.Content = Loc.T("All tools →");
 
@@ -275,9 +284,10 @@ public partial class MainWindow
                 HomeCards.Children.Add(CardGrid("results", found));
             }
         }
-        else if (frequent)
+        else if (featured)
         {
-            HomeCards.Children.Add(CardGrid("frequent", FrequentToolIds.Select(id => tools.Single(t => t.Id == id)).ToList()));
+            BuildRecentToolsRow(tools);
+            HomeCards.Children.Add(CardGrid("featured", FeaturedToolIds.Select(id => tools.Single(t => t.Id == id)).ToList()));
         }
         else
         {
@@ -311,6 +321,24 @@ public partial class MainWindow
 
         UpdateCardColumns();
         UpdateHomeLayout();
+    }
+
+    /// <summary>The ids of every card, to tell a tool of this version from an old or unknown one.</summary>
+    private static string[] KnownToolIds() => HomeTools().Select(t => t.Id).ToArray();
+
+    /// <summary>The 4 tools opened last (or the defaults, see <see cref="HomeRecentTools"/>), newest on the left.</summary>
+    private void BuildRecentToolsRow(List<HomeTool> tools)
+    {
+        var ids = HomeRecentTools.Resolve(HomeRecentTools.Load(), KnownToolIds(), _viewModel.ShowRecentOnHome);
+        while (HomeRecentToolsPanel.Children.Count > 1) HomeRecentToolsPanel.Children.RemoveAt(1);
+        HomeRecentToolsPanel.Children.Add(CardGrid("recent", ids.Select(id => tools.Single(t => t.Id == id)).ToList()));
+    }
+
+    /// <summary>Builds the row again (the history was cleared, or the recent-files option changed).</summary>
+    private void RefreshRecentTools()
+    {
+        if (!IsLoaded || IsSearching || _homeTab != FeaturedTab) return;
+        BuildHomeCards();
     }
 
     private UniformGrid CardGrid(string kind, List<HomeTool> tools)
@@ -388,7 +416,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// 4 columns by 2 rows for the frequent tools (2 by 4 when a card would be under 150 wide); other views as many columns as
+    /// 4 columns by 2 rows for the featured tools (2 by 4 when a card would be under 150 wide); other views as many columns as
     /// fit cards at least 180 wide, up to 4.
     /// </summary>
     private void UpdateCardColumns()
@@ -397,7 +425,7 @@ public partial class MainWindow
         foreach (var grid in _homeGrids)
         {
             grid.Columns = width <= 0 ? 4
-                : (string?)grid.Tag == "frequent" ? ((width - 3 * 14) / 4 >= 150 ? 4 : 2)
+                : (string?)grid.Tag is "featured" or "recent" ? ((width - 3 * 14) / 4 >= 150 ? 4 : 2)
                 : Math.Clamp((int)((width + 14) / (180 + 14)), 1, 4);
         }
     }
@@ -483,6 +511,9 @@ public partial class MainWindow
         {
             return;
         }
+
+        // The one place every way of starting a tool passes (cards, the search, Enter in the search): remember it.
+        if (_viewModel.ShowRecentOnHome) HomeRecentTools.Record(id, KnownToolIds());
 
         var tab = _viewModel;
         switch (id)
@@ -740,11 +771,42 @@ public partial class MainWindow
     /// <summary>While a file is dragged over the window the drop zone's frame turns brand red and its fill a very light red.</summary>
     private void SetHomeDropActive(bool active)
     {
+        SetHomeTooltipsSuspended(active);
         HomeDropFrame.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, active ? "BrandBrush" : "HomeBorderStrongBrush");
         HomeDropFrame.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, active ? "BrandFaintBrush" : "SurfaceBrush");
     }
 
     private void OnWindowDragLeave(object sender, DragEventArgs e) => SetHomeDropActive(false);
+
+    /// <summary>Any drag over the window (files from Explorer too) puts the card tooltips away, see <see cref="SetHomeTooltipsSuspended"/>.</summary>
+    private void OnWindowDragEnter(object sender, DragEventArgs e) => SetHomeTooltipsSuspended(true);
+
+    private bool _homeTooltipsSuspended;
+
+    /// <summary>
+    /// Cause of the "ghost" tooltip: a card tooltip is a separate pop-up window. When a file is dragged in from Explorer, the drag loop
+    /// belongs to the other program, so this window gets no mouse-leave or mouse-move and WPF never closes a tooltip that is open (or
+    /// about to open after its 600 ms delay) over a card, and the pop-up stays on top of the other cards. While a drag is over the
+    /// window the tooltips are closed and turned off; they come back when the drag ends or leaves.
+    /// </summary>
+    private void SetHomeTooltipsSuspended(bool suspended)
+    {
+        if (_homeTooltipsSuspended == suspended) return;
+        _homeTooltipsSuspended = suspended;
+        var pending = new Stack<DependencyObject>();
+        pending.Push(HomePage);
+        while (pending.Count > 0)
+        {
+            var current = pending.Pop();
+            if (current is FrameworkElement { ToolTip: not null } element)
+            {
+                ToolTipService.SetIsEnabled(element, !suspended);
+                if (suspended && element.ToolTip is ToolTip { IsOpen: true } open) open.IsOpen = false;
+            }
+
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(current); i++) pending.Push(VisualTreeHelper.GetChild(current, i));
+        }
+    }
 }
 
 internal static class HomeTextBlockExtensions

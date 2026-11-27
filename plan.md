@@ -287,7 +287,7 @@
   - [x] (Codex gpt-6.1-sol medium; Release build analyzers 0 warning; เทสต์ Locali|Translation|Privacy 31/31; MSIX `msix-test/` build ก่อนแก้นี้ ยังไม่มีข้อความใหม่) ข้อความเตือนรุ่น Store ใน PrivacyDialog: ตอนนี้ทุกรุ่นขึ้น "ถอนแล้วไม่ลบโฟลเดอร์ข้อมูล" ซึ่งผิดสำหรับ MSIX (ผลทดสอบ 2026-11-11: ถอนแล้วข้อมูลหาย) → รุ่นที่ `UsesStoreUpdates` ต้องเตือนว่าถอนแล้วข้อมูลที่สร้างในรุ่นนี้หาย ให้สำรองก่อน
 - [x] ขั้น 11b สแกนจากถาดป้อนต่อเนื่อง + ข้อความตามแหล่งกระดาษ (ข้อ 1–3: Release App analyzers 0 warning/0 error; เทสต์ filter Scan|Wia|Locali|Translation ผ่าน 412, ข้าม benchmark 1)
 - [x] ขั้น 11c ข้อ 1–3 และทดสอบอัตโนมัติ ถาดป้อน/สองหน้าใช้ Windows.Devices.Scanners (Release analyzers 0 warning/0 error; เทสต์ผ่าน 3811 ข้าม 10; ยังไม่สั่งสแกนจริง และมีหมายเหตุ NuGet audit ด้านบน)
-- [ ] ขั้น 11d หน้า Home: เครื่องมือเด่น + ใช้ล่าสุด + ภาพเงาตอนลาก + ไฟล์ล่าสุดซ้ำ
+- [x] ขั้น 11d หน้า Home: เครื่องมือเด่น + ใช้ล่าสุด + ภาพเงาตอนลาก + ไฟล์ล่าสุดซ้ำ (Claude ทำเองเพราะโควตา Codex หมด; Release App build 0 code warning เหลือ NU1900 ของ NuGet; ข้อ 3 ปิด ToolTip ตอนลากไฟล์เข้าหน้าต่าง; ข้อ 4 normalize path ตอนเพิ่ม + แสดงชื่อโฟลเดอร์เมื่อชื่อไฟล์ซ้ำ เพราะ recent.json ตอนนี้ไม่มีรายการซ้ำให้ยืนยันกรณีจริง; เทสต์ทั้งชุด 3823 ผ่าน/ข้าม 10/ล้ม 1 (AppScanLayoutTests อ่าน ScanSource=Feeder จาก settings.json จริงของ Ken ไม่เกี่ยวกับ 11d); Claude ยังต้องดูหน้าจอจริงไทย/อังกฤษ/โหมดมืด)
 - [ ] ขั้น 12 ตรวจรอบสุดท้าย + ปล่อยรุ่น
 
 ## ส่งต่อ (2026-11-26)

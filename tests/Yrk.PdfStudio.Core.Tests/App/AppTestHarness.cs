@@ -15,6 +15,7 @@ internal sealed class AppTestHarness : IAsyncDisposable
     public ScriptedDialogs Dialogs { get; } = new();
     public MainViewModel Model { get; }
     private readonly IDisposable _recentFiles;
+    private readonly IDisposable _homeTools;
     public TrustedCertificateStore TrustedCertificates { get; }
     public string? FailedWritePath { get; private set; }
     public bool PartialFileExistedAtFailure { get; private set; }
@@ -22,6 +23,7 @@ internal sealed class AppTestHarness : IAsyncDisposable
     public AppTestHarness(bool failWriteMidway = false, Func<IPdfDocument, IPdfDocument>? wrapOpenedDocument = null, bool failReopen = false)
     {
         _recentFiles = RecentFiles.UseStorage(PathFor("recent.json"));
+        _homeTools = HomeRecentTools.UseStorage(PathFor("settings.json"));
         var store = DispatchProxy.Create<ISignatureStore, SignatureSecurityTests.TestProxy>();
         ((SignatureSecurityTests.TestProxy)(object)store).Handle = (method, _) => method.Name == "LoadAll"
             ? Array.Empty<SavedSignature>() : throw new InvalidOperationException(method.Name);
@@ -117,6 +119,7 @@ internal sealed class AppTestHarness : IAsyncDisposable
         finally
         {
             _recentFiles.Dispose();
+            _homeTools.Dispose();
             Engine.Dispose();
             Directory.Delete(Folder, recursive: true);
         }

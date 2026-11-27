@@ -51,27 +51,27 @@ public sealed partial class HomePageTests
         Find<Panel>(window, "HomeCards").Children.OfType<StackPanel>().Select(s => AutomationProperties.GetName((DependencyObject)s.Children[0])).ToArray();
 
     [Fact]
-    public void There_are_still_34_cards_and_the_frequent_list_names_real_ones_in_the_agreed_order()
+    public void There_are_still_34_cards_and_the_featured_list_names_real_ones_in_the_agreed_order()
     {
         var tools = Tools();
         Assert.Equal(34, tools.Count);
         Assert.Equal(34, tools.Select(t => t.Id).Distinct().Count());
-        Assert.Equal(new[] { "combine", "split", "compress", "word", "edittext", "sign", "etax", "dwg" }, MainWindow.FrequentToolIds);
-        Assert.All(MainWindow.FrequentToolIds, id => Assert.Contains(tools, t => t.Id == id));
+        Assert.Equal(new[] { "etax", "certified", "stamp", "amount", "scanpdf", "convertscan", "digital", "dwg" }, MainWindow.FeaturedToolIds);
+        Assert.All(MainWindow.FeaturedToolIds, id => Assert.Contains(tools, t => t.Id == id));
         Assert.All(tools, t => Assert.Contains(t.Category, CategoryIds));
     }
 
     [Fact]
-    public void The_start_view_is_frequently_used_with_eight_cards_in_four_columns_and_no_category_buttons()
+    public void The_start_view_is_featured_tools_with_eight_cards_in_four_columns_and_no_category_buttons()
     {
         WithWindow((app, window, _) =>
         {
-            Assert.Equal(MainWindow.FrequentToolIds, CardIds(window));
+            Assert.Equal(MainWindow.FeaturedToolIds, CardIds(window));
             var grid = Assert.Single(Find<Panel>(window, "HomeCards").Children.OfType<System.Windows.Controls.Primitives.UniformGrid>());
             Assert.Equal(4, grid.Columns);
             Assert.Equal(2, (int)Math.Ceiling(grid.Children.Count / (double)grid.Columns));
             Assert.Equal(Visibility.Collapsed, Find<TabControl>(window, "HomeTabs").Visibility);
-            Assert.Equal(Visibility.Visible, Find<DockPanel>(window, "HomeFrequentHeader").Visibility);
+            Assert.Equal(Visibility.Visible, Find<DockPanel>(window, "HomeFeaturedHeader").Visibility);
             Assert.Empty(SectionNames(window)); // No category headings here.
             var link = Find<Button>(window, "HomeAllToolsLink");
             Assert.Equal("All tools →", link.Content);
@@ -117,12 +117,12 @@ public sealed partial class HomePageTests
             var tabs = Find<TabControl>(window, "HomeTabs");
             Assert.Equal(Visibility.Visible, tabs.Visibility);
             var names = tabs.Items.Cast<TabItem>().Select(t => AutomationProperties.GetName(t)).ToArray();
-            Assert.Equal(new[] { "Frequently used", "All tools", "Organize", "Convert", "Edit and sign", "Accounting", "Construction drawings", "Security" }, names);
+            Assert.Equal(new[] { "Featured", "All tools", "Organize", "Convert", "Edit and sign", "Accounting", "Construction drawings", "Security" }, names);
             Assert.Equal(CategoryIds, tabs.Items.Cast<TabItem>().Skip(2).Select(t => (string)t.Tag).ToArray());
             Assert.Equal("all", (string)((TabItem)tabs.SelectedItem).Tag);
             Assert.Equal(names.Skip(2).ToArray(), SectionNames(window)); // Headings follow the buttons.
-            SelectTab(window, "frequent");
-            Assert.Equal(MainWindow.FrequentToolIds, CardIds(window));
+            SelectTab(window, "featured");
+            Assert.Equal(MainWindow.FeaturedToolIds, CardIds(window));
             Assert.Equal(Visibility.Collapsed, tabs.Visibility);
         });
     }
@@ -328,7 +328,7 @@ public sealed partial class HomePageTests
     }
 
     [Fact]
-    public void Coming_back_to_the_start_page_starts_at_frequently_used_with_an_empty_search()
+    public void Coming_back_to_the_start_page_starts_at_featured_tools_with_an_empty_search()
     {
         WithWindow((app, window, _) =>
         {
@@ -338,7 +338,7 @@ public sealed partial class HomePageTests
             WpfTestApp.Await(app.Model.CloseTabAsync(keepAlive: true));
             WpfTestApp.Layout(window);
             Assert.Equal("", Find<TextBox>(window, "HomeSearchBox").Text);
-            Assert.Equal(MainWindow.FrequentToolIds, CardIds(window));
+            Assert.Equal(MainWindow.FeaturedToolIds, CardIds(window));
         });
     }
 
@@ -360,7 +360,7 @@ public sealed partial class HomePageTests
             Assert.All(items, i => Assert.Equal(AutomationControlType.TabItem, i.GetAutomationControlType()));
             var selected = items.Where(i => ((ISelectionItemProvider)i.GetPattern(PatternInterface.SelectionItem)).IsSelected).ToList();
             Assert.Equal("Convert", Assert.Single(selected).GetName());
-            Assert.Equal(new[] { "Frequently used", "All tools", "Organize", "Convert", "Edit and sign", "Accounting", "Construction drawings", "Security" },
+            Assert.Equal(new[] { "Featured", "All tools", "Organize", "Convert", "Edit and sign", "Accounting", "Construction drawings", "Security" },
                 items.Select(i => i.GetName()).ToArray());
         });
     }
@@ -402,7 +402,7 @@ public sealed partial class HomePageTests
             Assert.Contains(tool.TitleKey, keys);
         }
 
-        foreach (var text in new[] { "Frequently used", "Frequently used tools", "All tools →", "{0} tools", "No tools found. Try another word.", "Tool categories" })
+        foreach (var text in new[] { "Featured", "Featured tools", "Recently used", "All tools →", "{0} tools", "No tools found. Try another word.", "Tool categories" })
             Assert.Contains(text, keys);
     }
 

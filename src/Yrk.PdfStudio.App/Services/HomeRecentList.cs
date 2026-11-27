@@ -11,7 +11,7 @@ namespace Yrk.PdfStudio.App.Services;
 public enum RecentKind { Pdf, Cad, Other }
 
 /// <summary>One line of the recent files panel on the start page.</summary>
-public sealed class RecentRow(RecentFile file, string timeText)
+public sealed class RecentRow(RecentFile file, string timeText, string? folderHint = null)
 {
     public string Path { get; } = file.Path;
 
@@ -27,6 +27,17 @@ public sealed class RecentRow(RecentFile file, string timeText)
     public string TimeText { get; } = timeText;
 
     public bool HasTime => TimeText.Length > 0;
+
+    /// <summary>The folder name, only when another line has the same file name (so two files that look alike can be told apart).</summary>
+    public string FolderHint { get; } = folderHint ?? string.Empty;
+
+    /// <summary>The second line of the row: the time, then the folder name when the name is not unique.</summary>
+    public string Detail { get; } = FolderHint2(timeText, folderHint);
+
+    public bool HasDetail => Detail.Length > 0;
+
+    private static string FolderHint2(string timeText, string? folderHint) =>
+        string.IsNullOrEmpty(folderHint) ? timeText : timeText.Length == 0 ? folderHint : timeText + " · " + folderHint;
 
     private static string BadgeFor(string path)
     {
@@ -229,8 +240,10 @@ public sealed class HomeRecentList : INotifyPropertyChanged, IDisposable
     {
         var shown = _enabled ? _found.Take(_expanded ? RecentFiles.MaxCount : CollapsedRows).ToList() : [];
         var now = RecentFiles.UtcNow;
-        var rows = shown.Select(f => new RecentRow(f, RecentTimeText.Format(f.LastOpened, now))).ToList();
-        if (!rows.Select(r => (r.Path, r.TimeText)).SequenceEqual(Rows.Select(r => (r.Path, r.TimeText))))
+        // Two lines with the same file name (in different folders) show their folder name too.
+        var sameName = shown.GroupBy(f => f.Name, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var rows = shown.Select(f => new RecentRow(f, RecentTimeText.Format(f.LastOpened, now), sameName.Contains(f.Name) ? FolderName(f.Folder) : null)).ToList();
+        if (!rows.Select(r => (r.Path, r.Detail)).SequenceEqual(Rows.Select(r => (r.Path, r.Detail))))
         {
             Rows.Clear();
             foreach (var row in rows) Rows.Add(row);
@@ -242,7 +255,14 @@ public sealed class HomeRecentList : INotifyPropertyChanged, IDisposable
         }
     }
 
-    private static bool SamePath(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+    private static bool SamePath(string a, string b) => RecentFiles.SameFile(a, b);
+
+    /// <summary>The last part of a folder path ("Downloads"), or the drive ("C:\") for a root folder.</summary>
+    internal static string FolderName(string folder)
+    {
+        var name = System.IO.Path.GetFileName(folder.TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar));
+        return name.Length > 0 ? name : folder;
+    }
 
     public void Dispose()
     {

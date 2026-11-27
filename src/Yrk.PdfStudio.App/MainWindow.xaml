@@ -14,6 +14,7 @@
         MinHeight="480"
         WindowStartupLocation="CenterScreen"
         AllowDrop="True"
+        PreviewDragEnter="OnWindowDragEnter"
         PreviewDragOver="OnPreviewDragOver"
         DragLeave="OnWindowDragLeave"
         PreviewDrop="OnPreviewDrop"
@@ -1956,11 +1957,16 @@
                             </DockPanel>
                         </Grid>
 
-                        <!-- Tools: the frequently used ones first; "All" shows every tool by category (MainWindow.Home.cs). The category
+                        <!-- Recently used: the 4 tools opened last (or the defaults), newest on the left; filled in MainWindow.Home.cs. -->
+                        <StackPanel x:Name="HomeRecentToolsPanel" Margin="0,28,0,0">
+                            <TextBlock Text="Recently used" FontSize="17" FontWeight="Bold" Margin="0,0,0,6" Foreground="{DynamicResource HomeTextBrush}" />
+                        </StackPanel>
+
+                        <!-- Tools: the featured ones first; "All" shows every tool by category (MainWindow.Home.cs). The category
                              buttons are a real TabControl, so a screen reader hears tabs and which one is selected. -->
-                        <DockPanel x:Name="HomeFrequentHeader" Margin="0,28,0,6">
+                        <DockPanel x:Name="HomeFeaturedHeader" Margin="0,24,0,6">
                             <Button x:Name="HomeAllToolsLink" DockPanel.Dock="Right" Style="{StaticResource HomeLink}" Click="OnHomeAllToolsClick" />
-                            <TextBlock Text="Frequently used tools" FontSize="17" FontWeight="Bold" VerticalAlignment="Center"
+                            <TextBlock Text="Featured tools" FontSize="17" FontWeight="Bold" VerticalAlignment="Center"
                                        Foreground="{DynamicResource HomeTextBrush}" />
                         </DockPanel>
                         <TabControl x:Name="HomeTabs" Style="{StaticResource HomeTabs}" Margin="0,28,0,14" Visibility="Collapsed"
@@ -2029,11 +2035,11 @@
                                                 </Border>
                                                 <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
                                                     <TextBlock Text="{Binding Name}" FontSize="13" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource HomeTextBrush}" />
-                                                    <TextBlock Text="{Binding TimeText}" FontSize="12" Foreground="{DynamicResource HomeMutedTextBrush}">
+                                                    <TextBlock Text="{Binding Detail}" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource HomeMutedTextBrush}">
                                                         <TextBlock.Style>
                                                             <Style TargetType="TextBlock">
                                                                 <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding HasTime}" Value="False">
+                                                                    <DataTrigger Binding="{Binding HasDetail}" Value="False">
                                                                         <Setter Property="Visibility" Value="Collapsed" />
                                                                     </DataTrigger>
                                                                 </Style.Triggers>

@@ -84,7 +84,7 @@ public sealed class ThemeSwapTests
                 var line = resources.Replace("DividerBrush", 240, 220, 0);
                 var hover = resources.Replace("HoverBrush", 50, 120, 220);
                 var secondary = resources.Replace("HomeMutedTextBrush", 0, 210, 210);
-                var category = resources.Replace("OrganizeSoftBrush", 220, 20, 240);
+                var category = resources.Replace("AccountingSoftBrush", 220, 20, 240);
                 var brand = resources.Replace("BrandBrush", 250, 120, 10);
                 var homeBackground = resources.Replace("HomeBackgroundBrush", 10, 120, 80);
                 WpfTestApp.Layout(window);
