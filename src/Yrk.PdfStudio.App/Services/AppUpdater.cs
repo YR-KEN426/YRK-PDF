@@ -239,7 +239,7 @@ public sealed class AppSettings
 
     public string ScanSaveFolder { get; set; } = string.Empty;
     public Dictionary<string, ScanPaperPreference> ScanPaperByPreset { get; set; } = [];
-    public int ScanDpi { get; set; } = 300;
+    public int ScanDpi { get; set; } = 200;
     public string ScanColorMode { get; set; } = "Color";
     public string ScanSource { get; set; } = "Flatbed";
     public string ScanPaperFeed { get; set; } = "ShortEdgeFirst";

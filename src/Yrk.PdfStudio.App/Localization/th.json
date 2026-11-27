@@ -1779,6 +1779,8 @@
   "The scanner connection was lost.": "การเชื่อมต่อเครื่องสแกนขาดหาย",
   "Check the USB cable and turn on the scanner, then press Find scanners again.": "ตรวจสอบสาย USB และเปิดเครื่องสแกน แล้วกดค้นหาเครื่องสแกนอีกครั้ง",
   "The scanner reported an error.": "เครื่องสแกนแจ้งข้อผิดพลาด",
+  "The scanner is responding slowly.": "เครื่องสแกนตอบสนองช้า",
+  "Try 150 dpi, or use the scanner maker's driver or a USB cable.": "ลองใช้ความละเอียด 150 dpi ใช้ไดรเวอร์จากผู้ผลิตเครื่องสแกน หรือเชื่อมต่อด้วยสาย USB",
   "Try scanning again.": "ลองสแกนอีกครั้ง",
   "Error": "ข้อผิดพลาด",
   "Error message": "ข้อความแจ้งข้อผิดพลาด",

@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows.Media.Imaging;
 using Yrk.PdfStudio.App.Imaging;
+using Yrk.PdfStudio.App.Services;
 using Yrk.PdfStudio.Core.Pdf;
 using Yrk.PdfStudio.Core.Pdf.Scan;
 
@@ -13,6 +14,7 @@ namespace Yrk.PdfStudio.App.Scanning;
 public sealed class WiaScannerService : IScannerService
 {
     private const int Intent = 6146, XResolution = 6147, YResolution = 6148, Handling = 3088;
+    private const int HandlingStatus = 3087, FeedReady = 0x01;
     private const string BmpFormat = "{B96B3CAB-0728-11D3-9D7B-0000F81EF32E}";
     private const string FlatbedCategory = "{FB607B1F-43F3-488B-855B-FB703EC342A6}";
     private const string FeederCategory = "{FE131934-F84C-42AD-8DA4-6129CDDD7288}";
@@ -88,13 +90,32 @@ public sealed class WiaScannerService : IScannerService
                 using var entry = new ComObjects();
                 var info = entry.Own(Item(infos, i));
                 if (Number(Get(info, "Type")) == 1 && string.Equals(Get(info, "DeviceID").ToString(), device.Id, StringComparison.Ordinal))
+                {
+                    EnsureFeederHasPaper(() =>
+                    {
+                        var connected = entry.Own(Call(info, "Connect"));
+                        return PropertyValue(connected, HandlingStatus, entry) is { } value ? Number(value) : null;
+                    });
                     return PropertyValue(info, 16, entry)?.ToString(); // WIA_DIP_PNP_ID, not the WIA device ID or display name.
+                }
             }
             throw new ScannerException(ScannerErrorKind.NoDevice, "The selected scanner was not found.");
         }, ct).ConfigureAwait(false);
         // WinRT activation and acquisition run on a pool MTA, never the UI or the WIA STA.
         if (await Task.Run(() => _feederScanner(pnpId, settings, progress, ct), CancellationToken.None).ConfigureAwait(false)) return;
         await ScanWiaAsync(device, settings, progress, ct, [WinRtFeederScanner.FallbackNotice]).ConfigureAwait(false);
+    }
+
+    internal static void EnsureFeederHasPaper(Func<int?> readHandlingStatus)
+    {
+        int? status;
+        try { status = readHandlingStatus(); }
+        catch (Exception ex) when (Unwrap(ex) is COMException or MissingMemberException
+            or ArgumentException or InvalidCastException or FormatException or OverflowException)
+        {
+            return; // Status is optional; let the scanner handle the job if the driver cannot report it.
+        }
+        if (status is int flags && (flags & FeedReady) == 0) throw MapError(unchecked((int)0x80210003));
     }
 
     private Task<bool> ScanWiaAsync(ScanDevice device, ScanSettings settings, IProgress<ScannedPage> progress,
@@ -304,6 +325,8 @@ public sealed class WiaScannerService : IScannerService
 
     public static ScannerException MapError(int hresult, Exception? innerException = null)
     {
+        if (hresult == ErrorCatalog.ScannerTimeoutHResult)
+            return new(ScannerErrorKind.Other, $"{ErrorCatalog.ScannerSlow.Message} (0x{hresult:X8})", innerException, hresult);
         var (kind, message) = unchecked((uint)hresult) switch
         {
             0x80210015 or 0x00210015 or 0x80210009 => (ScannerErrorKind.NoDevice, "No scanner is available."),

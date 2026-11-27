@@ -234,7 +234,7 @@ public sealed class AppScanEditorTests
     }
 
     [Theory]
-    [InlineData(ScanPreset.BlackAndWhiteDocument, 300, ScanColorMode.BlackAndWhite, 80)]
+    [InlineData(ScanPreset.BlackAndWhiteDocument, 200, ScanColorMode.BlackAndWhite, 80)]
     [InlineData(ScanPreset.ColorDocument, 200, ScanColorMode.Color, 80)]
     [InlineData(ScanPreset.Receipt, 300, ScanColorMode.Grayscale, 80)]
     [InlineData(ScanPreset.Photo, 300, ScanColorMode.Color, 90)]

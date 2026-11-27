@@ -261,7 +261,9 @@ public partial class ScanDialog : Window
         Dpi.SelectedItem = dpi.Length == 0 ? null : dpi.MinBy(d => Math.Abs((long)d - _saved.ScanDpi));
         ShowPaperSizes();
         if (!ReadSettings()) return;
+        var savedDpi = _model.Settings.Dpi;
         _model.ApplyPreset(Enum.TryParse<ScanPreset>(_saved.ScanPreset, out var preset) ? preset : ScanPreset.ColorDocument);
+        _model.Settings = _model.Settings with { Dpi = savedDpi };
         ShowPreset();
         _settingsReady = true;
     }
@@ -455,14 +457,14 @@ public partial class ScanDialog : Window
 
     internal static string ErrorText(ScannerException ex, bool hasPages = false)
     {
-        var error = ErrorCatalog.ForScanner(ex.Kind, hasPages);
+        var error = ErrorCatalog.ForScanner(ex, hasPages);
         return Loc.T(error.Message) + " " + Loc.T(error.NextStep) + $" ({error.Code} · 0x{ex.HResult:X8})";
     }
 
     internal void ShowError(Exception ex)
     {
         var error = ex is ScannerException scanner
-            ? ErrorCatalog.ForScanner(scanner.Kind, _model.Pages.Count > 0) : ErrorCatalog.ScannerOther;
+            ? ErrorCatalog.ForScanner(scanner, _model.Pages.Count > 0) : ErrorCatalog.ScannerOther;
         Message.Text = Loc.T(error.Message) + " " + Loc.T(error.NextStep) + $" ({error.Code} · 0x{ex.HResult:X8})";
         ErrorCode.Text = $"({error.Code} · 0x{ex.HResult:X8})";
         ErrorDetails.Visibility = Visibility.Visible;

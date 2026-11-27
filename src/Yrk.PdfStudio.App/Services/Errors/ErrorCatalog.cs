@@ -53,6 +53,13 @@ public static class ErrorCatalog
     public static ErrorInfo ScannerOther { get; } = new("YRK-SCN-009",
         "The scanner reported an error.", "Try scanning again.");
 
+    internal const int ScannerTimeoutHResult = unchecked((int)0x800705B4);
+
+    // A timeout has specific recovery guidance under the existing scanner error code.
+    internal static ErrorInfo ScannerSlow { get; } = new(ScannerOther.Code,
+        "The scanner is responding slowly.",
+        "Try 150 dpi, or use the scanner maker's driver or a USB cable.");
+
     public static ErrorInfo SignatureTrust { get; } = new("YRK-SIG-001", "The certificate could not be trusted.", "Try adding the certificate again.");
     public static ErrorInfo SignatureOpenRevision { get; } = new("YRK-SIG-002", "The signed version could not be opened.", "Try again or save a copy first.");
     public static ErrorInfo SignatureNoRevision { get; } = new("YRK-SIG-003", "No version before signing is stored in this file.", "Use an earlier backup of the document.");
@@ -211,6 +218,9 @@ public static class ErrorCatalog
         ConvertScanInput, ConvertScanInterrupted, ConvertScanFailed, ConvertScanPublish,
         ConvertScanAddFiles, ConvertScanOpenFolder, ConvertScanCopyText, ConvertScanProtected, ConvertScanAlreadyText, ScannerSave,
     ]);
+
+    internal static ErrorInfo ForScanner(ScannerException error, bool hasPages = false) =>
+        error.HResult == ScannerTimeoutHResult ? ScannerSlow : ForScanner(error.Kind, hasPages);
 
     public static ErrorInfo ForScanner(ScannerErrorKind kind, bool hasPages = false) => kind switch
     {

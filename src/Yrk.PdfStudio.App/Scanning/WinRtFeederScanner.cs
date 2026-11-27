@@ -9,6 +9,7 @@ using Windows.Storage;
 using Yrk.PdfStudio.App.Imaging;
 using Yrk.PdfStudio.Core.Pdf;
 using Yrk.PdfStudio.Core.Pdf.Scan;
+using ErrorCatalog = Yrk.PdfStudio.App.Services.ErrorCatalog;
 
 namespace Yrk.PdfStudio.App.Scanning;
 
@@ -142,10 +143,10 @@ internal static class WinRtFeederScanner
     internal static readonly TimeSpan CancelWaitLimit = TimeSpan.FromSeconds(30);
 
     internal static async Task FinishOperationAsync(Task? completion, Func<bool> running, Action cancel, Action close,
-        TimeSpan? limit = null)
+        TimeSpan? limit = null, bool cancellationRequested = false)
     {
         var wait = limit ?? CancelWaitLimit;
-        if (completion is null || !completion.IsCompleted) RequestCancellation(cancel);
+        if (!cancellationRequested && (completion is null || !completion.IsCompleted)) RequestCancellation(cancel);
         if (completion is not null)
         {
             try { await completion.WaitAsync(wait).ConfigureAwait(false); }
@@ -162,6 +163,15 @@ internal static class WinRtFeederScanner
         catch (Exception) { /* The job is terminal; a Close failure must not hide its original HRESULT. */ }
     }
 
+    internal static async Task<T> WaitForCancelledOperationAsync<T>(Task<T> completion, TimeSpan? limit = null)
+    {
+        try { return await completion.WaitAsync(limit ?? CancelWaitLimit).ConfigureAwait(false); }
+        catch (TimeoutException ex)
+        {
+            throw WiaScannerService.MapError(ErrorCatalog.ScannerTimeoutHResult, ex);
+        }
+    }
+
     internal static async Task<bool> TryScanAsync(string? pnpId, ScanSettings settings,
         IProgress<ScannedPage> progress, CancellationToken ct)
     {
@@ -172,7 +182,8 @@ internal static class WinRtFeederScanner
             if (string.IsNullOrWhiteSpace(pnpId)) return false;
             ImageScanner? scanner;
             try { scanner = await ImageScanner.FromIdAsync(pnpId).AsTask(ct).ConfigureAwait(false); }
-            catch (Exception ex) when (!ct.IsCancellationRequested && ex is not OperationCanceledException)
+            catch (Exception ex) when (!ct.IsCancellationRequested && ex is not OperationCanceledException
+                && ex.HResult != ErrorCatalog.ScannerTimeoutHResult)
             {
                 // Activation failed before acquisition. Never retry a started job through WIA.
                 return false;
@@ -209,6 +220,7 @@ internal static class WinRtFeederScanner
                 transferStarted = true;
                 var operation = scanner.ScanFilesToFolderAsync(ImageScannerScanSource.Feeder, folder);
                 Task<ImageScannerScanResult>? completion = null;
+                var cancelWaitExpired = false;
                 try
                 {
                     // Cancel requests cancellation but does not complete our await early: the driver must
@@ -267,8 +279,12 @@ internal static class WinRtFeederScanner
                     catch (OperationCanceledException) when (ct.IsCancellationRequested)
                     {
                         // Cancel was requested: give the driver a bounded time to stop and finish its last file.
-                        try { result = await completion.WaitAsync(CancelWaitLimit).ConfigureAwait(false); }
-                        catch (Exception ex) { scanError = ex; }
+                        try { result = await WaitForCancelledOperationAsync(completion).ConfigureAwait(false); }
+                        catch (Exception ex)
+                        {
+                            scanError = ex;
+                            cancelWaitExpired = ex.HResult == ErrorCatalog.ScannerTimeoutHResult;
+                        }
                     }
                     catch (Exception ex) { scanError = ex; }
                     lock (gate)
@@ -292,7 +308,8 @@ internal static class WinRtFeederScanner
                         {
                             lock (gate) reportingFinished = true;
                             operation.Close();
-                        }).ConfigureAwait(false);
+                        }, limit: cancelWaitExpired ? TimeSpan.Zero : null,
+                        cancellationRequested: cancelWaitExpired).ConfigureAwait(false);
                 }
             }).ConfigureAwait(false);
             return true;
@@ -305,7 +322,7 @@ internal static class WinRtFeederScanner
 
     internal static ScannerException MapFailure(Exception error, bool transferStarted, bool cancelled)
     {
-        if (cancelled || error is OperationCanceledException)
+        if (error.HResult != ErrorCatalog.ScannerTimeoutHResult && (cancelled || error is OperationCanceledException))
             return new ScannerException(ScannerErrorKind.Cancelled, "Scanning was cancelled.", error);
         if (error is ScannerException scannerError) return scannerError;
         var mapped = WiaScannerService.MapError(error.HResult, error);

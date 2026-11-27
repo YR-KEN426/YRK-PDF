@@ -135,6 +135,8 @@ public sealed class AppScanEndToEndTests
         var model = new ScanViewModel(session, scanner, Dispatcher.CurrentDispatcher)
         { Settings = new(Dpi: 100, AutoStraighten: false, AutoCrop: false) };
         model.ApplyPreset(mode == ScanColorMode.BlackAndWhite ? ScanPreset.BlackAndWhiteDocument : ScanPreset.Receipt);
+        // Use a different DPI for the first batch to verify that pages retain their acquisition DPI.
+        model.Settings = model.Settings with { Dpi = 300 };
         await model.ScanAsync(FakeScannerService.Device, () => { });
         var sizes = model.Pages.Select(p => p.EncodedBytes).ToArray();
         model.ApplyPreset(ScanPreset.ColorDocument);

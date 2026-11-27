@@ -1,8 +1,10 @@
+using System.Runtime.InteropServices;
 using Windows.Devices.Scanners;
 using Windows.Graphics.Printing;
 using Yrk.PdfStudio.App.Localization;
 using Yrk.PdfStudio.App.Scanning;
 using Yrk.PdfStudio.Core.Pdf.Scan;
+using ErrorCatalog = Yrk.PdfStudio.App.Services.ErrorCatalog;
 
 namespace Yrk.PdfStudio.Core.Tests;
 
@@ -184,7 +186,66 @@ public sealed class WinRtFeederScannerTests
         Assert.Equal(1, calls);
         Assert.Single(pages);
         Assert.Equal(0, epson.Connections);
-        Assert.Equal(0, toshiba.Connections);
+        Assert.Equal(1, toshiba.Connections);
+    }
+
+    [Theory]
+    [InlineData(ScanSource.Feeder, 0)]
+    [InlineData(ScanSource.Duplex, 2)]
+    [InlineData(ScanSource.Feeder, 3)]
+    [InlineData(ScanSource.Duplex, null)]
+    public async Task Feeder_preflight_uses_status_before_dispatching_a_scan(ScanSource source, int? status)
+    {
+        var device = new InventoryEntry("wia-scanner", "pnp-scanner", feeder: true);
+        if (status is int flags) device.Driver.Properties = new(new WiaErrorMappingTests.TestProperty(3087, flags));
+        var calls = 0;
+        var scanner = new WiaScannerService(() => new Inventory(device), (_, _, _, _) =>
+        {
+            calls++;
+            return Task.FromResult(true);
+        });
+
+        var scan = scanner.ScanAsync(new("wia-scanner", "Scanner"), new(Source: source),
+            new ScanSessionTests.Sink<ScannedPage>(_ => Assert.Fail("No page expected")));
+        if (status is 0 or 2)
+        {
+            var error = await Assert.ThrowsAsync<ScannerException>(() => scan);
+            Assert.Equal("YRK-SCN-004", ErrorCatalog.ForScanner(error).Code);
+            Assert.Equal(unchecked((int)0x80210003), error.HResult);
+            Assert.Equal(0, calls);
+        }
+        else
+        {
+            await scan;
+            Assert.Equal(1, calls);
+        }
+        Assert.Equal(0, device.Driver.Acquisition.Transfers);
+    }
+
+    [Fact]
+    public void Unreadable_feeder_status_allows_scanning()
+        => WiaScannerService.EnsureFeederHasPaper(() => throw new COMException("Optional property is unavailable"));
+
+    [Fact]
+    public async Task Scanner_timeouts_keep_the_slow_response_guidance_even_after_cancellation()
+    {
+        var hresult = unchecked((int)0x800705B4);
+        var pending = new TaskCompletionSource<int>();
+        var cancelTimeout = await Assert.ThrowsAsync<ScannerException>(() =>
+            WinRtFeederScanner.WaitForCancelledOperationAsync(pending.Task, TimeSpan.Zero));
+        ScannerException[] errors = [WiaScannerService.MapError(hresult),
+            WinRtFeederScanner.MapFailure(new COMException("Driver timeout", hresult), true, false),
+            WinRtFeederScanner.MapFailure(cancelTimeout, true, true)];
+        foreach (var error in errors)
+        {
+            Assert.Equal(hresult, error.HResult);
+            var info = ErrorCatalog.ForScanner(error);
+            Assert.Equal("YRK-SCN-009", info.Code);
+            Assert.Equal("The scanner is responding slowly.", info.Message);
+            Assert.Equal("Try 150 dpi, or use the scanner maker's driver or a USB cable.", info.NextStep);
+            Assert.NotEqual(info.Message, Loc.InThai(info.Message));
+            Assert.NotEqual(info.NextStep, Loc.InThai(info.NextStep));
+        }
     }
 
     [Theory]
@@ -204,7 +265,7 @@ public sealed class WinRtFeederScannerTests
         var notices = Assert.Single(pages).Notices!;
         Assert.Contains(WinRtFeederScanner.FallbackNotice, notices);
         Assert.Equal(feed == ScanPaperFeed.LongEdgeFirst, notices.Contains(WinRtFeederScanner.LongEdgeUnsupportedNotice));
-        Assert.Equal(1, device.Connections);
+        Assert.Equal(2, device.Connections);
         Assert.Equal(2, device.Driver.Acquisition.Transfers);
     }
 

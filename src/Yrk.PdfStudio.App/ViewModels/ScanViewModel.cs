@@ -213,7 +213,7 @@ public sealed class ScanViewModel(ScanSession session, IScannerService scanner, 
         Preset = preset;
         Settings = preset switch
         {
-            ScanPreset.BlackAndWhiteDocument => Settings with { Dpi = 300, ColorMode = ScanColorMode.BlackAndWhite, JpegQuality = 80 },
+            ScanPreset.BlackAndWhiteDocument => Settings with { Dpi = 200, ColorMode = ScanColorMode.BlackAndWhite, JpegQuality = 80 },
             ScanPreset.ColorDocument => Settings with { Dpi = 200, ColorMode = ScanColorMode.Color, JpegQuality = 80 },
             ScanPreset.Receipt => Settings with { Dpi = 300, ColorMode = ScanColorMode.Grayscale, JpegQuality = 80 },
             ScanPreset.Photo => Settings with { Dpi = 300, ColorMode = ScanColorMode.Color, JpegQuality = 90 },

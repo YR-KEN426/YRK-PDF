@@ -13,6 +13,15 @@ public sealed class AppSettingsTests : IDisposable
     public AppSettingsTests() => AppSettings.ResetSavingForTests();
 
     [Fact]
+    public void Scan_dpi_defaults_to_200_and_keeps_a_saved_value()
+    {
+        Assert.Equal(200, AppSettings.Load(SettingsPath).ScanDpi);
+        File.WriteAllText(SettingsPath, "{\"ScanDpi\":300}");
+        Assert.Equal(300, AppSettings.Load(SettingsPath).ScanDpi);
+        Assert.Equal("{\"ScanDpi\":300}", File.ReadAllText(SettingsPath));
+    }
+
+    [Fact]
     public void Scan_paper_feed_defaults_to_short_edge_and_remembers_both_choices()
     {
         File.WriteAllText(SettingsPath, "{\"ScanSource\":\"Feeder\"}");
@@ -111,7 +120,7 @@ public sealed class AppSettingsTests : IDisposable
     {
         new AppSettings().Save(SettingsPath);
         Parallel.For(0, 24, _ => AppSettings.Update(s => s.ScanDpi++, SettingsPath));
-        Assert.Equal(324, AppSettings.Load(SettingsPath).ScanDpi);
+        Assert.Equal(224, AppSettings.Load(SettingsPath).ScanDpi);
         AssertOnlySettingsFile();
     }
 
@@ -138,7 +147,7 @@ public sealed class AppSettingsTests : IDisposable
         settings.Save(SettingsPath);
         Assert.Equal(original, File.ReadAllBytes(SettingsPath + ".bad"));
         Assert.Equal("th", AppSettings.Load(SettingsPath).Language);
-        Assert.Equal(300, AppSettings.Load(SettingsPath).ScanDpi);
+        Assert.Equal(200, AppSettings.Load(SettingsPath).ScanDpi);
         AppSettings.Update(s => s.MeasureUnit = "m", SettingsPath);
         Assert.Equal(original, File.ReadAllBytes(SettingsPath + ".bad"));
         Assert.Equal("m", AppSettings.Load(SettingsPath).MeasureUnit);
@@ -319,7 +328,7 @@ public sealed class AppSettingsTests : IDisposable
         if (useUpdate) AppSettings.Update(s => s.Language = "th", path);
         else new AppSettings { Language = "th" }.Save(path);
         Assert.Equal("th", AppSettings.Load(path).Language);
-        Assert.Equal(300, AppSettings.Load(path).ScanDpi);
+        Assert.Equal(200, AppSettings.Load(path).ScanDpi);
         Assert.Equal([path], Directory.GetFiles(Path.GetDirectoryName(path)!));
     }
 
