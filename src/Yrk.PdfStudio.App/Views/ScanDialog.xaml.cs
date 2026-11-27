@@ -131,6 +131,7 @@ public partial class ScanDialog : Window
         ShowAdjustments();
         ShowPaperSizes();
         UpdateCropNumbers();
+        UpdateEmptyHint();
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
@@ -457,8 +458,13 @@ public partial class ScanDialog : Window
         App.LogError(error, ex);
     }
 
+    private void UpdateEmptyHint() => EmptyHint.Text = Sources.SelectedValue is ScanSource.Feeder or ScanSource.Duplex
+        ? Loc.T("Put the pages in the document feeder, then press Scan. All pages are scanned in one go.")
+        : Loc.T("Place a document on the glass, then press Scan");
+
     private void UpdateButtons()
     {
+        UpdateEmptyHint();
         Editor.IsEnabled = !_working;
         PageTools.IsEnabled = _model.TemporaryPreview is null;
         PageList.IsEnabled = _model.TemporaryPreview is null;

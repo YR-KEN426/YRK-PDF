@@ -197,6 +197,22 @@
 3. `Localization/th.json`: "ใส่เอกสารในถาดป้อนกระดาษ แล้วกด สแกน ระบบจะสแกนทุกแผ่นต่อเนื่องจนหมด"
 - **ทดสอบ:** เทสต์หน่วยของ retry (busy 2 ครั้งแล้วสำเร็จ = ได้ครบ, busy เกินเวลา = โยน error, หน้าแรก busy = ไม่ retry, ยกเลิกระหว่างรอ = หยุด), เทสต์คีย์แปลผ่าน, build analyzers 0; Ken ลองจริงกับ L6270 ใส่ 3–5 แผ่น
 - ถ้า Ken ลองแล้วยังหยุดทีละหน้าโดยไม่มีข้อความ error → ต้องเก็บ log ต่อ (อาจเป็น driver ส่งแค่ 1 หน้าต่อ Transfer แล้วตอบถาดว่าง)
+- **ผลลองจริง (Claude 2026-11-27, สคริปต์ทดสอบกับ L6270):** สาเหตุจริงไม่ใช่ busy: WIA Automation รับ Pages (3096) ได้แค่ 1 (ค่าอื่น Transfer ตอบ 0x80070057) และเมื่อ Pages=1 Epson สแกน 1 แผ่นแล้ว**ดันแผ่นที่เหลือออก** (busy ~48 วิ แล้วตอบถาดว่าง); รอ/ต่อใหม่ทุกหน้าไม่ช่วย; `Windows.Devices.Scanners` (`ScanFilesToFolderAsync`, Feeder, `MaxNumberOfPages=0`) สแกนครบ 5/5 แผ่นใน 67 วิ → ข้อ 1 (retry) เก็บไว้เป็นกันพลาดของ driver อื่น ส่วนการแก้จริงอยู่ขั้น 11c
+
+## ขั้น 11c: ถาดป้อน/สองหน้า ใช้ Windows.Devices.Scanners (Ken เลือก 2026-11-27) — `gpt-6.1-sol` · high
+หลัก: flatbed, ดูตัวอย่าง (preview), ค้นหาเครื่อง ใช้ WIA เหมือนเดิม; **เฉพาะ Feeder/Duplex** ใช้ WinRT ImageScanner; หาเครื่อง WinRT ไม่เจอหรือไม่รองรับ Feeder → ใช้ทาง WIA เดิม + notice
+1. `Yrk.PdfStudio.App.csproj` (และโปรเจกต์เทสต์ที่อ้าง App): `TargetFramework` → `net10.0-windows10.0.19041.0`, คง `SupportedOSPlatformVersion` ให้ Windows 10 1809+ ยังติดตั้งได้; จด**ขนาด publish ก่อน/หลัง** (MB) ในสรุป; analyzers ต้อง 0
+2. ไฟล์ใหม่ `Scanning/WinRtFeederScanner.cs` (internal) เรียกจาก `WiaScannerService.ScanAsync` เมื่อ source เป็น Feeder/Duplex:
+   - **จับคู่เครื่อง:** ชื่อใน WIA กับ WinRT ต่างกันได้ (เครื่อง Ken: WIA "EPSONA6260B (L6270 Series)", WinRT "Epson การตลาด") → จับคู่ด้วย id ไม่ใช่ชื่อ: WIA DeviceInfo property **"PnP ID String"** (`WIA_DIP_PNP_ID`) **เท่ากับ** WinRT `DeviceInformation.Id` แบบไม่สนตัวพิมพ์ (ตรวจแล้ว 2026-11-27 ทั้ง 2 เครื่อง: Epson WSD `\\?\swd#dafwsdprovider#urn:uuid:…#{6bdd1fc6-…}`, Toshiba e-STUDIO2510AC eSCL `\\?\swd#escl#fdf20080-…#{6bdd1fc6-…}`); จับไม่ได้ → fallback WIA (ห้ามเดาเครื่องเดียว เพราะเครื่อง Ken มี 2 เครื่องแล้ว); ใช้ `FromIdAsync(id)` ตรงๆ ไม่ต้องเรียก FindAll
+   - ความสามารถจริง: Epson feeder ✔ duplex ✘; Toshiba feeder ✔ duplex ✔
+   - **ตั้งค่า:** `FeederConfiguration.MaxNumberOfPages = 0`, `Duplex = true` เมื่อเลือก Duplex (ถ้า `CanScanDuplex` เป็น false → notice แล้วสแกนหน้าเดียว), ColorMode → `ImageScannerColorMode` (ไม่รองรับ → ใกล้สุด + notice แบบเดิม), DPI → `DesiredResolution` แล้วใช้ `ActualResolution` เป็น dpiX/dpiY, รูปแบบไฟล์ใช้ Bitmap/PNG ที่ `IsFormatSupported`, พื้นที่ (Region) ตัดในซอฟต์แวร์ด้วย `ScanRegion.Crop` เหมือนทาง fallback
+   - **ไฟล์ชั่วคราว:** สแกนลงโฟลเดอร์ใหม่ชื่อสุ่มใต้ temp ของแอปที่มีอยู่ (ใช้ helper/ที่เดิมที่ตัวกวาดรู้จัก ห้ามคิดที่ใหม่เอง) อ่านเรียงตามลำดับหน้า ส่ง `progress.Report` ทีละหน้า แล้ว**ลบไฟล์และโฟลเดอร์ใน finally** ทุกกรณี (สำเร็จ/ล้ม/ยกเลิก) — Claude ตรวจทุกบรรทัด
+   - **ยกเลิก:** `CancellationToken` → `Cancel()` ของ async operation; หน้าที่ได้แล้วยังส่งให้ ViewModel ตามพฤติกรรมเดิม
+   - **error:** HRESULT ผ่าน `MapError` เดิม (0x80210003 ตอนเริ่ม = ถาดว่างเหมือนเดิม, กระดาษติด/ไม่ว่าง = รหัสเดิม) ห้ามเพิ่มรหัส error ใหม่
+   - รันบน thread ที่เหมาะกับ WinRT (ไม่ต้องอยู่ใน `ScannerSta` ถ้าไม่จำเป็น) และไม่ค้าง UI
+3. แยกส่วนที่ไม่ต้องมีเครื่องเป็นฟังก์ชัน `internal static` ทดสอบได้: จับคู่เครื่อง, แปลงสี/DPI/notice, เรียงไฟล์ตามหน้า
+- **ไฟล์ที่แก้ได้:** csproj ทั้งสอง, `Scanning/WiaScannerService.cs`, `Scanning/WinRtFeederScanner.cs` (ใหม่), `Localization/th.json` (ถ้ามี notice ใหม่), เทสต์ใน `tests/Yrk.PdfStudio.Core.Tests`
+- **ทดสอบ:** เทสต์หน่วยของข้อ 3, เทสต์เดิมทั้งชุดผ่าน, build Release analyzers 0; Claude ลองกับ L6270 (5 แผ่น ถาดป้อน) ผ่านแอปจริง; Ken ลองสแกน 2 หน้า/สีเทา/ยกเลิกกลางทาง
 
 ## ขั้น 12: ตรวจรอบสุดท้าย + ปล่อยรุ่น (แชตหลัก, Ken ยืนยันทุกขั้น)
 - Codex read-only ตรวจ diff ทั้งรุ่น, เทสต์ทั้งชุด, changelog (`gpt-6-luna` · low), รวมหน้าเว็บ B จาก worktree, build/เซ็น/push/release
@@ -242,7 +258,8 @@
   - [ ] MSIX อ่าน `%LOCALAPPDATA%\YRK\EasyPdf\` ของรุ่น GitHub ได้ไหม (Ken ติดตั้งเองด้วยสิทธิ์ admin)
   - [ ] Ken ยืนยันสำเนากุญแจเซ็นอัปเดตนอกเครื่อง
   - [x] (Codex gpt-6.1-sol medium; Release build analyzers 0 warning; เทสต์ Locali|Translation|Privacy 31/31; MSIX `msix-test/` build ก่อนแก้นี้ ยังไม่มีข้อความใหม่) ข้อความเตือนรุ่น Store ใน PrivacyDialog: ตอนนี้ทุกรุ่นขึ้น "ถอนแล้วไม่ลบโฟลเดอร์ข้อมูล" ซึ่งผิดสำหรับ MSIX (ผลทดสอบ 2026-11-11: ถอนแล้วข้อมูลหาย) → รุ่นที่ `UsesStoreUpdates` ต้องเตือนว่าถอนแล้วข้อมูลที่สร้างในรุ่นนี้หาย ให้สำรองก่อน
-- [ ] ขั้น 11b สแกนจากถาดป้อนต่อเนื่อง + ข้อความตามแหล่งกระดาษ
+- [x] ขั้น 11b สแกนจากถาดป้อนต่อเนื่อง + ข้อความตามแหล่งกระดาษ (ข้อ 1–3: Release App analyzers 0 warning/0 error; เทสต์ filter Scan|Wia|Locali|Translation ผ่าน 412, ข้าม benchmark 1)
+- [ ] ขั้น 11c ถาดป้อน/สองหน้าใช้ Windows.Devices.Scanners
 - [ ] ขั้น 12 ตรวจรอบสุดท้าย + ปล่อยรุ่น
 
 ## ส่งต่อ (2026-11-26)

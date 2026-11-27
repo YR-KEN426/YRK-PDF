@@ -120,15 +120,21 @@ public sealed class WiaScannerService : IScannerService
                 // A driver fallback to one side must not silently discard duplex backs.
                 if (source == ScanSource.Duplex) SelectPagesPerTransfer(source, [Number(Get(pages, "Value"))]);
             }
+            var hasPages = false;
             while (true)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 try
                 {
-                    using var transfer = new ComObjects();
-                    var image = transfer.Own(Call(item, "Transfer", BmpFormat));
+                    var acquired = TransferWithRetry(source, hasPages, () =>
+                    {
+                        var attempt = new ComObjects();
+                        try { return (Objects: attempt, Image: attempt.Own(Call(item, "Transfer", BmpFormat))); }
+                        catch { attempt.Dispose(); throw; }
+                    }, cancellationToken: cancellationToken);
+                    using var transfer = acquired.Objects;
                     cancellationToken.ThrowIfCancellationRequested();
-                    var fileData = transfer.Own(Get(image, "FileData"));
+                    var fileData = transfer.Own(Get(acquired.Image, "FileData"));
                     var bytes = (byte[])Get(fileData, "BinaryData");
                     using var stream = new MemoryStream(bytes, writable: false);
                     var frames = BitmapDecoder.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad).Frames;
@@ -139,6 +145,7 @@ public sealed class WiaScannerService : IScannerService
                         var bitmap = new PdfBitmap(pixels.Width, pixels.Height, pixels.Width * 4, pixels.Pixels);
                         if (cropInSoftware && settings.Region is { } region) bitmap = ScanRegion.Crop(bitmap, region, cancellationToken);
                         progress.Report(new(bitmap, dpiX, dpiY, notices.ToArray()));
+                        hasPages = true;
                     }
                     if (source == ScanSource.Flatbed) break;
                 }
@@ -154,6 +161,31 @@ public sealed class WiaScannerService : IScannerService
             }
             return true;
         }, cancellationToken);
+    }
+
+    // Each attempt owns its COM objects, so a failed transfer releases them before waiting.
+    // Stay synchronous on the scanner STA; the wait handle wakes immediately on cancellation.
+    internal static T TransferWithRetry<T>(ScanSource source, bool hasPages, Func<T> transfer,
+        Action<int, CancellationToken>? delay = null, CancellationToken cancellationToken = default)
+    {
+        var waited = 0;
+        var nextDelay = 300;
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try { return transfer(); }
+            catch (Exception ex) when (hasPages && source is ScanSource.Feeder or ScanSource.Duplex
+                && unchecked((uint)Unwrap(ex).HResult) is 0x80210006 or 0x80210007)
+            {
+                if (waited >= 15_000) throw;
+                var milliseconds = Math.Min(nextDelay, 15_000 - waited);
+                if (delay is not null) delay(milliseconds, cancellationToken);
+                else _ = cancellationToken.WaitHandle.WaitOne(milliseconds);
+                cancellationToken.ThrowIfCancellationRequested();
+                waited += milliseconds;
+                nextDelay *= 2;
+            }
+        }
     }
 
     // Extent maxima are read after setting both resolutions: WIA expresses these values in pixels.

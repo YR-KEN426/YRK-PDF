@@ -106,6 +106,7 @@
   "Adjust page": "ปรับหน้า",
   "Page adjustments will be available later.": "การปรับหน้าจะเพิ่มภายหลัง",
   "Place a document on the glass, then press Scan": "วางเอกสารบนกระจก แล้วกด สแกน",
+  "Put the pages in the document feeder, then press Scan. All pages are scanned in one go.": "ใส่เอกสารในถาดป้อนกระดาษ แล้วกด สแกน ระบบจะสแกนทุกแผ่นต่อเนื่องจนหมด",
   "Scan next page": "สแกนหน้าถัดไป",
   "Searchable text (OCR)": "ค้นหาข้อความได้ (OCR)",
   "{0} pages · approximately {1:0.00} MB": "{0} หน้า · ประมาณ {1:0.00} MB",

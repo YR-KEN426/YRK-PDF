@@ -21,6 +21,34 @@ public sealed class ScanWpfApplicationGroup;
 public sealed class AppScanLayoutTests
 {
     [Fact]
+    public void Empty_hint_tracks_selected_source_and_language_after_opening() => WithScanWindow((window, _) =>
+    {
+        const string glass = "Place a document on the glass, then press Scan";
+        const string feeder = "Put the pages in the document feeder, then press Scan. All pages are scanned in one go.";
+        const string thaiFeeder = "ใส่เอกสารในถาดป้อนกระดาษ แล้วกด สแกน ระบบจะสแกนทุกแผ่นต่อเนื่องจนหมด";
+        var sources = (ComboBox)window.FindName("Sources");
+        var hint = (TextBlock)window.FindName("EmptyHint");
+        Assert.Equal(Loc.T(sources.SelectedValue is ScanSource.Feeder or ScanSource.Duplex ? feeder : glass), hint.Text);
+        Assert.Equal(thaiFeeder, Loc.InThai(feeder));
+        var oldLanguage = Loc.Language;
+        try
+        {
+            foreach (var language in new[] { Loc.English, Loc.Thai, Loc.English })
+            {
+                Loc.Language = language;
+                Assert.Equal(Loc.T(sources.SelectedValue is ScanSource.Feeder or ScanSource.Duplex ? feeder : glass), hint.Text);
+                foreach (var source in new[] { ScanSource.Flatbed, ScanSource.Feeder, ScanSource.Duplex, ScanSource.Flatbed })
+                {
+                    sources.SelectedValue = source;
+                    Assert.Equal(Loc.T(source == ScanSource.Flatbed ? glass : feeder), hint.Text);
+                }
+                sources.SelectedValue = ScanSource.Feeder;
+            }
+        }
+        finally { Loc.Language = oldLanguage; }
+    });
+
+    [Fact]
     public void Switching_page_during_crop_discards_old_draft_and_blocks_apply_until_current_preview_is_ready() => WithScanWindow((window, model) =>
     {
         object? Invoke(string name, params object?[] args) => typeof(ScanDialog)

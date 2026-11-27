@@ -147,7 +147,7 @@
                             </Canvas>
                             <TextBlock x:Name="PreviewBusy" Text="Updating preview…" Opacity="0.7" Margin="12" Padding="6,3"
                                        Background="{DynamicResource ScanOverlayBrush}" HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="Collapsed" IsHitTestVisible="False"/>
-                            <TextBlock x:Name="EmptyHint" Text="Place a document on the glass, then press Scan" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="300" FontSize="18"/>
+                            <TextBlock x:Name="EmptyHint" Tag="keep-text" Text="Place a document on the glass, then press Scan" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="300" FontSize="18"/>
                         </Grid>
                     </Border>
                     <Border x:Name="CropPanel" Grid.Row="2" Padding="8" Margin="0,8,0,0" Background="{DynamicResource ScanPanelBrush}" Visibility="Collapsed">
