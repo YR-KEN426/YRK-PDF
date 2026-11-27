@@ -241,6 +241,17 @@
 - **ไฟล์ที่แก้ได้:** `MainWindow.Home.cs`, `MainWindow.xaml`, ไฟล์ settings/recent ที่เกี่ยวข้องใน `Services/`, `Views/PrivacyDialog.xaml(.cs)`, `Localization/th.json`, บรีฟข้อ 5, เทสต์
 - **ทดสอบ:** เทสต์หน่วยของรายการล่าสุด (เพิ่ม/เลื่อน/ไม่ซ้ำ/สูงสุด 4/เติมค่าเริ่มต้น/ปิดสวิตช์/ล้าง/id ไม่รู้จัก), เทสต์ Home เดิมปรับตามรายการใหม่, คีย์แปลครบ, build analyzers 0; Claude ดูหน้าจอจริงทั้งไทย/อังกฤษ/โหมดมืด
 
+## ขั้น 11e: แนวกระดาษที่ใส่ในถาดป้อน (Ken เลือก 2026-11-27) — `gpt-6.2-sol` · medium
+ที่มา: Toshiba e-STUDIO2510AC (A3) ใส่ A4 ด้านยาวเข้าก่อน → ภาพถูกตัด เพราะ `WinRtFeederScanner` ไม่ตั้ง `FeederConfiguration.PageSize/PageOrientation` เครื่องจึงใช้ค่าตั้งต้น IsoA4/Portrait (กว้าง 21 ซม.) ผลอ่านจาก driver: ทั้งสองเครื่อง `CanAutoDetectPageSize=False`; Toshiba รองรับ A4/Letter แนวนอน + A3 แนวตั้ง; Epson L6270 รองรับแค่ A4/Letter/Legal แนวตั้ง (A5 ทั้งสองแนว)
+1. **ตัวเลือกใหม่ในหน้าต่างสแกน:** "Paper feed" / "แนวกระดาษที่ใส่" ค่า "Short edge first" / "ด้านสั้นเข้าก่อน" (ค่าเริ่มต้น) และ "Long edge first" / "ด้านยาวเข้าก่อน" แสดงเฉพาะเมื่อ Paper source เป็น Feeder/Duplex; จำค่าไว้เหมือนการตั้งค่าสแกนอื่น
+2. **ส่งให้เครื่อง (WinRT):** แปลง Paper size เป็น `PrintMediaSize` (Original → A4 ถ้าภูมิภาคใช้เมตริก ไม่งั้น Letter; ISO A3/A4/A5, JIS B4/B5, US Letter/Legal ตามชื่อ; ขนาดอื่น/กำหนดเอง → ไม่ตั้ง PageSize ใช้ทางเดิม) และแนว Short→Portrait, Long→Landscape; ตั้งเฉพาะเมื่อ `IsPageSizeSupported(size, orientation)` เป็นจริง
+   - ไม่รองรับแนวที่เลือก แต่ขนาดใหญ่สุดที่รองรับในแนวตั้งกว้างพอ (เช่น A4 ยาวเข้าก่อน → A3 แนวตั้ง) → ใช้ขนาดนั้นแทน + notice
+   - ไม่รองรับเลย → คงค่าตั้งต้นของเครื่อง + notice "This scanner cannot take this paper long edge first; insert it short edge first." (มีคำแปลไทย)
+   - ไม่หมุนภาพเอง (เนื้อหาเอกสารอาจตั้งหรือนอนก็ได้) ให้ใช้ปุ่มหมุน/หมุนอัตโนมัติเดิม
+3. **ทาง WIA (fallback):** ไม่ตั้งแนว; ถ้าเลือกด้านยาวเข้าก่อนให้เพิ่ม notice เดียวกัน
+- **ไฟล์ที่แก้ได้:** `Scanning/WinRtFeederScanner.cs`, `Scanning/WiaScannerService.cs` (notice เท่านั้น), คลาสการตั้งค่าสแกน (`ScanSettings` และที่บันทึกค่า), `Views/ScanDialog.xaml(.cs)`, `Localization/th.json`, เทสต์
+- **ทดสอบ:** เทสต์หน่วยการแปลงขนาด/แนว + fallback (ใช้ delegate `IsPageSizeSupported` ปลอม แบบ `PickFormat`), ตัวเลือกแสดง/ซ่อนตาม Paper source, คีย์แปลครบ, build analyzers 0; Ken ลองจริง: Toshiba A4 ด้านยาวเข้าก่อนได้ภาพครบทั้งแผ่น
+
 ## ขั้น 12: ตรวจรอบสุดท้าย + ปล่อยรุ่น (แชตหลัก, Ken ยืนยันทุกขั้น)
 - Codex read-only ตรวจ diff ทั้งรุ่น, เทสต์ทั้งชุด, changelog (`gpt-6-luna` · low), รวมหน้าเว็บ B จาก worktree, build/เซ็น/push/release
 - ตัวติดตั้งจริง (Velopack) ต้องโหลด `pdfium.dll` ได้หลัง 2b ใส่ `DefaultDllImportSearchPaths(SafeDirectories)` และรหัสผ่านไทยเปิดไฟล์ได้ (password เปลี่ยน ANSI → UTF-8); รวม branch หน้าเว็บ `claude/elegant-satoshi-6f460f` (Ken อนุมัติแล้ว)
@@ -289,7 +300,10 @@
 - [x] ขั้น 11c ข้อ 1–3 และทดสอบอัตโนมัติ ถาดป้อน/สองหน้าใช้ Windows.Devices.Scanners (Release analyzers 0 warning/0 error; เทสต์ผ่าน 3811 ข้าม 10; ยังไม่สั่งสแกนจริง และมีหมายเหตุ NuGet audit ด้านบน)
 - [x] ขั้น 11d หน้า Home: เครื่องมือเด่น + ใช้ล่าสุด + ภาพเงาตอนลาก + ไฟล์ล่าสุดซ้ำ (Claude ทำเองเพราะโควตา Codex หมด; Release App build 0 code warning เหลือ NU1900 ของ NuGet; ข้อ 3 ปิด ToolTip ตอนลากไฟล์เข้าหน้าต่าง; ข้อ 4 normalize path ตอนเพิ่ม + แสดงชื่อโฟลเดอร์เมื่อชื่อไฟล์ซ้ำ เพราะ recent.json ตอนนี้ไม่มีรายการซ้ำให้ยืนยันกรณีจริง; เทสต์ทั้งชุด 3823 ผ่าน/ข้าม 10/ล้ม 1 (AppScanLayoutTests อ่าน ScanSource=Feeder จาก settings.json จริงของ Ken ไม่เกี่ยวกับ 11d); Claude ยังต้องดูหน้าจอจริงไทย/อังกฤษ/โหมดมืด)
 - [ ] ขั้น 11c ลองจริง (2026-11-27 รอบแรก Epson: แอปขอภาพไม่บีบอัด 300 dpi สี → 0x800705B4 หมดเวลา; รอบสองกระดาษติดครึ่งแผ่น แอปรอไม่จบ ปุ่มยกเลิกดูเหมือนกดไม่ได้ → แก้ใน c70c17d: ขอ JPEG/PNG ก่อน, ยกเลิกไม่ทำบน UI thread + รอสูงสุด 30 วิ + ขึ้น "กำลังยกเลิก…", ถาดว่างแจ้งข้อความ) — รอ Ken ลองใหม่: Epson 5 แผ่น, ถาดว่าง, ยกเลิกกลางคัน, Toshiba สองหน้า
-- [ ] ขั้น 11d ให้ Ken ตัดสิน: (ก) ที่ 1366×768 แถวใช้ล่าสุดดันเครื่องมือเด่นแถว 2 (สแกน/DWG) ลงใต้ขอบจอ (ข) ชื่อการ์ด "จำนวนเงินเป็นตัวหนังสือ" ตัดคำกลางคำ "ตัวหนั/งสือ"
+- [x] ขั้น 11d ให้ Ken ตัดสิน (Ken: แก้ทั้งสองข้อ) → 4692b20: ใช้ล่าสุดเป็นชิปบรรทัดเดียว เห็นเครื่องมือเด่นครบ 8 ใบที่ 1366×768; ชื่อการ์ดจำนวนเงินตัดหลัง "จำนวนเงิน" (U+200B เฉพาะบนการ์ด)
+- ผลลองจริงรอบ 2 (2026-11-27): Epson ยกเลิกกลางคัน ✔ (หยุดใน 30 วิ กระดาษออกครบ); Epson ถาดป้อนยังค้างตอนรับภาพ ✘; Epson ถาดว่างได้ 0x80004005 แทนข้อความถาดว่าง ✘; Toshiba ได้ 0x80000019 → แก้ 90e8656 (ส่ง progress ผ่าน AsTask) แล้ว Toshiba Feeder/Duplex ✔; A4 ด้านยาวเข้าก่อนถูกตัด → ขั้น 11e
+- [ ] ขั้น 11e แนวกระดาษที่ใส่ในถาดป้อน
+- [ ] Epson ลองใหม่หลัง 90e8656; ถ้ายังค้าง → ให้ถาดป้อนสลับไป WIA เองเมื่อ WinRT เงียบ / เช็กถาดว่างก่อนสแกน (WIA document handling status)
 - [ ] ขั้น 12 ตรวจรอบสุดท้าย + ปล่อยรุ่น
 
 ## ส่งต่อ (2026-11-26)
