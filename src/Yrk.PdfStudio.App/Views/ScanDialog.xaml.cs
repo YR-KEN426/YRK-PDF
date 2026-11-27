@@ -483,11 +483,19 @@ public partial class ScanDialog : Window
         CloseButton.IsEnabled = !_working;
         UpdateCropButtons();
         ProgressArea.Visibility = _working ? Visibility.Visible : Visibility.Collapsed;
+        if (!_working) ScanCancelButton.IsEnabled = true;
         NoticeText.Text = string.Join(Environment.NewLine, _model.Notices);
         NoticeBand.Visibility = _model.Notices.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         ShowAdjustments();
     }
-    private void OnCancel(object sender, RoutedEventArgs e) => _cancel?.Cancel();
+    // Show at once that the press was taken: a jammed scanner can take up to 30 seconds to stop.
+    private void OnCancel(object sender, RoutedEventArgs e)
+    {
+        if (_cancel is null) return;
+        ScanCancelButton.IsEnabled = false;
+        Message.Text = Loc.T("Cancelling… Waiting for the scanner to stop. Scanned pages are kept.");
+        _cancel.Cancel();
+    }
     private void OnClosing(object? sender, CancelEventArgs e)
     {
         if (!_working)

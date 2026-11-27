@@ -38,6 +38,23 @@ internal static class WinRtFeederScanner
         _ => ImageScannerColorMode.Monochrome
     };
 
+    /// <summary>
+    /// Compressed first: an uncompressed 300-dpi colour page is about 25 MB, which a Wi-Fi (WSD/eSCL) scanner may not send
+    /// before Windows times out (0x800705B4). Black-and-white stays lossless.
+    /// </summary>
+    internal static ImageScannerFormat? PickFormat(ImageScannerColorMode mode, Func<ImageScannerFormat, bool> supported)
+    {
+        ImageScannerFormat[] order = mode == ImageScannerColorMode.Monochrome
+            ? [ImageScannerFormat.Png, ImageScannerFormat.DeviceIndependentBitmap]
+            : [ImageScannerFormat.Jpeg, ImageScannerFormat.Png, ImageScannerFormat.DeviceIndependentBitmap];
+        foreach (var format in order)
+            if (supported(format)) return format;
+        return null;
+    }
+
+    private static readonly HashSet<string> ImageExtensions = new([".bmp", ".dib", ".png", ".jpg", ".jpeg"],
+        StringComparer.OrdinalIgnoreCase);
+
     internal static bool SelectDuplex(ScanSource source, bool canScanDuplex, List<string> notices)
     {
         if (source != ScanSource.Duplex) return false;
@@ -81,18 +98,28 @@ internal static class WinRtFeederScanner
         catch (Exception) { /* A driver's Cancel failure must not escape on the UI's cancelling thread. */ }
     }
 
-    internal static async Task FinishOperationAsync(Task? completion, Func<bool> running, Action cancel, Action close)
+    /// <summary>
+    /// How long a cancelled job may take to stop. A driver that never reports back (seen with a paper jam on a Wi-Fi Epson)
+    /// must not freeze the dialog; after this the job is abandoned and its leftovers are swept at the next start.
+    /// </summary>
+    internal static readonly TimeSpan CancelWaitLimit = TimeSpan.FromSeconds(30);
+
+    internal static async Task FinishOperationAsync(Task? completion, Func<bool> running, Action cancel, Action close,
+        TimeSpan? limit = null)
     {
+        var wait = limit ?? CancelWaitLimit;
         if (completion is null || !completion.IsCompleted) RequestCancellation(cancel);
         if (completion is not null)
         {
-            try { await completion.ConfigureAwait(false); }
+            try { await completion.WaitAsync(wait).ConfigureAwait(false); }
             catch (Exception) { /* The acquisition path preserves the original scan/report error. */ }
         }
         else
         {
-            // Even if creating the task bridge failed, do not delete a folder still being written.
-            while (running()) await Task.Delay(50).ConfigureAwait(false);
+            // Even if creating the task bridge failed, do not delete a folder still being written (within the limit).
+            var started = System.Diagnostics.Stopwatch.GetTimestamp();
+            while (running() && System.Diagnostics.Stopwatch.GetElapsedTime(started) < wait)
+                await Task.Delay(50).ConfigureAwait(false);
         }
         try { close(); }
         catch (Exception) { /* The job is terminal; a Close failure must not hide its original HRESULT. */ }
@@ -121,9 +148,8 @@ internal static class WinRtFeederScanner
             config.Duplex = SelectDuplex(settings.Source, config.CanScanDuplex, notices);
             config.ColorMode = SelectColor(settings.ColorMode, config.IsColorModeSupported, notices);
             config.DesiredResolution = DesiredDpi(settings.Dpi, config.MinResolution, config.MaxResolution);
-            var format = config.IsFormatSupported(ImageScannerFormat.DeviceIndependentBitmap)
-                ? ImageScannerFormat.DeviceIndependentBitmap : ImageScannerFormat.Png;
-            if (!config.IsFormatSupported(format)) return false; // Nothing scanned yet: WIA can still try.
+            if (PickFormat(config.ColorMode, config.IsFormatSupported) is not { } format)
+                return false; // Nothing scanned yet: WIA can still try.
             config.Format = format;
             if (settings.Region is not null) notices.Add(ScanRegion.FallbackNotice);
             await WithTemporaryFolderAsync(async directory =>
@@ -145,7 +171,9 @@ internal static class WinRtFeederScanner
                     completion = operation.AsTask();
                     // Cancel requests cancellation but does not complete our await early: the driver must
                     // finish writing before finally disposes the temp folder.
-                    using var registration = ct.Register(() => RequestCancellation(operation.Cancel));
+                    // Cancel off the cancelling (UI) thread: a driver's Cancel may wait for a Progress
+                    // callback that is itself waiting on the UI dispatcher.
+                    using var registration = ct.Register(() => _ = Task.Run(() => RequestCancellation(operation.Cancel)));
                     void ReportFiles(IEnumerable<string> paths, int maximum, bool deferUnreadable = false, bool skipUnreadable = false)
                     {
                         foreach (var path in paths)
@@ -172,9 +200,7 @@ internal static class WinRtFeederScanner
                         }
                     }
                     string[] CompletedFiles() => OrderFiles(Directory.EnumerateFiles(directory)
-                        .Where(p => Path.GetExtension(p).Equals(".bmp", StringComparison.OrdinalIgnoreCase)
-                            || Path.GetExtension(p).Equals(".dib", StringComparison.OrdinalIgnoreCase)
-                            || Path.GetExtension(p).Equals(".png", StringComparison.OrdinalIgnoreCase))
+                        .Where(p => ImageExtensions.Contains(Path.GetExtension(p)))
                         .Select(p => (p, File.GetCreationTimeUtc(p))));
                     operation.Progress = (_, count) =>
                     {
@@ -193,7 +219,13 @@ internal static class WinRtFeederScanner
                     };
                     Exception? scanError = null;
                     ImageScannerScanResult? result = null;
-                    try { result = await completion.ConfigureAwait(false); }
+                    try { result = await completion.WaitAsync(ct).ConfigureAwait(false); }
+                    catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                    {
+                        // Cancel was requested: give the driver a bounded time to stop and finish its last file.
+                        try { result = await completion.WaitAsync(CancelWaitLimit).ConfigureAwait(false); }
+                        catch (Exception ex) { scanError = ex; }
+                    }
                     catch (Exception ex) { scanError = ex; }
                     lock (gate)
                     {
@@ -206,6 +238,8 @@ internal static class WinRtFeederScanner
                     if (scanError is not null && !(delivered.Count > 0 && unchecked((uint)scanError.HResult) == 0x80210003))
                         ExceptionDispatchInfo.Capture(scanError).Throw();
                     ct.ThrowIfCancellationRequested();
+                    // Some drivers finish "successfully" with no files when the tray is empty.
+                    if (delivered.Count == 0) throw WiaScannerService.MapError(unchecked((int)0x80210003));
                 }
                 finally
                 {

@@ -44,6 +44,43 @@ public sealed class WinRtFeederScannerTests
     }
 
     [Fact]
+    public async Task Driver_that_never_stops_is_abandoned_after_the_limit()
+    {
+        var never = new TaskCompletionSource();
+        var closed = false;
+        await WinRtFeederScanner.FinishOperationAsync(never.Task, () => true, () => { }, () => closed = true,
+            TimeSpan.FromMilliseconds(100)).WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.True(closed);
+        Assert.False(never.Task.IsCompleted);
+    }
+
+    [Fact]
+    public async Task Hung_job_without_a_task_bridge_is_abandoned_after_the_limit()
+    {
+        var closed = false;
+        await WinRtFeederScanner.FinishOperationAsync(null, () => true, () => { }, () => closed = true,
+            TimeSpan.FromMilliseconds(100)).WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.True(closed);
+    }
+
+    [Theory]
+    [InlineData(ImageScannerColorMode.Color, "Jpeg,Png,DeviceIndependentBitmap", ImageScannerFormat.Jpeg)]
+    [InlineData(ImageScannerColorMode.Grayscale, "Png,DeviceIndependentBitmap", ImageScannerFormat.Png)]
+    [InlineData(ImageScannerColorMode.Monochrome, "Jpeg,Png,DeviceIndependentBitmap", ImageScannerFormat.Png)]
+    [InlineData(ImageScannerColorMode.Monochrome, "Jpeg,DeviceIndependentBitmap", ImageScannerFormat.DeviceIndependentBitmap)]
+    [InlineData(ImageScannerColorMode.Color, "DeviceIndependentBitmap", ImageScannerFormat.DeviceIndependentBitmap)]
+    public void Compressed_formats_come_first_and_black_and_white_stays_lossless(ImageScannerColorMode mode, string supported,
+        ImageScannerFormat expected)
+    {
+        var set = supported.Split(',').Select(Enum.Parse<ImageScannerFormat>).ToHashSet();
+        Assert.Equal(expected, WinRtFeederScanner.PickFormat(mode, set.Contains));
+    }
+
+    [Fact]
+    public void No_usable_format_falls_back_before_scanning()
+        => Assert.Null(WinRtFeederScanner.PickFormat(ImageScannerColorMode.Monochrome, f => f == ImageScannerFormat.Jpeg));
+
+    [Fact]
     public async Task Already_terminal_job_is_closed_without_cancelling_or_replacing_its_failure()
     {
         var closed = false;

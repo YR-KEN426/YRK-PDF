@@ -211,7 +211,7 @@
                 <TextBlock x:Name="ErrorCode" TextWrapping="Wrap"/>
             </Expander>
             <DockPanel x:Name="ProgressArea" Visibility="Collapsed" Margin="0,8,0,0">
-                <Button Content="Cancel" DockPanel.Dock="Right" Click="OnCancel" Style="{StaticResource SecondaryButton}" Margin="10,0,0,0"/>
+                <Button x:Name="ScanCancelButton" Content="Cancel" DockPanel.Dock="Right" Click="OnCancel" Style="{StaticResource SecondaryButton}" Margin="10,0,0,0"/>
                 <ProgressBar IsIndeterminate="True" Height="6"/>
             </DockPanel>
         </StackPanel>
