@@ -171,7 +171,6 @@ internal static class WinRtFeederScanner
                 var delivered = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 var gate = new object();
                 Exception? reportError = null;
-                var completedCount = 0;
                 var reportingFinished = false;
                 ct.ThrowIfCancellationRequested();
                 transferStarted = true;
@@ -213,26 +212,11 @@ internal static class WinRtFeederScanner
                     string[] CompletedFiles() => OrderFiles(Directory.EnumerateFiles(directory)
                         .Where(p => ImageExtensions.Contains(Path.GetExtension(p)))
                         .Select(p => (p, File.GetCreationTimeUtc(p))));
-                    // The page count goes through AsTask's own progress hook. Setting operation.Progress after AsTask
-                    // made the Toshiba e-STUDIO job fail with 0x80000019 although the paper was scanned.
-                    completion = operation.AsTask(new InlineProgress(count =>
-                    {
-                        var cancelJob = false;
-                        lock (gate)
-                        {
-                            if (reportError is not null || reportingFinished) return;
-                            try
-                            {
-                                // Count only. Opening a finished page while the driver is still scanning made the
-                                // Toshiba e-STUDIO job fail with 0x80000019 now and then (real tests 2026-11-27:
-                                // 2 of 3 app scans failed; with no reads during the job 6/6 pages passed), so the
-                                // pages are read once the job has ended, below.
-                                completedCount = Math.Max(completedCount, checked((int)count));
-                            }
-                            catch (Exception ex) { reportError = ex; cancelJob = true; }
-                        }
-                        if (cancelJob) RequestCancellation(operation.Cancel);
-                    }));
+                    // No progress handler and no reads while the driver scans: the pages are read once the job has
+                    // ended, below. The Toshiba e-STUDIO (WSD) failed with 0x80000019 now and then (paper scanned,
+                    // no files) whenever the app listened to progress or opened pages during the job; a plain
+                    // ScanFilesToFolderAsync + AsTask passed 8 of 8 real scans, duplex included (2026-11-27).
+                    completion = operation.AsTask();
                     Exception? scanError = null;
                     ImageScannerScanResult? result = null;
                     try { result = await completion.WaitAsync(ct).ConfigureAwait(false); }
@@ -290,9 +274,3 @@ internal static class WinRtFeederScanner
     }
 }
 
-
-/// <summary>Runs the page-count callback on the thread that reports it (System.Progress would post it elsewhere, out of order).</summary>
-internal sealed class InlineProgress(Action<uint> report) : IProgress<uint>
-{
-    public void Report(uint value) => report(value);
-}

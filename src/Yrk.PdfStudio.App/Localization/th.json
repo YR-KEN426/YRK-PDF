@@ -1647,6 +1647,8 @@
   "Scanner": "เครื่องสแกน",
   "Scanner does not expose color intent; using the device default.": "เครื่องสแกนไม่รองรับการกำหนดโหมดสี จึงใช้ค่าเริ่มต้นของเครื่อง",
   "Scanning cancelled. Scanned pages have been kept.": "ยกเลิกการสแกนแล้ว หน้าที่สแกนได้แล้วถูกเก็บไว้",
+  "Scanning cancelled.": "ยกเลิกการสแกนแล้ว",
+  "Press Scan to try again.": "กด สแกน เพื่อลองอีกครั้ง",
   "The Windows scanning service is unavailable.": "ไม่พบบริการสแกนของ Windows หรือบริการยังไม่พร้อมใช้งาน",
   "The feeder is empty. Scanned pages have been kept.": "ถาดป้อนกระดาษว่าง หน้าที่สแกนได้แล้วถูกเก็บไว้",
   "The scanner is busy. Wait and try again. Scanned pages have been kept.": "เครื่องสแกนกำลังทำงาน โปรดรอแล้วลองอีกครั้ง หน้าที่สแกนได้แล้วถูกเก็บไว้",

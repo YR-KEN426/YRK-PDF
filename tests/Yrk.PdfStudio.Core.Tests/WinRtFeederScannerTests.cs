@@ -186,6 +186,19 @@ public sealed class WinRtFeederScannerTests
     }
 
     [Fact]
+    public void Cancel_message_says_pages_were_kept_only_when_there_are_pages()
+    {
+        var none = ErrorCatalog.ForScanner(ScannerErrorKind.Cancelled, hasPages: false);
+        Assert.Equal("Scanning cancelled.", none.Message);
+        Assert.Equal("Press Scan to try again.", none.NextStep);
+        Assert.Equal("YRK-SCN-006", none.Code);
+        Assert.NotEqual(none.Message, Loc.InThai(none.Message));
+        Assert.NotEqual(none.NextStep, Loc.InThai(none.NextStep));
+        Assert.Equal("Scanning cancelled. Scanned pages have been kept.",
+            ErrorCatalog.ForScanner(ScannerErrorKind.Cancelled, hasPages: true).Message);
+    }
+
+    [Fact]
     public async Task WinRT_unavailable_uses_original_WIA_feeder_and_adds_a_notice()
     {
         var device = new InventoryEntry("wia-epson", "pnp-epson", feeder: true);

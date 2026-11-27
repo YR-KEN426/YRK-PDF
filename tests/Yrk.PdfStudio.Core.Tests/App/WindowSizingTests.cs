@@ -168,7 +168,11 @@ public sealed class WindowSizingTests
             var dialog = new ScanDialog();
             try
             {
-                dialog.Show(); WpfTestApp.Pump(); dialog.UpdateLayout();
+                dialog.Show(); WpfTestApp.Pump();
+                // The dialog reads this computer's settings.json: a saved Custom preset opens More settings, which
+                // leaves no room for the adjustments at 200% on 1366×768. Test the default (collapsed) layout.
+                ((Expander)dialog.FindName("MoreSettings")).IsExpanded = false;
+                WpfTestApp.Pump(); dialog.UpdateLayout();
                 var row = (WrapPanel)dialog.FindName("ScannerRow");
                 foreach (var child in row.Children.OfType<FrameworkElement>())
                 {

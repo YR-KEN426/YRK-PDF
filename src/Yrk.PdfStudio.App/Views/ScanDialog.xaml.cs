@@ -431,7 +431,11 @@ public partial class ScanDialog : Window
         UpdateButtons();
         try { await work(); }
         catch (ScannerException ex) { ShowError(ex); }
-        catch (OperationCanceledException) { Message.Text = Loc.T("Scanning cancelled. Scanned pages have been kept."); }
+        catch (OperationCanceledException)
+        {
+            var info = ErrorCatalog.ForScanner(ScannerErrorKind.Cancelled, _model.Pages.Count > 0);
+            Message.Text = _model.Pages.Count > 0 ? Loc.T(info.Message) : Loc.T(info.Message) + " " + Loc.T(info.NextStep);
+        }
         catch (Exception ex) { ShowError(ex); }
         finally
         {

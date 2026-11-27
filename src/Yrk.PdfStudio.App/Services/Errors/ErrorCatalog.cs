@@ -43,6 +43,10 @@ public static class ErrorCatalog
         "Scanning cancelled. Scanned pages have been kept.",
         "Try Scan more, or create a file from the scanned pages.");
 
+    // Cancelled before any page arrived: nothing was kept, so do not say so.
+    internal static ErrorInfo ScannerCancelledNoPages { get; } = new(ScannerCancelled.Code,
+        "Scanning cancelled.", "Press Scan to try again.");
+
     public static ErrorInfo ScannerUnavailable { get; } = new("YRK-SCN-007",
         "The scanner is not ready.", "Check its power and connection, then find scanners again.");
 
@@ -228,7 +232,7 @@ public static class ErrorCatalog
         ScannerErrorKind.DeviceBusy => ScannerDeviceBusy,
         ScannerErrorKind.PaperJam => ScannerPaperJam,
         ScannerErrorKind.FeederEmpty => hasPages ? ScannerFeederEmptyWithPages : ScannerFeederEmpty,
-        ScannerErrorKind.Cancelled => ScannerCancelled,
+        ScannerErrorKind.Cancelled => hasPages ? ScannerCancelled : ScannerCancelledNoPages,
         ScannerErrorKind.Unavailable => ScannerUnavailable,
         ScannerErrorKind.Disconnected => ScannerDisconnected,
         _ => ScannerOther,

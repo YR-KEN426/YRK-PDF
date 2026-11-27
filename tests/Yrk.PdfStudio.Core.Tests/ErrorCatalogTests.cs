@@ -63,7 +63,10 @@ public sealed class ErrorCatalogTests
     [Fact]
     public void Every_scanner_kind_and_feeder_variant_has_its_own_catalogue_entry()
     {
-        var errors = Enum.GetValues<ScannerErrorKind>().Select(kind => ErrorCatalog.ForScanner(kind)).ToList();
+        // A cancel with no pages yet reuses YRK-SCN-006 with wording that does not claim pages were kept.
+        Assert.Equal(ErrorCatalog.ScannerCancelled.Code, ErrorCatalog.ForScanner(ScannerErrorKind.Cancelled).Code);
+        var errors = Enum.GetValues<ScannerErrorKind>()
+            .Select(kind => ErrorCatalog.ForScanner(kind, hasPages: kind == ScannerErrorKind.Cancelled)).ToList();
         errors.Add(ErrorCatalog.ForScanner(ScannerErrorKind.FeederEmpty, hasPages: true));
 
         Assert.Equal(9, errors.Count);
