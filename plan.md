@@ -252,6 +252,14 @@
 - **ไฟล์ที่แก้ได้:** `Scanning/WinRtFeederScanner.cs`, `Scanning/WiaScannerService.cs` (notice เท่านั้น), คลาสการตั้งค่าสแกน (`ScanSettings` และที่บันทึกค่า), `Views/ScanDialog.xaml(.cs)`, `Localization/th.json`, เทสต์
 - **ทดสอบ:** เทสต์หน่วยการแปลงขนาด/แนว + fallback (ใช้ delegate `IsPageSizeSupported` ปลอม แบบ `PickFormat`), ตัวเลือกแสดง/ซ่อนตาม Paper source, คีย์แปลครบ, build analyzers 0; Ken ลองจริง: Toshiba A4 ด้านยาวเข้าก่อนได้ภาพครบทั้งแผ่น
 
+## ขั้น 11f: ค่า dpi ตั้งต้น 200 + ข้อความเครื่องตอบช้า + เช็กถาดว่าง (Ken ตกลง 2026-11-27) — `gpt-6.2-sol` · medium
+ที่มา: Epson L6270 ผ่าน Wi-Fi (WSD) ช้ามาก: ค่าตั้งต้นของเครื่อง JPEG สี 100 dpi ใช้ 134 วิ/2 หน้า; สี 300 dpi ค้างกลางแผ่นหรือได้ 0x800705B4; ถาดว่างได้ 0x80004005 (ข้อความทั่วไป)
+1. **dpi ตั้งต้น 200:** ค่าเริ่มต้นใน `AppSettings.ScanDpi` และ preset "Color document"/"B&W document" (ตามที่มีอยู่จริง) ที่ใช้ 300 → 200; preset Photo คงเดิม; ผู้ใช้เดิมที่บันทึกค่าไว้แล้วไม่เปลี่ยน (ไม่ migrate settings.json)
+2. **เครื่องตอบช้า:** 0x800705B4 (timeout) และกรณียกเลิกแล้วเครื่องไม่หยุดภายใน `CancelWaitLimit` → ข้อความใหม่ "The scanner is responding slowly. Try 150 dpi, or use the scanner maker's driver or a USB cable." (มีคำแปลไทย) ใช้รหัสใน ErrorCatalog ตามแบบเดิม (เพิ่มรหัสใหม่ถ้าจำเป็น)
+3. **เช็กถาดว่างก่อนสแกน (ถาดป้อน/สองหน้า):** ใน `WiaScannerService` ตอนอ่าน PnP ID บน STA ให้อ่าน WIA `Document Handling Status` (3087) ถ้ามีค่าและบิต FEED_READY (0x01) เป็น 0 → โยน error ถาดว่าง (0x80210003 / YRK-SCN-004) ทันทีโดยไม่สั่งสแกน; อ่านไม่ได้/ไม่มี property → สแกนตามเดิม (ห้ามบล็อก)
+- **ไฟล์ที่แก้ได้:** `Scanning/WiaScannerService.cs`, `Scanning/WinRtFeederScanner.cs`, ไฟล์ preset/ค่าตั้งต้นสแกน, `AppUpdater.cs` (AppSettings), ErrorCatalog, `Localization/th.json`, เทสต์
+- **ทดสอบ:** เทสต์หน่วย: dpi ตั้งต้น/preset, การแปลง 0x800705B4 → ข้อความใหม่, ตรรกะ FEED_READY (มีกระดาษ/ว่าง/ไม่มี property) ผ่านฟังก์ชันที่รับค่า property ได้; คีย์แปลครบ; build analyzers 0; Ken ลองจริง: Epson ถาดว่าง → ข้อความถาดว่าง
+
 ## ขั้น 12: ตรวจรอบสุดท้าย + ปล่อยรุ่น (แชตหลัก, Ken ยืนยันทุกขั้น)
 - Codex read-only ตรวจ diff ทั้งรุ่น, เทสต์ทั้งชุด, changelog (`gpt-6-luna` · low), รวมหน้าเว็บ B จาก worktree, build/เซ็น/push/release
 - ตัวติดตั้งจริง (Velopack) ต้องโหลด `pdfium.dll` ได้หลัง 2b ใส่ `DefaultDllImportSearchPaths(SafeDirectories)` และรหัสผ่านไทยเปิดไฟล์ได้ (password เปลี่ยน ANSI → UTF-8); รวม branch หน้าเว็บ `claude/elegant-satoshi-6f460f` (Ken อนุมัติแล้ว)
@@ -303,7 +311,8 @@
 - [x] ขั้น 11d ให้ Ken ตัดสิน (Ken: แก้ทั้งสองข้อ) → 4692b20: ใช้ล่าสุดเป็นชิปบรรทัดเดียว เห็นเครื่องมือเด่นครบ 8 ใบที่ 1366×768; ชื่อการ์ดจำนวนเงินตัดหลัง "จำนวนเงิน" (U+200B เฉพาะบนการ์ด)
 - ผลลองจริงรอบ 2 (2026-11-27): Epson ยกเลิกกลางคัน ✔ (หยุดใน 30 วิ กระดาษออกครบ); Epson ถาดป้อนยังค้างตอนรับภาพ ✘; Epson ถาดว่างได้ 0x80004005 แทนข้อความถาดว่าง ✘; Toshiba ได้ 0x80000019 → แก้ 90e8656 (ส่ง progress ผ่าน AsTask) แล้ว Toshiba Feeder/Duplex ✔; A4 ด้านยาวเข้าก่อนถูกตัด → ขั้น 11e
 - [x] ขั้น 11e แนวกระดาษที่ใส่ในถาดป้อน (Release App build ผ่าน มีเฉพาะ NU1900; เทสต์ Scan ผ่าน 393 ข้าม benchmark 1; รอ Ken ยืนยัน Toshiba A4 ด้านยาวเข้าก่อนกับเครื่องจริง)
-- [ ] Epson ลองใหม่หลัง 90e8656; ถ้ายังค้าง → ให้ถาดป้อนสลับไป WIA เองเมื่อ WinRT เงียบ / เช็กถาดว่างก่อนสแกน (WIA document handling status)
+- [ ] ขั้น 11f dpi ตั้งต้น 200 + ข้อความเครื่องตอบช้า + เช็กถาดว่าง
+- [x] Epson ลองใหม่หลัง 90e8656: ยังค้างแผ่นที่ 2 (300 dpi สี); สคริปต์ตรงไม่ผ่านแอปก็ค้าง → ไม่ใช่บั๊กแอป แต่ WSD ผ่าน Wi-Fi ช้า (100 dpi = 67 วิ/หน้า) → ขั้น 11f; เดิมว่าถ้ายังค้าง → ให้ถาดป้อนสลับไป WIA เองเมื่อ WinRT เงียบ / เช็กถาดว่างก่อนสแกน (WIA document handling status)
 - [ ] ขั้น 12 ตรวจรอบสุดท้าย + ปล่อยรุ่น
 
 ## ส่งต่อ (2026-11-26)
