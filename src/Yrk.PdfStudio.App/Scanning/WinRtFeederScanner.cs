@@ -223,8 +223,11 @@ internal static class WinRtFeederScanner
                             if (reportError is not null || reportingFinished) return;
                             try
                             {
+                                // Count only. Opening a finished page while the driver is still scanning made the
+                                // Toshiba e-STUDIO job fail with 0x80000019 now and then (real tests 2026-11-27:
+                                // 2 of 3 app scans failed; with no reads during the job 6/6 pages passed), so the
+                                // pages are read once the job has ended, below.
                                 completedCount = Math.Max(completedCount, checked((int)count));
-                                ReportFiles(CompletedFiles(), completedCount, deferUnreadable: true);
                             }
                             catch (Exception ex) { reportError = ex; cancelJob = true; }
                         }
