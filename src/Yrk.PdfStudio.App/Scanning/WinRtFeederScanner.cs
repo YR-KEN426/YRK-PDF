@@ -168,7 +168,6 @@ internal static class WinRtFeederScanner
                 Task<ImageScannerScanResult>? completion = null;
                 try
                 {
-                    completion = operation.AsTask();
                     // Cancel requests cancellation but does not complete our await early: the driver must
                     // finish writing before finally disposes the temp folder.
                     // Cancel off the cancelling (UI) thread: a driver's Cancel may wait for a Progress
@@ -202,7 +201,9 @@ internal static class WinRtFeederScanner
                     string[] CompletedFiles() => OrderFiles(Directory.EnumerateFiles(directory)
                         .Where(p => ImageExtensions.Contains(Path.GetExtension(p)))
                         .Select(p => (p, File.GetCreationTimeUtc(p))));
-                    operation.Progress = (_, count) =>
+                    // The page count goes through AsTask's own progress hook. Setting operation.Progress after AsTask
+                    // made the Toshiba e-STUDIO job fail with 0x80000019 although the paper was scanned.
+                    completion = operation.AsTask(new InlineProgress(count =>
                     {
                         var cancelJob = false;
                         lock (gate)
@@ -216,7 +217,7 @@ internal static class WinRtFeederScanner
                             catch (Exception ex) { reportError = ex; cancelJob = true; }
                         }
                         if (cancelJob) RequestCancellation(operation.Cancel);
-                    };
+                    }));
                     Exception? scanError = null;
                     ImageScannerScanResult? result = null;
                     try { result = await completion.WaitAsync(ct).ConfigureAwait(false); }
@@ -269,3 +270,9 @@ internal static class WinRtFeederScanner
     }
 }
 
+
+/// <summary>Runs the page-count callback on the thread that reports it (System.Progress would post it elsewhere, out of order).</summary>
+internal sealed class InlineProgress(Action<uint> report) : IProgress<uint>
+{
+    public void Report(uint value) => report(value);
+}
