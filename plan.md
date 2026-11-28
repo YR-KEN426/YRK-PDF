@@ -260,6 +260,21 @@
 - **ไฟล์ที่แก้ได้:** `Scanning/WiaScannerService.cs`, `Scanning/WinRtFeederScanner.cs`, ไฟล์ preset/ค่าตั้งต้นสแกน, `AppUpdater.cs` (AppSettings), ErrorCatalog, `Localization/th.json`, เทสต์
 - **ทดสอบ:** เทสต์หน่วย: dpi ตั้งต้น/preset, การแปลง 0x800705B4 → ข้อความใหม่, ตรรกะ FEED_READY (มีกระดาษ/ว่าง/ไม่มี property) ผ่านฟังก์ชันที่รับค่า property ได้; คีย์แปลครบ; build analyzers 0; Ken ลองจริง: Epson ถาดว่าง → ข้อความถาดว่าง
 
+## ขั้น 12a: ผลตรวจทั้งรุ่นรอบ 2 (Codex read-only gpt-6.2-sol high, 2026-11-28 ที่ 3d48118; Claude ยืนยันในโค้ดเฉพาะข้อ ✔)
+ผล 10g ทั้ง 6 ข้อยังอยู่ ไม่ถูกย้อน; ไม่พบคำแปลไทยขาด
+1. ✔ **สูง** `RecentFiles.LoadItems`: `recent.json` ที่มี `null` (เช่น `[null]`) → `times.TryGetValue(null)` โยน ArgumentNullException ตอนเริ่มแอป เปิดแอปไม่ได้ → ข้าม null/ว่างตอน `Load()` — `gpt-6.2-sol` · medium
+2. ✔ **รอ Ken ตัดสิน** `StaleFileCleanup`: ไฟล์ `~*.yrk-saving/.yrk-writing` ในโฟลเดอร์ผู้ใช้ (โฟลเดอร์ของไฟล์ล่าสุด) ถูกลบเมื่อเก่ากว่า 14 วัน ตามที่ตกลงใน 10f แต่อาจเป็นสำเนาเดียวหลังบันทึกล้ม (แอปบอกที่อยู่ไฟล์แล้ว) ทางเลือก: คง 14 วัน / ไม่ลบในโฟลเดอร์ผู้ใช้เลย (ลบแค่ใน %TEMP% และโฟลเดอร์ของแอป)
+3. ✔ กลาง `WinRtFeederScanner`: ยกเลิกแล้วเครื่องไม่หยุดใน 30 วิ → อ่านไฟล์และลบโฟลเดอร์ทันทีทั้งที่ driver อาจยังเขียน ไฟล์ภาพเอกสารค้างใน temp ได้ ~1 วัน → เมื่อหมดเวลาให้ UI ไปต่อได้ แต่ลบโฟลเดอร์หลังงาน driver จบจริง (ต่อท้าย completion) — `gpt-6.2-sol` · high
+4. กลาง (ยังไม่ยืนยันเอง) `WiaScannerService`: ช่วงเช็กถาดก่อนเข้า WinRT (Connect/อ่าน 3087 บน STA) ยกเลิกไม่ได้ถ้า COM ค้าง → ใส่เวลารอสูงสุดในช่วงนี้ด้วย
+5. ✔ ต่ำ `PrivacyDialog.OnClearRecent`: `HomeRecentTools.Clear()` ไม่บอกว่าบันทึก settings.json สำเร็จไหม (`AppSettings.Update` คืนเงียบเมื่ออ่านไม่ได้) → ปุ่มถูกปิดทั้งที่ประวัติยังอยู่
+6. ✔ กลาง (ความเป็นส่วนตัว) Backup "General settings" คัดลอก settings.json ทั้งไฟล์รวม `RecentTools` → ตัดฟิลด์นี้ออกตอนส่งออกและตอนนำเข้า
+7. ✔ กลาง (ไม่ตรงแผน 11d ข้อ 2) บันทึกใช้ล่าสุดเฉพาะใน `OnHomeCardClick` (MainWindow.Home.cs:537) ก่อนเปิดเครื่องมือ: เปิดจากเมนูไม่นับ, กดการ์ดแล้วยกเลิกเลือกไฟล์ก็นับ → ย้ายไปจุดร่วมหลังเครื่องมือเปิดจริง
+8. ✔ ต่ำ `AppSettings.ScanPaperByPreset` เป็น `null` จาก settings.json ที่แก้มือ → หน้าสแกน NullReferenceException → แปลง null เป็น dictionary ว่างตอนโหลด
+9. ต่ำ (ยังไม่ยืนยันเอง) `PdfSignatureVerifier` เทียบ XMP ทิ้ง whitespace ในค่าข้อความ `xml:space="preserve"` → เปลี่ยนช่องว่างในค่าแล้วยังเห็นว่าเหมือนเดิม (ผลกระทบน้อย: เป็น metadata ไม่ใช่เนื้อหาหน้า)
+- เก็บกวาดเพิ่ม: `reportError`/`gate` ใน `WinRtFeederScanner` ไม่มีที่กำหนดค่าแล้วหลังตัด progress
+- **ไฟล์ที่แก้ได้:** `Services/RecentFiles.cs`, `Services/StaleFileCleanup.cs` (ถ้า Ken เลือก), `Scanning/WinRtFeederScanner.cs`, `Scanning/WiaScannerService.cs`, `Services/HomeRecentTools.cs`, `Views/PrivacyDialog.xaml.cs`, `Services/Backup/*`, `MainWindow.Home.cs`, `MainWindow.xaml.cs`, `Services/AppUpdater.cs`, `Core/Pdf/Signatures/PdfSignatureVerifier.cs`, เทสต์
+- **ทดสอบ:** เทสต์หน่วยแต่ละข้อ (recent.json `[null]`, ScanPaperByPreset null, backup ไม่มี RecentTools, บันทึกจากเมนู/ยกเลิกไม่นับ, cancel หมดเวลาโฟลเดอร์ถูกลบหลัง completion ด้วย operation ปลอม), เทสต์ทั้งชุด, analyzers 0
+
 ## ขั้น 12: ตรวจรอบสุดท้าย + ปล่อยรุ่น (แชตหลัก, Ken ยืนยันทุกขั้น)
 - Codex read-only ตรวจ diff ทั้งรุ่น, เทสต์ทั้งชุด, changelog (`gpt-6-luna` · low), รวมหน้าเว็บ B จาก worktree, build/เซ็น/push/release
 - ตัวติดตั้งจริง (Velopack) ต้องโหลด `pdfium.dll` ได้หลัง 2b ใส่ `DefaultDllImportSearchPaths(SafeDirectories)` และรหัสผ่านไทยเปิดไฟล์ได้ (password เปลี่ยน ANSI → UTF-8); รวม branch หน้าเว็บ `claude/elegant-satoshi-6f460f` (Ken อนุมัติแล้ว)
@@ -319,6 +334,8 @@
 - [ ] **ยังไม่จบ: Toshiba 0x80000019 ในแอปยังเกิดเป็นบางครั้ง** — build ที่ไม่อ่านไฟล์ระหว่างสแกน: Feeder แนวตั้ง/แนวนอนผ่าน แต่ Duplex 200 dpi ล้ม; สคริปต์ตรง (ไม่มี progress) ผ่าน 8/8 ครั้งรวม Duplex 200 dpi (4 ภาพ 14 วิ). ความต่างที่เหลือ: แอปรับ progress ผ่าน AsTask(IProgress), รันบน thread pool (MTA), โฟลเดอร์ชั่วคราวมีช่องว่าง "YRK PDF", ตั้ง Duplex=false ตอน Feeder. รอบหน้า: ลองตัด progress ออกทั้งหมดก่อน (นับหน้าจากไฟล์ตอนจบ) แล้วทดสอบ Duplex ซ้ำ 3 ครั้ง; ถ้ายังล้ม → ลองโฟลเดอร์ไม่มีช่องว่าง/STA
 - [x] รันเทสต์ทั้งชุดหลัง commit "feeder reads pages after the job ends" (ล้ม 2 ที่ 200% → แก้ใน d2dee34 แล้วทั้งชุดผ่าน ล้ม 0; 2026-11-28 ลบตัวแปร `reportingFinished` ที่เหลือจากการตัด progress ให้ build กลับเป็น 0 code warning)
 - [x] ~~รอบหน้า: Epson หลังติดตั้ง Epson Scan 2 หรือต่อ USB~~ **ยกเลิก (Ken 2026-11-28): เครื่อง Epson L6270 ถูกยกออกไปแล้ว ไม่มีให้ทดสอบ** ปล่อยรุ่นโดยไม่ยืนยัน Epson ผ่าน WSD เพิ่ม; ที่ยืนยันแล้ว: ถาดว่าง ✔ ยกเลิก ✔ ไอคอนแนวตั้ง ✔; ค้างแผ่น 2 ผ่าน Wi-Fi = ข้อจำกัด WSD (สคริปต์ตรงก็ค้าง) ใช้คำแนะนำในคู่มือแทน; ข้อความเครื่องตอบช้ายังไม่เคยเห็นกับเครื่องจริง (มีเทสต์หน่วยแล้ว); เดิม: พิจารณาคำแนะนำ "ใช้ไดรเวอร์ผู้ผลิต/USB" ในคู่มือหรือข้อความเมื่อเป็น Epson ผ่าน WSD; ข้อความยกเลิกตอน 0 หน้าไม่ควรบอกว่า "เก็บหน้าไว้แล้ว"; ยังไม่เห็นข้อความเครื่องตอบช้ากับเครื่องจริง
+- [x] ขั้น 12a ตรวจทั้งรุ่นรอบ 2 (Codex 2026-11-28: 9 ข้อ ผลอยู่ใต้ขั้น 12a)
+- [ ] ขั้น 12a แก้ตามผลตรวจ (ข้อ 2 รอ Ken ตัดสิน)
 - [ ] ขั้น 12 ตรวจรอบสุดท้าย + ปล่อยรุ่น
 
 ## ส่งต่อ (2026-11-26)
