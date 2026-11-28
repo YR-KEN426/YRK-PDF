@@ -171,7 +171,6 @@ internal static class WinRtFeederScanner
                 var delivered = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 var gate = new object();
                 Exception? reportError = null;
-                var reportingFinished = false;
                 ct.ThrowIfCancellationRequested();
                 transferStarted = true;
                 var operation = scanner.ScanFilesToFolderAsync(ImageScannerScanSource.Feeder, folder);
@@ -233,7 +232,6 @@ internal static class WinRtFeederScanner
                     catch (Exception ex) { scanError = ex; }
                     lock (gate)
                     {
-                        reportingFinished = true;
                         if (reportError is not null) ExceptionDispatchInfo.Capture(reportError).Throw();
                         // Retain completed pages on jam/cancellation too, before propagating the error.
                         ReportFiles(result is null ? CompletedFiles() : result.ScannedFiles.Select(f => f.Path),
@@ -248,11 +246,7 @@ internal static class WinRtFeederScanner
                 finally
                 {
                     await FinishOperationAsync(completion, () => operation.Status == AsyncStatus.Started,
-                        operation.Cancel, () =>
-                        {
-                            lock (gate) reportingFinished = true;
-                            operation.Close();
-                        }, limit: cancelWaitExpired ? TimeSpan.Zero : null,
+                        operation.Cancel, operation.Close, limit: cancelWaitExpired ? TimeSpan.Zero : null,
                         cancellationRequested: cancelWaitExpired).ConfigureAwait(false);
                 }
             }).ConfigureAwait(false);
