@@ -287,7 +287,7 @@ public static class PdfSignatureVerifier
             using var stream = new MemoryStream(xmp);
             using var reader = System.Xml.XmlReader.Create(stream, new System.Xml.XmlReaderSettings
             { DtdProcessing = System.Xml.DtdProcessing.Prohibit, XmlResolver = null, IgnoreComments = true, IgnoreProcessingInstructions = true, IgnoreWhitespace = true });
-            var root = System.Xml.Linq.XElement.Load(reader);
+            var root = System.Xml.Linq.XElement.Load(reader, System.Xml.Linq.LoadOptions.PreserveWhitespace);
             foreach (var element in root.DescendantsAndSelf().Where(e => VolatileXmp.Contains(e.Name)).ToList())
                 if (element != root) element.Remove();
             foreach (var element in root.DescendantsAndSelf())
@@ -300,8 +300,11 @@ public static class PdfSignatureVerifier
                     .ThenBy(a => a.Name.LocalName, StringComparer.Ordinal).ToList();
                 element.ReplaceAttributes(attributes);
             }
+            var xmlSpace = System.Xml.Linq.XNamespace.Xml + "space";
             foreach (var text in root.DescendantNodes().OfType<System.Xml.Linq.XText>().ToList())
-                if (string.IsNullOrWhiteSpace(text.Value)) text.Remove();
+                if (string.IsNullOrWhiteSpace(text.Value)
+                    && text.Ancestors().Select(e => (string?)e.Attribute(xmlSpace)).FirstOrDefault(value => value is not null) != "preserve")
+                    text.Remove();
             return root;
         }
         catch (System.Xml.XmlException)

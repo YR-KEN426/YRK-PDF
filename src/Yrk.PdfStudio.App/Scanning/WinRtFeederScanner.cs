@@ -85,15 +85,7 @@ internal static class WinRtFeederScanner
         files.OrderBy(f => f.CreatedUtc).ThenBy(f => Path.GetFileName(f.Path), PageNameComparer)
             .Select(f => f.Path).ToArray();
 
-    internal static async Task WithTemporaryFolderAsync(Func<string, Task> action)
-    {
-        // Reuse the existing random folder, lock and stale-scan sweep; never create another temp root.
-        var session = new ScanSession();
-        try { await action(session.DirectoryPath).ConfigureAwait(false); }
-        finally { session.Dispose(); }
-    }
-
-    internal static void RequestCancellation(Action cancel)
+    private static void RequestCancellation(Action cancel)
     {
         try { cancel(); }
         catch (Exception) { /* A driver's Cancel failure must not escape on the UI's cancelling thread. */ }
@@ -101,34 +93,92 @@ internal static class WinRtFeederScanner
 
     /// <summary>
     /// How long a cancelled job may take to stop. A driver that never reports back (seen with a paper jam on a Wi-Fi Epson)
-    /// must not freeze the dialog; after this the job is abandoned and its leftovers are swept at the next start.
+    /// must not freeze the dialog; after this the temp folder stays locked until the driver stops.
     /// </summary>
     internal static readonly TimeSpan CancelWaitLimit = TimeSpan.FromSeconds(30);
 
-    internal static async Task FinishOperationAsync(Task? completion, Func<bool> running, Action cancel, Action close,
-        TimeSpan? limit = null, bool cancellationRequested = false)
+    internal static async Task RunScanOperationAsync<T>(
+        Func<string, Task<(Func<Task<T>> GetCompletion, Func<bool> Running, Action Cancel, Action Close)>> start,
+        Action<string, T?, Exception?> reportFiles, CancellationToken ct, TimeSpan? limit = null) where T : class
     {
         var wait = limit ?? CancelWaitLimit;
-        if (!cancellationRequested && (completion is null || !completion.IsCompleted)) RequestCancellation(cancel);
-        if (completion is not null)
+        var session = new ScanSession();
+        (Func<Task<T>> GetCompletion, Func<bool> Running, Action Cancel, Action Close) operation;
+        try { operation = await start(session.DirectoryPath).ConfigureAwait(false); }
+        catch
         {
-            try { await completion.WaitAsync(wait).ConfigureAwait(false); }
-            catch (Exception) { /* The acquisition path preserves the original scan/report error. */ }
+            session.Dispose();
+            throw;
         }
+
+        Task<T>? completion = null;
+        var cancelWaitExpired = false;
+        try
+        {
+            // Keep Cancel off the cancelling UI thread. The completion task has no cancellation token
+            // so it still tells us when the driver has finished writing.
+            using var registration = ct.Register(() => _ = Task.Run(() => RequestCancellation(operation.Cancel)));
+            completion = operation.GetCompletion();
+            T? result = null;
+            Exception? scanError = null;
+            try
+            {
+                try { result = await completion.WaitAsync(ct).ConfigureAwait(false); }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                {
+                    try { await WaitForCancelledOperationAsync(completion, wait).ConfigureAwait(false); }
+                    catch (ScannerException)
+                    {
+                        cancelWaitExpired = true;
+                        throw;
+                    }
+                    try { result = await completion.ConfigureAwait(false); }
+                    catch (TimeoutException ex) { throw WiaScannerService.MapError(ErrorCatalog.ScannerTimeoutHResult, ex); }
+                }
+            }
+            catch (Exception ex) when (!cancelWaitExpired) { scanError = ex; }
+            reportFiles(session.DirectoryPath, result, scanError);
+        }
+        finally
+        {
+            if (cancelWaitExpired)
+                _ = Task.Run(() => FinishOperationAsync(completion, operation.Running, operation.Close, session), CancellationToken.None);
+            else if (completion is null)
+            {
+                // If the task bridge failed, wait for terminal WinRT status before releasing the folder.
+                if (!ct.IsCancellationRequested) _ = Task.Run(() => RequestCancellation(operation.Cancel), CancellationToken.None);
+                var finish = Task.Run(() => FinishOperationAsync(null, operation.Running, operation.Close, session), CancellationToken.None);
+                try { await finish.WaitAsync(wait, CancellationToken.None).ConfigureAwait(false); }
+                catch (TimeoutException) { /* The background cleanup still owns the folder. */ }
+            }
+            else await FinishOperationAsync(completion, operation.Running, operation.Close, session).ConfigureAwait(false);
+        }
+    }
+
+    private static async Task FinishOperationAsync(Task? completion, Func<bool> running, Action close, ScanSession session)
+    {
+        if (completion is not null) await ObserveCompletionAsync(completion).ConfigureAwait(false);
         else
         {
-            // Even if creating the task bridge failed, do not delete a folder still being written (within the limit).
-            var started = System.Diagnostics.Stopwatch.GetTimestamp();
-            while (running() && System.Diagnostics.Stopwatch.GetElapsedTime(started) < wait)
+            while (true)
+            {
+                try { if (!running()) break; }
+                catch (Exception) { /* A failed status read does not establish that the writer has stopped. */ }
                 await Task.Delay(50).ConfigureAwait(false);
+            }
         }
         try { close(); }
         catch (Exception) { /* The job is terminal; a Close failure must not hide its original HRESULT. */ }
+        try { session.Dispose(); }
+        catch (Exception) { /* Leave leftovers for the stale-folder sweep. */ }
     }
 
-    internal static async Task<T> WaitForCancelledOperationAsync<T>(Task<T> completion, TimeSpan? limit = null)
+    private static async Task ObserveCompletionAsync(Task completion) =>
+        await completion.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+
+    internal static async Task WaitForCancelledOperationAsync(Task completion, TimeSpan limit)
     {
-        try { return await completion.WaitAsync(limit ?? CancelWaitLimit).ConfigureAwait(false); }
+        try { await ObserveCompletionAsync(completion).WaitAsync(limit).ConfigureAwait(false); }
         catch (TimeoutException ex)
         {
             throw WiaScannerService.MapError(ErrorCatalog.ScannerTimeoutHResult, ex);
@@ -163,93 +213,53 @@ internal static class WinRtFeederScanner
                 return false; // Nothing scanned yet: WIA can still try.
             config.Format = format;
             if (settings.Region is not null) notices.Add(ScanRegion.FallbackNotice);
-            await WithTemporaryFolderAsync(async directory =>
+            var actual = default(ImageScannerResolution);
+            await RunScanOperationAsync<ImageScannerScanResult>(async directory =>
             {
                 var folder = await StorageFolder.GetFolderFromPathAsync(directory).AsTask(ct).ConfigureAwait(false);
-                var actual = config.ActualResolution;
+                actual = config.ActualResolution;
                 AddDpiNotices(settings.Dpi, actual, notices);
-                var delivered = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                var gate = new object();
-                Exception? reportError = null;
                 ct.ThrowIfCancellationRequested();
                 transferStarted = true;
+                // The Toshiba e-STUDIO (WSD) sometimes failed with 0x80000019 (paper scanned, no files)
+                // when the app listened to progress or opened pages mid-scan. Plain ScanFilesToFolderAsync
+                // + AsTask passed 8 of 8 real scans, duplex included (2026-11-27).
                 var operation = scanner.ScanFilesToFolderAsync(ImageScannerScanSource.Feeder, folder);
-                Task<ImageScannerScanResult>? completion = null;
-                var cancelWaitExpired = false;
-                try
-                {
-                    // Cancel requests cancellation but does not complete our await early: the driver must
-                    // finish writing before finally disposes the temp folder.
-                    // Cancel off the cancelling (UI) thread: a driver's Cancel may wait for a Progress
-                    // callback that is itself waiting on the UI dispatcher.
-                    using var registration = ct.Register(() => _ = Task.Run(() => RequestCancellation(operation.Cancel)));
-                    void ReportFiles(IEnumerable<string> paths, int maximum, bool deferUnreadable = false, bool skipUnreadable = false)
-                    {
-                        foreach (var path in paths)
-                        {
-                            if (delivered.Count >= maximum) break;
-                            if (delivered.Contains(path)) continue;
-                            PdfBitmap bitmap;
-                            try
-                            {
-                                using var input = File.OpenRead(path);
-                                var frame = BitmapDecoder.Create(input, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad).Frames[0];
-                                var pixels = ImageConversion.ToPdfImage(frame);
-                                bitmap = new PdfBitmap(pixels.Width, pixels.Height, pixels.Width * 4, pixels.Pixels);
-                            }
-                            catch (Exception ex) when ((deferUnreadable || skipUnreadable)
-                                && ex is IOException or FileFormatException or NotSupportedException)
-                            {
-                                if (skipUnreadable) continue; // A failed job may leave an incomplete last file.
-                                break; // Retry after the writer has closed the file.
-                            }
-                            if (settings.Region is { } region) bitmap = ScanRegion.Crop(bitmap, region);
-                            progress.Report(new(bitmap, actual.DpiX, actual.DpiY, notices.ToArray()));
-                            delivered.Add(path);
-                        }
-                    }
-                    string[] CompletedFiles() => OrderFiles(Directory.EnumerateFiles(directory)
+                return (() => operation.AsTask(), () => operation.Status == AsyncStatus.Started, operation.Cancel, operation.Close);
+            }, (directory, result, scanError) =>
+            {
+                // The writer has stopped. Retain completed pages on jam or cancellation, too.
+                var delivered = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var paths = result is null
+                    ? OrderFiles(Directory.EnumerateFiles(directory)
                         .Where(p => ImageExtensions.Contains(Path.GetExtension(p)))
-                        .Select(p => (p, File.GetCreationTimeUtc(p))));
-                    // No progress handler and no reads while the driver scans: the pages are read once the job has
-                    // ended, below. The Toshiba e-STUDIO (WSD) failed with 0x80000019 now and then (paper scanned,
-                    // no files) whenever the app listened to progress or opened pages during the job; a plain
-                    // ScanFilesToFolderAsync + AsTask passed 8 of 8 real scans, duplex included (2026-11-27).
-                    completion = operation.AsTask();
-                    Exception? scanError = null;
-                    ImageScannerScanResult? result = null;
-                    try { result = await completion.WaitAsync(ct).ConfigureAwait(false); }
-                    catch (OperationCanceledException) when (ct.IsCancellationRequested)
-                    {
-                        // Cancel was requested: give the driver a bounded time to stop and finish its last file.
-                        try { result = await WaitForCancelledOperationAsync(completion).ConfigureAwait(false); }
-                        catch (Exception ex)
-                        {
-                            scanError = ex;
-                            cancelWaitExpired = ex.HResult == ErrorCatalog.ScannerTimeoutHResult;
-                        }
-                    }
-                    catch (Exception ex) { scanError = ex; }
-                    lock (gate)
-                    {
-                        if (reportError is not null) ExceptionDispatchInfo.Capture(reportError).Throw();
-                        // Retain completed pages on jam/cancellation too, before propagating the error.
-                        ReportFiles(result is null ? CompletedFiles() : result.ScannedFiles.Select(f => f.Path),
-                            int.MaxValue, skipUnreadable: scanError is not null);
-                    }
-                    if (scanError is not null && !(delivered.Count > 0 && unchecked((uint)scanError.HResult) == 0x80210003))
-                        ExceptionDispatchInfo.Capture(scanError).Throw();
-                    ct.ThrowIfCancellationRequested();
-                    // Some drivers finish "successfully" with no files when the tray is empty.
-                    if (delivered.Count == 0) throw WiaScannerService.MapError(unchecked((int)0x80210003));
-                }
-                finally
+                        .Select(p => (p, File.GetCreationTimeUtc(p))))
+                    : result.ScannedFiles.Select(f => f.Path);
+                foreach (var path in paths)
                 {
-                    await FinishOperationAsync(completion, () => operation.Status == AsyncStatus.Started,
-                        operation.Cancel, operation.Close, limit: cancelWaitExpired ? TimeSpan.Zero : null,
-                        cancellationRequested: cancelWaitExpired).ConfigureAwait(false);
+                    if (delivered.Contains(path)) continue;
+                    PdfBitmap bitmap;
+                    try
+                    {
+                        using var input = File.OpenRead(path);
+                        var frame = BitmapDecoder.Create(input, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad).Frames[0];
+                        var pixels = ImageConversion.ToPdfImage(frame);
+                        bitmap = new PdfBitmap(pixels.Width, pixels.Height, pixels.Width * 4, pixels.Pixels);
+                    }
+                    catch (Exception ex) when (scanError is not null && ex is IOException or FileFormatException or NotSupportedException)
+                    {
+                        continue; // A failed job may leave an incomplete last file.
+                    }
+                    if (settings.Region is { } region) bitmap = ScanRegion.Crop(bitmap, region);
+                    progress.Report(new(bitmap, actual.DpiX, actual.DpiY, notices.ToArray()));
+                    delivered.Add(path);
                 }
-            }).ConfigureAwait(false);
+                if (scanError is not null && !(delivered.Count > 0 && unchecked((uint)scanError.HResult) == 0x80210003))
+                    ExceptionDispatchInfo.Capture(scanError).Throw();
+                ct.ThrowIfCancellationRequested();
+                // Some drivers finish "successfully" with no files when the tray is empty.
+                if (delivered.Count == 0) throw WiaScannerService.MapError(unchecked((int)0x80210003));
+            }, ct).ConfigureAwait(false);
             return true;
         }
         catch (Exception ex)

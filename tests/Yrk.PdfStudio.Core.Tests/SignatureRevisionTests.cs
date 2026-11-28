@@ -594,6 +594,21 @@ public sealed class SignatureRevisionTests
     }
 
     [Theory]
+    [InlineData("", true)]
+    [InlineData(" xml:space='default'", false)]
+    public async Task XMP_whitespace_only_value_is_significant_when_xml_space_preserve_is_in_effect(
+        string titleAttributes, bool modified)
+    {
+        string Xmp(string value) => $"<x:xmpmeta xmlns:x='adobe:ns:meta/' xmlns:dc='http://purl.org/dc/elements/1.1/' xml:space='preserve'><dc:title{titleAttributes}>{value}</dc:title></x:xmpmeta>";
+        using var signer = NewSigner();
+        var signed = await SignXmp(Xmp(" "), signer);
+        var result = Assert.Single(Verify(ReplaceXmp(signed, Xmp("  ")), signer));
+        Assert.True(result.IsIntact);
+        Assert.Equal(modified, result.ModifiedAfterSigning);
+        Assert.Equal(modified ? PdfSignatureStatus.Modified : PdfSignatureStatus.Valid, result.Status);
+    }
+
+    [Theory]
     [InlineData("Producer", false)]
     [InlineData("Producer", true)]
     [InlineData("ModifyDate", false)]

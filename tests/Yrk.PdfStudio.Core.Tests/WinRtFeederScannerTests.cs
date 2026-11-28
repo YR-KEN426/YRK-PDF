@@ -13,57 +13,105 @@ public sealed class WinRtFeederScannerTests
     public async Task Throwing_Cancel_still_waits_for_the_writer_before_temp_cleanup()
     {
         string? folder = null;
-        var writer = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var cancelCalls = 0;
-        var closed = false;
-        await WinRtFeederScanner.WithTemporaryFolderAsync(async directory =>
+        var writer = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cancelCalled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var closedBeforeDeletion = false;
+        var failure = new IOException("Original scan failure");
+        using var cancellation = new CancellationTokenSource();
+        var scan = WinRtFeederScanner.RunScanOperationAsync<string>(directory =>
         {
             folder = directory;
             var path = Path.Combine(directory, "Image.bmp");
-            await File.WriteAllBytesAsync(path, [1, 2, 3]);
-            var finish = WinRtFeederScanner.FinishOperationAsync(writer.Task, () => throw new InvalidOperationException(),
-                () => { cancelCalls++; throw new System.Runtime.InteropServices.COMException("Cancel failed"); },
-                () => { Assert.True(File.Exists(path)); closed = true; });
-            Assert.Equal(1, cancelCalls);
-            Assert.False(finish.IsCompleted);
-            Assert.True(Directory.Exists(directory));
-            writer.SetException(new IOException("Original scan failure"));
-            await finish.WaitAsync(TimeSpan.FromSeconds(5));
-            Assert.True(closed);
-        });
+            File.WriteAllBytes(path, [1, 2, 3]);
+            return Task.FromResult<(Func<Task<string>>, Func<bool>, Action, Action)>((() => writer.Task,
+                () => throw new InvalidOperationException(),
+                () => { cancelCalled.SetResult(); throw new COMException("Cancel failed"); },
+                () => closedBeforeDeletion = File.Exists(path)));
+        }, (_, _, error) => Assert.Same(failure, error), cancellation.Token);
+        cancellation.Cancel();
+        try
+        {
+            await cancelCalled.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.False(scan.IsCompleted);
+            Assert.True(Directory.Exists(folder));
+        }
+        finally { writer.SetException(failure); }
+        await scan.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.True(closedBeforeDeletion);
         Assert.False(Directory.Exists(folder));
     }
 
-    [Fact]
-    public async Task Failed_task_bridge_waits_for_terminal_status_before_close()
+    [Theory]
+    [InlineData("success")]
+    [InlineData("failure")]
+    [InlineData("cancel")]
+    public async Task Cancel_timeout_skips_reading_and_keeps_temp_files_until_driver_completion(string outcome)
     {
-        var polls = 0;
-        var cancelled = false;
-        var closed = false;
-        await WinRtFeederScanner.FinishOperationAsync(null, () => ++polls < 3,
-            () => cancelled = true, () => { Assert.Equal(3, polls); closed = true; });
-        Assert.True(cancelled);
-        Assert.True(closed);
+        string? path = null;
+        var writer = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var closeCalled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var reads = 0;
+        using var cancellation = new CancellationTokenSource();
+        var scan = WinRtFeederScanner.RunScanOperationAsync<string>(directory =>
+        {
+            path = Path.Combine(directory, "Image.bmp");
+            File.WriteAllBytes(path, [1, 2, 3]);
+            return Task.FromResult<(Func<Task<string>>, Func<bool>, Action, Action)>((() => writer.Task,
+                () => !writer.Task.IsCompleted, () => { },
+                () => { closeCalled.SetResult(); throw new COMException("Close failed"); }));
+        }, (_, _, _) => reads++, cancellation.Token, TimeSpan.Zero);
+        cancellation.Cancel();
+        try
+        {
+            var error = await Assert.ThrowsAsync<ScannerException>(() => scan.WaitAsync(TimeSpan.FromSeconds(5)));
+            Assert.Equal(ErrorCatalog.ScannerTimeoutHResult, error.HResult);
+            Assert.False(closeCalled.Task.IsCompleted);
+            Assert.Equal(0, reads);
+            Assert.NotNull(path);
+            Assert.True(File.Exists(path));
+            File.AppendAllText(path, "Still writing");
+        }
+        finally
+        {
+            if (outcome == "failure") writer.SetException(new IOException("Late failure"));
+            else if (outcome == "cancel") writer.SetCanceled();
+            else writer.SetResult("Done");
+        }
+        await closeCalled.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await WaitForFolderDeletionAsync(Path.GetDirectoryName(path)!);
+        Assert.Equal(0, reads);
     }
 
     [Fact]
-    public async Task Driver_that_never_stops_is_abandoned_after_the_limit()
+    public async Task Failed_task_bridge_keeps_temp_files_until_terminal_status_even_after_the_limit()
     {
-        var never = new TaskCompletionSource();
-        var closed = false;
-        await WinRtFeederScanner.FinishOperationAsync(never.Task, () => true, () => { }, () => closed = true,
-            TimeSpan.FromMilliseconds(100)).WaitAsync(TimeSpan.FromSeconds(5));
-        Assert.True(closed);
-        Assert.False(never.Task.IsCompleted);
+        string? folder = null;
+        var stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cancelCalled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var closeCalled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var failure = new COMException("Failed to set up the task bridge");
+        var scan = WinRtFeederScanner.RunScanOperationAsync<string>(directory =>
+        {
+            folder = directory;
+            return Task.FromResult<(Func<Task<string>>, Func<bool>, Action, Action)>((() => throw failure,
+                () => !stopped.Task.IsCompleted, cancelCalled.SetResult, closeCalled.SetResult));
+        }, (_, _, _) => Assert.Fail("Files must not be read"), CancellationToken.None, TimeSpan.Zero);
+        try
+        {
+            Assert.Same(failure, await Assert.ThrowsAsync<COMException>(() => scan.WaitAsync(TimeSpan.FromSeconds(5))));
+            await cancelCalled.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.False(closeCalled.Task.IsCompleted);
+            Assert.True(Directory.Exists(folder));
+        }
+        finally { stopped.SetResult(); }
+        await closeCalled.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await WaitForFolderDeletionAsync(folder!);
     }
 
-    [Fact]
-    public async Task Hung_job_without_a_task_bridge_is_abandoned_after_the_limit()
+    private static async Task WaitForFolderDeletionAsync(string directory)
     {
-        var closed = false;
-        await WinRtFeederScanner.FinishOperationAsync(null, () => true, () => { }, () => closed = true,
-            TimeSpan.FromMilliseconds(100)).WaitAsync(TimeSpan.FromSeconds(5));
-        Assert.True(closed);
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        while (Directory.Exists(directory)) await Task.Delay(10, deadline.Token);
     }
 
     [Theory]
@@ -88,9 +136,12 @@ public sealed class WinRtFeederScannerTests
     {
         var closed = false;
         var cancelled = false;
-        await WinRtFeederScanner.FinishOperationAsync(Task.FromException(new IOException("Original failure")),
-            () => throw new InvalidOperationException(), () => cancelled = true,
-            () => { closed = true; throw new InvalidOperationException("Close failed"); });
+        var failure = new IOException("Original failure");
+        await WinRtFeederScanner.RunScanOperationAsync<string>(_ =>
+            Task.FromResult<(Func<Task<string>>, Func<bool>, Action, Action)>((() => Task.FromException<string>(failure),
+                () => throw new InvalidOperationException(), () => cancelled = true,
+                () => { closed = true; throw new InvalidOperationException("Close failed"); })),
+            (_, _, error) => Assert.Same(failure, error), CancellationToken.None);
         Assert.True(closed);
         Assert.False(cancelled);
     }
@@ -162,6 +213,56 @@ public sealed class WinRtFeederScannerTests
     [Fact]
     public void Unreadable_feeder_status_allows_scanning()
         => WiaScannerService.EnsureFeederHasPaper(() => throw new COMException("Optional property is unavailable"));
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Blocked_feeder_preflight_allows_timeout_or_cancellation_before_com_returns(bool cancel)
+    {
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var leaving = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var release = new ManualResetEventSlim();
+        using var cancellation = new CancellationTokenSource();
+        var device = new InventoryEntry("wia-scanner", "pnp-scanner", feeder: true)
+        {
+            BeforeConnect = () =>
+            {
+                entered.SetResult();
+                try { release.Wait(TimeSpan.FromSeconds(10)); }
+                finally { leaving.SetResult(); }
+            }
+        };
+        device.Driver.Properties = new(new WiaErrorMappingTests.TestProperty(3087, 0));
+        var calls = 0;
+        var scanner = new WiaScannerService(() => new Inventory(device), (pnpId, _, _, _) =>
+        {
+            Assert.Equal(device.PnpId, pnpId);
+            calls++;
+            return Task.FromResult(true);
+        }, feederStatusWaitLimit: cancel ? TimeSpan.FromSeconds(30) : TimeSpan.FromMilliseconds(100));
+
+        var scan = scanner.ScanAsync(new("wia-scanner", "Scanner"), new(Source: ScanSource.Feeder),
+            new ScanSessionTests.Sink<ScannedPage>(_ => Assert.Fail("No page expected")), cancellation.Token);
+        try
+        {
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            if (cancel)
+            {
+                cancellation.Cancel();
+                var error = await Assert.ThrowsAsync<ScannerException>(() => scan.WaitAsync(TimeSpan.FromSeconds(5)));
+                Assert.Equal(ScannerErrorKind.Cancelled, error.Kind);
+                Assert.Equal(0, calls);
+            }
+            else
+            {
+                await scan.WaitAsync(TimeSpan.FromSeconds(5));
+                Assert.Equal(1, calls);
+            }
+            Assert.False(leaving.Task.IsCompleted);
+        }
+        finally { release.Set(); }
+        await leaving.Task.WaitAsync(TimeSpan.FromSeconds(5));
+    }
 
     [Fact]
     public async Task Scanner_timeouts_keep_the_slow_response_guidance_even_after_cancellation()
@@ -352,16 +453,20 @@ public sealed class WinRtFeederScannerTests
     public async Task Temporary_scan_files_are_removed_on_every_exit(string outcome)
     {
         string? folder = null;
-        var operation = WinRtFeederScanner.WithTemporaryFolderAsync(async directory =>
+        var operation = WinRtFeederScanner.RunScanOperationAsync<string>(directory =>
         {
             folder = directory;
             Assert.Equal(Path.GetFullPath(Path.Combine(Path.GetTempPath(), "YRK PDF", "scan")),
                 Path.GetDirectoryName(directory));
             Assert.True(Guid.TryParseExact(Path.GetFileName(directory), "N", out _));
-            await File.WriteAllBytesAsync(Path.Combine(directory, "Image (1).bmp"), [1, 2, 3]);
+            File.WriteAllBytes(Path.Combine(directory, "Image (1).bmp"), [1, 2, 3]);
+            return Task.FromResult<(Func<Task<string>>, Func<bool>, Action, Action)>((() => Task.FromResult("Done"),
+                () => false, () => { }, () => { }));
+        }, (_, _, _) =>
+        {
             if (outcome == "failure") throw new IOException("Simulated driver failure");
             if (outcome == "cancel") throw new OperationCanceledException();
-        });
+        }, CancellationToken.None);
         if (outcome == "failure") await Assert.ThrowsAsync<IOException>(() => operation);
         else if (outcome == "cancel") await Assert.ThrowsAsync<OperationCanceledException>(() => operation);
         else await operation;
@@ -396,12 +501,14 @@ public sealed class WinRtFeederScannerTests
         public string DeviceID => id;
         public string PnpId => pnpId;
         public int Connections { get; private set; }
+        public Action? BeforeConnect { get; init; }
         public WiaErrorMappingTests.TestDevice Driver { get; } = new(feeder, 1);
         public WiaErrorMappingTests.AutomationItems<WiaErrorMappingTests.TestProperty> Properties { get; }
             = new(new WiaErrorMappingTests.TestProperty(7, "A name that does not match WinRT"), new(16, pnpId));
         public WiaErrorMappingTests.TestDevice Connect()
         {
             Connections++;
+            BeforeConnect?.Invoke();
             return Driver;
         }
     }

@@ -18,17 +18,21 @@ public sealed class WiaScannerService : IScannerService
     private const string BmpFormat = "{B96B3CAB-0728-11D3-9D7B-0000F81EF32E}";
     private const string FlatbedCategory = "{FB607B1F-43F3-488B-855B-FB703EC342A6}";
     private const string FeederCategory = "{FE131934-F84C-42AD-8DA4-6129CDDD7288}";
+    private static readonly TimeSpan DefaultFeederStatusWaitLimit = TimeSpan.FromSeconds(15);
     private readonly Func<object?> _deviceManagerFactory;
     private readonly Func<string?, ScanSettings, IProgress<ScannedPage>, CancellationToken, Task<bool>> _feederScanner;
+    private readonly TimeSpan _feederStatusWaitLimit;
 
     public WiaScannerService() : this(CreateManager) { }
 
     // A managed factory lets tests exercise an empty inventory and unavailable WIA without COM.
     internal WiaScannerService(Func<object?> deviceManagerFactory,
-        Func<string?, ScanSettings, IProgress<ScannedPage>, CancellationToken, Task<bool>>? feederScanner = null)
+        Func<string?, ScanSettings, IProgress<ScannedPage>, CancellationToken, Task<bool>>? feederScanner = null,
+        TimeSpan? feederStatusWaitLimit = null)
     {
         _deviceManagerFactory = deviceManagerFactory;
         _feederScanner = feederScanner ?? WinRtFeederScanner.TryScanAsync;
+        _feederStatusWaitLimit = feederStatusWaitLimit ?? DefaultFeederStatusWaitLimit;
     }
 
     public Task<IReadOnlyList<ScanDevice>> ListDevicesAsync(CancellationToken cancellationToken = default) => ScannerSta.RunAsync<IReadOnlyList<ScanDevice>>(() =>
@@ -80,7 +84,16 @@ public sealed class WiaScannerService : IScannerService
 
     private async Task ScanFeederAsync(ScanDevice device, ScanSettings settings, IProgress<ScannedPage> progress, CancellationToken ct)
     {
-        var pnpId = await ScannerSta.RunAsync(() =>
+        var pnpId = await GetFeederPnpIdAsync(device, ct).ConfigureAwait(false);
+        // WinRT activation and acquisition run on a pool MTA, never the UI or the WIA STA.
+        if (await Task.Run(() => _feederScanner(pnpId, settings, progress, ct), ct).ConfigureAwait(false)) return;
+        await ScanWiaAsync(device, settings, progress, ct, [WinRtFeederScanner.FallbackNotice]).ConfigureAwait(false);
+    }
+
+    private async Task<string?> GetFeederPnpIdAsync(ScanDevice device, CancellationToken ct)
+    {
+        var pnpId = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var preflight = ScannerSta.RunAsync(() =>
         {
             using var objects = new ComObjects();
             var infos = objects.Own(Get(Manager(objects), "DeviceInfos"));
@@ -91,20 +104,44 @@ public sealed class WiaScannerService : IScannerService
                 var info = entry.Own(Item(infos, i));
                 if (Number(Get(info, "Type")) == 1 && string.Equals(Get(info, "DeviceID").ToString(), device.Id, StringComparison.Ordinal))
                 {
+                    // Publish the device ID before optional COM calls that may hang. All RCWs stay on this STA.
+                    pnpId.SetResult(PropertyValue(info, 16, entry)?.ToString()); // WIA_DIP_PNP_ID
                     EnsureFeederHasPaper(() =>
                     {
+                        ct.ThrowIfCancellationRequested();
                         var connected = entry.Own(Call(info, "Connect"));
+                        ct.ThrowIfCancellationRequested();
                         return PropertyValue(connected, HandlingStatus, entry) is { } value ? Number(value) : null;
                     });
-                    return PropertyValue(info, 16, entry)?.ToString(); // WIA_DIP_PNP_ID, not the WIA device ID or display name.
+                    return true;
                 }
             }
             throw new ScannerException(ScannerErrorKind.NoDevice, "The selected scanner was not found.");
-        }, ct).ConfigureAwait(false);
-        // WinRT activation and acquisition run on a pool MTA, never the UI or the WIA STA.
-        if (await Task.Run(() => _feederScanner(pnpId, settings, progress, ct), CancellationToken.None).ConfigureAwait(false)) return;
-        await ScanWiaAsync(device, settings, progress, ct, [WinRtFeederScanner.FallbackNotice]).ConfigureAwait(false);
+        }, ct);
+        try
+        {
+            // A discovery failure may end the STA before it publishes an ID.
+            if (await Task.WhenAny(pnpId.Task, preflight).WaitAsync(ct).ConfigureAwait(false) == preflight)
+                await preflight.ConfigureAwait(false);
+            var id = await pnpId.Task.ConfigureAwait(false);
+            try { await preflight.WaitAsync(_feederStatusWaitLimit, ct).ConfigureAwait(false); }
+            catch (TimeoutException) { /* Treat an overdue status as unavailable. */ }
+            ct.ThrowIfCancellationRequested();
+            return id;
+        }
+        catch (OperationCanceledException ex) when (ct.IsCancellationRequested)
+        {
+            throw new ScannerException(ScannerErrorKind.Cancelled, "Scanning was cancelled.", ex);
+        }
+        finally
+        {
+            // The STA releases its own RCWs if it returns later. Observe any late failure.
+            _ = ObservePreflightAsync(preflight);
+        }
     }
+
+    private static async Task ObservePreflightAsync(Task preflight) =>
+        await preflight.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 
     internal static void EnsureFeederHasPaper(Func<int?> readHandlingStatus)
     {
