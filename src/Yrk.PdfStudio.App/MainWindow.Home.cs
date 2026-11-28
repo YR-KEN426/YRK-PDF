@@ -360,6 +360,7 @@ public partial class MainWindow
     private static string HomeTitleWithBreaks(string title)
     {
         const char wordBreak = '\u200B';
+        title = KeepBracketsTogether(title);
         if (title.Contains(wordBreak)) return title;
 
         foreach (var prefix in HomeTitleBreakPrefixes)
@@ -369,6 +370,16 @@ public partial class MainWindow
         }
 
         return title;
+    }
+
+    /// <summary>"\u0E43\u0E1A\u0E01\u0E33\u0E01\u0E31\u0E1A\u0E20\u0E32\u0E29\u0E35 (e-Tax Invoice)" wraps before the bracket, not inside it: no-break space and hyphen inside.</summary>
+    private static string KeepBracketsTogether(string title)
+    {
+        var open = title.IndexOf('(', StringComparison.Ordinal);
+        var close = open < 0 ? -1 : title.IndexOf(')', open);
+        if (close < 0) return title;
+        var inside = title[open..close].Replace(' ', '\u00A0').Replace('-', '\u2011');
+        return string.Concat(title.AsSpan(0, open), inside, title.AsSpan(close));
     }
 
     private Button MakeCard(HomeTool tool, bool compact = false)

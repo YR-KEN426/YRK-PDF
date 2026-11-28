@@ -395,6 +395,8 @@ public sealed partial class HomePageTests
     [Theory]
     [InlineData("จำนวนเงินเป็นตัวหนังสือ", "จำนวนเงิน\u200Bเป็นตัวหนังสือ")]
     [InlineData("Amount in words", "Amount in words")]
+    [InlineData("ใบกำกับภาษี (e-Tax Invoice)", "ใบกำกับภาษี (e‑Tax Invoice)")]
+    [InlineData("e-Tax Invoice", "e-Tax Invoice")]
     [InlineData("จำนวนเงิน\u200Bเป็นตัวหนังสือ", "จำนวนเงิน\u200Bเป็นตัวหนังสือ")]
     public void Home_card_titles_add_the_known_Thai_break_once(string title, string expected)
     {
