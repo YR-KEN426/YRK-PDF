@@ -34,6 +34,12 @@ public sealed class BackupWriter(IBackupSignatureProtection? signatures = null)
                     var bytes = BackupFormat.ReadBounded(BackupFormat.Under(dataDirectory, path), BackupFormat.MaxFileBytes);
                     try
                     {
+                        if (path == BackupSettings.Path)
+                        {
+                            var portableSettings = BackupSettings.ExcludeHistory(bytes);
+                            if (!ReferenceEquals(bytes, portableSettings)) CryptographicOperations.ZeroMemory(bytes);
+                            bytes = portableSettings;
+                        }
                         if (path == "stamps.json")
                         {
                             var stamps = EmbedShapes(bytes, BackupFormat.Under(dataDirectory, path));

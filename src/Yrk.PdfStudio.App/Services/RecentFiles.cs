@@ -203,6 +203,7 @@ public static class RecentFiles
         var items = new List<RecentFile>();
         foreach (var p in Load())
         {
+            if (string.IsNullOrWhiteSpace(p)) continue;
             // The same file written two ways in an older list shows once (the newest line, the first, is kept).
             if (items.Any(i => SameFile(i.Path, p))) continue;
             items.Add(new RecentFile(p, times.TryGetValue(p, out var time) ? time : null));
@@ -211,11 +212,11 @@ public static class RecentFiles
         return items;
     }
 
-    private static List<string> Load()
+    private static List<string?> Load()
     {
         try
         {
-            return File.Exists(FilePath) ? JsonSerializer.Deserialize<List<string>>(File.ReadAllText(FilePath)) ?? [] : [];
+            return File.Exists(FilePath) ? JsonSerializer.Deserialize<List<string?>>(File.ReadAllText(FilePath)) ?? [] : [];
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {

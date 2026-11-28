@@ -12,7 +12,7 @@ public sealed class AppUpdaterCleanupTests : IDisposable
     public void Cleanup_requires_exact_guid_names_and_preserves_lookalikes()
     {
         var temp = Directory.CreateDirectory(Path.Combine(_root, "temp")).FullName;
-        var saves = Directory.CreateDirectory(Path.Combine(_root, "saves")).FullName;
+        var recovery = Directory.CreateDirectory(Path.Combine(_root, "recovery")).FullName;
         var kept = new List<string>();
         var removed = new List<string>();
         foreach (var (suffix, valid) in new[] { (Id, true), (Id.ToUpperInvariant(), true), ("manual", false),
@@ -29,7 +29,7 @@ public sealed class AppUpdaterCleanupTests : IDisposable
                 ("~a." + Id[..31] + "g", false), ("~a." + Guid.NewGuid().ToString("D"), false),
                 ("prefix~a." + Id, false), ("~" + Id, true) })
             {
-                var path = Path.Combine(saves, stem + "." + extension);
+                var path = Path.Combine(recovery, stem + "." + extension);
                 File.WriteAllText(path, "test");
                 File.SetLastWriteTimeUtc(path, Now.AddDays(-15));
                 (valid ? removed : kept).Add(path);
@@ -37,7 +37,7 @@ public sealed class AppUpdaterCleanupTests : IDisposable
         }
         var logs = new List<string>();
 
-        StaleFileCleanup.Run(temp, [saves], () => Now, logs.Add);
+        StaleFileCleanup.Run(temp, recovery, () => Now, logs.Add);
 
         Assert.All(kept, path => Assert.True(Path.Exists(path), path));
         Assert.All(removed, path => Assert.False(Path.Exists(path), path));
@@ -45,12 +45,12 @@ public sealed class AppUpdaterCleanupTests : IDisposable
     }
 
     [Fact]
-    public void Startup_removes_only_old_exact_matches_in_supplied_folders()
+    public void Startup_cleans_temp_and_recovery_but_leaves_the_recent_file_folder_untouched()
     {
         var temp = Directory.CreateDirectory(Path.Combine(_root, "temp")).FullName;
         var recent = Directory.CreateDirectory(Path.Combine(_root, "recent")).FullName;
         var recovery = Directory.CreateDirectory(Path.Combine(_root, "recovery")).FullName;
-        var nested = Directory.CreateDirectory(Path.Combine(recent, "nested")).FullName;
+        var nested = Directory.CreateDirectory(Path.Combine(recovery, "nested")).FullName;
         var unrelated = Directory.CreateDirectory(Path.Combine(_root, "unrelated")).FullName;
         string FileAt(string folder, string name, int ageDays = 15)
         {
@@ -59,15 +59,21 @@ public sealed class AppUpdaterCleanupTests : IDisposable
             File.SetLastWriteTimeUtc(path, Now.AddDays(-ageDays));
             return path;
         }
-        var removed = new[] { FileAt(recent, $"~a.{Id}.yrk-saving"), FileAt(recovery, $"~a.{Id}.yrk-writing") };
+        var recentDocument = FileAt(recent, "document.pdf");
+        var historyPath = Path.Combine(_root, "recent.json");
+        File.WriteAllText(historyPath, System.Text.Json.JsonSerializer.Serialize(new[] { recentDocument }));
+        using var storage = RecentFiles.UseStorage(historyPath);
+        Assert.Equal(recentDocument, Assert.Single(RecentFiles.Items).Path);
+        var removed = new[] { FileAt(recovery, $"~a.{Id}.yrk-saving"), FileAt(recovery, $"~a.{Id}.yrk-writing") };
         var kept = new[] {
-            FileAt(recent, $"~fresh.{Id}.yrk-saving", 2), FileAt(recovery, $"~fresh.{Id}.yrk-writing", 2),
-            FileAt(recent, $"~boundary.{Id}.yrk-saving", 14), FileAt(recovery, $"~boundary.{Id}.yrk-writing", 14),
-            FileAt(recent, "a.yrk-saving"), FileAt(recent, "prefix~a.yrk-writing"),
-            FileAt(recent, "~a.yrk-saving.bak"), FileAt(recent, "ordinary.pdf"),
+            recentDocument, FileAt(recent, $"~a.{Id}.yrk-saving"), FileAt(recent, $"~a.{Id}.yrk-writing"),
+            FileAt(recovery, $"~fresh.{Id}.yrk-saving", 2), FileAt(recovery, $"~fresh.{Id}.yrk-writing", 2),
+            FileAt(recovery, $"~boundary.{Id}.yrk-saving", 14), FileAt(recovery, $"~boundary.{Id}.yrk-writing", 14),
+            FileAt(recovery, "a.yrk-saving"), FileAt(recovery, "prefix~a.yrk-writing"),
+            FileAt(recovery, "~a.yrk-saving.bak"), FileAt(recovery, "ordinary.pdf"),
             FileAt(nested, $"~a.{Id}.yrk-saving"), FileAt(unrelated, $"~a.{Id}.yrk-writing"),
             FileAt(temp, "yrk-backup-file"), FileAt(temp, $"~a.{Id}.yrk-saving") };
-        var filePatternDirectory = Directory.CreateDirectory(Path.Combine(recent, "~directory.yrk-saving")).FullName;
+        var filePatternDirectory = Directory.CreateDirectory(Path.Combine(recovery, $"~directory.{Id}.yrk-saving")).FullName;
         var child = FileAt(filePatternDirectory, "~child.yrk-writing");
         Directory.SetLastWriteTimeUtc(filePatternDirectory, Now.AddDays(-2));
         var oldStage = Directory.CreateDirectory(Path.Combine(temp, "yrk-backup-" + Id)).FullName;
@@ -79,7 +85,7 @@ public sealed class AppUpdaterCleanupTests : IDisposable
         Directory.SetLastWriteTimeUtc(otherStage, Now.AddDays(-2));
         var logs = new List<string>();
 
-        StaleFileCleanup.Run(temp, [recent, recovery], () => Now, logs.Add);
+        StaleFileCleanup.Run(temp, recovery, () => Now, logs.Add);
 
         Assert.All(removed, path => Assert.False(File.Exists(path)));
         Assert.All(kept, path => Assert.True(File.Exists(path), path));
@@ -98,9 +104,9 @@ public sealed class AppUpdaterCleanupTests : IDisposable
         File.WriteAllText(path, "old");
         File.SetLastWriteTimeUtc(path, Now.AddDays(-15));
         var logs = new List<string>();
-        StaleFileCleanup.Run(Path.Combine(_root, "missing"), [Path.Combine(_root, "also-missing"), _root], () => Now, logs.Add);
+        StaleFileCleanup.Run(Path.Combine(_root, "missing"), _root, () => Now, logs.Add);
         Assert.False(File.Exists(path));
-        Assert.Equal(2, logs.Count);
+        Assert.Single(logs);
     }
 
     [AppLogTests.FileSymbolicLinkFact]
@@ -124,7 +130,8 @@ public sealed class AppUpdaterCleanupTests : IDisposable
         Directory.SetLastWriteTimeUtc(stage, Now.AddDays(-2));
         try
         {
-            StaleFileCleanup.Run(temp, [rootLink, recent], () => Now, _ => { });
+            StaleFileCleanup.Run(temp, rootLink, () => Now, _ => { });
+            StaleFileCleanup.Run(temp, recent, () => Now, _ => { });
             Assert.Equal("keep", File.ReadAllText(protectedFile));
             Assert.True(Directory.Exists(rootLink));
             Assert.True(Directory.Exists(stageLink));

@@ -41,11 +41,12 @@ public static class HomeRecentTools
         AppSettings.Update(settings => settings.RecentTools = Push(settings.RecentTools, id, knownIds), StoragePath.Value);
     }
 
-    /// <summary>Forgets the history.</summary>
-    public static void Clear()
+    /// <summary>Forgets the history and reports whether the settings were saved.</summary>
+    public static bool Clear()
     {
-        AppSettings.Update(settings => settings.RecentTools = [], StoragePath.Value);
+        if (!AppSettings.TryUpdate(settings => settings.RecentTools = [], StoragePath.Value)) return false;
         Cleared?.Invoke(null, EventArgs.Empty);
+        return true;
     }
 
     /// <summary>The history with <paramref name="id"/> in front, each tool once, only known tools, at most <see cref="Count"/>.</summary>

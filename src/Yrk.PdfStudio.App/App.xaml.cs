@@ -35,10 +35,7 @@ public partial class App : Application
 
 
         var settings = AppSettings.Load();
-        // Off the UI thread: a recent-file folder on a disconnected network drive must not delay startup.
-        var staleFolders = RecentFiles.Items.Select(item => Path.GetDirectoryName(item.Path))
-            .Where(folder => !string.IsNullOrEmpty(folder)).Select(folder => folder!).Append(RecoveryStore.Folder).ToArray();
-        _ = Task.Run(() => StaleFileCleanup.Run(Path.GetTempPath(), staleFolders, () => DateTime.UtcNow, LogMessage));
+        _ = Task.Run(() => StaleFileCleanup.Run(Path.GetTempPath(), RecoveryStore.Folder, () => DateTime.UtcNow, LogMessage));
         Themes = new ThemeManager(this);
         Themes.Apply(settings.Theme);
         EventManager.RegisterClassHandler(typeof(Window), Window.LoadedEvent, new RoutedEventHandler(OnWindowLoaded), true);

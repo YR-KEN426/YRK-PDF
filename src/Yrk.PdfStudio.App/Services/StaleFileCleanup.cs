@@ -19,7 +19,7 @@ internal static class StaleFileCleanup
         return false;
     }
 
-    internal static void Run(string tempFolder, IEnumerable<string> saveFolders, Func<DateTime> utcNow, Action<string> log)
+    internal static void Run(string tempFolder, string recoveryFolder, Func<DateTime> utcNow, Action<string> log)
     {
         void Attempt(Action action)
         {
@@ -33,8 +33,7 @@ internal static class StaleFileCleanup
             var stagingCutoff = now.AddDays(-1);
             var saveCutoff = now.AddDays(-14);
             Visit(tempFolder, true);
-            foreach (var folder in saveFolders.Distinct(StringComparer.OrdinalIgnoreCase))
-                Visit(folder, false);
+            Visit(recoveryFolder, false);
 
             void Visit(string folder, bool staging)
             {

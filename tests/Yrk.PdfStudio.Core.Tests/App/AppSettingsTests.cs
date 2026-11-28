@@ -22,6 +22,19 @@ public sealed class AppSettingsTests : IDisposable
     }
 
     [Fact]
+    public void Null_scan_paper_preferences_load_as_an_empty_dictionary()
+    {
+        File.WriteAllText(SettingsPath, """{"ScanPaperByPreset":null,"ScanDpi":300}""");
+
+        var settings = AppSettings.Load(SettingsPath);
+        Assert.Empty(settings.ScanPaperByPreset);
+        Assert.Equal(300, settings.ScanDpi);
+        settings.ScanPaperByPreset["Photo"] = new("A5");
+        settings.Save(SettingsPath);
+        Assert.Equal(new("A5"), AppSettings.Load(SettingsPath).ScanPaperByPreset["Photo"]);
+    }
+
+    [Fact]
     public void Sidebar_defaults_open_for_old_settings_and_persists_both_choices()
     {
         File.WriteAllText(SettingsPath, "{\"Language\":\"th\"}");

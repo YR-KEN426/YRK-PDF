@@ -73,10 +73,33 @@ public sealed class HomeRecentToolsTests : IDisposable
         var raised = 0;
         void OnCleared(object? sender, EventArgs e) => raised++;
         HomeRecentTools.Cleared += OnCleared;
-        try { HomeRecentTools.Clear(); }
+        try { Assert.True(HomeRecentTools.Clear()); }
         finally { HomeRecentTools.Cleared -= OnCleared; }
         Assert.Equal(1, raised);
         Assert.Empty(HomeRecentTools.Load());
+    }
+
+    [Fact]
+    public void Clear_reports_a_failed_save_and_leaves_history_available_for_retry()
+    {
+        HomeRecentTools.Record("dwg", Known);
+        var file = Path.Combine(_folder, "settings.json");
+        var raised = false;
+        void OnCleared(object? sender, EventArgs e) => raised = true;
+        HomeRecentTools.Cleared += OnCleared;
+        try
+        {
+            // Reading succeeds, while replacing the file requires delete sharing.
+            using (File.Open(file, FileMode.Open, FileAccess.Read, FileShare.Read))
+                Assert.False(HomeRecentTools.Clear());
+            Assert.False(raised);
+            Assert.Equal("dwg", Assert.Single(HomeRecentTools.Load()));
+
+            Assert.True(HomeRecentTools.Clear());
+            Assert.True(raised);
+            Assert.Empty(HomeRecentTools.Load());
+        }
+        finally { HomeRecentTools.Cleared -= OnCleared; }
     }
 
     [Fact]
@@ -96,6 +119,7 @@ public sealed class HomeRecentToolsTests : IDisposable
     {
         var keys = Loc.ThaiKeys.ToHashSet();
         foreach (var text in new[] { "Featured", "Featured tools", "Recently used",
+                     "Recently used tools could not be cleared. Close other programs that may be using the settings and try again.",
                      "The 4 tools you used most recently are kept on this computer (tool names only, no file names) for the Recently used row on the start page." })
             Assert.Contains(text, keys);
         Assert.Equal("เครื่องมือเด่น", Loc.InThai("Featured tools"));

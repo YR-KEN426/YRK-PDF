@@ -23,6 +23,60 @@ public sealed class BackupTests : IDisposable
     private const string SignaturePath = "Signatures/" + SignatureId + ".yrksig";
     private static readonly byte[] Payload = SignaturePng();
 
+    [Fact]
+    public void General_settings_export_excludes_recent_tools_from_the_archive_itself()
+    {
+        const string name = "settings.json";
+        Put(Source, name, """{"Language":"th","RecentTools":["stamp"],"Future":{"value":7}}"""u8.ToArray());
+        new BackupWriter().Write(Archive, Source, Password, "test", BackupSelection.Settings);
+
+        var encrypted = File.ReadAllBytes(Archive);
+        var header = encrypted.AsSpan(0, BackupFormat.HeaderBytes);
+        var key = BackupFormat.Key(Password, header);
+        byte[] zipBytes = new byte[encrypted.Length - header.Length - BackupFormat.TagBytes];
+        try
+        {
+            using var aes = new AesGcm(key, BackupFormat.TagBytes);
+            aes.Decrypt(header.Slice(7 + BackupFormat.SaltBytes, BackupFormat.NonceBytes),
+                encrypted.AsSpan(header.Length, zipBytes.Length), encrypted.AsSpan(^BackupFormat.TagBytes), zipBytes, header);
+            using var zip = new ZipArchive(new MemoryStream(zipBytes), ZipArchiveMode.Read);
+            using var stream = zip.GetEntry(name)!.Open();
+            using var settings = JsonDocument.Parse(stream);
+            Assert.False(settings.RootElement.TryGetProperty("RecentTools", out _));
+            Assert.Equal("th", settings.RootElement.GetProperty("Language").GetString());
+            Assert.Equal(7, settings.RootElement.GetProperty("Future").GetProperty("value").GetInt32());
+            Assert.Contains("RecentTools", File.ReadAllText(Path.Combine(Source, name)));
+        }
+        finally { CryptographicOperations.ZeroMemory(key); }
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void General_settings_import_keeps_only_this_computers_recent_tools(bool existing, bool legacy)
+    {
+        const string name = "settings.json";
+        if (existing) Put(Target, name, """{"Language":"en","RecentTools":["split","dwg"]}"""u8.ToArray());
+        if (legacy)
+            Encrypt(MakeZip([(name, """{"Language":"th","RecentTools":["etax"]}"""u8.ToArray())]));
+        else
+        {
+            Put(Source, name, """{"Language":"th","RecentTools":["etax"]}"""u8.ToArray());
+            new BackupWriter().Write(Archive, Source, Password, "test", BackupSelection.Settings);
+        }
+
+        new BackupImportCoordinator().Import(Archive, Target, Temp, Password, replace: true, version: "test");
+
+        using var settings = JsonDocument.Parse(File.ReadAllText(Path.Combine(Target, name)));
+        Assert.Equal("th", settings.RootElement.GetProperty("Language").GetString());
+        if (existing)
+            Assert.Equal(new[] { "split", "dwg" }, settings.RootElement.GetProperty("RecentTools").EnumerateArray().Select(item => item.GetString()));
+        else
+            Assert.False(settings.RootElement.TryGetProperty("RecentTools", out _));
+    }
+
     internal static byte[] SignaturePng(int width = 1, int height = 1)
     {
         var image = System.Windows.Media.Imaging.BitmapSource.Create(width, height, 96, 96,

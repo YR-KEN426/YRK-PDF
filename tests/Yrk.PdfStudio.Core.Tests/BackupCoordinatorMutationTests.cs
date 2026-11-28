@@ -101,7 +101,7 @@ public sealed class BackupCoordinatorMutationTests : IDisposable
     public void Valid_injected_snapshots_have_canonical_unique_names_and_import_after_authentication()
     {
         Input();
-        Put(Data, "settings.json", "current"u8.ToArray());
+        Put(Data, "settings.json", """{"Language":"en"}"""u8.ToArray());
         var paths = new List<string>();
         var imports = 0;
         var expected = Result;

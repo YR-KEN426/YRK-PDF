@@ -9,6 +9,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using Yrk.PdfStudio.App.ViewModels;
 using Yrk.PdfStudio.App.Services;
+using Yrk.PdfStudio.App.Views;
 using Yrk.PdfStudio.Core.Pdf;
 
 namespace Yrk.PdfStudio.App;
@@ -22,6 +23,47 @@ public partial class MainWindow : Window
     private bool _closeConfirmed;
     private bool _closeInProgress;
     private bool _restoringScroll;
+    private string? _openedDrawing;
+
+    static MainWindow() =>
+        EventManager.RegisterClassHandler(typeof(Window), LoadedEvent, new RoutedEventHandler(OnToolWindowLoaded));
+
+    private static void OnToolWindowLoaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Window { Owner: MainWindow owner } dialog || e.Source != dialog) return;
+        // The same dialog opens from the start page, menus and toolbar commands.
+        var id = dialog switch
+        {
+            FileListDialog list => list.ImageOptions.Visibility == Visibility.Collapsed ? "combine" : "images",
+            ScanDialog => "scanpdf",
+            BatchDialog => "batch",
+            ConvertScanDialog => "convertscan",
+            ETaxInvoiceDialog => "etax",
+            AmountWordsDialog => "amount",
+            SplitDialog => "split",
+            ScanCleanupDialog => "scan",
+            CompressDialog => "compress",
+            OcrDialog => "ocr",
+            DigitalSignDialog => "digital",
+            StampDialog => "stamp",
+            CertifiedCopyDialog => "certified",
+            PageMarksDialog => "marks",
+            CompareWindow => "compare",
+            ProtectDialog => "protect",
+            ExportDialog export when export.PagesPanel.Visibility != Visibility.Collapsed => ExportToolId(export),
+            _ => null,
+        };
+        if (id is not null) owner.RecordOpenedTool(id);
+    }
+
+    private static string? ExportToolId(ExportDialog export)
+    {
+        if (export.WordFormat.IsChecked == true) return "word";
+        if (export.ExcelFormat.IsChecked == true) return "excel";
+        if (export.PowerPointFormat.IsChecked == true) return "powerpoint";
+        if (export.PngFormat.IsChecked == true || export.JpegFormat.IsChecked == true) return "pictures";
+        return null;
+    }
 
     /// <param name="createTab">Makes the view model for a new tab (one per open file).</param>
     public MainWindow(MainViewModel viewModel, Func<MainViewModel> createTab)
@@ -486,10 +528,33 @@ public partial class MainWindow : Window
             case nameof(MainViewModel.HasDocument) when _viewModel.HasDocument:
                 PageScroller.Focus();
                 break;
+            case nameof(MainViewModel.TabTitle) when ReferenceEquals(sender, _viewModel):
+                TrackOpenedDrawing();
+                break;
+            // These commands open no WPF tool window. Their status changes after the file picker accepts a path.
+            case nameof(MainViewModel.StatusMessage) when sender is MainViewModel tab && tab.IsBusy:
+                if (tab.StatusMessage == Loc.T("Converting to PDF/A…")) RecordOpenedTool("pdfa");
+                else if (tab.StatusMessage == Loc.T("Removing protection…")) RecordOpenedTool("unprotect");
+                break;
+            case nameof(MainViewModel.PlacementHint) when sender is MainViewModel tab && tab.IsPlacing:
+                if (tab.PlacementHint == Loc.T("Click where you want to type. Press Esc to cancel.")) RecordOpenedTool("addtext");
+                else if (tab.PlacementHint == Loc.T("Click where the picture should go. Press Esc to cancel.")) RecordOpenedTool("addpicture");
+                break;
             case nameof(MainViewModel.IsPlacing) or nameof(MainViewModel.CurrentTool):
                 UpdatePageCursor();
                 break;
         }
+    }
+
+    private void TrackOpenedDrawing()
+    {
+        var path = _viewModel.DocumentPath;
+        var extension = Path.GetExtension(path);
+        var drawing = string.Equals(extension, ".dwg", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(extension, ".dxf", StringComparison.OrdinalIgnoreCase) ? path : null;
+        if (drawing is not null && !string.Equals(drawing, _openedDrawing, StringComparison.OrdinalIgnoreCase))
+            RecordOpenedTool("dwg");
+        _openedDrawing = drawing;
     }
 
     /// <summary>Hand for moving the page; cross for drawing and placing; I-beam where dragging selects or marks text.</summary>
@@ -1222,6 +1287,7 @@ public partial class MainWindow : Window
 
         menu.Items.Add(new MenuItem { Header = "Create new signature…", Command = _viewModel.NewSignatureCommand });
         menu.IsOpen = true;
+        if (menu.IsOpen) RecordOpenedTool("sign");
     }
 
     private static PlacedItemViewModel? ItemOf(object sender) => (sender as FrameworkElement)?.DataContext as PlacedItemViewModel;
@@ -1760,9 +1826,11 @@ public partial class MainWindow : Window
         menu.IsOpen = true;
     }
 
-    private void OnToolsButtonClick(object sender, RoutedEventArgs e)
+    private void OnToolsButtonClick(object sender, RoutedEventArgs e) => CreateToolsMenu((UIElement)sender).IsOpen = true;
+
+    internal ContextMenu CreateToolsMenu(UIElement target)
     {
-        var menu = new ContextMenu { PlacementTarget = (UIElement)sender, Placement = PlacementMode.Bottom };
+        var menu = new ContextMenu { PlacementTarget = target, Placement = PlacementMode.Bottom };
         menu.Items.Add(new MenuItem { Header = "Combine files…", Command = _viewModel.CombineFilesCommand });
         menu.Items.Add(new MenuItem { Header = "Images to PDF…", Command = _viewModel.ImagesToPdfCommand });
         menu.Items.Add(new MenuItem { Header = Loc.T("Scan to PDF…"), Command = _viewModel.ScanToPdfCommand });
@@ -1782,7 +1850,7 @@ public partial class MainWindow : Window
         menu.Items.Add(new Separator());
         menu.Items.Add(new MenuItem { Header = "Protect with password…", Command = _viewModel.ProtectCommand, IsEnabled = _viewModel.HasDocument });
         menu.Items.Add(new MenuItem { Header = "Remove password protection…", Command = _viewModel.RemoveProtectionCommand, IsEnabled = _viewModel.IsProtected });
-        menu.IsOpen = true;
+        return menu;
     }
 
     private void OnSettingsButtonClick(object sender, RoutedEventArgs e)

@@ -55,13 +55,12 @@ public partial class PrivacyDialog : Window
     private void OnClearRecent(object sender, RoutedEventArgs e)
     {
         if (new DialogService(this).ConfirmClearRecent() is not { } choice) return;
-        if (RecentFiles.Clear(choice))
-        {
-            HomeRecentTools.Clear();
-            ClearRecentButton.IsEnabled = false;
-        }
-        else
+        if (!RecentFiles.Clear(choice))
             new DialogService(this).ShowInfo(Loc.T("Some recent-file data could not be cleared. Close other programs that may be using it and try again."));
+        else if (!HomeRecentTools.Clear())
+            new DialogService(this).ShowInfo(Loc.T("Recently used tools could not be cleared. Close other programs that may be using the settings and try again."));
+        else
+            ClearRecentButton.IsEnabled = false;
     }
 
     private void OnReadPrivacyPolicy(object sender, RoutedEventArgs e) =>

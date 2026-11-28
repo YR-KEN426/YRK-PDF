@@ -39,6 +39,22 @@ public sealed class RecentFilesTimesTests : IDisposable
     private Dictionary<string, string> TimeFile() => JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(Times))!;
 
     [Fact]
+    public void Null_entries_in_recent_json_are_ignored_on_startup()
+    {
+        File.WriteAllText(Main, "[null]");
+        using var storage = Use();
+        Assert.Empty(RecentFiles.Items);
+    }
+
+    [Fact]
+    public void Blank_entries_do_not_hide_a_valid_recent_path()
+    {
+        File.WriteAllText(Main, JsonSerializer.Serialize(new[] { null, "", "  ", Doc("a.pdf") }));
+        using var storage = Use();
+        Assert.Equal(Doc("a.pdf"), Assert.Single(RecentFiles.Items).Path);
+    }
+
+    [Fact]
     public void Recent_json_keeps_its_original_format_and_times_go_to_the_second_file()
     {
         using var storage = Use();

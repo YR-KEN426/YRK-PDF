@@ -533,9 +533,6 @@ public partial class MainWindow
             return;
         }
 
-        // The one place every way of starting a tool passes (cards, the search, Enter in the search): remember it.
-        if (_viewModel.ShowRecentOnHome) HomeRecentTools.Record(id, KnownToolIds());
-
         var tab = _viewModel;
         switch (id)
         {
@@ -586,6 +583,7 @@ public partial class MainWindow
                 // Explicit page-management tool, not ordinary file opening; leave the saved choice alone.
                 tab.IsSidebarOpen = true;
                 PagesTab.IsChecked = true;
+                RecordOpenedTool(id);
                 break;
             case "word":
                 await tab.ExportAsync(ExportFormat.Word);
@@ -610,6 +608,7 @@ public partial class MainWindow
                 break;
             case "edittext":
                 EditTab.IsChecked = true;
+                RecordOpenedTool(id);
                 break;
             case "addtext":
                 FillSignTab.IsChecked = true;
@@ -621,6 +620,7 @@ public partial class MainWindow
                 break;
             case "fill":
                 FillSignTab.IsChecked = true;
+                RecordOpenedTool(id);
                 break;
             case "sign":
                 FillSignTab.IsChecked = true;
@@ -638,16 +638,19 @@ public partial class MainWindow
             case "comment":
                 CommentTab.IsChecked = true;
                 tab.CurrentTool = AnnotationTool.Highlight;
+                RecordOpenedTool(id);
                 break;
             case "marks":
                 await tab.PageMarksCommand.ExecuteAsync(null);
                 break;
             case "measure":
                 MeasureTab.IsChecked = true;
+                RecordOpenedTool(id);
                 break;
             case "count":
                 MeasureTab.IsChecked = true;
                 tab.CurrentTool = AnnotationTool.Count;
+                RecordOpenedTool(id);
                 break;
             case "compare":
                 await tab.CompareCommand.ExecuteAsync(null);
@@ -660,8 +663,16 @@ public partial class MainWindow
                 break;
             case "redact":
                 RedactTab.IsChecked = true;
+                RecordOpenedTool(id);
                 break;
         }
+    }
+
+    private void RecordOpenedTool(string id)
+    {
+        if (!_viewModel.ShowRecentOnHome) return;
+        HomeRecentTools.Record(id, KnownToolIds());
+        if (HomePage.IsVisible) Dispatcher.BeginInvoke(RefreshRecentTools);
     }
 
     /// <summary>Shows the start page: this tab's when it has no document, else an empty tab's (made when needed).</summary>

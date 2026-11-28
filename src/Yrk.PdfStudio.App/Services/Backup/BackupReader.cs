@@ -247,6 +247,8 @@ public sealed class BackupReader(IBackupSignatureProtection? signatures = null)
             var settings = BackupFormat.IsSettings(file.Path);
             if (settings && exists && !replaceSettings) continue;
             if (Directory.Exists(target)) throw BackupFormat.Invalid();
+            if (file.Path == BackupSettings.Path)
+                PrepareSettings(staged, exists ? target : null);
             if (file.Path == "stamps.json")
             {
                 var shapesTarget = StampSettings.ShapesPath(target);
@@ -320,6 +322,24 @@ public sealed class BackupReader(IBackupSignatureProtection? signatures = null)
             result.Add(new(file.Path, staged, target, settings && exists && replaceSettings));
         }
         return result;
+    }
+
+    private static void PrepareSettings(string staged, string? existing)
+    {
+        var bytes = BackupFormat.ReadBounded(staged, BackupFormat.MaxFileBytes);
+        byte[]? prepared = null;
+        try
+        {
+            prepared = BackupSettings.ExcludeHistory(bytes, existing);
+            if (prepared.Length > BackupFormat.MaxFileBytes) throw BackupFormat.Invalid();
+            if (!ReferenceEquals(bytes, prepared))
+                BackupFormat.AtomicWrite(staged, prepared, overwrite: true);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(bytes);
+            if (prepared is not null && !ReferenceEquals(bytes, prepared)) CryptographicOperations.ZeroMemory(prepared);
+        }
     }
 
     private static StampSettings MergeStamps(string staged, string? existing)

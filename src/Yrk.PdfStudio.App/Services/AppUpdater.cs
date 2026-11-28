@@ -286,18 +286,23 @@ public sealed class AppSettings
     }
 
     /// <summary>Changes the latest settings and commits only changed fields under the process-wide lock.</summary>
-    public static void Update(Action<AppSettings> change, string? path = null)
+    public static void Update(Action<AppSettings> change, string? path = null) => TryUpdate(change, path);
+
+    /// <summary>Returns whether the requested change was persisted or the valid settings already had that value.</summary>
+    public static bool TryUpdate(Action<AppSettings> change, string? path = null)
     {
         ArgumentNullException.ThrowIfNull(change);
         lock (SaveLock)
         {
-            if (s_saveSuspended) return;
+            if (s_saveSuspended) return false;
             path ??= FilePath;
             var state = Read(path, out var latest, out var settings);
-            if (state == ReadState.Unreadable) return;
+            if (state == ReadState.Unreadable) return false;
             var baseline = Snapshot(settings);
             change(settings);
-            Commit(path, state, latest, baseline, Snapshot(settings));
+            var current = Snapshot(settings);
+            return !(state == ReadState.Corrupt && JsonNode.DeepEquals(baseline, current))
+                && Commit(path, state, latest, baseline, current);
         }
     }
 
@@ -328,6 +333,7 @@ public sealed class AppSettings
             latest = JsonNode.Parse(File.ReadAllText(path)) as JsonObject;
             if (latest is null) return ReadState.Corrupt;
             settings = latest.Deserialize<AppSettings>()!;
+            settings.ScanPaperByPreset ??= [];
             return ReadState.Valid;
         }
         catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)

@@ -2,8 +2,10 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using CommunityToolkit.Mvvm.Input;
 using Yrk.PdfStudio.App;
 using Yrk.PdfStudio.App.Services;
+using Yrk.PdfStudio.App.Views;
 using Yrk.PdfStudio.Testing;
 
 namespace Yrk.PdfStudio.Core.Tests;
@@ -16,6 +18,23 @@ public sealed partial class HomePageTests
 
     private static void ClickCard(MainWindow window, string id) =>
         Cards(window).Single(b => (string)b.Tag == id).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+
+    private static void ShowToolWindow(MainWindow owner, Window dialog)
+    {
+        dialog.Owner = owner;
+        dialog.ShowActivated = false;
+        dialog.ShowInTaskbar = false;
+        dialog.Show();
+        try { PumpUntil(() => dialog.IsLoaded); }
+        finally { dialog.Close(); }
+    }
+
+    private static void OpenAmountDialog(AppTestHarness app, MainWindow window) =>
+        app.Dialogs.Answer(nameof(IDialogService.AskAmountWords), (Func<object?[], object?>)(_ =>
+        {
+            ShowToolWindow(window, new AmountWordsDialog(false));
+            return null;
+        }));
 
     [Fact]
     public void The_recent_tools_row_is_above_the_featured_tools_and_shows_the_defaults_at_first()
@@ -67,14 +86,14 @@ public sealed partial class HomePageTests
             try
             {
                 app.Model.ShowRecentOnHome = false;
-                app.Dialogs.Answer("AskAmountWords", (object?)null);
+                OpenAmountDialog(app, window);
                 ClickCard(window, "amount");
                 Assert.Empty(HomeRecentTools.Load());
                 WpfTestApp.Layout(window);
                 Assert.Equal(new[] { "combine", "compress", "word", "sign" }, RecentToolIds(window));
 
                 app.Model.ShowRecentOnHome = true;
-                app.Dialogs.Answer("AskAmountWords", (object?)null);
+                OpenAmountDialog(app, window);
                 ClickCard(window, "amount");
                 Assert.Equal(new[] { "amount" }, HomeRecentTools.Load());
                 Assert.Equal(new[] { "amount", "combine", "compress", "word" }, HomeRecentTools.Resolve(HomeRecentTools.Load(), MainWindowToolIds(), true));
@@ -99,13 +118,60 @@ public sealed partial class HomePageTests
             try
             {
                 app.Model.ShowRecentOnHome = true;
-                app.Dialogs.Answer("AskAmountWords", (object?)null);
+                OpenAmountDialog(app, window);
                 ClickCard(window, "amount");
-                HomeRecentTools.Clear();
+                Assert.Equal("amount", Assert.Single(HomeRecentTools.Load()));
+                Assert.True(HomeRecentTools.Clear());
                 PumpUntil(() => RecentToolIds(window).SequenceEqual(new[] { "combine", "compress", "word", "sign" }));
                 Assert.Empty(HomeRecentTools.Load());
             }
             finally { app.Model.ShowRecentOnHome = original; }
+        });
+    }
+
+    [Fact]
+    public void Opening_from_the_tools_menu_counts_and_canceling_its_file_picker_does_not()
+    {
+        WithWindow((app, window, _) =>
+        {
+            app.Model.ShowRecentOnHome = true;
+            app.Dialogs.Answer(nameof(IDialogService.AskCombine), (Func<object?[], object?>)(_ =>
+            {
+                ShowToolWindow(window, new FileListDialog(FileListMode.CombinePdfs, []));
+                return null;
+            }));
+            var toolsButton = Find<Button>(window, "ToolsMenuButton");
+            IAsyncRelayCommand MenuCommand(string header)
+            {
+                var menu = window.CreateToolsMenu(toolsButton);
+                var item = menu.Items.OfType<MenuItem>().Single(item => Equals(item.Header, header));
+                Assert.True(item.IsEnabled);
+                return Assert.IsAssignableFrom<IAsyncRelayCommand>(item.Command);
+            }
+            WpfTestApp.Await(MenuCommand("Combine files…").ExecuteAsync(null));
+            Assert.Equal("combine", Assert.Single(HomeRecentTools.Load()));
+
+            Assert.True(Wait(app.OpenAsync(app.CreatePdf())));
+            app.Dialogs.Answer(nameof(IDialogService.PickPdfFile), (object?)null);
+            WpfTestApp.Await(MenuCommand("Compare with another version…").ExecuteAsync(null));
+            Assert.Single(app.Dialogs.Named(nameof(IDialogService.PickPdfFile)));
+
+            app.Dialogs.Answer(nameof(IDialogService.PickSavePdfFile), (object?)null);
+            WpfTestApp.Await(MenuCommand("Save as PDF/A (for archiving)…").ExecuteAsync(null));
+            Assert.Single(app.Dialogs.Named(nameof(IDialogService.PickSavePdfFile)));
+            Assert.Equal("combine", Assert.Single(HomeRecentTools.Load()));
+        });
+    }
+
+    [Fact]
+    public void Canceling_the_start_page_file_picker_leaves_tool_history_empty()
+    {
+        WithWindow((app, window, _) =>
+        {
+            app.Model.ShowRecentOnHome = true;
+            ClickCard(window, "digital");
+            Assert.Single(app.Dialogs.Named(nameof(IDialogService.PickPdfFiles)));
+            Assert.Empty(HomeRecentTools.Load());
         });
     }
 
