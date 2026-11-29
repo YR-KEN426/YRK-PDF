@@ -15,11 +15,13 @@ internal static class WindowSizing
     // Process-local simulation in tests and WindowRenderer; never changes desktop settings.
     internal static Rect? WorkAreaOverride { get; set; }
 
-    public static void FitToWorkArea(Window window)
+    /// <param name="capMaximum">False for maximizable windows: a work-area MaxWidth/MaxHeight would stop
+    /// Maximize from filling the screen, so only the minimum and an oversized restored size are reduced.</param>
+    public static void FitToWorkArea(Window window, bool capMaximum = true)
     {
         if (!OriginalLimits.TryGetValue(window, out var limits))
         {
-            limits = new(window.MinWidth, window.MinHeight, window.MaxWidth, window.MaxHeight);
+            limits = new(window.MinWidth, window.MinHeight, window.MaxWidth, window.MaxHeight, capMaximum);
             OriginalLimits.Add(window, limits);
             window.SourceInitialized += (_, _) => Apply(window);
             window.Loaded += (_, _) => Apply(window);
@@ -39,6 +41,13 @@ internal static class WindowSizing
         // Lower the minimum first so WPF cannot coerce the new maximum to the old minimum.
         window.MinHeight = Math.Min(limits.MinHeight, maxHeight);
         window.MinWidth = Math.Min(limits.MinWidth, maxWidth);
+        if (!limits.CapMaximum)
+        {
+            if (window.WindowState != WindowState.Normal) return;
+            if (window.Height > maxHeight) window.Height = maxHeight;
+            if (window.Width > maxWidth) window.Width = maxWidth;
+            return;
+        }
         window.MaxHeight = maxHeight;
         window.MaxWidth = maxWidth;
     }
@@ -63,7 +72,7 @@ internal static class WindowSizing
         return new Rect(left * scale, top * scale, (right - left) * scale, (bottom - top) * scale);
     }
 
-    private sealed record Limits(double MinWidth, double MinHeight, double MaxWidth, double MaxHeight);
+    private sealed record Limits(double MinWidth, double MinHeight, double MaxWidth, double MaxHeight, bool CapMaximum);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct NativeRect { public int Left, Top, Right, Bottom; }

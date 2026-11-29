@@ -69,7 +69,7 @@ public partial class MainWindow : Window
     public MainWindow(MainViewModel viewModel, Func<MainViewModel> createTab)
     {
         InitializeComponent();
-        WindowSizing.FitToWorkArea(this);
+        WindowSizing.FitToWorkArea(this, capMaximum: false);
         _createTab = createTab;
         _viewModel = viewModel;
         ThumbnailList.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(OnThumbnailScrollChanged));

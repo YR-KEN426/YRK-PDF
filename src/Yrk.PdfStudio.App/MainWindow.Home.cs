@@ -443,6 +443,8 @@ public partial class MainWindow
         if (compact) card.Padding = new Thickness(10, 8, 10, 8);
         ToolTipService.SetInitialShowDelay(card, 600);
         AutomationProperties.SetName(card, tool.Title);
+        // The tooltip is a panel, so screen readers get no description unless it is set here.
+        AutomationProperties.SetHelpText(card, tool.Full is { } detail ? $"{detail} {tool.Tip}" : tool.Tip);
         card.Click += OnHomeCardClick;
         return card;
     }

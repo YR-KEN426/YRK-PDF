@@ -86,6 +86,30 @@ public sealed class WindowSizingTests
     }
 
     [Fact]
+    public void Uncapped_window_keeps_maximum_so_maximize_fills_the_screen()
+    {
+        Sta.Run(() =>
+        {
+            using var app = new WpfTestApp("en");
+            using var area = new SimulatedArea(new Rect(0, 0, 683, 344));
+            var window = new Window { MinWidth = 980, MinHeight = 640, Width = 1400, Height = 900 };
+            try
+            {
+                WindowSizing.FitToWorkArea(window, capMaximum: false);
+                new WindowInteropHelper(window).EnsureHandle();
+                Assert.Equal(double.PositiveInfinity, window.MaxWidth);
+                Assert.Equal(double.PositiveInfinity, window.MaxHeight);
+                Assert.Equal(659, window.MinWidth);
+                Assert.Equal(320, window.MinHeight);
+                Assert.Equal(659, window.Width);
+                Assert.Equal(320, window.Height);
+            }
+            finally { window.Close(); }
+            return true;
+        });
+    }
+
+    [Fact]
     public void Limits_recalculate_at_handle_creation_and_dpi_change_and_restore_design_limits()
     {
         Sta.Run(() =>
