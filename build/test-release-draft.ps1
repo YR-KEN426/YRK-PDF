@@ -262,7 +262,8 @@ try {
             $mock.Downloads++
         }
         function Read-Host {
-            if ($mock.Downloads -ne 2 * ($expectedFiles.Count - 1)) { throw 'Prompted before verifying the draft again.' }
+            # Draft = expected files minus RELEASES (not in the mock source) and assets.win.json (never published).
+            if ($mock.Downloads -ne 2 * ($expectedFiles.Count - 2)) { throw 'Prompted before verifying the draft again.' }
             $mock.Confirmations++
             return 'cancel'
         }
@@ -275,7 +276,8 @@ try {
             $env:VPK_PUBLISH = $env:VPK_MERGE = $env:VPK_PRE = 'true'
             $parameters = @{ GitHubRepo = 'test-owner/test-feed'; Version = $version; ReleaseDir = $mockSource }
             $output = & $entryPoint @parameters -Action Upload 6>&1 | Out-String
-            if ($mock.Uploads -ne 1 -or $mock.Downloads -ne $expectedFiles.Count - 1 -or
+            if ($mock.Uploads -ne 1 -or $mock.Downloads -ne $expectedFiles.Count - 2 -or
+                ($mock.Assets.Values | Where-Object { $_.name -like 'assets.*.json' }) -or
                 $output -notmatch 'Draft verification passed' -or $output -notmatch '-Action Open' -or
                 (Test-Path -LiteralPath $mock.DownloadDir) -or
                 $env:VPK_PUBLISH -ne 'true' -or $env:VPK_MERGE -ne 'true' -or $env:VPK_PRE -ne 'true') {

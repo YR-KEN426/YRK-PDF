@@ -22,7 +22,11 @@ function Invoke-DraftVerification {
     try {
         $draft = Get-DraftAssets -GitHubRepo $GitHubRepo -Version $Version
         $download = Save-DraftAssets -GitHubRepo $GitHubRepo -Assets $draft.Assets
-        Test-ReleaseManifest -ReleaseDir $download -Manifest $Manifest
+        $published = [pscustomobject]@{
+            Version = $Manifest.Version
+            Files = @($Manifest.Files | Where-Object { $_.Name -notmatch '\Aassets\..+\.json\z' })
+        }
+        Test-ReleaseManifest -ReleaseDir $download -Manifest $published
         Test-ReleaseSignatures -ReleaseDir $download -Version $Version -SignatureVerifier $SignatureVerifier
         Write-Host "Draft verification passed for $releaseName." -ForegroundColor Green
         return $draft
@@ -59,7 +63,9 @@ function Add-DraftReleaseFiles {
 
     foreach ($entry in $Manifest.Files) {
         $name = $entry.Name
-        if ($assets.ContainsKey($name) -or $name -notmatch '(?:\.sig|\.json|\ARELEASES)\z') { continue }
+        # assets.*.json is a local build list that earlier releases never published.
+        if ($assets.ContainsKey($name) -or $name -match '\Aassets\..+\.json\z' -or
+            $name -notmatch '(?:\.sig|\.json|\ARELEASES)\z') { continue }
         $uri = "https://uploads.github.com/repos/$GitHubRepo/releases/$($Draft.Id)/assets?name=$([uri]::EscapeDataString($name))"
         $request = @{
             Method = 'Post'
