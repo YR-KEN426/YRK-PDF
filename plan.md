@@ -45,6 +45,7 @@
 - เทสต์: build ปกติกับ `-p:YrkStore=true` ทั้งคู่; รุ่น Store ไม่สร้าง SupportDialog; ข้อความสองภาษาครบ; ภาพจาก `tools/WindowRenderer` ของ About ทั้งสองโหมดสี ให้ Claude ดู
 
 ## ขั้น 2b: สคริปต์แพ็กเกจ Store ตัวจริง (ย้ายมาจากขั้น 17) — `gpt-6.2-sol` · medium, Claude ตรวจ
+- identity จริง (Partner Center 2026-12-01, ไม่ใช่ความลับ): Name `YannakornRujikornsupavit.YRKPDF`, Publisher `CN=9957B0BE-F6D1-4B7B-985B-38C01D112BD6`, PublisherDisplayName `Yannakorn Rujikornsupavit`, PFN `YannakornRujikornsupavit.YRKPDF_83f8hzr4yjsyg`, Store ID `9NSVPM7NG1QW`
 - ต่อจาก `build/make-test-msix.ps1` + `build/msix/AppxManifest.xml`: สร้าง `build/make-store-msix.ps1` ที่ build `-p:YrkStore=true` และใช้ identity จริงจากขั้น 1 (ไม่ใช่ `YRK.EasyPdf.Test`); `PublisherDisplayName` ต้องตรงกับ Partner Center (ชื่อจริง ไม่ใช่ "YRK LAB")
 - เลขแพ็กเกจ MSIX แบบ `1.2.7.0` และกติกาเพิ่มเลขเมื่อส่งซ้ำ (ส่วนที่ 4 ห้ามใช้ตาม Store) โดยเลขรุ่นที่แสดงในโปรแกรมยังเป็น 1.2.7
 - ทดสอบ: สร้าง `.msixupload` ได้, แตกดูว่าไม่มี `Update.exe`/ข้อมูล feed, WACK กับแพ็กเกจนี้ (ผลเดิมของ 1.2.1 เป็นแพ็กเกจ `.Test` ใช้แทนไม่ได้)
@@ -168,7 +169,7 @@
 
 ## สถานะ
 - [ ] ขั้น 0 บันทึกแผน
-- [ ] ขั้น 1 จองชื่อ Partner Center (วันจอง: ____ / หมดอายุ: ____) + อีเมล support
+- [ ] ขั้น 1 จองชื่อ Partner Center (วันจอง: 2026-12-01 "YRK PDF" แบบ MSIX / หมดอายุ: ~2027-03-01, เตือน 2027-02-01) + อีเมล support
 - [ ] ขั้น 2 หน้า About + สนับสนุนในรุ่น Store
 - [ ] ขั้น 2b สคริปต์แพ็กเกจ Store ตัวจริง + WACK
 - [x] ขั้น 3 รายการฟังก์ชันทั้งหมด
