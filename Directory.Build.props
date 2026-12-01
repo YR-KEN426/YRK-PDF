@@ -5,7 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Company>YRK LAB</Company>
     <Product>YRK PDF</Product>
-    <Copyright>© 2026 YRK LAB</Copyright>
+    <Copyright>© 2026 Yannakorn Rujikornsupavit</Copyright>
     <Version>1.2.6</Version>
   </PropertyGroup>
   <!-- .NET analyzers (pre-Store audit, layer 1): recommended rules plus every security rule, with security diagnostics treated as errors.
