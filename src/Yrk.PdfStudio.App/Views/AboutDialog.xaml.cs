@@ -16,6 +16,7 @@ public partial class AboutDialog : Window
         _model = model;
         VersionText.Text = Loc.F("Version {0}", model.Version);
         WebsiteText.Inlines.Add(Services.Feedback.WebsiteLink(this));
+        SupportEmailText.Inlines.Add(Services.Feedback.SupportEmailLink(this));
         SourceText.Text = model.UpdateSource;
         AutoCheckBox.IsChecked = model.CheckAutomatically;
         AutoCheckBox.IsEnabled = model.CanUpdate;

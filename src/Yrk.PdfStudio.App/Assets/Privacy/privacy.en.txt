@@ -17,6 +17,7 @@ The program connects to the internet only in these 5 cases. In every case, your 
 
 1. Check for a new version: The program asks the download page on GitHub whether a new version is available. If so, it downloads it and installs it only when you click Restart. Every update file must pass YRK signature verification first.
   - The first time you open the program, it asks whether to check automatically. You can change this later at Settings → Privacy and safety.
+  - The Microsoft Store version does not contact GitHub for updates. Microsoft Store updates it, so this case does not apply to it.
 2. Download OCR language data: Downloads from the Tesseract project on GitHub once per language, after you confirm.
   - All text recognition happens on your computer.
 3. Sign with a timestamp: The program sends the signature hash to the timestamp authority (DigiCert by default), without sending the document.
@@ -27,7 +28,7 @@ The program connects to the internet only in these 5 cases. In every case, your 
 
 In all the cases above, the destination provider (GitHub, the timestamp authority, or the certificate authority) sees your IP address as is normal for an internet connection. Each has its own privacy policy.
 
-Links in the Help menu (manual, FAQ, feedback) open in your browser, not in the program. This privacy policy and the support the developer window open inside the program and use no internet. The GitHub Sponsors and Ko-fi buttons in the support window open your browser only when you click them.
+Links in the Help menu (manual, FAQ, feedback) open in your browser, not in the program. This privacy policy and the support the developer window open inside the program and use no internet. The GitHub Sponsors and Ko-fi buttons in the support window open your browser only when you click them. In the Microsoft Store version, the support the developer menu item opens the support section of our website in your browser, only when you click it.
 
 - The email feedback button fills in the program version, Windows version, and language in the email. You can edit or delete them before sending.
 
@@ -66,6 +67,7 @@ Deleting data: Open the data folder from Settings → Privacy and safety → "Op
 ## Contact
 
 - Email: yrken.official@gmail.com
+- Support (Microsoft Store version): support@yrklab.com
 - Report a security issue: through the project’s GitHub Security Advisory or by emailing us with “Security” in the subject line.
 
 ## Policy changes

@@ -15,8 +15,15 @@ public static class Feedback
     /// <summary>A Google Form for suggestions and problems (no account needed).</summary>
     public const string FormUrl = "https://docs.google.com/forms/d/e/1FAIpQLSd-H6KQaZ6cZFB6L73aECFCWo84fS7jO5z4AyMol7P8mzGuJQ/viewform";
 
-    /// <summary>The address for feedback by email.</summary>
+    /// <summary>The support address (forwarded by the YRK LAB domain).</summary>
+    public const string SupportEmail = "support@yrklab.com";
+
+    /// <summary>The address for feedback by email. The Store build uses the support address.</summary>
+#if YRK_STORE
+    public const string Email = SupportEmail;
+#else
     public const string Email = "yrken.official@gmail.com";
+#endif
 
     /// <summary>
     /// GitHub Issues of the source repository (needs a GitHub account). Not used yet; to show it in the menu,
@@ -37,6 +44,13 @@ public static class Feedback
 
     /// <summary>Ko-fi for support by credit/debit card, including payments in Thai baht.</summary>
     public const string KoFiUrl = "https://ko-fi.com/yrklab";
+
+    /// <summary>
+    /// Where "Support the developer" goes. The Store build opens the website's support section in the browser
+    /// (English page for English); every other build returns null and shows the support window instead.
+    /// </summary>
+    internal static string? SupportTarget(bool storeBuild, bool thai) =>
+        !storeBuild ? null : thai ? WebsiteUrl + "#support" : WebsiteUrl + "en/#support";
 
     public static void Open(string target) =>
         Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
@@ -61,6 +75,18 @@ public static class Feedback
         link.RequestNavigate += (_, e) =>
         {
             TryOpen(owner, WebsiteUrl);
+            e.Handled = true;
+        };
+        return link;
+    }
+
+    /// <summary>A mailto link to the support address for a TextBlock of <paramref name="owner"/>.</summary>
+    public static Hyperlink SupportEmailLink(Window owner)
+    {
+        var link = new Hyperlink(new Run(SupportEmail)) { NavigateUri = new Uri("mailto:" + SupportEmail) };
+        link.RequestNavigate += (_, e) =>
+        {
+            TryOpen(owner, "mailto:" + SupportEmail);
             e.Handled = true;
         };
         return link;

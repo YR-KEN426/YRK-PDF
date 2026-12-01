@@ -25,10 +25,14 @@
                 <TextBlock Margin="0,2,0,0">
                     <Run Text="by" Foreground="{DynamicResource SecondaryTextBrush}" /> <Run Text="YRK LAB" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}" /> <Run Text="·" Foreground="{DynamicResource SecondaryTextBrush}" /> <Run Text="Your Reliable Kit" FontStyle="Italic" Foreground="{DynamicResource SecondaryTextBrush}" />
                 </TextBlock>
-                <TextBlock Text="© 2026 YRK LAB. All rights reserved." Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,2,0,0" />
+                <TextBlock Text="© 2026 Yannakorn Rujikornsupavit. All rights reserved." Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,2,0,0" />
                 <WrapPanel Margin="0,2,0,0">
                     <TextBlock Text="Website:" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,6,0" />
                     <TextBlock x:Name="WebsiteText" />
+                </WrapPanel>
+                <WrapPanel Margin="0,2,0,0">
+                    <TextBlock Text="Support:" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,6,0" />
+                    <TextBlock x:Name="SupportEmailText" />
                 </WrapPanel>
             </StackPanel>
         </DockPanel>

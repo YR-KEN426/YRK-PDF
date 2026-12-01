@@ -1928,7 +1928,13 @@ public partial class MainWindow : Window
         };
         menu.Items.Add(copyReport);
         var support = new MenuItem { Header = Loc.T("Support the developer…") };
-        support.Click += (_, _) => new Views.SupportDialog { Owner = this }.ShowDialog();
+        support.Click += (_, _) =>
+        {
+            // The Store build opens the website instead of the support window.
+            var target = Services.Feedback.SupportTarget(Services.PackageIdentity.IsStoreBuild, Loc.IsThai);
+            if (target is null) new Views.SupportDialog { Owner = this }.ShowDialog();
+            else Services.Feedback.TryOpen(this, target);
+        };
         menu.Items.Add(support);
 
         var privacy = new MenuItem { Header = Loc.T("Privacy policy") };
