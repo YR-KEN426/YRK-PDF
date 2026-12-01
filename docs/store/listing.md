@@ -1,0 +1,189 @@
+# หน้า Microsoft Store ของ YRK PDF (ร่าง 1.2.7)
+
+ร่างข้อความสำหรับกรอกใน Partner Center ตรวจกับกฎ Store Policies 7.20 แล้ว (ดู `docs/microsoft-store-research.md` หัวข้อ "ตรวจซ้ำ 2026-12-01")
+กฎที่ใช้กับข้อความทั้งหมด: คำอธิบายห้ามมี URL, HTML หรือโค้ด; ห้ามใส่ลิงก์บริจาคในคำอธิบาย; ประกาศภาษาไหนต้องแปลครบภาษานั้น
+ก่อนส่งจริงให้ตรวจข้อความอีกรอบเทียบกับฟังก์ชันหลังโค้ดนิ่ง (ขั้น 14) และภาพชุดใหม่ (ขั้น 15)
+
+## ข้อมูลพื้นฐาน
+
+| ช่อง | ค่า |
+|---|---|
+| ชื่อแอป (ที่จอง) | YRK PDF |
+| Publisher display name | ชื่อจริงภาษาอังกฤษตามบัญชีบุคคล (ต้องตรงกับ `PublisherDisplayName` ใน manifest ขั้น 2b) |
+| ราคา | ฟรี |
+| หมวด | Productivity (หมวดย่อยถ้ามี: เอกสาร) |
+| ภาษาที่ประกาศ | ไทย (th-TH), อังกฤษ (en-US) |
+| ตลาด | ทุกประเทศ (ค่าเริ่มต้น) |
+| Website | https://pdf.yrklab.com/ (อังกฤษ: https://pdf.yrklab.com/en/) |
+| Support contact | support@yrklab.com |
+| Privacy policy URL | https://pdf.yrklab.com/#privacy (อังกฤษ: https://pdf.yrklab.com/en/#privacy) — ต้องเปิดได้โดยไม่ล็อกอิน และเป็นฉบับที่รวมรุ่น Store แล้ว (ขั้น 2) |
+| ระบบ | Windows 10/11 x64 |
+| Short title | YRK PDF |
+
+## ภาษาไทย
+
+### คำอธิบายสั้น (≤ 270 ตัวอักษร)
+
+โปรแกรม PDF ฟรีสำหรับงานเอกสารไทย อ่าน แก้ เซ็น กรอกฟอร์ม จัดหน้า แปลงเป็น Word/Excel อ่านข้อความจากสแกน (OCR ไทย) และเปิดแบบ AutoCAD ได้ ทำงานในเครื่องทั้งหมด ไม่มีโฆษณา ไม่ต้องสมัคร ไม่ติดตามผู้ใช้
+
+### คำอธิบาย
+
+YRK PDF เป็นโปรแกรมอ่านและแก้ไข PDF ฟรี ทำในประเทศไทย ใช้ได้ทุกฟังก์ชันโดยไม่เสียเงิน รวมถึงใช้ในงานธุรกิจ ไม่มีโฆษณา ไม่ต้องมีบัญชี และไม่ติดตามผู้ใช้ เมนูมีทั้งภาษาไทยและอังกฤษ
+
+เอกสารไทยถูกต้อง
+พิมพ์ แก้ หรือกรอกข้อความไทยแล้วสระและวรรณยุกต์อยู่ถูกที่ แปลง PDF เป็น Word หรือ Excel โดยซ่อมข้อความไทยที่ PDF หลายไฟล์เก็บไว้ผิด อ่านข้อความจากเอกสารสแกนได้ทั้งไทยและอังกฤษ และประทับ "สำเนาถูกต้อง" ได้ในคลิกเดียว
+
+งานบัญชีและสำนักงาน
+ออกใบกำกับภาษีอิเล็กทรอนิกส์ (e-Tax Invoice) เป็น PDF/A-3 พร้อม XML ตามมาตรฐาน ขมธอ. แปลงจำนวนเงินเป็นตัวอักษรไทยและอังกฤษ ใส่ตรายางพร้อมวันที่ไทยทุกหน้าหรือหลายไฟล์พร้อมกัน และทำความสะอาดภาพสแกน
+
+ลายเซ็น
+วาดลายเซ็นด้วยเมาส์หรือปากกา เก็บเป็นเส้นคมชัด และลงนามดิจิทัลแบบ PAdES ด้วยใบรับรองใน Windows บัตรสมาร์ตการ์ด USB token หรือไฟล์ .pfx พร้อมตราประทับเวลาได้ ตรวจลายเซ็นในไฟล์ที่ได้รับได้
+
+จัดการเอกสาร
+รวม แยก หมุน ลบ และเรียงหน้า ใส่ลายน้ำ หัวกระดาษ ท้ายกระดาษ เลขหน้า ปิดทับข้อมูลลับให้หายจริง ใส่และถอดรหัสผ่าน แก้ไฟล์ที่มีรหัสผ่านโดยรหัสเดิมยังใช้ได้ บันทึกเป็น PDF/A สำหรับเก็บถาวร และประมวลผลหลายไฟล์ทีเดียว
+
+สแกนและแบบก่อสร้าง
+สแกนจากเครื่องสแกนเป็น PDF ได้ทั้งแบบแผ่นเดียวและถาดป้อนกระดาษ เปิดไฟล์ AutoCAD (.dwg, .dxf) เปิดปิดเลเยอร์ วัดระยะตามมาตราส่วน และเทียบแบบสองฉบับ
+
+ข้อมูลอยู่ในเครื่องของคุณ
+เอกสารไม่ถูกส่งออกจากเครื่อง ไม่ถูกส่งให้ AI หรือบริการคลาวด์ โปรแกรมใช้อินเทอร์เน็ตเฉพาะตอนดาวน์โหลดภาษา OCR ครั้งแรก ตอนขอตราประทับเวลาของลายเซ็น (ถ้าเลือก) และเมื่อ Windows ตรวจสถานะใบรับรองของผู้ลงนาม รุ่นจาก Microsoft Store อัปเดตผ่าน Store
+
+ฟังก์ชันเสริม e-Tax และลายเซ็นดิจิทัลทำงานในเครื่องทั้งหมด ไม่บังคับใช้ และโปรแกรมไม่ส่งเลขผู้เสียภาษีหรือกุญแจส่วนตัวออกจากเครื่อง
+
+### ฟีเจอร์เด่น (≤ 20 ข้อ, ข้อละ ≤ 200 ตัวอักษร)
+
+1. พิมพ์และแก้ข้อความไทยใน PDF ได้ถูกต้อง สระและวรรณยุกต์ไม่ลอย
+2. แปลง PDF เป็น Word, Excel, PowerPoint และรูปภาพ พร้อมซ่อมข้อความไทย
+3. OCR อ่านข้อความไทยและอังกฤษจากเอกสารสแกน
+4. ลายเซ็นมือคมชัดและลายเซ็นดิจิทัล PAdES ด้วยใบรับรอง สมาร์ตการ์ด หรือ USB token
+5. ใบกำกับภาษีอิเล็กทรอนิกส์ (e-Tax) เป็น PDF/A-3 พร้อม XML ตามมาตรฐาน
+6. ตรายาง "สำเนาถูกต้อง" และตรายางพร้อมวันที่ไทย ใส่ทุกหน้าหรือหลายไฟล์
+7. รวม แยก หมุน ลบ และเรียงหน้า
+8. ปิดทับข้อมูลลับให้ข้อความใต้กล่องหายจริง
+9. ใส่ ถอด และแก้ไฟล์ที่มีรหัสผ่านโดยรหัสเดิมยังใช้ได้
+10. กรอกฟอร์ม PDF
+11. ลายน้ำ หัวกระดาษ ท้ายกระดาษ และเลขหน้า
+12. สแกนจากเครื่องสแกน รองรับถาดป้อนกระดาษและสแกนสองหน้า
+13. เปิดแบบ AutoCAD (.dwg, .dxf) เปิดปิดเลเยอร์ วัดระยะ และเทียบแบบ
+14. บันทึกเป็น PDF/A สำหรับเก็บถาวร
+15. ประมวลผลหลายไฟล์หรือทั้งโฟลเดอร์ในครั้งเดียว
+16. เปิดหลายไฟล์เป็นแท็บ โหมดสว่างและมืด
+17. เมนูภาษาไทยและอังกฤษ
+18. ทำงานในเครื่องทั้งหมด ไม่มีโฆษณา ไม่ต้องสมัคร ไม่ติดตามผู้ใช้
+
+### คำค้น (≤ 7)
+
+PDF ไทย · แก้ไข PDF · เซ็น PDF · OCR ภาษาไทย · e-Tax Invoice · PDF เป็น Word · DWG
+
+## English
+
+### Short description (≤ 270 characters)
+
+A free PDF editor made for Thai documents. Read, edit, sign, fill in forms, organise pages, convert to Word or Excel, recognise scanned Thai text (OCR) and open AutoCAD drawings. Works on your computer only. No ads, no account, no tracking.
+
+### Description
+
+YRK PDF is a free PDF reader and editor made in Thailand. Every feature is free, also for business use. There are no ads, no account and no tracking. The interface is in Thai and English.
+
+Thai documents done right
+Thai text is shaped correctly when you type, edit or fill in forms. PDF to Word and Excel repairs Thai text that many PDFs store badly. OCR reads Thai and English scans, and the Thai "certified true copy" stamp takes one click.
+
+Office and accounting work
+Create Thai e-Tax Invoices as PDF/A-3 with the ETDA XML inside. Write amounts in words in Thai and English. Add rubber stamps with the Thai date to every page or to many files at once, and clean up scans.
+
+Signing
+Draw a handwritten signature that stays sharp, and sign digitally (PAdES) with Windows certificates, smart cards, USB tokens or .pfx files, with an optional trusted timestamp. Check the signatures in files you receive.
+
+Page and document tools
+Merge, split, rotate, delete and reorder pages. Add watermarks, headers, footers and page numbers. Redact sensitive content so it is really removed. Add or remove passwords, and edit password-protected files while keeping the same passwords. Save as PDF/A for archiving, and process many files in one go.
+
+Scanning and drawings
+Scan to PDF from a flatbed or a document feeder, single or double-sided. Open AutoCAD drawings (.dwg, .dxf), switch layers, measure at scale and compare revisions.
+
+Your documents stay on your computer
+Documents never leave your computer and are never sent to AI or cloud services. The app uses the internet only to download an OCR language the first time it is needed, for an optional signing timestamp, and when Windows checks whether a signer's certificate was revoked. The Microsoft Store version is updated through the Store.
+
+The optional e-Tax and digital signature features run entirely on your computer. They are never required, and the app never sends tax IDs or private keys anywhere.
+
+### Product features (≤ 20, ≤ 200 characters each)
+
+1. Type and edit Thai text in PDFs with correctly placed vowels and tone marks
+2. Convert PDF to Word, Excel, PowerPoint and images, with Thai text repair
+3. OCR for Thai and English scanned documents
+4. Sharp handwritten signatures and PAdES digital signatures with certificates, smart cards or USB tokens
+5. Thai e-Tax Invoices as PDF/A-3 with the standard XML inside
+6. "Certified true copy" and dated rubber stamps on every page or many files
+7. Merge, split, rotate, delete and reorder pages
+8. Redaction that really removes the text under the box
+9. Add or remove passwords, and edit protected files keeping the same passwords
+10. Fill in PDF forms
+11. Watermarks, headers, footers and page numbers
+12. Scan to PDF, including document feeders and double-sided scanning
+13. Open AutoCAD drawings (.dwg, .dxf), switch layers, measure and compare revisions
+14. Save as PDF/A for archiving
+15. Process many files or a whole folder at once
+16. Tabs for multiple files, light and dark mode
+17. Thai and English interface
+18. Works offline on your computer: no ads, no account, no tracking
+
+### Search terms (≤ 7)
+
+PDF editor · Thai PDF · sign PDF · Thai OCR · e-Tax Invoice · PDF to Word · DWG viewer
+
+## ภาพหน้าจอที่ต้องถ่าย (ขั้น 15)
+
+PNG, 1920×1080 (ไม่ต่ำกว่า 1366×768), ภาษาละ 6–8 ภาพ, ไม่มีโลโก้หรือข้อความโฆษณาบนภาพ, ของสำคัญอยู่ 2/3 บน, ข้อมูลสมมติเท่านั้น, คำบรรยาย ≤ 200 ตัวอักษร
+
+1. หน้าแรก (การ์ดเครื่องมือ + ไฟล์ล่าสุด) — โหมดสว่าง
+2. เอกสารไทยพร้อมข้อความที่พิมพ์เพิ่ม
+3. วาดลายเซ็น / วางลายเซ็นบนเอกสาร
+4. ลงนามดิจิทัลและแผงตรวจลายเซ็น
+5. ใบกำกับภาษี e-Tax
+6. แปลงเป็น Word (กล่องตัวเลือก + ผลใน Word ข้างกัน ถ้าไม่ผิดกฎเรื่องแอปอื่น ไม่งั้นใช้แค่กล่องตัวเลือก)
+7. แบบ AutoCAD พร้อมการวัดระยะ
+8. หน้าแรกโหมดมืด
+
+ภาพเสริม: ไอคอน 1:1 300×300 (จากไอคอนเดิม), Super hero art 16:9 1920×1080 ไม่มีข้อความ (ไม่บังคับ)
+
+## Age rating (IARC)
+
+คำตอบที่คาดไว้: หมวด "แอปทั่วไป/Productivity" ไม่มีความรุนแรง เนื้อหาทางเพศ ภาษาหยาบ การพนัน หรือการซื้อในแอป; **ไม่มีการสื่อสารระหว่างผู้ใช้ และไม่มีเนื้อหาจากผู้ใช้ที่แชร์ต่อ**; ไม่แชร์ตำแหน่งผู้ใช้; ไม่มีการซื้อดิจิทัล (การสนับสนุนอยู่บนเว็บไซต์ภายนอก) → คาดว่าได้เรตทุกวัย; Ken ตอบตามคำถามจริงในแบบสอบถาม
+
+## ช่องทางสนับสนุนภายนอก (10.8.2)
+
+- รุ่น Store ไม่มีหน้าต่างจ่ายเงินในแอป ปุ่มสนับสนุนเปิด `pdf.yrklab.com/#support` ในเบราว์เซอร์ (ขั้น 2)
+- ผู้สนับสนุนไม่ได้อะไรตอบแทน (ไม่มีฟีเจอร์ปลดล็อก) จึงไม่ต้องใช้ระบบซื้อในแอปของ Microsoft
+- ถ้า Partner Center มีช่อง/ติ๊กเรื่อง "secure third-party purchase API" ให้ติ๊กและอธิบายตาม certification notes ด้านล่าง; Ken จดว่าหน้าจอถามอะไรจริงไว้ในส่วนสถานะของ plan.md
+
+## Certification notes (ภาษาอังกฤษ ใส่ในช่อง Notes for certification)
+
+```
+YRK PDF is a free desktop PDF reader and editor (Win32, packaged as MSIX with runFullTrust).
+
+Full trust: the app uses PDFium, Tesseract OCR and Windows scanner/printer and certificate APIs, which need a full-trust desktop process. It does not install drivers or services and does not run code downloaded at run time. The only download is an OCR language data file (Tesseract traineddata) the first time OCR is used in that language; it is data, not code.
+
+Updates: this Store package contains no self-updater. Updates come only from the Microsoft Store. (A separate installer outside the Store has its own signed updater; it is not part of this package.)
+
+How to test the main features without any account or personal data:
+1. Start the app, choose a card on the start page (for example "Edit & sign"), and open any PDF.
+2. Add text, draw a signature, rotate or delete pages, then save. Reopen the file to see the changes.
+3. Tools > Export > Word converts the PDF to .docx on this computer.
+No sign-in, tax information or certificate is needed for any of these steps.
+
+Optional features that are not required for the app's primary functionality:
+- Thai e-Tax Invoice: the user may type a tax ID to create an invoice PDF on their own computer. Nothing is sent anywhere.
+- Digital signatures: use certificates already in the Windows certificate store, smart cards, USB tokens or a .pfx file the user chooses. Private keys stay in Windows or on the device; the app never sends them anywhere.
+- Revocation checking and an optional trusted timestamp contact the certificate authority's servers only when the user signs or verifies a signature.
+
+Donations: the app has no in-app purchases and nothing is unlocked by donating. The "Support" button only opens the developer's website (pdf.yrklab.com/#support) in the browser, where voluntary donations go through Ko-fi, GitHub Sponsors or a Thai PromptPay bank QR code.
+
+Privacy: no account, no analytics, no ads, no tracking. Documents never leave the computer. Privacy policy: https://pdf.yrklab.com/en/#privacy
+Support: support@yrklab.com
+```
+
+## เตรียมคำตอบถ้าผู้ตรวจถาม
+
+- **10.8.3 (ข้อมูลการเงิน, บัญชีบุคคล):** ฟังก์ชันหลักคืออ่าน/แก้ PDF ใช้ได้ครบโดยไม่ต้องใส่เลขผู้เสียภาษีหรือใช้กุญแจส่วนตัว; e-Tax และลายเซ็นดิจิทัลเป็นฟีเจอร์เสริมที่ผู้ใช้เลือกเอง ทำงานในเครื่อง ไม่มีการเก็บหรือส่งข้อมูลออก; ถ้ายังไม่ผ่าน ทางเลือกคือ (1) ปิด e-Tax ในรุ่น Store หรือ (2) เปลี่ยนเป็นบัญชีบริษัท — ต้องให้ Ken ตัดสินใจ
+- **10.14 (ประเภทบัญชี):** ผู้พัฒนาคนเดียว ไม่ใช่บริษัท ไม่มีรายได้จากแอป; publisher เป็นชื่อจริง "YRK LAB" เป็นชื่อแบรนด์ส่วนตัว ไม่ใช่นิติบุคคล
+- **10.8.2 (การบริจาค):** ไม่มีการจ่ายเงินในแอป ปุ่มเปิดเว็บไซต์เท่านั้น ผู้บริจาคไม่ได้รับสิ่งตอบแทน
+- **10.2.2 (โค้ดที่ดาวน์โหลด):** ไฟล์ภาษา OCR เป็นข้อมูล ไม่ใช่โค้ด
