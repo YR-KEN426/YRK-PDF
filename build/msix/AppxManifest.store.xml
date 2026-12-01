@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Microsoft Store package. Identity values come from Partner Center (Product identity); they are not secrets.
+     The Store signs the package, so nothing here is signed locally. build\make-store-msix.ps1 fills {{VERSION}}. -->
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         IgnorableNamespaces="uap rescap">
+  <Identity Name="YannakornRujikornsupavit.YRKPDF" Publisher="CN=9957B0BE-F6D1-4B7B-985B-38C01D112BD6"
+            ProcessorArchitecture="x64" Version="{{VERSION}}" />
+  <Properties>
+    <DisplayName>YRK PDF</DisplayName>
+    <PublisherDisplayName>Yannakorn Rujikornsupavit</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+  <Resources>
+    <Resource Language="en-us" />
+    <Resource Language="th-th" />
+  </Resources>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Applications>
+    <Application Id="App" Executable="YrkEasyPdf.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="YRK PDF" Description="YRK PDF"
+                          BackgroundColor="transparent" Square44x44Logo="Assets\Square44x44.png"
+                          Square150x150Logo="Assets\Square150x150.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150.png" />
+      </uap:VisualElements>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

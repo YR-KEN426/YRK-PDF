@@ -170,8 +170,8 @@
 ## สถานะ
 - [ ] ขั้น 0 บันทึกแผน
 - [ ] ขั้น 1 จองชื่อ Partner Center (วันจอง: 2026-12-01 "YRK PDF" แบบ MSIX / หมดอายุ: ~2027-03-01, เตือน 2027-02-01) + อีเมล support
-- [ ] ขั้น 2 หน้า About + สนับสนุนในรุ่น Store
-- [ ] ขั้น 2b สคริปต์แพ็กเกจ Store ตัวจริง + WACK
+- [x] ขั้น 2 หน้า About + สนับสนุนในรุ่น Store (ภาพ: tools/WindowRenderer/out-about/ ไม่ commit)
+- [x] ขั้น 2b สคริปต์แพ็กเกจ Store ตัวจริง (`build/make-store-msix.ps1`; WACK ยังไม่ได้รัน: ต้องสิทธิ์ admin ให้ Ken รัน)
 - [x] ขั้น 3 รายการฟังก์ชันทั้งหมด
 - [x] ขั้น 4 เทสต์ไฟล์จริง (CorpusFunctionRoundTripTests; บั๊กที่เจอ B-001, B-002 ใน docs/audit/findings.md)
 - [x] ขั้น 5 สคริปต์ qpdf/veraPDF

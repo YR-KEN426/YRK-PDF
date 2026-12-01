@@ -6,6 +6,7 @@ obj/
 *.suo
 artifacts/
 msix-test/
+msix-store/
 publish/
 TestResults/
 .tmp/
@@ -44,3 +45,4 @@ tools/Fuzz/obj/
 
 # Stryker mutation-testing reports (local only)
 StrykerOutput/
+tools/WindowRenderer/out-*/
