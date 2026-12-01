@@ -47,16 +47,25 @@
    - ถ้าเคยตั้งค่านี้แบบถาวรด้วย `setx` ให้ลบด้วย `[Environment]::SetEnvironmentVariable('YRK_PDFSTUDIO_UPDATE_URL', $null, 'User')`
    - ลบ `C:\yrk-test\feed` และโฟลเดอร์ tampered ทั้ง 2 อัน
 9. **ปล่อยจริง (เมื่อทุกข้อผ่าน):**
-   - ตั้ง token ใน PowerShell หน้าต่างนี้ก่อน (ตัวอักษรไม่แสดงบนจอ ห้ามวางในแชต): `$env:GITHUB_TOKEN = [Net.NetworkCredential]::new('', (Read-Host 'GitHub token' -AsSecureString)).Password` (หรือ `gh auth token` ถ้าล็อกอิน gh ไว้)
-   - ตอนสคริปต์ถาม "overwrite files? [y/n]" (เพราะมีไฟล์ $Ver จาก feed ทดสอบในเครื่อง) ให้พิมพ์ `y` ภายในประมาณ 30 วินาที ไม่อย่างนั้นจะตอบ n เองแล้วหยุด (บทเรียน 1.2.3)
-   - รัน:
+   - ตั้ง `GITHUB_TOKEN` ใน PowerShell หน้าต่างนี้ด้วย token ที่มีสิทธิ์ **Contents: read and write** ใน `yrk-easy-pdf-release` ใช้คำสั่งนี้เพื่อซ่อน token ตอนพิมพ์ หรือใช้ `$env:GITHUB_TOKEN = gh auth token` ถ้าล็อกอิน `gh` ไว้แล้ว
+     ```powershell
+     $env:GITHUB_TOKEN = [Net.NetworkCredential]::new('', (Read-Host 'GitHub token' -AsSecureString)).Password
+     ```
+   - ใช้ไฟล์ชุดเดิมจากข้อ 2–8 ใน `artifacts\releases\win-x64` **ห้าม build, pack, เซ็น หรือ build คู่มือซ้ำ** ถ้าเปลี่ยนไฟล์ใดหลังทดสอบ ให้กลับไปข้อ 2 และทดสอบครบใหม่ หากมี manifest ของชุดเดิม ให้เก็บไว้เป็นหลักฐานและนำออกจากโฟลเดอร์ release ก่อนสร้าง manifest สำหรับชุดที่ทดสอบใหม่
+   - แนะนำให้รัน `Upload -DryRun` ก่อนเพื่อดูรายชื่อไฟล์และ SHA-256 จากนั้นรัน `Upload` เพื่อสร้าง draft สคริปต์บันทึก manifest ในเครื่องและดาวน์โหลดไฟล์กลับมาตรวจทุก hash และลายเซ็นทั้งสอง ก่อนหยุดที่ draft
      ```powershell
      cd "D:\Software Project\YRK-PDF"
-     powershell -ExecutionPolicy Bypass -File build\release.ps1 -GitHubRepo YR-KEN426/yrk-easy-pdf-release -Publish -ReleaseNotes docs\release-notes\$Ver.md
+     $ReleaseRepo = 'YR-KEN426/yrk-easy-pdf-release'
+     powershell -ExecutionPolicy Bypass -File build\release-draft.ps1 -GitHubRepo $ReleaseRepo -Version $Ver -Action Upload -DryRun
+     powershell -ExecutionPolicy Bypass -File build\release-draft.ps1 -GitHubRepo $ReleaseRepo -Version $Ver -Action Upload
      ```
-   - ตรวจลายเซ็นของแพ็กเกจที่ปล่อยแล้ว:
+   - ตรวจ SHA-256 ที่พิมพ์ว่าเป็นชุดที่ทดสอบไว้ และดูว่าการตรวจ draft ผ่าน จากนั้นให้ Ken รัน `Open` เอง สคริปต์จะดาวน์โหลดและตรวจใหม่ทั้งหมดก่อนถาม ให้พิมพ์ `PUBLISH` เว้นวรรคตามด้วยเลขรุ่นจริง เช่น `PUBLISH 1.2.6`
      ```powershell
-     cd "D:\Software Project\YRK-PDF"
-     dotnet run --project build\UpdateSigner -- verify --package artifacts\releases\win-x64\YRK.EasyPdf-$Ver-full.nupkg --id YRK.EasyPdf --version $Ver --sig artifacts\releases\win-x64\YRK.EasyPdf-$Ver.sig --content-sig artifacts\releases\win-x64\YRK.EasyPdf-$Ver.content.sig
+     powershell -ExecutionPolicy Bypass -File build\release-draft.ps1 -GitHubRepo $ReleaseRepo -Version $Ver -Action Open
      ```
-   - แล้วทำต่อตามหัวข้อ "การออกรุ่น" ใน `PROJECT_NOTES.md`: `release.ps1 -Publish` สร้างหน้าเว็บให้เองแล้ว ไม่ต้องรัน `build-site.ps1` แยก อัปโหลดหน้าเว็บตามที่สคริปต์บอก, ตรวจออนไลน์ และบันทึกสิ่งที่เรียนรู้
+   - ดาวน์โหลด `YRK.EasyPdf-$Ver-full.nupkg`, `YRK.EasyPdf-$Ver.sig` และ `YRK.EasyPdf-$Ver.content.sig` จาก GitHub release ที่เปิดสาธารณะลงในโฟลเดอร์ใหม่ แล้วตั้ง `$OnlineDir` เป็นพาธโฟลเดอร์นั้นและตรวจลายเซ็นทั้งสอง
+     ```powershell
+     dotnet run --project build\UpdateSigner -c Release --no-build --no-restore -- verify --package "$OnlineDir\YRK.EasyPdf-$Ver-full.nupkg" --id YRK.EasyPdf --version $Ver --sig "$OnlineDir\YRK.EasyPdf-$Ver.sig" --content-sig "$OnlineDir\YRK.EasyPdf-$Ver.content.sig"
+     ```
+   - ทำขั้นตอนหลังปล่อยในหัวข้อ "การออกรุ่น" ของ `PROJECT_NOTES.md` ตั้งแต่ข้อ 3 เป็นต้นไป สคริปต์ `build-site.ps1` ใช้ไฟล์คู่มือที่มีอยู่แล้ว
+   - เส้นทางเดิม `release.ps1 -Publish` ยังใช้งานได้และจะ build ใหม่ ห้ามใช้เส้นทางนี้หลังทดสอบ feed แล้ว
