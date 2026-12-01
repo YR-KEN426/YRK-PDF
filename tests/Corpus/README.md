@@ -32,3 +32,7 @@ Remove-Item Env:YRK_PERF, Env:YRK_CORPUS_LARGE -ErrorAction SilentlyContinue
 All PDF documents, raster content and document text in this corpus are generated locally by the test code, with no external PDF downloads or user documents. Original generators and content are covered by the project's Apache-2.0 license; the already bundled Sarabun font retains its SIL Open Font License. Never add user files or material of unknown provenance. Generated PDFs are temporary, including the opt-in 500-page document. Set `YRK_PERF=1` for one warm-up and three measured rounds per sample; medians and anonymous runtime metadata are written to the ignored `perf-results` directory. Search timings cover all pages and render timings cover the first page at 800 pixels wide.
 
 ผลรอบแรกและข้อสังเกต: [BASELINE.md](BASELINE.md)
+
+## ชุดเทสต์ฟังก์ชันบนไฟล์ corpus (ขั้น 4 ของ 1.2.7)
+
+`CorpusFunctionRoundTripTests` เปิดไฟล์ corpus → ใช้ฟังก์ชันของ Core → บันทึก → เปิดใหม่ → เทียบผล ฟังก์ชันที่วางบนหน้า (ข้อความ ลายน้ำ ภาพ/ตรา ปิดทับ ลายเซ็นที่เห็นได้ ความเห็น) ตรวจจากภาพที่ render ว่าพิกเซลเปลี่ยนเฉพาะตรงตำแหน่งที่วาง ไม่ได้ดูแค่โครงสร้าง PDF เทสต์ที่ถูก Skip ด้วยรหัส B-xxx คือบั๊กของโปรแกรมที่จดไว้ใน `docs/audit/findings.md` รันด้วยคำสั่งเดียวกับด้านบน เปลี่ยน filter เป็น `FullyQualifiedName~CorpusFunctionRoundTrip`
