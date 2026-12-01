@@ -63,7 +63,7 @@
 1. ฝั่ง Codex: อ่าน `~/.codex/models_cache.json` (slug, description, `upgrade`/วันเลิกใช้) แล้วลอง `codex exec --sandbox read-only -m <รุ่นใหม่> "ตอบ OK" < /dev/null` ว่า CLI ใช้ได้จริง
 2. ฝั่ง Claude: ดูรายชื่อรุ่นและราคาจากสกิล `claude-api` (หรือหน้า models ของ Anthropic)
 3. ถ้ามีรุ่นใหม่แทนรุ่นเดิม: แก้ชื่อรุ่นในไฟล์นี้, `.claude/agents/*.md` และขั้นที่ยังไม่ทำใน `plan.md` แล้วสรุปให้ Ken สั้นๆ ว่าเปลี่ยนอะไรเพราะอะไร
-4. จดวันที่ตรวจล่าสุดไว้ที่นี่: **ตรวจล่าสุด 2026-11-27** (Codex: gpt-6.2-sol แทน 6.1-sol, gpt-6.2-astra แทน 6-astra, luna ยังเป็น gpt-6-luna; Claude: Opus 5.5 / Sonnet 5.5 / Haiku 5.5 / Fable 5.2)
+4. จดวันที่ตรวจล่าสุดไว้ที่นี่: **ตรวจล่าสุด 2026-12-01** ไม่มีรุ่นใหม่ (Codex: gpt-6.2-sol / gpt-6.2-astra / gpt-6-luna; Claude: Opus 5.5 / Sonnet 5.5 / Haiku 5.5 / Fable 5.2)
 
 **กรณีที่ 1: Codex โควตาหมด** (ผลจาก `codex exec` มีข้อความทำนอง usage limit / rate limit / quota)
 1. หยุดส่งงานให้ Codex
