@@ -416,7 +416,8 @@ public sealed partial class MainViewModel
 
     private async Task CompressAsync()
     {
-        if (_document is null || IsBusy)
+        if (_document is null || IsBusy
+            || !await EnsureAllowedAsync(Core.Pdf.Security.PdfPermissions.Modify, "change it"))
         {
             return;
         }

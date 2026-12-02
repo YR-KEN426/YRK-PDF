@@ -18,12 +18,8 @@ public static class Feedback
     /// <summary>The support address (forwarded by the YRK LAB domain).</summary>
     public const string SupportEmail = "support@yrklab.com";
 
-    /// <summary>The address for feedback by email. The Store build uses the support address.</summary>
-#if YRK_STORE
+    /// <summary>The address for feedback by email (every build uses the support address).</summary>
     public const string Email = SupportEmail;
-#else
-    public const string Email = "yrken.official@gmail.com";
-#endif
 
     /// <summary>
     /// GitHub Issues of the source repository (needs a GitHub account). Not used yet; to show it in the menu,

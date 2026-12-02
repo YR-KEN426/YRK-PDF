@@ -66,8 +66,7 @@ Deleting data: Open the data folder from Settings → Privacy and safety → "Op
 
 ## Contact
 
-- Email: yrken.official@gmail.com
-- Support (Microsoft Store version): support@yrklab.com
+- Email: support@yrklab.com
 - Report a security issue: through the project’s GitHub Security Advisory or by emailing us with “Security” in the subject line.
 
 ## Policy changes

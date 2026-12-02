@@ -7,7 +7,7 @@ Please **do not** report security problems in a public issue.
 - **GitHub:** use "Report a vulnerability" on the Security tab of
   [YR-KEN426/YRK-PDF](https://github.com/YR-KEN426/YRK-PDF/security/advisories/new)
   (private vulnerability reporting).
-- **Email:** yrken.official@gmail.com, with "Security" in the subject.
+- **Email:** support@yrklab.com, with "Security" in the subject.
 
 Useful to include: the version (? Help ▸ About YRK PDF), what an attacker can do, and the steps or a sample file
 that shows it. Do not send real confidential documents; a small test file that shows the problem is enough.
@@ -35,6 +35,6 @@ on (? Help ▸ About YRK PDF); otherwise download the latest version from the
 ## รายงานช่องโหว่ด้านความปลอดภัย (ภาษาไทย)
 
 กรุณา **อย่า** แจ้งช่องโหว่ใน Issue สาธารณะ ให้แจ้งแบบส่วนตัวผ่านปุ่ม "Report a vulnerability" ในแท็บ Security
-ของ repository บน GitHub หรือส่งอีเมลถึง yrken.official@gmail.com โดยใส่คำว่า "Security" ในหัวเรื่อง
+ของ repository บน GitHub หรือส่งอีเมลถึง support@yrklab.com โดยใส่คำว่า "Security" ในหัวเรื่อง
 พร้อมเลขรุ่นของโปรแกรม ผลกระทบ และขั้นตอนหรือไฟล์ตัวอย่าง (อย่าส่งเอกสารลับจริง) ผู้พัฒนาจะตอบกลับโดยปกติภายใน 7 วัน
 และแก้ไขผ่านการอัปเดตที่เซ็นรับรองตามปกติ

@@ -8,7 +8,7 @@ reports and changes are the easiest to act on.
 - **GitHub Issues** on [YR-KEN426/YRK-PDF](https://github.com/YR-KEN426/YRK-PDF/issues/new/choose)
   (Thai or English), or
 - the [feedback form](https://docs.google.com/forms/d/e/1FAIpQLSd-H6KQaZ6cZFB6L73aECFCWo84fS7jO5z4AyMol7P8mzGuJQ/viewform)
-  (no account needed), or email yrken.official@gmail.com. In the program: ? Help ▸ Suggestions and problems.
+  (no account needed), or email support@yrklab.com. In the program: ? Help ▸ Suggestions and problems.
 
 Please include the version (? Help ▸ About YRK PDF), Windows version, what you did, what happened and what you
 expected. **Issues are public:** never attach real documents with personal or confidential data. If a
@@ -54,6 +54,6 @@ By submitting a contribution you agree that it is licensed under the same licens
 ## การมีส่วนร่วม (ภาษาไทย)
 
 แจ้งปัญหาหรือเสนอความคิดได้ที่ GitHub Issues ของ YRK-PDF แบบฟอร์มความคิดเห็น หรืออีเมล
-yrken.official@gmail.com โปรดบอกเลขรุ่น รุ่นของ Windows สิ่งที่ทำ และสิ่งที่เกิดขึ้น **Issue เป็นข้อมูลสาธารณะ
+support@yrklab.com โปรดบอกเลขรุ่น รุ่นของ Windows สิ่งที่ทำ และสิ่งที่เกิดขึ้น **Issue เป็นข้อมูลสาธารณะ
 อย่าแนบเอกสารที่มีข้อมูลส่วนตัวหรือข้อมูลลับ** ปัญหาด้านความปลอดภัยให้แจ้งแบบส่วนตัวตาม [SECURITY.md](SECURITY.md)
 ผู้ที่ต้องการแก้โค้ด กรุณาเปิด Issue คุยก่อน แล้วส่ง Pull Request พร้อมบอกวิธีที่ทดสอบ

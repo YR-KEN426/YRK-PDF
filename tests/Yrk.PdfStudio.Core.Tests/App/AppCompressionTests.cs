@@ -7,9 +7,72 @@ namespace Yrk.PdfStudio.Core.Tests;
 
 public sealed class AppCompressionTests
 {
+    [Fact]
+    public async Task Compression_asks_for_owner_password_and_preserves_the_original_password()
+    {
+        await using var app = new AppTestHarness();
+        var source = app.CreatePdf();
+        File.WriteAllBytes(source, PdfSecurity.Protect(File.ReadAllBytes(source), new PdfProtection("reader", "owner", PdfPermissions.Print)));
+        app.Dialogs.Answer(nameof(IDialogService.PromptPassword), "reader");
+        Assert.True(await app.OpenAsync(source));
+
+        var folder = Directory.CreateDirectory(app.PathFor("output"));
+        var output = Path.Combine(folder.FullName, "compressed.pdf");
+        app.Dialogs.Answer(nameof(IDialogService.AskOwnerPassword), "owner");
+        app.Dialogs.Answer(nameof(IDialogService.AskCompression), new PdfCompressionOptions());
+        app.Dialogs.Answer(nameof(IDialogService.PickSavePdfFile), output);
+        app.Dialogs.Answer(nameof(IDialogService.AskYesNo), false);
+
+        await app.Model.CompressCommand.ExecuteAsync(null);
+
+        Assert.Single(app.Dialogs.Named(nameof(IDialogService.AskOwnerPassword)));
+        Assert.True(File.Exists(output));
+        await using var asUser = await app.Engine.OpenAsync(output, "reader");
+        Assert.True(asUser.IsEncrypted);
+        Assert.False(asUser.Permissions.HasFlag(PdfPermissions.Modify));
+    }
+
+    [Fact]
+    public async Task Compression_cancelled_owner_password_does_not_create_output()
+    {
+        await using var app = new AppTestHarness();
+        var source = app.CreatePdf();
+        File.WriteAllBytes(source, PdfSecurity.Protect(File.ReadAllBytes(source), new PdfProtection("reader", "owner", PdfPermissions.Print)));
+        app.Dialogs.Answer(nameof(IDialogService.PromptPassword), "reader");
+        Assert.True(await app.OpenAsync(source));
+
+        var folder = Directory.CreateDirectory(app.PathFor("output"));
+        app.Dialogs.Answer(nameof(IDialogService.AskOwnerPassword), (string?)null);
+
+        await app.Model.CompressCommand.ExecuteAsync(null);
+
+        Assert.Single(app.Dialogs.Named(nameof(IDialogService.AskOwnerPassword)));
+        Assert.Empty(folder.EnumerateFileSystemInfos());
+        Assert.Empty(app.Dialogs.Named(nameof(IDialogService.AskCompression)));
+    }
+
+    [Fact]
+    public async Task Compression_does_not_ask_for_owner_password_for_unencrypted_file()
+    {
+        await using var app = new AppTestHarness();
+        var source = app.CreatePdf();
+        Assert.True(await app.OpenAsync(source));
+
+        var folder = Directory.CreateDirectory(app.PathFor("output"));
+        var output = Path.Combine(folder.FullName, "compressed.pdf");
+        app.Dialogs.Answer(nameof(IDialogService.AskCompression), new PdfCompressionOptions());
+        app.Dialogs.Answer(nameof(IDialogService.PickSavePdfFile), output);
+        app.Dialogs.Answer(nameof(IDialogService.AskYesNo), false);
+
+        await app.Model.CompressCommand.ExecuteAsync(null);
+
+        Assert.Empty(app.Dialogs.Named(nameof(IDialogService.AskOwnerPassword)));
+        Assert.True(File.Exists(output));
+        Assert.False(PdfFiles.IsEncrypted(File.ReadAllBytes(output)));
+    }
+
     [Theory]
     [InlineData(PdfPermissions.All)]
-    [InlineData(PdfPermissions.Print)]
     public async Task Compression_menu_reports_the_owner_password_requirement(PdfPermissions permissions)
     {
         await using var app = new AppTestHarness();

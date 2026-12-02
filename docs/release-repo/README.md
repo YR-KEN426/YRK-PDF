@@ -35,10 +35,10 @@ key, and the program refuses an update whose signature does not match. The sourc
 - [Issues](https://github.com/YR-KEN426/YRK-PDF/issues/new/choose): แจ้งปัญหาหรือเสนอความคิด
   (เป็นข้อมูลสาธารณะ อย่าแนบเอกสารที่มีข้อมูลส่วนตัว) / bug reports and ideas (public: do not attach private documents)
 - [แบบฟอร์มความคิดเห็น / Feedback form](https://docs.google.com/forms/d/e/1FAIpQLSd-H6KQaZ6cZFB6L73aECFCWo84fS7jO5z4AyMol7P8mzGuJQ/viewform)
-  (ไม่ต้องล็อกอิน / no sign-in) หรืออีเมล / or email yrken.official@gmail.com
+  (ไม่ต้องล็อกอิน / no sign-in) หรืออีเมล / or email support@yrklab.com
 - ช่องโหว่ด้านความปลอดภัย แจ้งแบบส่วนตัว / security problems, privately:
   [Report a vulnerability](https://github.com/YR-KEN426/YRK-PDF/security/advisories/new)
-  or yrken.official@gmail.com
+  or support@yrklab.com
 
 ## สนับสนุนผู้พัฒนา / Support
 

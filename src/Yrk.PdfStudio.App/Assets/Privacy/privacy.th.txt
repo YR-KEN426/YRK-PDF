@@ -66,8 +66,7 @@ YRK PDF เป็นโปรแกรมฟรีสำหรับ Windows ท
 
 ## การติดต่อ
 
-- อีเมล: yrken.official@gmail.com
-- ฝ่ายสนับสนุน (รุ่นจาก Microsoft Store): support@yrklab.com
+- อีเมล: support@yrklab.com
 - แจ้งปัญหาด้านความปลอดภัย: ทาง GitHub Security Advisory ของโครงการ หรืออีเมลที่มีคำว่า "Security" ในหัวเรื่อง
 
 ## การเปลี่ยนแปลงนโยบาย
