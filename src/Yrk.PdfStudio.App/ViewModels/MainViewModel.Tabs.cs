@@ -51,11 +51,15 @@ public sealed partial class MainViewModel
         if (!keepAlive && _onLanguageChanged is not null)
         {
             Loc.LanguageChanged -= _onLanguageChanged;
+#if !YRK_STORE
             UpdateReady -= _onUpdateReady;
+#endif
         }
     }
 
+#if !YRK_STORE
     private EventHandler? _onUpdateReady;
+#endif
 
     private void SubscribeToLanguage()
     {
@@ -66,6 +70,7 @@ public sealed partial class MainViewModel
             _selectedItem?.RefreshLanguage();
         };
         Loc.LanguageChanged += _onLanguageChanged;
+#if !YRK_STORE
         _onUpdateReady = (_, _) =>
         {
             OnPropertyChanged(nameof(IsUpdateReady));
@@ -78,6 +83,7 @@ public sealed partial class MainViewModel
             _retryUpdateCommand?.NotifyCanExecuteChanged();
         };
         UpdateReady += _onUpdateReady;
+#endif
     }
 
     private bool RequestOpenInNewTab(string path)

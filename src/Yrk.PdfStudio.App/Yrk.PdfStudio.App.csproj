@@ -41,7 +41,7 @@
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <!-- Installer, portable package and updates (MIT). The vpk tool in dotnet-tools.json must have the same version. -->
-    <PackageReference Include="Velopack" Version="1.2.161" />
+    <PackageReference Include="Velopack" Version="1.2.161" Condition="'$(YrkStore)' != 'true'" />
   </ItemGroup>
 
   <ItemGroup>
@@ -75,7 +75,7 @@
     <EmbeddedResource Include="Assets\Privacy\privacy.th.txt" LogicalName="Yrk.PdfStudio.App.Privacy.privacy.th.txt" WithCulture="false" />
     <EmbeddedResource Include="Assets\Privacy\privacy.en.txt" LogicalName="Yrk.PdfStudio.App.Privacy.privacy.en.txt" WithCulture="false" />
     <!-- YRK's update key (public half): updates must be signed with the matching private key (build\UpdateSigner). -->
-    <EmbeddedResource Include="Assets\update-public-key.pem" LogicalName="Yrk.PdfStudio.App.update-public-key.pem" Condition="Exists('Assets\update-public-key.pem')" />
+    <EmbeddedResource Include="Assets\update-public-key.pem" LogicalName="Yrk.PdfStudio.App.update-public-key.pem" Condition="'$(YrkStore)' != 'true' And Exists('Assets\update-public-key.pem')" />
     <!-- License texts must ship with the app (shown in About). -->
     <None Include="..\..\LICENSE;..\..\NOTICE" CopyToOutputDirectory="PreserveNewest" Link="%(Filename).txt" />
     <None Include="..\..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" />

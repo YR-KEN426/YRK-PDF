@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Microsoft Store package. Identity values come from Partner Center (Product identity); they are not secrets.
-     The Store signs the package, so nothing here is signed locally. build\make-store-msix.ps1 fills {{VERSION}}. -->
+     The Store signs submissions. build\make-store-msix.ps1 fills {{VERSION}} and can sign a separate VM test package. -->
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
          xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
          xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"

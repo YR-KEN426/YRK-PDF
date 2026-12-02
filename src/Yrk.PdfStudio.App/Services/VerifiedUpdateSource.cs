@@ -1,3 +1,4 @@
+#if !YRK_STORE
 using System.Collections.Concurrent;
 using System.IO;
 using System.Net.Http;
@@ -259,3 +260,4 @@ internal sealed class VerifiedUpdateSource : IUpdateSource
         throw new InvalidDataException(message: OversizedSignature);
     }
 }
+#endif

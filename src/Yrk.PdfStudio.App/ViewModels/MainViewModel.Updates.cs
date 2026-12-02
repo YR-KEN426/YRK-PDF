@@ -1,6 +1,8 @@
 using CommunityToolkit.Mvvm.Input;
+#if !YRK_STORE
 using System.Globalization;
 using System.Windows.Threading;
+#endif
 using Yrk.PdfStudio.App.Services;
 
 namespace Yrk.PdfStudio.App.ViewModels;
@@ -8,9 +10,11 @@ namespace Yrk.PdfStudio.App.ViewModels;
 /// <summary>Automatic updates and the About dialog.</summary>
 public sealed partial class MainViewModel
 {
+#if !YRK_STORE
     private static readonly TimeSpan FirstCheckDelay = TimeSpan.FromSeconds(20);
 
     private static readonly TimeSpan ChoiceDelay = TimeSpan.FromSeconds(2);
+#endif
 
     /// <summary>One settings object for all tabs, so a change in one tab is not undone by another saving.</summary>
     private static readonly AppSettings SharedSettings = AppSettings.Load();
@@ -21,6 +25,13 @@ public sealed partial class MainViewModel
     private static AppUpdater _updater => SharedUpdater;
 
     private static AppSettings _settings => SharedSettings;
+
+    /// <summary>Set by the window: asks about unsaved changes in every tab before a restart.</summary>
+    public Func<Task<bool>>? ConfirmAllTabsAsync { get; set; }
+    private IRelayCommand? _showAboutCommand;
+    private IRelayCommand<string>? _setLanguageCommand;
+
+#if !YRK_STORE
     private static string? s_readyVersion; // Shared: every tab shows the same update banner.
     private static event EventHandler? UpdateReady;
     private enum UpdateState { None, Downloading, Stalled, Stopped, Ready }
@@ -38,12 +49,8 @@ public sealed partial class MainViewModel
     private AsyncRelayCommand? _retryUpdateCommand;
     private IRelayCommand? _dismissUpdateCommand;
 
-    /// <summary>Set by the window: asks about unsaved changes in every tab before a restart.</summary>
-    public Func<Task<bool>>? ConfirmAllTabsAsync { get; set; }
     private static bool s_isCheckingForUpdates;
     private IAsyncRelayCommand? _restartToUpdateCommand;
-    private IRelayCommand? _showAboutCommand;
-    private IRelayCommand<string>? _setLanguageCommand;
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822", Justification = "WPF bindings and per-tab PropertyChanged notifications require an instance property.")]
     public bool IsUpdateReady => s_readyVersion is not null;
@@ -102,10 +109,23 @@ public sealed partial class MainViewModel
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822", Justification = "WPF bindings and per-tab PropertyChanged notifications require an instance property.")]
     public string UpdateReadyText => Loc.F("YRK PDF {0} is ready to install.", s_readyVersion);
 
+    public IAsyncRelayCommand RestartToUpdateCommand => _restartToUpdateCommand ??= new AsyncRelayCommand(RestartToUpdateAsync);
+#else
+    public bool IsUpdateReady { get; }
+    public bool ShowUpdateBanner { get; }
+    public bool IsUpdateDownloading { get; }
+    public bool IsUpdateStopped { get; }
+    public int UpdateDownloadPercent { get; }
+    public string UpdateBannerText { get; } = string.Empty;
+    public string UpdateReadyText { get; } = string.Empty;
+    public IRelayCommand CancelUpdateCommand { get; } = new RelayCommand(static () => { }, static () => false);
+    public IRelayCommand DismissUpdateCommand { get; } = new RelayCommand(static () => { }, static () => false);
+    public IAsyncRelayCommand RetryUpdateCommand { get; } = new AsyncRelayCommand(static () => Task.CompletedTask, static () => false);
+    public IAsyncRelayCommand RestartToUpdateCommand { get; } = new AsyncRelayCommand(static () => Task.CompletedTask, static () => false);
+#endif
+
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822", Justification = "WPF binds the application version through the view model instance.")]
     public string AppVersion => _updater.CurrentVersion;
-
-    public IAsyncRelayCommand RestartToUpdateCommand => _restartToUpdateCommand ??= new AsyncRelayCommand(RestartToUpdateAsync);
 
     public IRelayCommand ShowAboutCommand => _showAboutCommand ??= new RelayCommand(() => _dialogs.ShowAbout(new AboutModel(this)));
 
@@ -145,6 +165,7 @@ public sealed partial class MainViewModel
         }
     });
 
+#if !YRK_STORE
     /// <summary>
     /// Called once the window is up. The first time, the user chooses whether the app may check for updates;
     /// nothing goes out before that. Then a quiet check downloads a newer version in the background.
@@ -345,6 +366,10 @@ public sealed partial class MainViewModel
         SetUpdateState(UpdateState.None);
         StatusMessage = Loc.T(error.Message) + " " + Loc.T(error.NextStep);
     }
+#else
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822", Justification = "The startup code uses the same view model API in both builds.")]
+    public Task CheckForUpdatesInBackgroundAsync() => Task.CompletedTask;
+#endif
 
     /// <summary>What the About dialog shows and can do.</summary>
     public sealed class AboutModel(MainViewModel owner)
@@ -366,12 +391,17 @@ public sealed partial class MainViewModel
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822", Justification = "The About dialog binds this property through its DataContext instance.")]
         public bool CheckAutomatically
         {
+#if !YRK_STORE
             get => _settings.CheckForUpdates;
             set
             {
                 _settings.CheckForUpdates = value;
                 _settings.Save();
             }
+#else
+            get => false;
+            set { }
+#endif
         }
 
         public bool ShowRecentOnHome
@@ -384,8 +414,15 @@ public sealed partial class MainViewModel
 
         public string UpdateReadyText => owner.UpdateReadyText;
 
+#if !YRK_STORE
         public Task<string> CheckNowAsync(Action<int>? progress = null) => owner.CheckForUpdatesAsync(quiet: false, progress);
 
         public Task RestartToUpdateAsync() => owner.RestartToUpdateAsync();
+#else
+        public Task<string> CheckNowAsync(Action<int>? progress = null) => Task.FromResult(UpdateSource);
+
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822", Justification = "The About dialog uses the same model API in both builds.")]
+        public Task RestartToUpdateAsync() => Task.CompletedTask;
+#endif
     }
 }

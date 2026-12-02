@@ -1,4 +1,6 @@
+#if !YRK_STORE
 using Velopack;
+#endif
 using Yrk.PdfStudio.App.Services;
 
 namespace Yrk.PdfStudio.App;
@@ -9,6 +11,7 @@ public static class Program
     public static void Main(string[] args)
     {
         if (!AppRestart.WaitForPreviousInstance(ref args)) return;
+#if !YRK_STORE
         // Must run first: when the installer or updater starts the app with a hook argument, Velopack
         // handles it (registering "Open with", for example) and exits before any window appears.
         if (PackageIdentity.Current.CanUseVelopack)
@@ -21,6 +24,7 @@ public static class Program
                 .OnBeforeUninstallFastCallback(_ => FileAssociation.Unregister())
                 .Run();
         }
+#endif
 
         // Already running: give it the file to open in a tab, and stop here.
         if (!SingleInstance.TryBecomeFirst() && SingleInstance.SendToFirst(args))

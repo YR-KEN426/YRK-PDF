@@ -1,10 +1,16 @@
-# Builds the Microsoft Store package (.msixupload) with the real Store identity. Unsigned: the Store signs it.
-#   powershell -File build\make-store-msix.ps1 [-SkipPack] [-PackageVersion 1.2.7.0]
+# Builds the unsigned Microsoft Store upload with the Partner Center identity.
+#   powershell -File build\make-store-msix.ps1 [-SkipPack] [-PackageVersion 1.2.7.0] [-TestSign]
+# -TestSign builds only YrkPdf-Store-TESTSIGNED.msix for VM testing. The private key stays in Cert:\CurrentUser\My.
+# The script exports the public .cer to %LOCALAPPDATA%\YRK-test-cert. Copy it and the test MSIX to the VM.
+# In the VM, run from that folder in admin PowerShell:
+#   Import-Certificate -FilePath .\YrkPdf-Store-TESTSIGNED.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
+#   Add-AppxPackage -Path .\YrkPdf-Store-TESTSIGNED.msix
 param(
     [string]$OutDir = (Join-Path $PSScriptRoot "..\msix-store"),
     [string]$SdkBin,
     [string]$PackageVersion,
-    [switch]$SkipPack
+    [switch]$SkipPack,
+    [switch]$TestSign
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
@@ -14,8 +20,46 @@ Set-Location $root
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) { $env:Path = "C:\Program Files\dotnet;" + $env:Path }
 $OutDir = [IO.Path]::GetFullPath($OutDir)
 $layout = Join-Path $OutDir "layout"
-$msix = Join-Path $OutDir "YrkPdf-Store.msix"
+$msixName = if ($TestSign) { "YrkPdf-Store-TESTSIGNED.msix" } else { "YrkPdf-Store.msix" }
+$msix = Join-Path $OutDir $msixName
 $upload = Join-Path $OutDir "YrkPdf-Store.msixupload"
+
+$feedPath = "YR-KEN426/yrk-easy-pdf-release"
+$feedMarkers = @(
+    $feedPath
+    [Text.Encoding]::ASCII.GetString([Text.Encoding]::Unicode.GetBytes($feedPath))
+    [Text.Encoding]::ASCII.GetString([Text.Encoding]::BigEndianUnicode.GetBytes($feedPath))
+)
+
+function Assert-StoreFiles($Files, [scriptblock]$OpenFile) {
+    foreach ($file in $Files) {
+        if ($file.Name -match '^(Velopack\.dll|Update\.exe|Squirrel\.exe|releases\..*\.json|RELEASES.*|sq\.version|.*\.(nupkg|pfx|pem))$') {
+            throw "Store package check failed. Unexpected file: $($file.FullName)"
+        }
+        if ($file.Name -notmatch '\.(dll|exe|json)$') { continue }
+
+        # Read bytes as ASCII with BOM detection off to match UTF-16 markers at any byte offset.
+        $stream = & $OpenFile $file
+        try {
+            $reader = [IO.StreamReader]::new($stream, [Text.Encoding]::ASCII, $false)
+            try { $contents = $reader.ReadToEnd() }
+            finally { $reader.Dispose() }
+        }
+        finally { $stream.Dispose() }
+
+        foreach ($marker in $feedMarkers) {
+            if ($contents.IndexOf($marker, [StringComparison]::OrdinalIgnoreCase) -ge 0) {
+                throw "Store package check failed. The GitHub update feed address was found in $($file.FullName)."
+            }
+        }
+    }
+}
+
+function Assert-StoreMsix([string]$Path) {
+    $package = [IO.Compression.ZipFile]::OpenRead($Path)
+    try { Assert-StoreFiles $package.Entries { param($entry) $entry.Open() } }
+    finally { $package.Dispose() }
+}
 
 $props = [xml](Get-Content (Join-Path $root "Directory.Build.props") -Raw)
 $version = $props.SelectSingleNode('/Project/PropertyGroup/Version').InnerText.Trim()
@@ -38,14 +82,16 @@ if (-not $SkipPack) {
             $SdkBin = Get-ChildItem $sdkRoot -Directory | Where-Object {
                 $_.Name -match '^\d+\.\d+\.\d+\.\d+$' -and
                 (Test-Path (Join-Path $_.FullName "x64\makeappx.exe")) -and
-                (Test-Path (Join-Path $_.FullName "x64\signtool.exe"))
+                (-not $TestSign -or (Test-Path (Join-Path $_.FullName "x64\signtool.exe")))
             } | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1 |
                 ForEach-Object { Join-Path $_.FullName "x64" }
         }
     }
-    if (-not $SdkBin -or -not (Test-Path (Join-Path $SdkBin "makeappx.exe")) -or
-        -not (Test-Path (Join-Path $SdkBin "signtool.exe"))) {
-        throw "Windows SDK tools not found. Install the Windows SDK (makeappx.exe and signtool.exe), or supply -SdkBin. Use -SkipPack for layout only."
+    if (-not $SdkBin -or -not (Test-Path (Join-Path $SdkBin "makeappx.exe"))) {
+        throw "Windows SDK makeappx.exe not found. Install the Windows SDK or supply -SdkBin. Use -SkipPack for layout only."
+    }
+    if ($TestSign -and -not (Test-Path (Join-Path $SdkBin "signtool.exe"))) {
+        throw "-TestSign requires Windows SDK signtool.exe. Install the Windows SDK or supply -SdkBin."
     }
     $SdkBin = (Resolve-Path $SdkBin).Path
 }
@@ -67,9 +113,10 @@ $manifest.Load($manifestPath)
 $ns = New-Object System.Xml.XmlNamespaceManager($manifest.NameTable)
 $ns.AddNamespace("m", "http://schemas.microsoft.com/appx/manifest/foundation/windows10")
 $identity = $manifest.SelectSingleNode("/m:Package/m:Identity", $ns)
+$publisher = $identity.GetAttribute("Publisher")
 $display = $manifest.SelectSingleNode("/m:Package/m:Properties/m:PublisherDisplayName", $ns).InnerText
 if ($identity.GetAttribute("Name") -cne "YannakornRujikornsupavit.YRKPDF" -or
-    $identity.GetAttribute("Publisher") -cne "CN=9957B0BE-F6D1-4B7B-985B-38C01D112BD6" -or
+    $publisher -cne "CN=9957B0BE-F6D1-4B7B-985B-38C01D112BD6" -or
     $identity.GetAttribute("Version") -cne $msixVersion -or
     $display -cne "Yannakorn Rujikornsupavit") { throw "Store manifest identity does not match Partner Center." }
 
@@ -147,53 +194,86 @@ finally {
 Write-Host "Layout: $layout"
 Write-Host "Manifest: $manifestPath"
 Write-Host "Logos: $assets"
+Write-Host "== Check layout for update files and feed address" -ForegroundColor Cyan
+Assert-StoreFiles (Get-ChildItem -LiteralPath $layout -Recurse -File -Force) { param($file) $file.OpenRead() }
 if ($SkipPack) {
-    Write-Host "== Layout ready; rerun without -SkipPack to pack and sign." -ForegroundColor Green
+    Write-Host "== Layout check passed. Rerun without -SkipPack to create a package." -ForegroundColor Green
     return
 }
 
-Write-Host "== Pack (unsigned: the Store signs the package)" -ForegroundColor Cyan
-New-Item $OutDir -ItemType Directory -Force | Out-Null
-& (Join-Path $SdkBin "makeappx.exe") pack /d $layout /p $msix /o
-if ($LASTEXITCODE) { throw "MSIX packing failed (exit code $LASTEXITCODE)." }
-
-# .msixupload is a zip that holds the .msix. Build it with System.IO.Compression (Compress-Archive rejects the extension).
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-if (Test-Path $upload) { Remove-Item -LiteralPath $upload -Force }
-$zip = [IO.Compression.ZipFile]::Open($upload, [IO.Compression.ZipArchiveMode]::Create)
-try { [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $msix, (Split-Path $msix -Leaf)) }
-finally { $zip.Dispose() }
 
-# The Store package must not carry the GitHub update machinery.
-Write-Host "== Check contents" -ForegroundColor Cyan
-$problems = New-Object System.Collections.Generic.List[string]
-foreach ($pattern in @("Update.exe", "releases.*.json", "RELEASES*", "*.nupkg", "sq.version", "*.pfx", "*.pem")) {
-    foreach ($hit in Get-ChildItem $layout -Recurse -File -Filter $pattern -ErrorAction SilentlyContinue) {
-        # The update public key is an embedded resource of the app (compiled in), never a loose file.
-        $problems.Add("Unexpected file in package: $($hit.FullName.Substring($layout.Length + 1))")
-    }
-}
-$appDll = Join-Path $layout "YrkEasyPdf.dll"
-if (Test-Path $appDll) {
-    $dllBytes = [IO.File]::ReadAllBytes($appDll)
-    $dllText = [Text.Encoding]::ASCII.GetString($dllBytes) + [Text.Encoding]::Unicode.GetString($dllBytes)
-    # AssemblyMetadata YrkUpdateUrl must not be emitted; the repository feed address must not be embedded.
-    if ($dllText -match 'github\.com/YR-KEN426/YRK-PDF') { $problems.Add("The app assembly contains the GitHub update feed address.") }
-}
-$check = [IO.Compression.ZipFile]::OpenRead($upload)
+# Publish the deliverables only after checking the artifacts produced by this run.
+$staging = Join-Path $OutDir (".pack-" + [Guid]::NewGuid().ToString("N"))
+$pendingMsix = Join-Path $staging $msixName
+$pendingUpload = Join-Path $staging (Split-Path $upload -Leaf)
+$unpackedMsix = Join-Path $staging "from-upload.msix"
+New-Item -Path $staging -ItemType Directory | Out-Null
 try {
-    if ($check.Entries.Count -ne 1 -or $check.Entries[0].Name -ne (Split-Path $msix -Leaf)) { $problems.Add("The .msixupload must hold only the .msix.") }
+    Write-Host "== Pack MSIX" -ForegroundColor Cyan
+    & (Join-Path $SdkBin "makeappx.exe") pack /d $layout /p $pendingMsix /o
+    if ($LASTEXITCODE) { throw "MSIX packing failed (exit code $LASTEXITCODE)." }
+
+    if ($TestSign) {
+        $friendlyName = "YRK PDF Store VM Test"
+        $now = Get-Date
+        $cert = Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert | Where-Object {
+            $_.Subject -ceq $publisher -and $_.Issuer -ceq $publisher -and
+            $_.FriendlyName -eq $friendlyName -and $_.HasPrivateKey -and $_.NotBefore -le $now -and $_.NotAfter -gt $now
+        } | Sort-Object NotAfter -Descending | Select-Object -First 1
+        if (-not $cert) {
+            $cert = New-SelfSignedCertificate -Type Custom -Subject $publisher -FriendlyName $friendlyName `
+                -KeyUsage DigitalSignature -KeyExportPolicy NonExportable `
+                -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}") `
+                -CertStoreLocation Cert:\CurrentUser\My -NotAfter $now.AddYears(1)
+        }
+        & (Join-Path $SdkBin "signtool.exe") sign /fd SHA256 /s My /sha1 $cert.Thumbprint $pendingMsix
+        if ($LASTEXITCODE) { throw "MSIX test signing failed (exit code $LASTEXITCODE)." }
+        Assert-StoreMsix $pendingMsix
+
+        $certDir = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)) "YRK-test-cert"
+        $cer = Join-Path $certDir "YrkPdf-Store-TESTSIGNED.cer"
+        New-Item -Path $certDir -ItemType Directory -Force | Out-Null
+        Export-Certificate -Cert $cert -FilePath $cer -Force | Out-Null
+    }
+    else {
+        # .msixupload is a ZIP containing the unsigned MSIX. Compress-Archive rejects the extension.
+        $zip = [IO.Compression.ZipFile]::Open($pendingUpload, [IO.Compression.ZipArchiveMode]::Create)
+        try { [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $pendingMsix, $msixName) }
+        finally { $zip.Dispose() }
+
+        Write-Host "== Check the MSIX inside the upload" -ForegroundColor Cyan
+        $zip = [IO.Compression.ZipFile]::OpenRead($pendingUpload)
+        try {
+            if ($zip.Entries.Count -ne 1 -or $zip.Entries[0].FullName -cne $msixName) {
+                throw "Store package check failed. The .msixupload must contain only $msixName."
+            }
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($zip.Entries[0], $unpackedMsix)
+        }
+        finally { $zip.Dispose() }
+        Assert-StoreMsix $unpackedMsix
+    }
+
+    Move-Item -LiteralPath $pendingMsix -Destination $msix -Force
+    if (-not $TestSign) { Move-Item -LiteralPath $pendingUpload -Destination $upload -Force }
 }
-finally { $check.Dispose() }
-if ($problems.Count) {
-    $problems | ForEach-Object { Write-Host "  $_" -ForegroundColor Red }
-    throw "Store package check failed."
+finally {
+    foreach ($path in @($pendingMsix, $pendingUpload, $unpackedMsix)) { [IO.File]::Delete($path) }
+    [IO.Directory]::Delete($staging)
 }
-Write-Host "No Update.exe, feed files or update feed address found." -ForegroundColor Green
+Write-Host "Package check passed. No GitHub updater files or feed address found." -ForegroundColor Green
 
 Write-Host "== Done" -ForegroundColor Green
 Write-Host "Package version: $msixVersion (app shows $version)"
+if ($TestSign) {
+    Write-Host "VM test MSIX: $msix"
+    Write-Host "Public certificate exported to: $cer"
+    Write-Host "Copy both files to the VM and run from that folder in admin PowerShell:"
+    Write-Host '  Import-Certificate -FilePath .\YrkPdf-Store-TESTSIGNED.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople'
+    Write-Host '  Add-AppxPackage -Path .\YrkPdf-Store-TESTSIGNED.msix'
+    return
+}
 Write-Host "Upload file: $upload"
 Write-Host "MSIX (unsigned): $msix"
 Write-Host "Submit the .msixupload in Partner Center. Do not sign it; the Store signs it."

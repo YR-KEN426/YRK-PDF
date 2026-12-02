@@ -2,9 +2,11 @@ using System.IO;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+#if !YRK_STORE
 using Velopack;
 using Velopack.Locators;
 using Velopack.Sources;
+#endif
 
 namespace Yrk.PdfStudio.App.Services;
 
@@ -16,6 +18,10 @@ namespace Yrk.PdfStudio.App.Services;
 /// </summary>
 public sealed class AppUpdater
 {
+    public static string AssemblyVersion =>
+        typeof(AppUpdater).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0.0.0";
+
+#if !YRK_STORE
     /// <summary>Overrides the built-in feed, for testing an update from a local folder.</summary>
     public const string FeedVariable = "YRK_PDFSTUDIO_UPDATE_URL";
     private const string PackageId = "YRK.EasyPdf";
@@ -83,9 +89,6 @@ public sealed class AppUpdater
         _manager is { IsInstalled: true } manager && manager.CurrentVersion is { } version
             ? version.ToString()
             : AssemblyVersion;
-
-    public static string AssemblyVersion =>
-        typeof(AppUpdater).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0.0.0";
 
     /// <summary>A downloaded update waiting for a restart.</summary>
     public UpdateInfo? Ready { get; private set; }
@@ -201,8 +204,15 @@ public sealed class AppUpdater
             // Verification deleted the stale complete package. Only a fresh verified download can replace it.
         }
     }
+#else
+    public string? FeedUrl { get; }
+    public bool IsAvailable { get; }
+    public bool IsPortable { get; }
+    public string CurrentVersion { get; } = AssemblyVersion;
+#endif
 }
 
+#if !YRK_STORE
 /// <summary>A downloaded update could not be authenticated and must not be installed.</summary>
 public sealed class UpdateVerificationException(string message, Exception? innerException = null, bool deleteFailed = false)
     : Exception(message, innerException)
@@ -215,6 +225,7 @@ public sealed class UpdateVerificationException(string message, Exception? inner
 }
 
 internal sealed class UpdatePackageSizeException(string message) : IOException(message);
+#endif
 
 /// <summary>Small per-user preferences, kept in %LOCALAPPDATA%\YRK\EasyPdf\settings.json.</summary>
 public sealed class AppSettings
@@ -442,9 +453,11 @@ public sealed class AppSettings
     }
 }
 
+#if !YRK_STORE
 /// <summary>Velopack's update manager, with the folder where it keeps downloaded packages.</summary>
 internal sealed class YrkUpdateManager(IUpdateSource source, IVelopackLocator? locator = null)
     : UpdateManager(source, new UpdateOptions { MaximumDeltasBeforeFallback = 0 }, locator)
 {
     public string PackagesDir => Locator.PackagesDir!;
 }
+#endif
