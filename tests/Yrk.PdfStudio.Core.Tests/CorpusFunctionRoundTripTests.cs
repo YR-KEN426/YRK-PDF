@@ -730,20 +730,127 @@ public sealed class CorpusFunctionRoundTripTests : IDisposable
         Assert.True(Diff(first, after, 150).Count < first.Width * first.Height / 100, $"{name}: the compressed first page looks different.");
     }
 
-    [Fact(Skip = "B-001: compressing a password-protected file writes an unprotected copy (the password is dropped without a word). Fix in step 9/14, then enable.")]
+    [Fact]
     public async Task Compression_of_a_protected_file_keeps_its_password()
     {
         var sample = await Make("password");
         string[] texts;
-        await using (var original = await Open(sample.Path, sample.Password)) texts = await Texts(original);
+        PdfPermissions permissions;
+        await using (var original = await Open(sample.Path, sample.Password))
+        {
+            texts = await Texts(original);
+            permissions = original.Permissions;
+        }
 
         var output = Next("password-compressed");
-        await PdfCompressor.CompressAsync(sample.Path, "corpus-owner", output, new PdfCompressionOptions(), new WpfImageCodec());
+        var result = await PdfCompressor.CompressAsync(sample.Path, "corpus-owner", output, new PdfCompressionOptions(), new WpfImageCodec());
 
+        Assert.Equal(new FileInfo(output).Length, result.CompressedSize);
         await Assert.ThrowsAsync<PdfPasswordRequiredException>(() => _engine.OpenAsync(output));
         await using var compressed = await Open(output, sample.Password);
         Assert.True(compressed.IsEncrypted);
+        Assert.Equal(permissions, compressed.Permissions);
         Assert.Equal(texts, await Texts(compressed));
+        await using var owner = await Open(output, "corpus-owner");
+        Assert.Equal(PdfPermissions.All, owner.Permissions);
+        Assert.Equal(texts, await Texts(owner));
+    }
+
+    [Theory]
+    [InlineData(PdfPermissions.All)]
+    [InlineData(PdfPermissions.Print)]
+    public async Task Compression_rejects_a_user_password_without_writing_files(PdfPermissions permissions)
+    {
+        var sample = await Make("mixed-pages");
+        var source = Next("protected");
+        File.WriteAllBytes(source, PdfSecurity.Protect(File.ReadAllBytes(sample.Path), new PdfProtection("reader", "owner", permissions)));
+        var outputFolder = _folder.CreateSubdirectory("compression-output");
+        var output = Path.Combine(outputFolder.FullName, "compressed.pdf");
+
+        await Assert.ThrowsAsync<PdfRestrictedException>(() =>
+            PdfCompressor.CompressAsync(source, "reader", output, new PdfCompressionOptions(), new WpfImageCodec()));
+
+        Assert.Empty(outputFolder.EnumerateFileSystemInfos());
+    }
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("wrong", true)]
+    public async Task Compression_rejects_a_missing_or_wrong_password_without_writing_files(string? password, bool wasWrong)
+    {
+        var sample = await Make("password");
+        var outputFolder = _folder.CreateSubdirectory("compression-output");
+        var output = Path.Combine(outputFolder.FullName, "compressed.pdf");
+
+        var error = await Assert.ThrowsAsync<PdfPasswordRequiredException>(() =>
+            PdfCompressor.CompressAsync(sample.Path, password, output, new PdfCompressionOptions(), new WpfImageCodec()));
+
+        Assert.Equal(wasWrong, error.PasswordWasWrong);
+        Assert.Empty(outputFolder.EnumerateFileSystemInfos());
+    }
+
+    [Fact]
+    public async Task Compression_preserves_Thai_user_and_owner_passwords()
+    {
+        var sample = await Make("mixed-pages");
+        var source = Next("thai-passwords");
+        const string userPassword = "รหัสเปิดเอกสาร";
+        const string ownerPassword = "รหัสเจ้าของ";
+        var permissions = PdfPermissions.Print | PdfPermissions.Copy;
+        File.WriteAllBytes(source, PdfSecurity.Protect(File.ReadAllBytes(sample.Path), new PdfProtection(userPassword, ownerPassword, permissions)));
+        var output = Next("thai-compressed");
+
+        await PdfCompressor.CompressAsync(source, ownerPassword, output, new PdfCompressionOptions(), new WpfImageCodec());
+
+        await Assert.ThrowsAsync<PdfPasswordRequiredException>(() => _engine.OpenAsync(output));
+        await using var user = await Open(output, userPassword);
+        Assert.True(user.IsEncrypted);
+        Assert.Equal(permissions, user.Permissions);
+        await using var owner = await Open(output, ownerPassword);
+        Assert.Equal(PdfPermissions.All, owner.Permissions);
+    }
+
+    [Fact]
+    public async Task Compression_removes_the_staged_file_when_the_final_move_fails()
+    {
+        var sample = await Make("password");
+        var outputFolder = _folder.CreateSubdirectory("compression-output");
+        var blockingDirectory = outputFolder.CreateSubdirectory("compressed.pdf");
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            PdfCompressor.CompressAsync(sample.Path, "corpus-owner", blockingDirectory.FullName, new PdfCompressionOptions(), new WpfImageCodec()));
+
+        Assert.Equal(blockingDirectory.FullName, Assert.Single(outputFolder.EnumerateFileSystemInfos()).FullName);
+    }
+
+    [Fact]
+    public async Task Compression_cancelled_while_recompressing_a_protected_image_leaves_no_files()
+    {
+        const int side = 512;
+        var source = Next("protected-image");
+        var bitmap = new PdfBitmapInput(new PdfImage(side, side, new byte[side * side * 4]));
+        await _engine.CreateFromImagesAsync([bitmap], new ImagesToPdfOptions(PdfPageSizeMode.A4), source);
+        File.WriteAllBytes(source, PdfSecurity.Protect(File.ReadAllBytes(source), new PdfProtection("reader", "owner", PdfPermissions.Print)));
+        var outputFolder = _folder.CreateSubdirectory("compression-output");
+        var output = Path.Combine(outputFolder.FullName, "compressed.pdf");
+        using var cancellation = new CancellationTokenSource();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => PdfCompressor.CompressAsync(source, "owner", output,
+            new PdfCompressionOptions(10, 75, RecompressLosslessImages: true), new CancelOnEncodeCodec(cancellation), cancellation.Token));
+
+        Assert.True(cancellation.IsCancellationRequested);
+        Assert.Empty(outputFolder.EnumerateFileSystemInfos());
+    }
+
+    private sealed class CancelOnEncodeCodec(CancellationTokenSource cancellation) : IPdfImageCodec
+    {
+        public PdfRawPixels? DecodeJpeg(byte[] data) => null;
+
+        public byte[] EncodeJpeg(PdfRawPixels pixels, int targetWidth, int targetHeight, int quality)
+        {
+            cancellation.Cancel();
+            return [];
+        }
     }
 
     [Fact]

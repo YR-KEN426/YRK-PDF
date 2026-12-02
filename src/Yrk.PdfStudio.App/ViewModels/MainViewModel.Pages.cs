@@ -416,7 +416,7 @@ public sealed partial class MainViewModel
 
     private async Task CompressAsync()
     {
-        if (!await EnsureAllowedAsync(Core.Pdf.Security.PdfPermissions.Modify, "change it") || _document is not { } document)
+        if (_document is null || IsBusy)
         {
             return;
         }
@@ -442,7 +442,13 @@ public sealed partial class MainViewModel
 
         PdfCompressionResult? result = null;
         var done = await RunBusyAsync("Compressing…", async () =>
-            result = await PdfCompressor.CompressAsync(source, _password, output, options, new WpfImageCodec()));
+            result = await PdfCompressor.CompressAsync(source, _password, output, options, new WpfImageCodec()),
+            ex => ex switch
+            {
+                PdfRestrictedException => ErrorCatalog.CompressionOwnerPassword,
+                PdfPasswordRequiredException => ErrorCatalog.SecurityUnlock,
+                _ => ErrorCatalog.PageOperation,
+            });
         if (!done || result is null)
         {
             return;
@@ -608,7 +614,7 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>Runs work with the UI disabled; reports PDF and file errors. Returns false on failure.</summary>
-    private async Task<bool> RunBusyAsync(string busyText, Func<Task> work)
+    private async Task<bool> RunBusyAsync(string busyText, Func<Task> work, Func<Exception, ErrorInfo>? errorFor = null)
     {
         busyText = Loc.T(busyText);
         if (IsBusy)
@@ -626,7 +632,7 @@ public sealed partial class MainViewModel
         }
         catch (Exception ex) when (ex is PdfException or IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
         {
-            _dialogs.ShowError(ErrorCatalog.PageOperation, ex);
+            _dialogs.ShowError(errorFor?.Invoke(ex) ?? ErrorCatalog.PageOperation, ex);
             return false;
         }
         finally

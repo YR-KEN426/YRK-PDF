@@ -122,6 +122,7 @@ public static class ErrorCatalog
     public static ErrorInfo PageClipboardMissing { get; } = new("YRK-PAGE-006", "The copied pages are no longer available. Please copy them again.", "Copy the pages again from the source document.");
     public static ErrorInfo PageClipboardWrite { get; } = new("YRK-PAGE-007", "The page clipboard could not be accessed.", "Try copying or pasting the pages again.");
     public static ErrorInfo PageSourceRestricted { get; } = new("YRK-PAGE-008", "The source document does not allow copying or extracting pages.", "Open the source document with its owner password before copying pages.");
+    public static ErrorInfo CompressionOwnerPassword { get; } = new("YRK-CMP-001", "Compressing needs the file's owner password.", "Reopen the file with its owner password.");
     public static ErrorInfo ExportPdfAUnsupported { get; } = new("YRK-EXP-001", "This document cannot be saved as PDF/A without changing its appearance. Nothing was saved.", "Use a regular PDF or adjust the document before trying PDF/A again.");
     public static ErrorInfo ExportPdfA { get; } = new("YRK-EXP-002", "The PDF/A document could not be saved.", "Check folder access and try again.");
     public static ErrorInfo ExportFailed { get; } = new("YRK-EXP-003", "The document could not be exported.", "Check the export settings and destination folder, then try again.");
@@ -179,6 +180,7 @@ public static class ErrorCatalog
         PageClipboardMissing,
         PageClipboardWrite,
         PageSourceRestricted,
+        CompressionOwnerPassword,
         ExportPdfAUnsupported,
         ExportPdfA,
         ExportFailed,

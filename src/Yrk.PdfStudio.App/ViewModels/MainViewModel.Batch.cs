@@ -231,7 +231,15 @@ public sealed partial class MainViewModel
         if (request.Action == BatchAction.Compress)
         {
             var output = Target(" (compressed)", ".pdf");
-            await PdfCompressor.CompressAsync(file, null, output, compression!, new WpfImageCodec(), cancellationToken);
+            try
+            {
+                await PdfCompressor.CompressAsync(file, null, output, compression!, new WpfImageCodec(), cancellationToken);
+            }
+            catch (PdfRestrictedException ex)
+            {
+                throw new BatchSkipException(ex);
+            }
+
             return [output];
         }
 
@@ -241,7 +249,7 @@ public sealed partial class MainViewModel
             : PdfPermissions.All;
         if ((document.Permissions & needed) != needed)
         {
-            throw new BatchSkipException("Protected against this change (needs the owner password)");
+            throw new BatchSkipException();
         }
 
         switch (request.Action)
@@ -323,5 +331,6 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>A file the job cannot do; the message is shown in the summary.</summary>
-    private sealed class BatchSkipException(string message) : Exception(message);
+    private sealed class BatchSkipException(Exception? innerException = null)
+        : Exception("Protected against this change (needs the owner password)", innerException);
 }

@@ -22,6 +22,7 @@ public sealed class ErrorCatalogTests
             || error.Code.StartsWith("YRK-CNV-", StringComparison.Ordinal)
             || error.Code.StartsWith("YRK-FILE-", StringComparison.Ordinal)
             || error.Code.StartsWith("YRK-PAGE-", StringComparison.Ordinal)
+            || error.Code.StartsWith("YRK-CMP-", StringComparison.Ordinal)
             || error.Code.StartsWith("YRK-EXP-", StringComparison.Ordinal)
             || error.Code.StartsWith("YRK-PRN-", StringComparison.Ordinal)
             || error.Code.StartsWith("YRK-BAT-", StringComparison.Ordinal)

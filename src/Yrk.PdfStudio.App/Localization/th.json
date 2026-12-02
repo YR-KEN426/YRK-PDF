@@ -1886,6 +1886,8 @@
   "The combined PDF cannot replace an input file.": "PDF ที่รวมแล้วแทนที่ไฟล์ต้นฉบับไม่ได้",
   "Choose a new name for the combined PDF.": "ตั้งชื่อใหม่ให้ PDF ที่รวมแล้ว",
   "The PDF operation could not be completed.": "ทำงานกับ PDF ไม่สำเร็จ",
+  "Compressing needs the file's owner password.": "ต้องใช้รหัสผ่านเจ้าของของไฟล์จึงบีบอัดได้",
+  "Reopen the file with its owner password.": "เปิดไฟล์ใหม่ด้วยรหัสเจ้าของ",
   "Check the source documents and try again.": "ตรวจเอกสารต้นฉบับ แล้วลองอีกครั้ง",
   "The output cannot replace the open document.": "ไฟล์ผลลัพธ์แทนที่เอกสารที่เปิดอยู่ไม่ได้",
   "Choose another name, or use Save to update the open document.": "เลือกชื่ออื่น หรือใช้บันทึกเพื่ออัปเดตเอกสารที่เปิดอยู่",

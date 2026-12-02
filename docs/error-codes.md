@@ -28,6 +28,12 @@
 | YRK-PAGE-007 | เข้าถึงคลิปบอร์ดหน้าไม่ได้ | The page clipboard could not be accessed. | ลองคัดลอกหรือวางหน้าอีกครั้ง<br>Try copying or pasting the pages again. |
 | YRK-PAGE-008 | ไฟล์ต้นทางไม่อนุญาตให้คัดลอกหรือแยกหน้า | The source document does not allow copying or extracting pages. | เปิดไฟล์ต้นทางด้วยรหัสผ่านเจ้าของก่อนคัดลอกหน้า<br>Open the source document with its owner password before copying pages. |
 
+## CMP
+
+| รหัส | ข้อความ (ไทย) | Message (English) | สิ่งที่ทำได้ / What you can do |
+| --- | --- | --- | --- |
+| YRK-CMP-001 | ต้องใช้รหัสผ่านเจ้าของของไฟล์จึงบีบอัดได้ | Compressing needs the file's owner password. | เปิดไฟล์ใหม่ด้วยรหัสเจ้าของ<br>Reopen the file with its owner password. |
+
 ## EXP
 
 | รหัส | ข้อความ (ไทย) | Message (English) | สิ่งที่ทำได้ / What you can do |

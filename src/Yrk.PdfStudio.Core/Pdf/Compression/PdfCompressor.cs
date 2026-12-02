@@ -1,6 +1,8 @@
 using PdfSharp.Pdf;
 using PdfSharp.Pdf.Advanced;
 using PdfSharp.Pdf.IO;
+using Yrk.PdfStudio.Core.Pdf.Cos;
+using Yrk.PdfStudio.Core.Pdf.Security;
 
 namespace Yrk.PdfStudio.Core.Pdf.Compression;
 
@@ -42,12 +44,29 @@ public static class PdfCompressor
     private static PdfCompressionResult Compress(
         string sourcePath, string? password, string outputPath, PdfCompressionOptions options, IPdfImageCodec codec, CancellationToken cancellationToken)
     {
+        var original = File.ReadAllBytes(sourcePath);
+        CosDocument source;
+        try
+        {
+            source = PdfSecurity.Open(original, password, PdfPermissions.Modify);
+        }
+        catch (PdfPasswordRequiredException) when (password is null)
+        {
+            throw new PdfPasswordRequiredException(passwordWasWrong: false);
+        }
+
+        if (source.Crypt is { IsOwner: false })
+        {
+            throw new PdfRestrictedException();
+        }
+
+        // Use the engine's password handling and keep the decrypted copy in memory.
+        cancellationToken.ThrowIfCancellationRequested();
+        using var input = new MemoryStream(source.IsEncrypted ? CosCompactWriter.Write(source, decrypt: true) : original);
         PdfDocument document;
         try
         {
-            document = password is null
-                ? PdfReader.Open(sourcePath, PdfDocumentOpenMode.Modify)
-                : PdfReader.Open(sourcePath, password, PdfDocumentOpenMode.Modify);
+            document = PdfReader.Open(input, PdfDocumentOpenMode.Modify);
         }
         catch (Exception ex) when (ex is not OperationCanceledException and not IOException and not UnauthorizedAccessException)
         {
@@ -56,6 +75,11 @@ public static class PdfCompressor
 
         using (document)
         {
+            if (document.SecuritySettings.IsEncrypted)
+            {
+                throw new PdfException("The compression input could not be unlocked.");
+            }
+
             // An image is never shown larger than the biggest page, so this bounds its useful resolution.
             var maxPageInches = document.Pages.Cast<PdfPage>()
                 .Select(page => Math.Max(page.Width.Point, page.Height.Point) / 72.0)
@@ -79,15 +103,33 @@ public static class PdfCompressor
             document.Options.FlateEncodeMode = PdfFlateEncodeMode.BestCompression;
             document.Options.UseFlateDecoderForJpegImages = PdfUseFlateDecoderForJpegImages.Never;
 
+            byte[]? relocked = null;
+            if (source.IsEncrypted)
+            {
+                using var plain = new MemoryStream();
+                document.Save(plain, closeStream: false);
+                cancellationToken.ThrowIfCancellationRequested();
+                relocked = PdfSecurity.Relock(plain.ToArray(), original, password);
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
             var fullOutput = Path.GetFullPath(outputPath);
             var temp = Path.Combine(Path.GetDirectoryName(fullOutput)!, $"~{Path.GetFileNameWithoutExtension(fullOutput)}.{Guid.NewGuid():N}.yrk-saving");
             try
             {
                 using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
                 {
-                    document.Save(stream, closeStream: false);
+                    if (relocked is null)
+                    {
+                        document.Save(stream, closeStream: false);
+                    }
+                    else
+                    {
+                        stream.Write(relocked);
+                    }
                     stream.Flush(flushToDisk: true);
                 }
+                cancellationToken.ThrowIfCancellationRequested();
                 File.Move(temp, fullOutput, overwrite: true);
             }
             catch
@@ -96,7 +138,7 @@ public static class PdfCompressor
                 throw;
             }
 
-            return new PdfCompressionResult(new FileInfo(sourcePath).Length, new FileInfo(fullOutput).Length, recompressed);
+            return new PdfCompressionResult(original.LongLength, new FileInfo(fullOutput).Length, recompressed);
         }
     }
 
