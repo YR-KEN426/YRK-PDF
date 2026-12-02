@@ -339,6 +339,12 @@ public sealed class CorpusFunctionRoundTripTests : IDisposable
     public async Task Redacting_a_scan_blackens_the_area_in_the_picture_and_keeps_the_rest()
     {
         var sample = await Make("scan");
+        var input = File.ReadAllBytes(sample.Path);
+        var structure = CosDocument.Load(input);
+        var originalImage = Assert.Single(structure.ObjectIds.Select(structure.GetObject).OfType<CosStream>(),
+            stream => structure.Resolve(stream.Dictionary["Subtype"]) is CosName { Value: "Image" });
+        Assert.False(originalImage.Data.IsEmpty);
+        Assert.True(input.AsSpan().IndexOf(originalImage.Data.Span) >= 0);
         var area = new NormalizedRect(.17, .14, .50, .02);
         PdfBitmap before;
         await using (var original = await Open(sample.Path))
@@ -347,11 +353,14 @@ public sealed class CorpusFunctionRoundTripTests : IDisposable
         Assert.True(Enumerable.Range((int)l + 5, (int)(r - l) - 10).Any(x => Px(before, x, (int)((t + b) / 2) - 2) is { R: < 100 } || Px(before, x, (int)((t + b) / 2) + 2) is { R: < 100 } || Px(before, x, (int)t + 4) is { R: < 100 }),
             "The corpus scan has no dark line under the box.");
 
-        var result = await PdfRedactor.RedactAsync(File.ReadAllBytes(sample.Path), [new PdfRedactionArea(0, area)], _engine, new WpfImageCodec());
+        var result = await PdfRedactor.RedactAsync(input, [new PdfRedactionArea(0, area)], _engine, new WpfImageCodec());
 
         Assert.Equal([0], result.ImagePages);
         var saved = Next("scan-redacted");
         File.WriteAllBytes(saved, result.Output);
+        // Scan the entire saved file, including any bytes no longer referenced by a page or xref.
+        Assert.True(File.ReadAllBytes(saved).AsSpan().IndexOf(originalImage.Data.Span) < 0,
+            "The original scan image stream is still recoverable from the saved PDF.");
         await using var redacted = await Open(saved);
         var after = await Render(redacted, 0);
         for (var y = (int)t + 2; y < (int)b - 2; y += 3)
@@ -413,29 +422,28 @@ public sealed class CorpusFunctionRoundTripTests : IDisposable
         var thai = await Make("thai");
         PdfPageSize[] sizes; string[] texts; (int Rotation, double X0, double Y0, double X1, double Y1)[] geometry;
         await using (var original = await Open(sample.Path)) { sizes = original.PageSizes.ToArray(); texts = await Texts(original); geometry = Geometry(sample.Path, null); }
+        await using var source = await Open(word.Path);
+        var sourceTexts = await Texts(source);
+        var sourceGeometry = Geometry(word.Path, null);
+        var allTexts = texts.Concat(sourceTexts).ToArray();
+        Assert.All(allTexts, text => Assert.False(string.IsNullOrWhiteSpace(text)));
+        Assert.Equal(allTexts.Length, allTexts.Distinct(StringComparer.Ordinal).Count());
 
         var saved = Next("mixed-edited");
         await using (var document = await Open(sample.Path))
         {
             await document.DeletePagesAsync([1]);                 // pages 1,3,4 remain
             await document.MovePagesAsync([2], 0);                 // order: 4,1,3
-            await using var source = await Open(word.Path);
-            await document.InsertPagesAsync(source, 1, [0, 2]);    // 4, report, report, 1, 3
+            await document.InsertPagesAsync(source, 1, [0, 2]);    // 4, report 1, report 3, 1, 3
             await document.SaveAsync(saved);
         }
 
         await using var reopened = await Open(saved);
         Assert.Equal(5, reopened.PageCount);
-        var order = new[] { 3, -1, -1, 0, 2 };
         var texts2 = await Texts(reopened);
-        var geometry2 = Geometry(saved, null);
-        for (var i = 0; i < 5; i++)
-        {
-            if (order[i] < 0) { Assert.Contains("report", texts2[i], StringComparison.OrdinalIgnoreCase); continue; }
-            Assert.Equal(texts[order[i]], texts2[i]);
-            Assert.Equal(sizes[order[i]], reopened.PageSizes[i]);
-            Assert.Equal(geometry[order[i]], geometry2[i]);
-        }
+        Assert.Equal([texts[3], sourceTexts[0], sourceTexts[2], texts[0], texts[2]], texts2);
+        Assert.Equal([sizes[3], source.PageSizes[0], source.PageSizes[2], sizes[0], sizes[2]], reopened.PageSizes.ToArray());
+        Assert.Equal([geometry[3], sourceGeometry[0], sourceGeometry[2], geometry[0], geometry[2]], Geometry(saved, null));
 
         // Extract two of them and join the pieces with the Thai page.
         var piece = Next("piece");
