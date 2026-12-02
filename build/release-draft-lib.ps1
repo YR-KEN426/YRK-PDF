@@ -40,7 +40,9 @@ function Read-ReleaseManifest {
     param([string]$ReleaseDir, [string]$Version)
 
     $path = Join-Path $ReleaseDir "release-manifest-$Version.json"
-    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Release manifest not found: $path" }
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+        throw "Release manifest not found: $path. Run -Action Snapshot after building and before testing the feed."
+    }
 
     $manifest = Get-Content -LiteralPath $path -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
     if ($manifest.Version -cne $Version -or -not $manifest.CreatedUtc -or -not $manifest.Files) {
@@ -82,18 +84,23 @@ function Compare-ReleaseManifestFiles {
 }
 
 function New-ReleaseManifest {
-    param([string]$ReleaseDir, [string]$Version, [System.IO.FileInfo[]]$Files)
+    param([string]$ReleaseDir, [string]$Version, [switch]$DryRun)
 
     $ReleaseDir = (Resolve-Path -LiteralPath $ReleaseDir -ErrorAction Stop).ProviderPath
-    if (-not $Files) { $Files = @(Get-ReleaseFileSet -ReleaseDir $ReleaseDir -Version $Version) }
     $path = Join-Path $ReleaseDir "release-manifest-$Version.json"
     if (Test-Path -LiteralPath $path) {
-        $manifest = Read-ReleaseManifest -ReleaseDir $ReleaseDir -Version $Version
-        Compare-ReleaseManifestFiles -Files $Files -Manifest $manifest
+        try {
+            $manifest = Read-ReleaseManifest -ReleaseDir $ReleaseDir -Version $Version
+            $files = @(Get-ReleaseFileSet -ReleaseDir $ReleaseDir -Version $Version)
+            Compare-ReleaseManifestFiles -Files $files -Manifest $manifest
+        }
+        catch {
+            throw "Existing snapshot was kept at '$path'. Archive it before taking a new snapshot and retesting the feed. $($_.Exception.Message)"
+        }
         return $manifest
     }
 
-    $entries = foreach ($file in $Files) {
+    $entries = foreach ($file in (Get-ReleaseFileSet -ReleaseDir $ReleaseDir -Version $Version)) {
         [pscustomobject]@{
             Name = $file.Name
             Size = $file.Length
@@ -105,11 +112,16 @@ function New-ReleaseManifest {
         CreatedUtc = [DateTime]::UtcNow.ToString('o')
         Files = @($entries)
     }
-    $bytes = [Text.Encoding]::UTF8.GetBytes(($manifest | ConvertTo-Json -Depth 4) + [Environment]::NewLine)
-    # CreateNew also protects a manifest written by a concurrent upload.
-    $stream = [IO.File]::Open($path, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
-    try { $stream.Write($bytes, 0, $bytes.Length) }
-    finally { $stream.Dispose() }
+    if (-not $DryRun) {
+        $bytes = [Text.Encoding]::UTF8.GetBytes(($manifest | ConvertTo-Json -Depth 4) + [Environment]::NewLine)
+        $temporaryPath = "$path.$([guid]::NewGuid().ToString('N')).tmp"
+        try {
+            [IO.File]::WriteAllBytes($temporaryPath, $bytes)
+            # The final name appears only after a complete write. Move fails if another snapshot won the race.
+            [IO.File]::Move($temporaryPath, $path)
+        }
+        finally { [IO.File]::Delete($temporaryPath) }
+    }
     return $manifest
 }
 
@@ -121,35 +133,71 @@ function Test-ReleaseManifest {
 }
 
 function Test-ReleaseSignatures {
-    param([string]$ReleaseDir, [string]$Version, [scriptblock]$SignatureVerifier)
+    param([string]$ReleaseDir, [string]$Version)
 
     $id = 'YRK.EasyPdf'
     $directory = (Resolve-Path -LiteralPath $ReleaseDir -ErrorAction Stop).ProviderPath
     $package = Join-Path $directory "$id-$Version-full.nupkg"
     $sig = Join-Path $directory "$id-$Version.sig"
     $contentSig = Join-Path $directory "$id-$Version.content.sig"
-    if ($SignatureVerifier) {
-        $code = & $SignatureVerifier $package $id $Version $sig $contentSig
+    $root = Split-Path -Parent $PSScriptRoot
+    Push-Location -LiteralPath $root
+    $telemetry = $env:DOTNET_CLI_TELEMETRY_OPTOUT
+    $workloadUpdates = $env:DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE
+    try {
+        $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
+        $env:DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE = 'true'
+        dotnet run --project build\UpdateSigner -c Release --no-build --no-restore -- verify `
+            --package $package --id $id --version $Version --sig $sig --content-sig $contentSig | Out-Host
+        $code = $LASTEXITCODE
     }
-    else {
-        $root = Split-Path -Parent $PSScriptRoot
-        Push-Location -LiteralPath $root
-        $telemetry = $env:DOTNET_CLI_TELEMETRY_OPTOUT
-        $workloadUpdates = $env:DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE
-        try {
-            $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
-            $env:DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE = 'true'
-            dotnet run --project build\UpdateSigner -c Release --no-build --no-restore -- verify `
-                --package $package --id $id --version $Version --sig $sig --content-sig $contentSig | Out-Host
-            $code = $LASTEXITCODE
-        }
-        finally {
-            $env:DOTNET_CLI_TELEMETRY_OPTOUT = $telemetry
-            $env:DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE = $workloadUpdates
-            Pop-Location
-        }
+    finally {
+        $env:DOTNET_CLI_TELEMETRY_OPTOUT = $telemetry
+        $env:DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE = $workloadUpdates
+        Pop-Location
     }
     if ($code -isnot [int] -or $code -ne 0) { throw "Signature verification failed for $id $Version (exit code: $code)." }
+}
+
+function Invoke-ReleaseVpk {
+    param([string[]]$Arguments)
+
+    $start = [Diagnostics.ProcessStartInfo]::new()
+    $start.FileName = (Get-Command dotnet -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+    # Apply Windows argument quoting for paths containing spaces, quotes, or trailing backslashes.
+    $start.Arguments = ($Arguments | ForEach-Object { '"' + ($_ -creplace '(\\*)"', '$1$1\"' -creplace '(\\+)$', '$1$1') + '"' }) -join ' '
+    $start.WorkingDirectory = $PWD.ProviderPath
+    $start.UseShellExecute = $false
+    $start.RedirectStandardOutput = $true
+    $start.RedirectStandardError = $true
+    $start.CreateNoWindow = $true
+
+    $previousToken = $env:VPK_TOKEN
+    try {
+        $env:VPK_TOKEN = $env:GITHUB_TOKEN
+        $process = [Diagnostics.Process]::Start($start)
+        try {
+            # Drain both streams at the process boundary so token-bearing output never enters PowerShell.
+            $stdout = $process.StandardOutput.BaseStream.CopyToAsync([IO.Stream]::Null)
+            $stderr = $process.StandardError.BaseStream.CopyToAsync([IO.Stream]::Null)
+            $process.WaitForExit()
+            [Threading.Tasks.Task]::WaitAll([Threading.Tasks.Task[]]@($stdout, $stderr))
+            return $process.ExitCode
+        }
+        finally { $process.Dispose() }
+    }
+    finally { $env:VPK_TOKEN = $previousToken }
+}
+
+function Assert-ReleaseAssetsMatch {
+    param($Verified, $Current)
+
+    $verifiedAssets = @($Verified.Assets | Sort-Object id | Select-Object id, name, digest)
+    $currentAssets = @($Current.Assets | Sort-Object id | Select-Object id, name, digest)
+    if ($Current.Id -ne $Verified.Id -or (ConvertTo-Json -InputObject $currentAssets -Compress) -cne
+        (ConvertTo-Json -InputObject $verifiedAssets -Compress)) {
+        throw 'The release assets changed after verification.'
+    }
 }
 
 function New-ReleaseTempDirectory {

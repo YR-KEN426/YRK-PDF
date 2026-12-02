@@ -2,12 +2,11 @@
 param(
     [string]$GitHubRepo = $env:YRK_GITHUB_REPO,
     [string]$Version,
-    [ValidateSet('Upload', 'VerifyDraft', 'Open')]
+    [ValidateSet('Snapshot', 'Upload', 'VerifyDraft', 'Open')]
     [string]$Action = 'Upload',
     [switch]$DryRun,
     [string]$Runtime = 'win-x64',
-    [string]$ReleaseDir,
-    [scriptblock]$SignatureVerifier
+    [string]$ReleaseDir
 )
 
 $ErrorActionPreference = 'Stop'
@@ -27,7 +26,7 @@ function Invoke-DraftVerification {
             Files = @($Manifest.Files | Where-Object { $_.Name -notmatch '\Aassets\..+\.json\z' })
         }
         Test-ReleaseManifest -ReleaseDir $download -Manifest $published
-        Test-ReleaseSignatures -ReleaseDir $download -Version $Version -SignatureVerifier $SignatureVerifier
+        Test-ReleaseSignatures -ReleaseDir $download -Version $Version
         Write-Host "Draft verification passed for $releaseName." -ForegroundColor Green
         return $draft
     }
@@ -88,7 +87,15 @@ function Get-DraftUploadChannel {
 
     # Velopack uploads paths from its build asset list.
     $expected = @($Manifest.Files.Name -match '(?:\.nupkg|-Setup\.exe|-Portable\.zip)\z')
-    $buildAssets = Get-Content -LiteralPath (Join-Path $Directory $assetList) -Raw -Encoding UTF8 | ConvertFrom-Json
+    foreach ($name in $assetLists) {
+        try {
+            $json = Get-Content -LiteralPath (Join-Path $Directory $name) -Raw -Encoding UTF8
+            if ([string]::IsNullOrWhiteSpace($json)) { throw 'The file is empty.' }
+            $parsed = ConvertFrom-Json -InputObject $json -ErrorAction Stop
+        }
+        catch { throw "Invalid JSON in Velopack asset list '$name': $($_.Exception.Message)" }
+        if ($name -eq $assetList) { $buildAssets = $parsed }
+    }
     $listed = @($buildAssets | ForEach-Object { [string]$_.RelativeFileName })
     if ((($listed | Sort-Object) -join "`n") -cne (($expected | Sort-Object) -join "`n")) {
         throw "Velopack asset list '$assetList' differs from the selected release binaries."
@@ -110,31 +117,24 @@ function Send-ReleaseDraft {
         Test-ReleaseManifest -ReleaseDir $staging -Manifest $Manifest
         $channel = Get-DraftUploadChannel -Manifest $Manifest -Directory $staging
 
-        # Capture the native streams before showing output that could include the token.
         Write-Host "Uploading '$releaseName' as a draft to $GitHubRepo."
         Push-Location -LiteralPath $root
-        $previousErrorAction = $ErrorActionPreference
         $previousVpkSettings = @{}
         try {
             foreach ($name in 'VPK_PUBLISH', 'VPK_MERGE', 'VPK_PRE') {
                 $previousVpkSettings[$name] = [Environment]::GetEnvironmentVariable($name)
                 [Environment]::SetEnvironmentVariable($name, $null)
             }
-            $ErrorActionPreference = 'Continue'
-            $uploadOutput = dotnet vpk upload github --repoUrl $repoUrl --token $env:GITHUB_TOKEN --outputDir $staging `
-                --releaseName $releaseName --tag $tag --channel $channel 2>&1
-            $uploadCode = $LASTEXITCODE
+            $uploadCode = Invoke-ReleaseVpk -Arguments @('vpk', 'upload', 'github', '--repoUrl', $repoUrl,
+                '--outputDir', $staging, '--releaseName', $releaseName, '--tag', $tag, '--channel', $channel)
         }
         finally {
-            $ErrorActionPreference = $previousErrorAction
             foreach ($name in $previousVpkSettings.Keys) {
                 [Environment]::SetEnvironmentVariable($name, $previousVpkSettings[$name])
             }
             Pop-Location
         }
-        if ($uploadCode -ne 0 -or $null -eq $uploadCode) {
-            throw (Protect-ReleaseError "Velopack draft upload failed (exit code $uploadCode). $($uploadOutput -join ' ')")
-        }
+        if ($uploadCode -ne 0) { throw "Velopack draft upload failed (exit code $uploadCode)." }
 
         $draft = Get-DraftAssets -GitHubRepo $GitHubRepo -Version $Version
         Add-DraftReleaseFiles -Draft $draft -Manifest $Manifest -Directory $staging -Channel $channel
@@ -153,7 +153,8 @@ try {
     if ($Version -notmatch "\A$number\.$number\.$number(?:-$prerelease(?:\.$prerelease)*)?(?:\+[0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*)?\z") {
         throw "Version '$Version' must be SemVer, for example 1.2.3 or 1.2.3-rc.1."
     }
-    if ($GitHubRepo -notmatch '\A[a-z0-9](?:[a-z0-9-]*[a-z0-9])?/[a-z0-9_.-]+\z' -or $GitHubRepo -match '/\.{1,2}\z') {
+    if ($Action -ne 'Snapshot' -and
+        ($GitHubRepo -notmatch '\A[a-z0-9](?:[a-z0-9-]*[a-z0-9])?/[a-z0-9_.-]+\z' -or $GitHubRepo -match '/\.{1,2}\z')) {
         throw '-GitHubRepo must be owner/name. Set it explicitly or via YRK_GITHUB_REPO.'
     }
     if ($Runtime -notmatch '\A[a-z0-9]+(?:[.-][a-z0-9]+)*\z') { throw "Invalid runtime '$Runtime'." }
@@ -164,17 +165,27 @@ try {
     $repoUrl = "https://github.com/$GitHubRepo"
     $releaseApi = "https://api.github.com/repos/$GitHubRepo/releases"
 
-    if ($DryRun -and $Action -ne 'Upload') {
+    if ($DryRun -and $Action -in 'VerifyDraft', 'Open') {
         Write-Host "Dry run: download '$releaseName' from $GitHubRepo and check the local manifest and both signatures."
         if ($Action -eq 'Open') { Write-Host "Dry run: after verification, require 'PUBLISH $Version' before publishing the draft." }
         return
     }
 
     $ReleaseDir = (Resolve-Path -LiteralPath $ReleaseDir -ErrorAction Stop).ProviderPath
+    if ($Action -eq 'Snapshot') {
+        $manifest = New-ReleaseManifest -ReleaseDir $ReleaseDir -Version $Version -DryRun:$DryRun
+        foreach ($entry in $manifest.Files) { Write-Host "$($entry.Sha256)  $($entry.Name)" }
+        if ($DryRun) { Write-Host "Dry run: snapshot '$releaseName' in $ReleaseDir." }
+        else { Write-Host "Snapshot ready: $(Join-Path $ReleaseDir "release-manifest-$Version.json")" }
+        return
+    }
+
+    $manifest = Read-ReleaseManifest -ReleaseDir $ReleaseDir -Version $Version
     if ($Action -eq 'Upload') {
         $files = @(Get-ReleaseFileSet -ReleaseDir $ReleaseDir -Version $Version)
-        Test-ReleaseSignatures -ReleaseDir $ReleaseDir -Version $Version -SignatureVerifier $SignatureVerifier
-        $manifest = New-ReleaseManifest -ReleaseDir $ReleaseDir -Version $Version -Files $files
+        Compare-ReleaseManifestFiles -Files $files -Manifest $manifest
+        $null = Get-DraftUploadChannel -Manifest $manifest -Directory $ReleaseDir
+        Test-ReleaseSignatures -ReleaseDir $ReleaseDir -Version $Version
         foreach ($entry in $manifest.Files) { Write-Host "$($entry.Sha256)  $($entry.Name)" }
 
         if ($DryRun) {
@@ -184,11 +195,10 @@ try {
 
         Send-ReleaseDraft -Manifest $manifest
         Invoke-DraftVerification -Manifest $manifest | Out-Null
-        Write-Host 'Draft ยังไม่เปิดสาธารณะ ตรวจแล้วรัน -Action Open' -ForegroundColor Green
+        Write-Host 'Draft verified. Run -Action VerifyDraft to check it again, then -Action Open to publish.' -ForegroundColor Green
         return
     }
 
-    $manifest = Read-ReleaseManifest -ReleaseDir $ReleaseDir -Version $Version
     $verified = Invoke-DraftVerification -Manifest $manifest
     if ($Action -eq 'VerifyDraft') { return }
 
@@ -200,14 +210,34 @@ try {
 
     # Check for asset replacement during the confirmation prompt.
     $current = Get-DraftAssets -GitHubRepo $GitHubRepo -Version $Version
-    $verifiedAssets = @($verified.Assets | ForEach-Object { "$($_.id)/$($_.name)" } | Sort-Object)
-    $currentAssets = @($current.Assets | ForEach-Object { "$($_.id)/$($_.name)" } | Sort-Object)
-    if ($current.Id -ne $verified.Id -or ($currentAssets -join "`n") -cne ($verifiedAssets -join "`n")) {
-        throw 'The draft changed after verification. Run -Action Open again to verify it.'
-    }
+    Assert-ReleaseAssetsMatch -Verified $verified -Current $current
 
-    $request = @{ Method = 'Patch'; ContentType = 'application/json'; Body = '{"draft":false,"make_latest":"true"}' }
-    Invoke-ReleaseGitHubApi -Uri "$releaseApi/$($verified.Id)" -Request $request | Out-Null
+    $releaseUri = "$releaseApi/$($verified.Id)"
+    try {
+        $request = @{ Method = 'Patch'; ContentType = 'application/json'; Body = '{"draft":false,"make_latest":"true"}' }
+        Invoke-ReleaseGitHubApi -Uri $releaseUri -Request $request | Out-Null
+        $published = Invoke-ReleaseGitHubApi -Uri $releaseUri
+        if ($published.draft -ne $false -or $published.name -cne $releaseName -or $published.tag_name -cne $tag) {
+            throw 'GitHub did not return the expected published release.'
+        }
+        $current = [pscustomobject]@{
+            Id = [long]$published.id
+            Assets = @(Get-ReleaseGitHubPages -Uri "$releaseUri/assets")
+        }
+        Assert-ReleaseAssetsMatch -Verified $verified -Current $current
+    }
+    catch {
+        $publishError = $_.Exception.Message
+        try {
+            $request = @{ Method = 'Patch'; ContentType = 'application/json'; Body = '{"draft":true}' }
+            $restored = Invoke-ReleaseGitHubApi -Uri $releaseUri -Request $request
+            if ($restored.draft -ne $true -or [long]$restored.id -ne $verified.Id) {
+                throw 'GitHub did not confirm that the release is a draft.'
+            }
+        }
+        catch { throw "Publishing could not be verified and reverting to draft failed. Check $repoUrl/releases immediately. $publishError $($_.Exception.Message)" }
+        throw "Release was reverted to draft. $publishError"
+    }
     Set-Content -LiteralPath (Join-Path $root '.claude\released-version.txt') -Value $Version -Encoding Ascii
     Write-Host "Published: $repoUrl/releases/tag/$tag" -ForegroundColor Green
 }

@@ -7,12 +7,15 @@
    $Ver = "x.y.z"      # รุ่นที่จะปล่อย
    $PrevVer = "x.y.z"  # รุ่นก่อนหน้าที่ติดตั้งอยู่
    ```
-2. build และเซ็น **feed ทดสอบรุ่น $Ver** โดย**ไม่ใส่ `-Publish`** ขั้นนี้ Ken ทำเอง เพราะต้องใช้กุญแจ:
+2. Ken build และเซ็น **feed ทดสอบรุ่น $Ver** ด้วยกุญแจอัปเดต แล้วรัน `Snapshot` ทันทีหลัง build สำเร็จ ก่อนคัดลอกไฟล์ไปทดสอบ feed
    ```powershell
    cd "D:\Software Project\YRK-PDF"
    powershell -ExecutionPolicy Bypass -File build\release.ps1 -GitHubRepo YR-KEN426/yrk-easy-pdf-release -ReleaseNotes docs\release-notes\$Ver.md
+   if ($LASTEXITCODE -ne 0) { throw 'Release build failed.' }
+   powershell -ExecutionPolicy Bypass -File build\release-draft.ps1 -Version $Ver -Action Snapshot
+   if ($LASTEXITCODE -ne 0) { throw 'Release snapshot failed.' }
    ```
-   - แล้วสร้างโฟลเดอร์ทดสอบแยก เช่น `C:\yrk-test\feed` คัดลอกจาก `artifacts\releases\win-x64` มาแค่ `YRK.EasyPdf-$Ver-full.nupkg`, `YRK.EasyPdf-$Ver.sig`, `YRK.EasyPdf-$Ver.content.sig` และไฟล์ feed (`releases.win.json`, `assets.win.json`, `RELEASES` ถ้ามี) เพราะสคริปต์ในข้อถัดไปต้องการ `-full.nupkg` ไฟล์เดียว
+   - `Snapshot` บันทึก SHA-256 ไว้ใน `release-manifest-$Ver.json` และเก็บ manifest เดิมไว้หากไฟล์เปลี่ยน เมื่อ Snapshot ผ่านแล้ว สร้างโฟลเดอร์ทดสอบแยก เช่น `C:\yrk-test\feed` คัดลอกจาก `artifacts\releases\win-x64` มาแค่ `YRK.EasyPdf-$Ver-full.nupkg`, `YRK.EasyPdf-$Ver.sig`, `YRK.EasyPdf-$Ver.content.sig` และไฟล์ feed (`releases.win.json`, `assets.win.json`, `RELEASES` ถ้ามี) เพราะสคริปต์ในข้อถัดไปต้องการ `-full.nupkg` ไฟล์เดียว
    - แพ็กเกจนี้เซ็นด้วยกุญแจจริง ห้ามส่งให้ใครหรืออัปโหลด
 3. ที่โฟลเดอร์โปรเจกต์ รัน (สคริปต์นี้ไม่ต้องใช้กุญแจ):
    ```powershell
@@ -41,7 +44,7 @@
      - รุ่น 1.2.3: แปลงเอกสารสแกน + หน้าตรวจทานคำ, หน้าต่างลายน้ำ (หลายบรรทัด), กล่อง error ใหม่ + ช่วยเหลือ → คัดลอกข้อมูลแจ้งปัญหา, หน้าต่างเซ็น Digital ID, หน้าต่างเพิ่มที่คั่น + แท็บที่คั่น, เมนูคลิกขวาภาพย่อ/หน้า, e-Tax (รหัสไปรษณีย์ + หมายเหตุโหมดอังกฤษ), เปิดหลายไฟล์, ช่วยเหลือ → คู่มือ ต้องเป็นคู่มือ $Ver (มีหัวข้อที่คั่นและคัดลอก/วางหน้า)
      - เปิดไฟล์ไปหน้า 30 ปิด เปิดใหม่ต้องกลับมาหน้า 30
    - **เซ็น LTV จริง 1 ครั้ง** Claude ทำแทน Ken (Ken ตกลง 2026-11-09): ใช้ใบรับรองทดสอบชั่วคราว + ตราประทับเวลาจริงของ DigiCert ตอนเปิดเน็ต แล้วตรวจลายเซ็นว่าผ่าน (1.1.6 พบว่า CA เปลี่ยนรูปแบบ CRL ได้โดยไม่บอก) วิธีนี้ไม่ได้ทดสอบ CRL ของ CA ที่ออก Digital ID จริง
-   - **หลังข้อ 6 ห้ามแก้โค้ดอีก:** ถ้าต้องแก้ ให้ build feed ทดสอบใหม่และทดสอบซ้ำ หรืออย่างน้อยบอก Ken ให้ติดตั้ง `Setup.exe` ของ release ทับหลังปล่อย เพราะตัวที่ติดตั้งจาก feed ทดสอบมีเลขรุ่นเท่ากับตัวจริง จึงไม่ได้รับอัปเดต (บทเรียน $Ver)
+   - หากแก้โค้ดหลังทดสอบ feed ให้กลับไปข้อ 2 เก็บ manifest ชุดเดิมเป็นหลักฐานไว้นอกโฟลเดอร์ release แล้ว build และรัน `Snapshot` สำหรับชุดใหม่ก่อนทดสอบ feed ซ้ำครบทุกข้อ
 8. เสร็จแล้ว:
    - รัน `Remove-Item Env:YRK_PDFSTUDIO_UPDATE_URL`
    - ถ้าเคยตั้งค่านี้แบบถาวรด้วย `setx` ให้ลบด้วย `[Environment]::SetEnvironmentVariable('YRK_PDFSTUDIO_UPDATE_URL', $null, 'User')`
@@ -51,15 +54,18 @@
      ```powershell
      $env:GITHUB_TOKEN = [Net.NetworkCredential]::new('', (Read-Host 'GitHub token' -AsSecureString)).Password
      ```
-   - ใช้ไฟล์ชุดเดิมจากข้อ 2–8 ใน `artifacts\releases\win-x64` **ห้าม build, pack, เซ็น หรือ build คู่มือซ้ำ** ถ้าเปลี่ยนไฟล์ใดหลังทดสอบ ให้กลับไปข้อ 2 และทดสอบครบใหม่ หากมี manifest ของชุดเดิม ให้เก็บไว้เป็นหลักฐานและนำออกจากโฟลเดอร์ release ก่อนสร้าง manifest สำหรับชุดที่ทดสอบใหม่
-   - แนะนำให้รัน `Upload -DryRun` ก่อนเพื่อดูรายชื่อไฟล์และ SHA-256 จากนั้นรัน `Upload` เพื่อสร้าง draft สคริปต์บันทึก manifest ในเครื่องและดาวน์โหลดไฟล์กลับมาตรวจทุก hash และลายเซ็นทั้งสอง ก่อนหยุดที่ draft
+   - ใช้ไฟล์และ manifest ชุดเดิมจากข้อ 2–8 ใน `artifacts\releases\win-x64` หากต้อง build, pack, เซ็น หรือ build คู่มือซ้ำ หรือไฟล์ใดเปลี่ยนหลังทดสอบ ให้กลับไปข้อ 2 เพื่อ Snapshot และทดสอบใหม่
+   - รัน `Upload -DryRun` เพื่อเทียบ SHA-256 กับ manifest และตรวจ JSON ของรายการ asset จากนั้นรัน `Upload` เพื่อสร้าง draft สคริปต์จะดาวน์โหลดไฟล์กลับมาตรวจทุก hash และลายเซ็นทั้งสอง แล้วหยุดที่ draft
      ```powershell
      cd "D:\Software Project\YRK-PDF"
      $ReleaseRepo = 'YR-KEN426/yrk-easy-pdf-release'
      powershell -ExecutionPolicy Bypass -File build\release-draft.ps1 -GitHubRepo $ReleaseRepo -Version $Ver -Action Upload -DryRun
+     if ($LASTEXITCODE -ne 0) { throw 'Release dry run failed.' }
      powershell -ExecutionPolicy Bypass -File build\release-draft.ps1 -GitHubRepo $ReleaseRepo -Version $Ver -Action Upload
+     if ($LASTEXITCODE -ne 0) { throw 'Draft upload failed.' }
+     powershell -ExecutionPolicy Bypass -File build\release-draft.ps1 -GitHubRepo $ReleaseRepo -Version $Ver -Action VerifyDraft
      ```
-   - ตรวจ SHA-256 ที่พิมพ์ว่าเป็นชุดที่ทดสอบไว้ และดูว่าการตรวจ draft ผ่าน จากนั้นให้ Ken รัน `Open` เอง สคริปต์จะดาวน์โหลดและตรวจใหม่ทั้งหมดก่อนถาม ให้พิมพ์ `PUBLISH` เว้นวรรคตามด้วยเลขรุ่นจริง เช่น `PUBLISH 1.2.6`
+   - เมื่อ `VerifyDraft` ผ่าน ให้ Ken รัน `Open` เอง สคริปต์จะดาวน์โหลดและตรวจใหม่ทั้งหมดก่อนถาม ให้พิมพ์ `PUBLISH` เว้นวรรคตามด้วยเลขรุ่นจริง เช่น `PUBLISH 1.2.6` หลังเปิด สคริปต์จะอ่าน release กลับมาเทียบ ID ชื่อ และ digest ของ asset กับชุดที่ตรวจไว้ หากต่างกันจะสั่งคืนเป็น draft แล้วรายงานข้อผิดพลาด
      ```powershell
      powershell -ExecutionPolicy Bypass -File build\release-draft.ps1 -GitHubRepo $ReleaseRepo -Version $Ver -Action Open
      ```
@@ -68,7 +74,6 @@
      dotnet run --project build\UpdateSigner -c Release --no-build --no-restore -- verify --package "$OnlineDir\YRK.EasyPdf-$Ver-full.nupkg" --id YRK.EasyPdf --version $Ver --sig "$OnlineDir\YRK.EasyPdf-$Ver.sig" --content-sig "$OnlineDir\YRK.EasyPdf-$Ver.content.sig"
      ```
    - ทำขั้นตอนหลังปล่อยในหัวข้อ "การออกรุ่น" ของ `PROJECT_NOTES.md` ตั้งแต่ข้อ 3 เป็นต้นไป สคริปต์ `build-site.ps1` ใช้ไฟล์คู่มือที่มีอยู่แล้ว
-   - เส้นทางเดิม `release.ps1 -Publish` ยังใช้งานได้และจะ build ใหม่ ห้ามใช้เส้นทางนี้หลังทดสอบ feed แล้ว
 
 ## แผนแก้ด่วนหลังลง Microsoft Store (ใช้ตั้งแต่ 2.0.0)
 

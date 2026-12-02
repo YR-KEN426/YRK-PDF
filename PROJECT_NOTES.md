@@ -72,11 +72,12 @@
 
 ## การออกรุ่น
 
-ก่อนปล่อยทำตาม `docs/release-checklist.md` (ทดสอบ feed, เปิดทุกหน้าต่างที่แก้ในตัว Release, Claude เซ็น LTV ทดสอบ, ห้ามแก้โค้ดหลังทดสอบ feed) แล้วจึงทำตามขั้นข้างล่าง
+ทำตาม `docs/release-checklist.md` ตั้งแต่ build และ Snapshot จนถึงทดสอบ feed เปิดทุกหน้าต่างที่แก้ในตัว Release และให้ Claude เซ็น LTV ทดสอบ หากแก้โค้ดหลังทดสอบ ให้ build ทำ Snapshot และทดสอบ feed ใหม่
 
 1. ตั้งเลขใน `Directory.Build.props` **ก่อน** รันสคริปต์ทุกครั้ง แล้วเขียน `docs/release-notes/<รุ่น>.md`
-2. Ken รัน `build\release.ps1 -GitHubRepo YR-KEN426/yrk-easy-pdf-release -Publish -ReleaseNotes docs\release-notes\<รุ่น>.md` เอง
+2. Ken รัน `build\release.ps1 -GitHubRepo YR-KEN426/yrk-easy-pdf-release -ReleaseNotes docs\release-notes\<รุ่น>.md` เอง จากนั้นใช้ `build\release-draft.ps1` ตามลำดับ `Snapshot` → `Upload` → `VerifyDraft` → `Open`
    - ตั้งแต่ 1.2.0 สคริปต์ build คู่มือเองหลังเทสต์ แล้ว `Assets/Guide/*.pdf` จะขึ้นว่าแก้ไข ให้ commit คู่กับรุ่นนั้น
+   - รัน `Snapshot` ทันทีหลัง build ก่อนทดสอบ feed เมื่อผ่านเช็กลิสต์แล้ว ใช้ไฟล์ชุดเดิมสำหรับ `Upload` และ `VerifyDraft` จากนั้น Ken รัน `Open` และยืนยันด้วย `PUBLISH <รุ่น>`
 3. หลัง release ขึ้นแล้วให้รัน `build\build-site.ps1` อีกรอบ เพราะสคริปต์ดึงเลขรุ่นและขนาดไฟล์ล่าสุดจาก GitHub แล้ว Ken อัปโหลดหน้าเว็บผ่าน GitHub เอง:
    - `site\index.html` → `docs/`
    - `site\en\index.html` → `docs/en/`
@@ -84,7 +85,7 @@
    - `docs\release-repo\README.md` → ราก repo ปล่อยรุ่น
 4. ตรวจออนไลน์: release, feed, ไฟล์ดาวน์โหลด และเทียบหน้าเว็บกับไฟล์ในเครื่อง
 5. ทดสอบอัปเดตจริงจากรุ่นก่อนหน้า ทั้งจากหน้า Home และแท็บเอกสาร
-6. เปิด Claude Code ในโปรเจกต์นี้ แล้วให้บันทึกสิ่งที่เรียนรู้ไว้ในส่วนด้านล่าง `release.ps1` จะเขียนเลขรุ่นลง `.claude/released-version.txt` แล้ว Stop hook จะบังคับให้ Claude เพิ่มหัวข้อของรุ่นนั้น และถาม Ken ก่อน commit
+6. เปิด Claude Code ในโปรเจกต์นี้ แล้วให้บันทึกสิ่งที่เรียนรู้ไว้ในส่วนด้านล่าง เมื่อ `Open` ตรวจว่าปล่อยสำเร็จแล้ว สคริปต์จะเขียนเลขรุ่นลง `.claude/released-version.txt` แล้ว Stop hook จะบังคับให้ Claude เพิ่มหัวข้อของรุ่นนั้น และถาม Ken ก่อน commit
 
 ## สิ่งที่เรียนรู้จากแต่ละรุ่น
 
