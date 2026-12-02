@@ -40,6 +40,7 @@
 ## ขั้น 2: หน้า About + การสนับสนุนในรุ่น Store (ย้ายมาจาก 2.0.0) — `gpt-6.2-sol` · medium
 - ไฟล์: `Views/AboutDialog.xaml(.cs)`, `Views/SupportDialog*`, `Feedback.cs`, จุดเปิดหน้าต่างสนับสนุนใน `MainWindow*`, `Localization/th.json` + `en.json`, `Assets/Privacy/privacy.*.txt`, เทสต์ที่เกี่ยวข้อง (`ColorUsageGuardTests`, `LocalizationCoverageTests` ถ้าต้องปรับ)
 - About: ชื่อจริงภาษาอังกฤษของผู้พัฒนา "Yannakorn Rujikornsupavit" (Ken ให้ 2026-12-01; เทียบตัวสะกดกับ publisher ใน Partner Center ก่อนเริ่ม), ชื่อแบรนด์คง "YRK LAB" ตามเดิม, "© 2026 <ชื่อจริง>" และ YRK LAB เป็นชื่อแบรนด์ ไม่ให้ดูเป็นบริษัท (ข้อ 10.14); ใส่ `support@yrklab.com`
+- **เพิ่ม (Ken 2026-12-02):** บรรทัด "โดย" ในหน้า About = `by Yannakorn Rujikornsupavit (YRK LAB)` ตัด "Your Reliable Kit" ออก (โลโก้มีอยู่แล้ว); **ทุกช่องทางประกาศเฉพาะ `support@yrklab.com`** (โปรแกรมทั้งสองรุ่น, นโยบาย, หน้าเว็บ, SECURITY.md, CONTRIBUTING.md, README ของ repo ปล่อยรุ่น) ปลายทาง Gmail ตั้งใน Cloudflare เท่านั้น ห้ามประกาศ
 - รุ่น Store (`YrkStore`): ปุ่ม/เมนูสนับสนุนเปิด `https://pdf.yrklab.com/#support` ในเบราว์เซอร์ ไม่เปิดหน้าต่าง QR; รุ่น GitHub คงหน้าต่างเดิม
 - นโยบายความเป็นส่วนตัว: เพิ่มอีเมล support และแยกให้ชัดว่ารุ่น Store ไม่ติดต่อ feed GitHub; แก้ต้นฉบับใน `site-src` แล้วรัน `build/export-privacy.ps1` ตามวิธีเดิมของโปรเจกต์ (ไม่แก้ `privacy.*.txt` ตรง)
 - เทสต์: build ปกติกับ `-p:YrkStore=true` ทั้งคู่; รุ่น Store ไม่สร้าง SupportDialog; ข้อความสองภาษาครบ; ภาพจาก `tools/WindowRenderer` ของ About ทั้งสองโหมดสี ให้ Claude ดู
