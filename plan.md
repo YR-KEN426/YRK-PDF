@@ -175,7 +175,7 @@
 - [x] ขั้น 2b สคริปต์แพ็กเกจ Store ตัวจริง (`build/make-store-msix.ps1`; WACK ยังไม่ได้รัน: ต้องสิทธิ์ admin ให้ Ken รัน)
 - [x] ขั้น 3 รายการฟังก์ชันทั้งหมด
 - [x] ขั้น 4 เทสต์ไฟล์จริง (CorpusFunctionRoundTripTests; บั๊กที่เจอ B-001, B-002 ใน docs/audit/findings.md)
-- [x] ขั้น 5 สคริปต์ qpdf/veraPDF
+- [x] ขั้น 5 สคริปต์ qpdf/veraPDF (ดึง XML ที่ฝังใน e-Tax เองแล้ว: tools/Interop/ExtractEmbedded)
 - [x] ขั้น 6 เลขหน้าสารบัญคู่มือ
 - [x] ขั้น 6b ปล่อยรุ่นจากไฟล์ที่ทดสอบแล้ว (draft ไม่ build ซ้ำ)
 - [x] ขั้น 7 หน้า Store + ทบทวนกฎ + notices + แผนแก้ด่วน (`docs/store/listing.md`, `docs/audit/notices-check.md`; ยังไม่ได้อ่าน App Developer Agreement เพราะดึงข้อความจาก PDF ไม่ได้)

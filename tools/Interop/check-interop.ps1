@@ -11,6 +11,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $results = New-Object 'System.Collections.Generic.List[object]'
+$interopRoot = $PSScriptRoot
 
 function Add-Result([string]$Check, [string]$Target, [string]$Result, [string]$Detail) {
     $script:results.Add([pscustomobject]@{ Check=$Check; Target=$Target; Result=$Result; Detail=$Detail })
@@ -115,7 +116,36 @@ if ($XmlPath) {
         Test-XmlAgainstSchema $XmlPath $XsdDir $kind
     } else { Add-Result 'XML schema' $XmlPath 'SKIPPED' 'XML file unavailable' }
 } elseif ($ETaxPdf) {
-    Add-Result 'XML schema' (Split-Path -Leaf $ETaxPdf) 'SKIPPED' 'Embedded XML extraction is not supported; pass -XmlPath'
+    $dotnet = Get-Command dotnet -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $dotnet) {
+        Add-Result 'XML schema' (Split-Path -Leaf $ETaxPdf) 'SKIPPED' 'dotnet not found; cannot extract embedded XML'
+    } else {
+        $extractor = Join-Path $interopRoot 'ExtractEmbedded/ExtractEmbedded.csproj'
+        $temp = Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName())
+        try {
+            New-Item -ItemType Directory -Path $temp | Out-Null
+            $output = & $dotnet.Source run --project $extractor --configuration Release -- $ETaxPdf $temp 2>&1
+            if ($LASTEXITCODE -ne 0) {
+                Add-Result 'XML extraction' (Split-Path -Leaf $ETaxPdf) 'FAIL' (($output -join ' ') -replace '[\r\n]+',' ')
+            } else {
+                $xmlFiles = @(Get-ChildItem -LiteralPath $temp -Filter 'embedded-*.xml' -File | Sort-Object Name)
+                if (-not $xmlFiles.Count) {
+                    Add-Result 'XML extraction' (Split-Path -Leaf $ETaxPdf) 'FAIL' 'e-Tax PDF ไม่มี XML แนบ'
+                } else {
+                    foreach ($xmlFile in $xmlFiles) {
+                        $kind = Get-XmlDocumentKind $xmlFile.FullName
+                        if (-not $kind) { Add-Result 'XML extraction' $xmlFile.Name 'FAIL' 'Embedded attachment is not readable XML'; continue }
+                        Add-Result 'XML extraction' $xmlFile.Name 'PASS' 'Extracted readable XML attachment'
+                        Test-XmlAgainstSchema $xmlFile.FullName $XsdDir $kind
+                    }
+                }
+            }
+        } catch {
+            Add-Result 'XML extraction' (Split-Path -Leaf $ETaxPdf) 'FAIL' (($_.Exception.Message) -replace '[\r\n]+',' ')
+        } finally {
+            if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue }
+        }
+    }
 } else {
     Add-Result 'XML schema' 'XML input' 'SKIPPED' 'Pass -XmlPath or -ETaxPdf with extractable XML'
 }
