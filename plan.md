@@ -169,7 +169,7 @@
 - รุ่น Store ผ่านการตรวจของ Microsoft แบบ private audience และติดตั้งจาก Store ได้จริง
 
 ## สถานะ
-- [ ] ขั้น 0 บันทึกแผน
+- [x] ขั้น 0 บันทึกแผน
 - [x] ขั้น 1 จองชื่อ Partner Center (วันจอง: 2026-12-01 "YRK PDF" แบบ MSIX / หมดอายุ: ~2027-03-01, เตือน 2027-02-01) + อีเมล support (Email Routing support@ → Gmail ทำงาน 2026-12-02, catch-all ปิด)
 - [x] ขั้น 2 หน้า About + สนับสนุนในรุ่น Store (ภาพ: tools/WindowRenderer/out-about/ ไม่ commit)
 - [x] ขั้น 2b สคริปต์แพ็กเกจ Store ตัวจริง (`build/make-store-msix.ps1`; WACK ยังไม่ได้รัน: ต้องสิทธิ์ admin ให้ Ken รัน)
@@ -179,7 +179,7 @@
 - [x] ขั้น 6 เลขหน้าสารบัญคู่มือ
 - [x] ขั้น 6b ปล่อยรุ่นจากไฟล์ที่ทดสอบแล้ว (draft ไม่ build ซ้ำ)
 - [x] ขั้น 7 หน้า Store + ทบทวนกฎ + notices + แผนแก้ด่วน (`docs/store/listing.md`, `docs/audit/notices-check.md`; ยังไม่ได้อ่าน App Developer Agreement เพราะดึงข้อความจาก PDF ไม่ได้)
-- [ ] ขั้น 8 VM + รายการทดสอบติดตั้ง
+- [ ] ขั้น 8 VM + รายการทดสอบติดตั้ง (รายการเสร็จแล้วใน `docs/audit/install-matrix.md`; VM ยังไม่สร้าง: VirtualBox ติดตั้งแล้ว, ISO Win11 Enterprise eval en-US อยู่นอก repo)
 - [ ] ขั้น 9 แก้บั๊กจากผู้ใช้ 1.2.6
 - [ ] ขั้น 10 agent เดิน 20–30 เส้นทาง
 - [ ] ขั้น 11 Ken ทดสอบเอง + VM
@@ -190,3 +190,19 @@
 - [ ] ขั้น 16 คู่มือ + หน้าเว็บ + README (commit สำหรับแพ็กเกจ: ____)
 - [ ] ขั้น 17 แพ็กเกจ Store + private audience
 - [ ] ขั้น 18 ปล่อย 1.2.7
+
+## ส่งต่อ (2026-12-02)
+- **ทำถึง:** ช่วง A เสร็จ ยกเว้นการสร้าง VM ของขั้น 8 ผลตรวจแผนจาก Codex รอบ read-only แก้ครบแล้ว (83a74a8 สคริปต์ปล่อยรุ่น, bbb1aea Store ไม่มี Velopack + `-TestSign`, 753b0d3 เทสต์, dc9b6dc About/อีเมล/บีบอัด) และ B-001/B-002 แก้แล้ว (c7c4353) ทุกอย่าง push แล้ว
+- **เทสต์ล่าสุด:** ชุดหลักผ่าน 3941 ข้าม 11, `build/test-release-draft.ps1` ผ่าน 25/25 ส่วนเทสต์ build รุ่น Store ข้ามโดยค่าเริ่มต้น ต้องตั้ง `YRK_RUN_STORE_BUILD_TEST=1` จึงจะรัน
+- **Ken ต้องทำก่อนช่วง B:**
+  - สร้าง VM `Win11-Test` (8 GB, 4 CPU, EFI, 80 GB, TPM + Secure Boot, Guest Additions, snapshot `Clean`)
+  - รัน WACK กับแพ็กเกจ Store ด้วยสิทธิ์ admin
+  - อ่าน App Developer Agreement
+- **ถัดไป:** ช่วง B เริ่มราว 8–15 ธ.ค. หลังรับความเห็นผู้ใช้ 1.2.6 เริ่มจากขั้น 9
+- **ข้อควรระวัง:**
+  - ตอนนี้แพ็กเกจ Store ยังขึ้นเลขรุ่น 1.2.6.0 เพราะ `Directory.Build.props` ยังไม่ขึ้นเป็น 1.2.7 ให้ขึ้นเลขรุ่นตอนโค้ดนิ่งในขั้น 14
+  - การปล่อยรุ่นใช้ `release-draft.ps1` (Snapshot → ทดสอบ feed → Upload → VerifyDraft → Open) เพราะ `release.ps1 -Publish/-FinishDraft` ปิดแล้ว
+  - ใบรับรองทดสอบของ `-TestSign` อยู่ที่ `%LOCALAPPDATA%\YRK-test-cert` ห้าม commit
+  - ประกาศเฉพาะ support@yrklab.com ห้ามประกาศ Gmail ปลายทาง
+  - ชื่อที่จองใน Partner Center หมดอายุราว 2027-03-01
+  - เลขรุ่นใน THIRD-PARTY-NOTICES ที่ล้าสมัยจะแก้ในขั้น 16 (ดู `docs/audit/notices-check.md`)
