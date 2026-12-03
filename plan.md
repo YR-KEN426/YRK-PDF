@@ -198,7 +198,7 @@
 - [x] ขั้น 6 เลขหน้าสารบัญคู่มือ
 - [x] ขั้น 6b ปล่อยรุ่นจากไฟล์ที่ทดสอบแล้ว (draft ไม่ build ซ้ำ)
 - [x] ขั้น 7 หน้า Store + ทบทวนกฎ + notices + แผนแก้ด่วน (`docs/store/listing.md`, `docs/audit/notices-check.md`; App Developer Agreement 8.11 อ่านแล้ว 2026-12-03 สรุปใน `docs/microsoft-store-research.md`)
-- [ ] ขั้น 8 VM + รายการทดสอบติดตั้ง (รายการเสร็จแล้วใน `docs/audit/install-matrix.md`; VM ยังไม่สร้าง: VirtualBox ติดตั้งแล้ว, ISO Win11 Enterprise eval en-US อยู่นอก repo)
+- [ ] ขั้น 8 VM + รายการทดสอบติดตั้ง (รายการเสร็จแล้วใน `docs/audit/install-matrix.md`; VM `Win11-Test` สร้างแล้ว 2026-12-03: user `Tester` ไม่มีรหัสผ่าน, snapshot `Clean` แล้ว; host เปิด Memory Integrity ทำให้ VirtualBox ใช้โหมด NEM ช้า/จอดำเป็นพัก แก้ด้วย reset; ยังเหลือ WACK ในขั้น 11)
 - [ ] ขั้น 9 แก้บั๊กจากผู้ใช้ 1.2.6
 - [x] ขั้น 9b license + ข้อกฎหมาย + คำเตือนในโปรแกรม (B-003 นโยบายความเป็นส่วนตัว) — ทำแล้ว: ตรวจ license (`license-audit.md` + ผลตรวจต่อข้อ 6), A1–A4 หน้า About, B1 หน้าสร้าง Digital ID, B2 หน้าวาดลายเซ็น, E นโยบายความเป็นส่วนตัว (B-003 แก้แล้ว; วันที่ปรับปรุงเป็นตัวยึด `<1.2.7 release date>` อยู่ใน release-checklist), F/F2 README ทั้งสอง; C (ปิดทับ) ใส่ข้อความที่ Ken อนุมัติแล้ว + README ตรงโค้ด; ตัด PdfSharp.WPFonts/Quality/Snippets ออกจาก output ทั้งสองรุ่น; คง Windows SDK DLL (ดูขั้น 16)
 - [ ] ขั้น 10 agent เดิน 20–30 เส้นทาง
