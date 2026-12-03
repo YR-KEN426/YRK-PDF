@@ -401,8 +401,11 @@ Notes:
   `Set-AuthenticodeSignature` with a .pfx, so no Windows SDK is needed. The template goes to vpk through
   `VPK_SIGN_TEMPLATE`, because Windows PowerShell breaks quoted native arguments. Azure Trusted Signing and
   signtool (`VPK_SIGN_PARAMS`, for hardware tokens) are supported too.
-- **Icon:** drawn by `build\make-icon.ps1` (WPF) into `Assets\app.ico`, with BMP frames up to 128 px and a
-  PNG frame at 256 px, as older icon readers expect.
+- **Icon** — `build\make-icon.ps1` uses `build\icon-source.png` to render the red tile with a white Y for
+  `Assets\app.ico` and the 128 px website PNG. It also renders the paper icons for PDF, AI, DWG and DXF.
+  Each ICO has eight DIB frames from 16 to 128 px and a 256 px PNG frame. The four file icons ship in
+  `Assets\` beside the executable and each file type has its own ProgId. Windows uses the executable icon
+  when the corresponding file icon is missing.
 - Next for v1.0: a code-signing certificate, a download site and feed, a win-arm64 build (needs an ARM
   Tesseract), Thai UI text, and an optional MSI for companies.
 

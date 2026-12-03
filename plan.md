@@ -137,9 +137,11 @@
   - `Assets/app.ico` = **แบบ A**: สี่เหลี่ยมมุมมนเต็มกรอบเกือบทั้งหมด (ใน 256: x/y 16–240, รัศมีมุม 52) ไล่สีบน `#F0503F` → ล่าง `#D33626`; ตัว Y **สีขาว** ที่ตัดจากต้นฉบับ: เอาเฉพาะพิกเซลแดงของตัว Y ในกรอบ Y (ต้นฉบับ 1024: ประมาณ x 240–780, y 250–715) alpha = clamp((247 − G) / (247 − 69)) เพื่อตัดพื้นกระดาษ, สีขาวคงเงารอยพับ: ค่าสว่าง = R ของพิกเซล / 235 (ต่ำสุด 0.78); วาง Y กลางไทล์ ขยาย ~1.12 เท่าของขนาดในต้นฉบับ
   - `Assets/file-pdf.ico` = ภาพเดิมทุกอย่าง (กระดาษ + PDF, รวมกฎแถบเรียบตอน < 32 px)
   - `Assets/file-dwg.ico` = เหมือน file-pdf แต่แถบล่างเป็นสี `#0F766E` และคำว่า `DWG` สีขาว Segoe UI Bold ขนาดและตำแหน่งเท่าคำว่า PDF; < 32 px แถบเรียบไม่มีตัวอักษร
+  - **(Ken 2026-12-03) ตัวอักษรตามนามสกุลจริง สีตามกลุ่ม 2 สี:** เพิ่ม `Assets/file-ai.ico` (แถบน้ำเงินกรมเดิม คำว่า `AI`) และ `Assets/file-dxf.ico` (แถบ `#0F766E` คำว่า `DXF`) รวมเป็นไอคอนไฟล์ 4 ตัว; ตัวอักษรต้องไม่ล้นแถบ (DXF/DWG ย่อให้พอดีถ้าจำเป็น)
+  - ต้องแยก ProgId เป็น 4 ตัว (เดิม .pdf/.ai ใช้ร่วม และ .dwg/.dxf ใช้ร่วม): .pdf → ProgId PDF เดิม, .ai → ProgId ใหม่ (ชื่อชนิด "Adobe Illustrator file"), .dwg → ProgId ภาพวาดเดิม, .dxf → ProgId ใหม่ ("DXF drawing"); ตอน Register ให้ลบค่า ProgId เก่าออกจาก `.ai\OpenWithProgids` และ `.dxf\OpenWithProgids` ของเครื่องที่ติดตั้งรุ่นก่อน; Unregister ต้องลบ ProgId ใหม่ทั้งสองด้วย
   - `docs/release-repo/site-src/img/icon.png` (128 px) = แบบ A
 - **โค้ด:** `app.ico` ยังเป็น ApplicationIcon (exe, หน้าต่าง, About, ตัวติดตั้ง Velopack `--icon`, ไทล์ Store ที่ `make-store-msix.ps1`/`make-test-msix.ps1` สร้างจาก ico จะเป็นแบบ A เองโดยไม่ต้องแก้); `file-pdf.ico`/`file-dwg.ico` คัดลอกไปข้าง exe (`Assets\`, Content + CopyToOutput ทั้ง build และ publish ทั้งรุ่น GitHub และ Store); `FileAssociation.Register` ให้ `DefaultIcon` ของ ProgId PDF ชี้ `file-pdf.ico` และ ProgId ภาพวาด ชี้ `file-dwg.ico` (path เต็มในวงเล็บคำพูด) ถ้าไฟล์ไม่มีให้ถอยไปใช้ `"exe",0` แบบเดิม; `ApplicationIcon` ใน Capabilities คง `"exe",0`
-- **เทสต์:** ตามแบบเทสต์ FileAssociation/ผลลัพธ์ build ที่มีอยู่: ico ทั้ง 3 มีครบ 9 ขนาด, ไฟล์ไอคอนไฟล์อยู่ใน output, DefaultIcon ชี้ไอคอนที่ถูกชนิด และ fallback ทำงาน; `make-icon.ps1` รันซ้ำแล้วได้ไฟล์เดิม
+- **เทสต์:** ตามแบบเทสต์ FileAssociation/ผลลัพธ์ build ที่มีอยู่: ico ทั้ง 5 มีครบ 9 ขนาด, ไฟล์ไอคอนไฟล์อยู่ใน output, DefaultIcon ชี้ไอคอนที่ถูกชนิด และ fallback ทำงาน; `make-icon.ps1` รันซ้ำแล้วได้ไฟล์เดิม
 - **ตรวจ:** Claude ดูภาพทุกขนาดบนพื้นสว่าง/มืด; อัปเดต `docs/ARCHITECTURE.md` (ส่วน Icon), `build/brand/README.md`, แถวไอคอนใน `docs/audit/license-audit.md`; ภาพหน้าจอ/เว็บ/คู่มือที่ใช้ไอคอนจะเปลี่ยนตามในขั้น 15–16
 - **ข้อควรรู้:** หลังอัปเดต Windows อาจโชว์ไอคอนเก่าจากแคชสักพัก (มี SHChangeNotify อยู่แล้ว)
 
@@ -214,7 +216,7 @@
 - [ ] ขั้น 8 VM + รายการทดสอบติดตั้ง (รายการเสร็จแล้วใน `docs/audit/install-matrix.md`; VM `Win11-Test` สร้างแล้ว 2026-12-03: user `Tester` ไม่มีรหัสผ่าน, snapshot `Clean` แล้ว; host เปิด Memory Integrity ทำให้ VirtualBox ใช้โหมด NEM ช้า/จอดำเป็นพัก แก้ด้วย reset; ยังเหลือ WACK ในขั้น 11)
 - [ ] ขั้น 9 แก้บั๊กจากผู้ใช้ 1.2.6
 - [x] ขั้น 9b license + ข้อกฎหมาย + คำเตือนในโปรแกรม (B-003 นโยบายความเป็นส่วนตัว) — ทำแล้ว: ตรวจ license (`license-audit.md` + ผลตรวจต่อข้อ 6), A1–A4 หน้า About, B1 หน้าสร้าง Digital ID, B2 หน้าวาดลายเซ็น, E นโยบายความเป็นส่วนตัว (B-003 แก้แล้ว; วันที่ปรับปรุงเป็นตัวยึด `<1.2.7 release date>` อยู่ใน release-checklist), F/F2 README ทั้งสอง; C (ปิดทับ) ใส่ข้อความที่ Ken อนุมัติแล้ว + README ตรงโค้ด; ตัด PdfSharp.WPFonts/Quality/Snippets ออกจาก output ทั้งสองรุ่น; คง Windows SDK DLL (ดูขั้น 16)
-- [ ] ขั้น 9c ไอคอนโปรแกรมแบบ A + ไอคอนไฟล์ PDF/DWG แยก
+- [x] ขั้น 9c ไอคอนโปรแกรมแบบ A + ไอคอนไฟล์ PDF/DWG แยก
 - [ ] ขั้น 10 agent เดิน 20–30 เส้นทาง
 - [ ] ขั้น 11 Ken ทดสอบเอง + VM
 - [ ] ขั้น 12 เปิดในโปรแกรมอื่น + qpdf/veraPDF

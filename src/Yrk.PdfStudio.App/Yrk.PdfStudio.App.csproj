@@ -58,6 +58,8 @@
 
   <ItemGroup>
     <Resource Include="Assets\app.ico" />
+    <None Update="Assets\file-pdf.ico;Assets\file-ai.ico;Assets\file-dwg.ico;Assets\file-dxf.ico"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Resource Include="Assets\yrk-lab-slogan.png" />
     <Resource Include="Assets\promptpay.jpg" />
     <!-- Sarabun (SIL OFL), embedded whole in forms with Thai fields for viewers that redraw them (Imaging\FormFonts). -->
