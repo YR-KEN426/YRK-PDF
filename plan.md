@@ -228,7 +228,7 @@
 - [ ] ขั้น 18 ปล่อย 1.2.7
 
 ## ส่งต่อ (2026-12-03)
-- **ทำถึง:** ช่วง A เสร็จ (ขั้น 0–7) + ขั้น 9b เสร็จ (license, ข้อความกฎหมาย/คำเตือนในโปรแกรม, นโยบายความเป็นส่วนตัว B-003, README) push แล้วถึง 71c0f63; ขั้น 8 สร้าง VM แล้ว (b7fa0e5)
+- **ทำถึง:** ช่วง A เสร็จ (ขั้น 0–7) + ขั้น 9b เสร็จ (license, ข้อความกฎหมาย/คำเตือนในโปรแกรม, นโยบายความเป็นส่วนตัว B-003, README) push แล้วถึง 71c0f63; ขั้น 8 สร้าง VM แล้ว (b7fa0e5); ขั้น 9c ไอคอนโปรแกรมแบบ A + ไอคอนไฟล์ PDF/AI/DWG/DXF แยก ProgId 4 ตัว เสร็จและ push แล้ว (abdaa98, 9fa5ff5) ยังต้องเช็กบน VM ในขั้น 11 ว่า Explorer ขึ้นไอคอนไฟล์ใหม่และอัปเดตจากรุ่นเก่าแล้ว .ai/.dxf ไม่ค้าง ProgId เดิม; ภาพหน้าจอ/เว็บ/คู่มือที่มีไอคอนเก่าเปลี่ยนในขั้น 15–16 (สร้างไอคอนใหม่ด้วย `build/make-icon.ps1`)
 - **เทสต์ล่าสุด:** ชุดหลักผ่าน 3941 ข้าม 11 (ก่อน 9b) + `PdfSharpOutputTests` ใหม่ผ่าน, `build/test-release-draft.ps1` ผ่าน 25/25, `build/check-licenses.ps1` ผ่าน (13 แพ็กเกจใน allowlist), `build/export-privacy.ps1 -Check` ผ่าน; เทสต์ build รุ่น Store ต้องตั้ง `YRK_RUN_STORE_BUILD_TEST=1`
 - **VM:** `Win11-Test` user `Tester` (ไม่มีรหัสผ่าน) snapshot `Clean` แล้ว ยังไม่ยืนยันว่า Guest Additions ลงสำเร็จ (เปิดครั้งหน้าลองลากขยายหน้าต่าง ถ้าจอไม่ขยายให้ลงแล้วถ่าย Clean ใหม่) host เปิด Memory Integrity → VirtualBox ใช้โหมด NEM ช้า จอดำเป็นพัก แก้ด้วย `VBoxManage controlvm Win11-Test reset` การปิด Memory Integrity Ken ตัดสินใจและทำเอง
 - **Ken ค้างทำ (ไม่บล็อกช่วง B):** แก้หน้า GitHub Sponsors ตาม F2 ใน `docs/audit/legal-text-draft.md`; เช็ก Ko-fi ว่าไม่เปิด Goal/Shop/Membership; ถ้าได้ ให้ผู้รู้กฎหมายดูข้อความลายเซ็นอิเล็กทรอนิกส์/e-Tax และข้อ 2.a license Windows SDK ก่อนขั้น 17; รัน WACK บน VM ในขั้น 11
