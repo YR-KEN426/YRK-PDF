@@ -4,6 +4,7 @@
         Title="Create signature"
         Width="580"
         SizeToContent="Height"
+        MaxHeight="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Height}"
         ResizeMode="NoResize"
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
@@ -11,96 +12,106 @@
         Background="{DynamicResource SurfaceBrush}"
         FontFamily="{StaticResource UiFont}"
         TextOptions.TextFormattingMode="Display">
-    <StackPanel Margin="20">
-        <TextBlock Text="Create your signature" FontSize="16" FontWeight="SemiBold" />
-        <TextBlock Text="Draw it, type your name, or use a photo of your signature on white paper."
-                   Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,4,0,12" TextWrapping="Wrap" />
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel>
+                <TextBlock Text="Create your signature" FontSize="16" FontWeight="SemiBold" />
+                <TextBlock Text="Draw it, type your name, or use a photo of your signature on white paper."
+                           Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,4,0,12" TextWrapping="Wrap" />
 
-        <TabControl x:Name="Modes" Height="320" SelectionChanged="OnInputChanged">
-            <TabItem Header="Draw">
-                <Grid Margin="8">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1" Background="{DynamicResource PaperBrush}">
-                        <Grid>
-                            <Line X1="24" X2="500" Y1="130" Y2="130" Stroke="{DynamicResource SignatureCanvasBorderBrush}" StrokeDashArray="4 3" IsHitTestVisible="False" />
-                            <InkCanvas x:Name="Ink" Background="Transparent" StrokeCollected="OnStrokeCollected" />
+                <TextBlock Text="An image signature is a picture on the page and does not protect the document from changes; use a Digital ID for a verifiable signature. Use only your own signature and stamp images, or ones you are authorised to use."
+                           TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" Margin="0,0,0,12" />
+
+                <TabControl x:Name="Modes" Height="320" SelectionChanged="OnInputChanged">
+                    <TabItem Header="Draw">
+                        <Grid Margin="8">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1" Background="{DynamicResource PaperBrush}">
+                                <Grid>
+                                    <Line X1="24" X2="500" Y1="130" Y2="130" Stroke="{DynamicResource SignatureCanvasBorderBrush}" StrokeDashArray="4 3" IsHitTestVisible="False" />
+                                    <InkCanvas x:Name="Ink" Background="Transparent" StrokeCollected="OnStrokeCollected" />
+                                </Grid>
+                            </Border>
+                            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0">
+                                <TextBlock Text="Ink:" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <RadioButton x:Name="BlackInk" Content="Black" IsChecked="True" Margin="0,0,12,0" VerticalAlignment="Center" Checked="OnInkColorChanged" />
+                                <RadioButton x:Name="BlueInk" Content="Blue" VerticalAlignment="Center" Checked="OnInkColorChanged" />
+                                <Button Content="Clear" Style="{StaticResource SecondaryButton}" Margin="24,0,0,0" Padding="12,3" Click="OnClearInk" />
+                            </StackPanel>
                         </Grid>
-                    </Border>
-                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0">
-                        <TextBlock Text="Ink:" VerticalAlignment="Center" Margin="0,0,8,0" />
-                        <RadioButton x:Name="BlackInk" Content="Black" IsChecked="True" Margin="0,0,12,0" VerticalAlignment="Center" Checked="OnInkColorChanged" />
-                        <RadioButton x:Name="BlueInk" Content="Blue" VerticalAlignment="Center" Checked="OnInkColorChanged" />
-                        <Button Content="Clear" Style="{StaticResource SecondaryButton}" Margin="24,0,0,0" Padding="12,3" Click="OnClearInk" />
-                    </StackPanel>
-                </Grid>
-            </TabItem>
+                    </TabItem>
 
-            <TabItem Header="Type">
-                <Grid Margin="8">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-                    <TextBox x:Name="TypedName" AutomationProperties.Name="Name" Padding="6,5" TextChanged="OnInputChanged" />
-                    <ListBox x:Name="FontList" AutomationProperties.Name="Font" Grid.Row="1" Margin="0,8,0,0" SelectionChanged="OnInputChanged"
-                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <StackPanel Margin="4,2" Background="{DynamicResource PaperBrush}">
-                                    <TextBlock Text="{Binding Text, ElementName=TypedName, TargetNullValue=Your name, FallbackValue=Your name}"
-                                               Foreground="{DynamicResource PaperTextBrush}" FontFamily="{Binding}" FontSize="26" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="{Binding Source}" FontSize="10" Foreground="{DynamicResource PaperTextBrush}" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                </Grid>
-            </TabItem>
-
-            <TabItem Header="Import">
-                <Grid Margin="8">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <StackPanel Orientation="Horizontal">
-                        <Button Content="Choose file…" Style="{StaticResource SecondaryButton}" Click="OnChooseImage" />
-                        <TextBlock Text="PNG or JPG (paper removed automatically), SVG or PDF (kept as sharp vector lines)." Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="360"
-                                   Foreground="{DynamicResource SecondaryTextBrush}" />
-                    </StackPanel>
-                    <Border Grid.Row="1" Margin="0,8,0,0" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1" Background="{DynamicResource PaperBrush}">
-                        <Grid>
-                            <Image x:Name="ImportedPreview" Stretch="Uniform" Margin="12" />
-                            <ScrollViewer x:Name="ImportTips" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="12">
-                                <StackPanel>
-                                    <TextBlock Text="Tips for a good signature photo" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{DynamicResource PaperTextBrush}" />
-                                    <TextBlock Text="• Sign with a dark pen (blue or black) on plain white paper" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource PaperTextBrush}" />
-                                    <TextBlock Text="• Shoot straight on in good light, with no hand or phone shadow over the signature" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource PaperTextBrush}" />
-                                    <TextBlock Text="• Let the signature fill about half the photo; no need to crop" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource PaperTextBrush}" />
-                                    <TextBlock Text="• Send the photo to this PC at original quality. The paper is removed and trimmed for you." Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource PaperTextBrush}" />
-                                </StackPanel>
-                            </ScrollViewer>
+                    <TabItem Header="Type">
+                        <Grid Margin="8">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <TextBox x:Name="TypedName" AutomationProperties.Name="Name" Padding="6,5" TextChanged="OnInputChanged" />
+                            <ListBox x:Name="FontList" AutomationProperties.Name="Font" Grid.Row="1" Margin="0,8,0,0" SelectionChanged="OnInputChanged"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="4,2" Background="{DynamicResource PaperBrush}">
+                                            <TextBlock Text="{Binding Text, ElementName=TypedName, TargetNullValue=Your name, FallbackValue=Your name}"
+                                                       Foreground="{DynamicResource PaperTextBrush}" FontFamily="{Binding}" FontSize="26" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Source}" FontSize="10" Foreground="{DynamicResource PaperTextBrush}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
                         </Grid>
-                    </Border>
-                    <TextBlock x:Name="ImportFailure" Grid.Row="2" Visibility="Collapsed" Margin="0,8,0,0" TextWrapping="Wrap"
-                               Text="Couldn't remove the paper well. Try again in good light with no shadow."
-                               Foreground="{DynamicResource SecondaryTextBrush}" />
-                </Grid>
-            </TabItem>
-        </TabControl>
+                    </TabItem>
 
-        <CheckBox x:Name="RememberBox" Content="Save this signature for next time (stored encrypted on this PC)" IsChecked="True" Margin="0,12,0,0" />
-        <CheckBox x:Name="LockBox" Margin="0,6,0,0">
-            <TextBlock Text="Also lock the document with my Digital ID after signing (proves who signed, shows later changes)" TextWrapping="Wrap" />
-        </CheckBox>
+                    <TabItem Header="Import">
+                        <Grid Margin="8">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="Choose file…" Style="{StaticResource SecondaryButton}" Click="OnChooseImage" />
+                                <TextBlock Text="PNG or JPG (paper removed automatically), SVG or PDF (kept as sharp vector lines)." Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="360"
+                                           Foreground="{DynamicResource SecondaryTextBrush}" />
+                            </StackPanel>
+                            <Border Grid.Row="1" Margin="0,8,0,0" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1" Background="{DynamicResource PaperBrush}">
+                                <Grid>
+                                    <Image x:Name="ImportedPreview" Stretch="Uniform" Margin="12" />
+                                    <ScrollViewer x:Name="ImportTips" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="12">
+                                        <StackPanel>
+                                            <TextBlock Text="Tips for a good signature photo" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{DynamicResource PaperTextBrush}" />
+                                            <TextBlock Text="• Sign with a dark pen (blue or black) on plain white paper" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource PaperTextBrush}" />
+                                            <TextBlock Text="• Shoot straight on in good light, with no hand or phone shadow over the signature" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource PaperTextBrush}" />
+                                            <TextBlock Text="• Let the signature fill about half the photo; no need to crop" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource PaperTextBrush}" />
+                                            <TextBlock Text="• Send the photo to this PC at original quality. The paper is removed and trimmed for you." Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource PaperTextBrush}" />
+                                        </StackPanel>
+                                    </ScrollViewer>
+                                </Grid>
+                            </Border>
+                            <TextBlock x:Name="ImportFailure" Grid.Row="2" Visibility="Collapsed" Margin="0,8,0,0" TextWrapping="Wrap"
+                                       Text="Couldn't remove the paper well. Try again in good light with no shadow."
+                                       Foreground="{DynamicResource SecondaryTextBrush}" />
+                        </Grid>
+                    </TabItem>
+                </TabControl>
 
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+                <CheckBox x:Name="RememberBox" Content="Save this signature for next time (stored encrypted on this PC)" IsChecked="True" Margin="0,12,0,0" />
+                <CheckBox x:Name="LockBox" Margin="0,6,0,0">
+                    <TextBlock Text="Also lock the document with my Digital ID after signing (proves who signed, shows later changes)" TextWrapping="Wrap" />
+                </CheckBox>
+            </StackPanel>
+        </ScrollViewer>
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
             <Button x:Name="UseButton" Content="Use signature" IsDefault="True" Style="{StaticResource PrimaryButton}" IsEnabled="False" Click="OnUse" />
             <Button Content="Cancel" IsCancel="True" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" />
         </StackPanel>
-    </StackPanel>
+    </Grid>
 </Window>

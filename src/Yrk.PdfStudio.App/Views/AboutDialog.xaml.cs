@@ -2,6 +2,10 @@ using System.IO;
 using System.Globalization;
 using System.Text;
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Documents;
+using System.Windows.Input;
+using Yrk.PdfStudio.App.Services;
 using Yrk.PdfStudio.App.ViewModels;
 
 namespace Yrk.PdfStudio.App.Views;
@@ -13,8 +17,14 @@ public partial class AboutDialog : Window
     public AboutDialog(MainViewModel.AboutModel model)
     {
         InitializeComponent();
+        WindowSizing.FitToWorkArea(this);
         _model = model;
         VersionText.Text = Loc.F("Version {0}", model.Version);
+        var legalNotesLabel = Loc.T("Legal notes and limitations");
+        var legalNotesLink = new Hyperlink(new Run(legalNotesLabel)) { Focusable = true };
+        AutomationProperties.SetName(legalNotesLink, legalNotesLabel);
+        legalNotesLink.Click += OnOpenLegalNotes;
+        LegalNotesText.Inlines.Add(legalNotesLink);
         WebsiteText.Inlines.Add(Services.Feedback.WebsiteLink(this));
         SupportEmailText.Inlines.Add(Services.Feedback.SupportEmailLink(this));
         SourceText.Text = model.UpdateSource;
@@ -36,6 +46,20 @@ public partial class AboutDialog : Window
         ShowRestartButton();
 
         NoticesText.Text = Notices();
+    }
+
+    private void OnOpenLegalNotes(object sender, RoutedEventArgs e)
+    {
+        // TODO: Open the legal notes anchor once the guide has that chapter.
+        // Help and F1 open the localized guide in a tab of the main window.
+        var guide = Owner?.InputBindings.OfType<KeyBinding>()
+            .FirstOrDefault(binding => binding.Key == Key.F1 && binding.Modifiers == ModifierKeys.None);
+        if (guide?.Command is not { } command || !command.CanExecute(guide.CommandParameter))
+            return;
+
+        var parameter = guide.CommandParameter;
+        Close();
+        command.Execute(parameter);
     }
 
     private void ShowRestartButton() =>

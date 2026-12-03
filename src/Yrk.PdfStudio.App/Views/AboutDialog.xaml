@@ -11,46 +11,56 @@
         Background="{DynamicResource SurfaceBrush}"
         FontFamily="{StaticResource UiFont}"
         TextOptions.TextFormattingMode="Display">
-    <StackPanel Margin="20">
-        <DockPanel>
-            <Image Source="/Assets/app.ico" Width="56" Height="56" DockPanel.Dock="Left" Margin="0,0,14,0" VerticalAlignment="Top" />
-            <!-- The developer's logo, introducing the maker: the flask with a Y, "YRK LAB" and the slogan -->
-            <Border DockPanel.Dock="Right" Margin="14,0,0,0" VerticalAlignment="Top" Background="{DynamicResource PaperBrush}" Padding="6" CornerRadius="4">
-            <Image Source="/Assets/yrk-lab-slogan.png" Height="104"
-                   RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="YRK LAB" />
-            </Border>
-            <StackPanel>
-                <TextBlock Text="YRK PDF" FontSize="20" FontWeight="SemiBold" />
-                <TextBlock x:Name="VersionText" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,2,0,0" />
-                <TextBlock Text="by Yannakorn Rujikornsupavit (YRK LAB)" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,2,0,0" />
-                <TextBlock Text="© 2026 Yannakorn Rujikornsupavit. All rights reserved." Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,2,0,0" />
-                <WrapPanel Margin="0,2,0,0">
-                    <TextBlock Text="Website:" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,6,0" />
-                    <TextBlock x:Name="WebsiteText" />
-                </WrapPanel>
-                <WrapPanel Margin="0,2,0,0">
-                    <TextBlock Text="Support:" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,6,0" />
-                    <TextBlock x:Name="SupportEmailText" />
-                </WrapPanel>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="20">
+            <DockPanel>
+                <Image Source="/Assets/app.ico" Width="56" Height="56" DockPanel.Dock="Left" Margin="0,0,14,0" VerticalAlignment="Top" />
+                <!-- The developer's logo, introducing the maker: the flask with a Y, "YRK LAB" and the slogan -->
+                <Border DockPanel.Dock="Right" Margin="14,0,0,0" VerticalAlignment="Top" Background="{DynamicResource PaperBrush}" Padding="6" CornerRadius="4">
+                    <Image Source="/Assets/yrk-lab-slogan.png" Height="104"
+                           RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="YRK LAB" />
+                </Border>
+                <StackPanel>
+                    <TextBlock Text="YRK PDF" FontSize="20" FontWeight="SemiBold" />
+                    <TextBlock x:Name="VersionText" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,2,0,0" />
+                    <TextBlock Text="by Yannakorn Rujikornsupavit (YRK LAB)" TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,2,0,0" />
+                    <TextBlock Text="© 2026 Yannakorn Rujikornsupavit. All rights reserved." TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,2,0,0" />
+                </StackPanel>
+            </DockPanel>
+
+            <TextBlock Text="YRK PDF is free and provided &quot;as is&quot;, without warranty of any kind, under the Apache License 2.0. Check the result before you rely on it or share it."
+                       TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" Margin="0,6,0,0" />
+            <TextBlock Text="The names YRK, YRK LAB, YRK PDF and the icon are not covered by the license; modified versions must use their own name and icon. Get official releases only from pdf.yrklab.com or the Microsoft Store."
+                       TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" Margin="0,4,0,0" />
+            <TextBlock Text="You are responsible for having the rights to the documents, signatures and stamps you use with this program."
+                       TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" Margin="0,4,0,0" />
+            <TextBlock x:Name="LegalNotesText" TextWrapping="Wrap" Margin="0,4,0,0" />
+            <WrapPanel Margin="0,8,0,0">
+                <TextBlock Text="Website:" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,6,0" />
+                <TextBlock x:Name="WebsiteText" />
+            </WrapPanel>
+            <WrapPanel Margin="0,2,0,0">
+                <TextBlock Text="Support:" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,6,0" />
+                <TextBlock x:Name="SupportEmailText" />
+            </WrapPanel>
+
+            <TextBlock Text="Updates" FontWeight="SemiBold" Margin="0,18,0,4" />
+            <TextBlock x:Name="SourceText" TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}" />
+            <CheckBox x:Name="AutoCheckBox" Content="Check for updates automatically" Margin="0,8,0,0" />
+            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                <Button x:Name="CheckButton" Content="Check for updates now" Style="{StaticResource SecondaryButton}" Click="OnCheckNow" />
+                <Button x:Name="RestartButton" Content="Restart to update" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" Visibility="Collapsed"
+                        Click="OnRestartToUpdate" AutomationProperties.Name="Restart to update" />
             </StackPanel>
-        </DockPanel>
+            <TextBlock x:Name="ResultText" Margin="0,8,0,0" TextWrapping="Wrap" />
 
-        <TextBlock Text="Updates" FontWeight="SemiBold" Margin="0,18,0,4" />
-        <TextBlock x:Name="SourceText" TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}" />
-        <CheckBox x:Name="AutoCheckBox" Content="Check for updates automatically" Margin="0,8,0,0" />
-        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-            <Button x:Name="CheckButton" Content="Check for updates now" Style="{StaticResource SecondaryButton}" Click="OnCheckNow" />
-            <Button x:Name="RestartButton" Content="Restart to update" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" Visibility="Collapsed"
-                    Click="OnRestartToUpdate" AutomationProperties.Name="Restart to update" />
+            <TextBlock Text="Open-source components" FontWeight="SemiBold" Margin="0,18,0,4" />
+            <TextBox x:Name="NoticesText" Height="180" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                     FontSize="11" Padding="6" AutomationProperties.Name="Licenses" />
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+                <Button Content="Close" IsCancel="True" IsDefault="True" Style="{StaticResource PrimaryButton}" />
+            </StackPanel>
         </StackPanel>
-        <TextBlock x:Name="ResultText" Margin="0,8,0,0" TextWrapping="Wrap" />
-
-        <TextBlock Text="Open-source components" FontWeight="SemiBold" Margin="0,18,0,4" />
-        <TextBox x:Name="NoticesText" Height="180" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
-                 FontSize="11" Padding="6" AutomationProperties.Name="Licenses" />
-
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-            <Button Content="Close" IsCancel="True" IsDefault="True" Style="{StaticResource PrimaryButton}" />
-        </StackPanel>
-    </StackPanel>
+    </ScrollViewer>
 </Window>

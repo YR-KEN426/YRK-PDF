@@ -15,7 +15,7 @@
         <StackPanel Margin="20">
             <TextBlock Text="Create a self-signed digital ID" FontSize="16" FontWeight="SemiBold" />
             <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,4,0,14"
-                       Text="Good for internal use. Others will see your identity as unverified unless they trust your ID; for legally recognised signatures use a certificate from a certificate authority." />
+                       Text="A Digital ID you create yourself proves that the document has not changed since it was signed. It suits internal use or recipients who have agreed to it. Its legal effect depends on the signing method and certificate used; for higher assurance, use a certificate from a certificate authority (CA) and ask the recipient which signatures they accept." />
 
             <TextBlock Text="Name" Margin="0,0,0,4" />
             <TextBox x:Name="NameInput" TextChanged="OnInputChanged" Padding="6,4" AutomationProperties.Name="Name" />
