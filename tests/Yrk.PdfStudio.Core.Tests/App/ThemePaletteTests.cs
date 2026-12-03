@@ -19,6 +19,24 @@ public sealed class ThemePaletteTests
     private static string Key(XElement entry) => (string)entry.Attribute(Xaml + "Key")!;
 
     [Fact]
+    public void Bookmark_item_text_and_selection_use_dynamic_theme_resources()
+    {
+        var mainWindow = XDocument.Load(Path.Combine(ThemeTestResources.AppSource, "MainWindow.xaml")).Root!;
+        var wpf = mainWindow.Name.Namespace;
+        var bookmarks = Assert.Single(mainWindow.Descendants(wpf + "TreeView"),
+            tree => (string?)tree.Attribute("ItemsSource") == "{Binding Bookmarks}");
+        var style = Assert.Single(bookmarks.Element(wpf + "TreeView.Resources")!.Elements(wpf + "Style"));
+        var foreground = Assert.Single(style.Elements(wpf + "Setter"),
+            setter => (string?)setter.Attribute("Property") == "Foreground");
+        Assert.Equal("{DynamicResource TextBrush}", (string?)foreground.Attribute("Value"));
+        var selected = Assert.Single(style.Descendants(wpf + "Trigger"),
+            trigger => (string?)trigger.Attribute("Property") == "IsSelected");
+        var background = Assert.Single(selected.Elements(wpf + "Setter"),
+            setter => (string?)setter.Attribute("Property") == "Background");
+        Assert.Equal("{DynamicResource CheckedBrush}", (string?)background.Attribute("Value"));
+    }
+
+    [Fact]
     public void Theme_key_sets_match_exactly_and_fixed_keys_are_disjoint()
     {
         var keys = ThemeTestResources.PaletteNames.ToDictionary(p => p, p => Entries(p).Select(Key).ToArray());

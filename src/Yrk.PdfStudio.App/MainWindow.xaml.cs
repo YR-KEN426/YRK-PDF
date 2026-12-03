@@ -1262,7 +1262,10 @@ public partial class MainWindow : Window
         {
             var remove = new Button
             {
-                Content = new TextBlock { Text = "", FontFamily = (FontFamily)FindResource("IconFont"), FontSize = 12 },
+                Content = ThemeResources.Apply(new TextBlock
+                {
+                    Text = "", FontFamily = (FontFamily)FindResource("IconFont"), FontSize = 12,
+                }, (TextBlock.ForegroundProperty, "TextBrush")),
                 Style = (Style)FindResource("ToolbarButton"),
                 ToolTip = "Delete this saved signature",
                 Margin = new Thickness(12, 0, 0, 0),

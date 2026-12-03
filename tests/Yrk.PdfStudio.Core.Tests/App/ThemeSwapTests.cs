@@ -1,11 +1,15 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using Yrk.PdfStudio.App;
 using Yrk.PdfStudio.App.Controls;
+using Yrk.PdfStudio.App.Services;
 using Yrk.PdfStudio.App.ViewModels;
+using Yrk.PdfStudio.App.Views;
 using Yrk.PdfStudio.Testing;
 using Path = System.Windows.Shapes.Path;
 
@@ -251,7 +255,7 @@ public sealed class ThemeSwapTests
     [Theory]
     [InlineData("light")]
     [InlineData("dark")]
-    public void Signature_canvases_keep_paper_and_document_ink_across_palette_swaps(string theme)
+    public void Signature_photo_tips_follow_theme_while_previews_keep_paper(string theme)
     {
         Sta.Run(() =>
         {
@@ -265,13 +269,23 @@ public sealed class ThemeSwapTests
                 var imported = (Image)window.FindName("ImportedPreview");
                 var canvasBorder = (Border)((Grid)ink.Parent).Parent;
                 var importBorder = (Border)((Grid)imported.Parent).Parent;
+                var tips = (ScrollViewer)window.FindName("ImportTips");
+                var preview = new WriteableBitmap(1, 1, 96, 96, PixelFormats.Bgra32, null);
+                ((TabControl)window.FindName("Modes")).SelectedIndex = 2;
                 foreach (var palette in new[] { "Dark", "Light", "HighContrast" })
                 {
-                    Application.Current.Resources.MergedDictionaries[1] = ThemeTestResources.Load(palette);
+                    var resources = ThemeTestResources.Load(palette);
+                    Application.Current.Resources.MergedDictionaries[1] = resources;
+                    imported.Source = null;
                     WpfTestApp.Layout(window);
                     Assert.Equal(Colors.White, ColorOf(canvasBorder.Background));
-                    Assert.Equal(Colors.White, ColorOf(importBorder.Background));
                     Assert.Equal(Colors.Black, ink.DefaultDrawingAttributes.Color);
+                    Assert.Same(resources["PreviewBackgroundBrush"], importBorder.Background);
+                    Assert.All(((StackPanel)tips.Content).Children.OfType<TextBlock>(),
+                        tip => Assert.Same(resources["TextBrush"], tip.Foreground));
+                    imported.Source = preview;
+                    WpfTestApp.Layout(window);
+                    Assert.Equal(Colors.White, ColorOf(importBorder.Background));
                 }
             }
             finally { window.Close(); WpfTestApp.Pump(); }
@@ -281,6 +295,92 @@ public sealed class ThemeSwapTests
     }
 
     private static Color ColorOf(Brush brush) => Assert.IsType<SolidColorBrush>(brush).Color;
+
+    [Fact]
+    public void Context_menu_and_submenu_surfaces_follow_the_palette()
+    {
+        Sta.Run(() =>
+        {
+            using var app = new WpfTestApp("en", "dark");
+            var child = new MenuItem { Header = "Child", InputGestureText = "Ctrl+C" };
+            var parent = new MenuItem { Header = "Parent", Items = { child } };
+            var menu = new ContextMenu { Items = { parent, new Separator() } };
+            var target = new Button { ContextMenu = menu };
+            var window = new Window { Content = target };
+            try
+            {
+                Show(window);
+                menu.PlacementTarget = target;
+                menu.IsOpen = true;
+                WpfTestApp.Pump();
+                parent.IsSubmenuOpen = true;
+                WpfTestApp.Pump();
+                var submenu = (Popup)parent.Template.FindName("PART_Popup", parent);
+                Assert.True(submenu.IsOpen);
+                foreach (var palette in new[] { "Dark", "Light" })
+                {
+                    var resources = ThemeTestResources.Load(palette);
+                    Application.Current.Resources.MergedDictionaries[1] = resources;
+                    WpfTestApp.Pump();
+                    Assert.Same(resources["SurfaceBrush"], menu.Background);
+                    Assert.Same(resources["SurfaceBrush"], ((Border)submenu.Child).Background);
+                    Assert.Same(resources["TextBrush"], child.Foreground);
+                }
+            }
+            finally { menu.IsOpen = false; window.Close(); WpfTestApp.Pump(); }
+            Assert.Empty(app.Errors);
+            return true;
+        });
+    }
+
+    [Fact]
+    public void Thai_privacy_document_aligns_left()
+    {
+        Sta.Run(() =>
+        {
+            using var app = new WpfTestApp("th");
+            var window = new PrivacyPolicyDialog();
+            try
+            {
+                var document = ((FlowDocumentScrollViewer)window.FindName("PolicyViewer")).Document;
+                Assert.Equal(TextAlignment.Left, document.TextAlignment);
+                Assert.All(document.Blocks.OfType<Paragraph>(), paragraph => Assert.Equal(TextAlignment.Left, paragraph.TextAlignment));
+            }
+            finally { window.Close(); }
+            return true;
+        });
+    }
+
+    [Fact]
+    public void ETax_items_use_the_palette_including_column_headers_and_editors()
+    {
+        Sta.Run(() =>
+        {
+            using var app = new WpfTestApp("en", "dark");
+            var window = new ETaxInvoiceDialog(new ETaxSettings());
+            try
+            {
+                Show(window);
+                var grid = (DataGrid)window.FindName("ItemsGrid");
+                foreach (var palette in new[] { "Dark", "Light" })
+                {
+                    var resources = ThemeTestResources.Load(palette);
+                    Application.Current.Resources.MergedDictionaries[1] = resources;
+                    var header = new DataGridColumnHeader { Style = grid.ColumnHeaderStyle };
+                    var editor = new TextBox { Style = ((DataGridTextColumn)grid.Columns[0]).EditingElementStyle };
+                    Assert.Same(resources["SurfaceBrush"], grid.Background);
+                    Assert.Same(resources["SurfaceBrush"], grid.RowBackground);
+                    Assert.Same(resources["SidebarBrush"], header.Background);
+                    Assert.Same(resources["TextBrush"], header.Foreground);
+                    Assert.Same(resources["SurfaceBrush"], editor.Background);
+                    Assert.Same(resources["TextBrush"], editor.Foreground);
+                }
+            }
+            finally { window.Close(); }
+            return true;
+        });
+    }
+
     private static void Show(Window window)
     {
         window.ShowActivated = false; window.ShowInTaskbar = false;

@@ -107,7 +107,7 @@ public partial class ETaxInvoiceDialog : Window
         FormScrollViewer.ScrollToTop();
     }
 
-    private static DataGridTextColumn Column(string header, string path, DataGridLength width, bool right = false, bool readOnly = false)
+    private DataGridTextColumn Column(string header, string path, DataGridLength width, bool right = false, bool readOnly = false)
     {
         var column = new DataGridTextColumn
         {
@@ -115,6 +115,7 @@ public partial class ETaxInvoiceDialog : Window
             Binding = new Binding(path) { UpdateSourceTrigger = UpdateSourceTrigger.LostFocus },
             Width = width,
             IsReadOnly = readOnly,
+            EditingElementStyle = (Style)FindResource(typeof(TextBox)),
         };
         column.ElementStyle = new Style(typeof(TextBlock))
         {

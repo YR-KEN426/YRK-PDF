@@ -31,6 +31,7 @@ public partial class PrivacyPolicyDialog : Window
             Language = XmlLanguage.GetLanguage(language),
             Tag = UiTranslator.KeepText
         }, (FlowDocument.ForegroundProperty, "TextBrush"), (FlowDocument.BackgroundProperty, "SurfaceBrush"));
+        if (language == Loc.Thai) document.TextAlignment = TextAlignment.Left;
         var lines = text.Replace("\r", "").Split('\n');
         for (var i = 0; i < lines.Length;)
         {

@@ -112,19 +112,24 @@ public partial class DigitalSignDialog : Window
         try
         {
             using var certificate = DigitalIdStore.Open(id, id.IsFile ? PasswordInput.Password : null);
-            var details = new Window
+            var details = ThemeResources.Apply(new Window
             {
                 Owner = this, Title = Loc.T("Certificate details"), Width = 560,
                 SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 ShowInTaskbar = false,
-            };
+            }, (BackgroundProperty, "SurfaceBrush"), (ForegroundProperty, "TextBrush"), (FontFamilyProperty, "UiFont"));
             var panel = new System.Windows.Controls.StackPanel { Margin = new Thickness(20) };
             panel.Children.Add(new System.Windows.Controls.TextBox
             {
                 Text = TrustCertificateDialog.Describe(certificate), IsReadOnly = true,
                 TextWrapping = TextWrapping.Wrap, BorderThickness = new Thickness(0),
             });
-            var export = new System.Windows.Controls.Button { Content = Loc.T("Export certificate (.cer)"), Margin = new Thickness(0,12,0,0) };
+            var export = new System.Windows.Controls.Button
+            {
+                Content = Loc.T("Export certificate (.cer)"),
+                Style = (Style)FindResource("SecondaryButton"),
+                Margin = new Thickness(0, 12, 0, 0),
+            };
             export.Click += (_, _) =>
             {
                 var picker = new SaveFileDialog { Filter = Loc.T("Certificates (*.cer)|*.cer"), DefaultExt = ".cer", AddExtension = true,
