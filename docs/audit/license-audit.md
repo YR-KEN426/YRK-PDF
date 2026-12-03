@@ -49,7 +49,7 @@
 | ตัวติดตั้ง `Setup.exe`, `Update.exe` และ launcher stub | ไบนารี Windows ใน `vpk/1.2.161/vendor/` · GitHub เท่านั้น | MIT ของ vpk · รายการ license ของ Rust crates ในไบนารีรุ่นนี้ยังไม่ได้ยืนยันรายตัว | ใช่ | มี Setup/Update · ไม่มี stub หรือรายการ crates |
 | Visual C++ Redistributable | ตัวติดตั้ง GitHub ขอให้ Windows ติดตั้งหากขาด (`vcredist143-x64`) | เงื่อนไข Microsoft ตามที่ notices ระบุ | ไม่ สำหรับตัวติดตั้ง Microsoft ที่เรียกแยก | มี |
 | Sarabun Regular, Light, Bold | `Assets/Fonts/Sarabun-*.ttf` จาก Cadson Demak / Google Fonts · ทั้งสองสาย | OFL-1.1 (`licenses/sarabun/OFL.txt`) | ใช่ | มีครบทั้ง 3 น้ำหนัก |
-| ฟอนต์ Segoe WP ใน `PdfSharp.WPFonts.dll` | runtime asset จาก PDFsharp 6.2.4 · ทั้งสองสาย | **ยังไม่ทราบเงื่อนไขของฟอนต์ที่ฝัง** · nuspec MIT ครอบคลุมข้อมูลระดับแพ็กเกจ | ใช่ (ให้เก็บประกาศสิทธิ์และตรวจเงื่อนไขฟอนต์) | มี ชื่อฟอนต์ในหมายเหตุ แต่ไม่มีข้อความสิทธิ์ของฟอนต์ |
+| ฟอนต์ Segoe WP ใน `PdfSharp.WPFonts.dll` | อยู่ในแพ็กเกจ PDFsharp 6.2.4 · ตัดออกจากผลลัพธ์ทั้ง GitHub และ Store | เงื่อนไขฟอนต์ที่ฝังอยู่ในข้อ (b) | ไม่ส่งฟอนต์นี้กับโปรแกรม | `THIRD-PARTY-NOTICES.md` ระบุว่าตัดออกแล้ว |
 | `thai-areas.txt` | Resource ฝังใน Core · กรมสรรพากร XMLSchemaV2 จากชุดรหัส TIS 1099 / ISO 3166-2:TH ใน UN/CEFACT | ข้ออนุญาต UN/CEFACT ให้ทำสำเนาและทำอนุพันธ์ตาม notices · **ยังไม่พบข้อความต้นฉบับฉบับเต็มใน repo/cache ที่ตรวจ** | ใช่ (เก็บ copyright UN/CEFACT และที่มา) | มี หัวข้อ Thai area codes |
 | `thai-postcodes.txt` | Resource ฝังใน Core · สร้างจาก `third-party-data/thailand-geography-json/subdistricts.json` 1.3.0 commit `021d18e9a481bc141ea87de4ddeebe843cff2f12` และข้อมูลเสริมของไปรษณีย์ไทย 2 รายการ | MIT สำหรับชุดข้อมูลที่ fork/derive · ที่มาข้อมูลเสริมระบุแล้วแต่ **ยังไม่พบเงื่อนไขเฉพาะสำหรับข้อมูลเสริม** | ใช่ | มี หัวข้อ Thai postal codes และ `licenses/thailand-geography-json-MIT.txt` |
 | `*.traineddata` รวม `osd.traineddata` | tessdata_fast commit `87416418657359cb625c412a48b6e1d6d41c29bd` ตาม `Core/Pdf/Ocr/OcrLanguageData.cs` · ดาวน์โหลดภายหลัง | Apache-2.0 ตาม notices | ไม่ สำหรับไฟล์ที่ต้นทางแจกโดยตรง | มี |
@@ -66,7 +66,7 @@
 ### ธง
 
 - **ไม่พบ GPL, AGPL, LGPL หรือ SSPL ใน nuspec ของแพ็กเกจที่ resolve สำหรับ App/Core และแพ็กเกจที่เป็นต้นทางของไฟล์ที่ส่ง** พบ GPL-2.0 คู่กับ BSD 3 ใน vendor notices ของ `zstd.exe` 1.5.5 ซึ่งใช้ตอน packaging ส่วน **PDFsharp 6.5.0 เป็น AGPL-3.0-only** ทั้งจาก nuspec ที่มีในเครื่องและ THIRD-PARTY-NOTICES.md โครงการล็อก `[6.2.4]` ซึ่งเป็น MIT
-- **ยังยืนยันสิทธิ์หรือรายการส่วนประกอบไม่ครบ** สำหรับฟอนต์ Segoe WP, ฟอนต์ระบบที่อาจฝังในคู่มือ PDF, DLL จาก Windows SDK, ข้ออนุญาต UN/CEFACT ฉบับเต็ม, ข้อมูลเสริมของไปรษณีย์ไทย, ภาพแบรนด์/QR ที่ไม่มีไฟล์สิทธิ์กำกับ, รายการ crates ในไบนารีติดตั้งของ Velopack และรายการชิ้นส่วนภายใน PDFium 159
+- **ยังยืนยันสิทธิ์หรือรายการส่วนประกอบไม่ครบ** สำหรับฟอนต์ระบบที่อาจฝังในคู่มือ PDF, DLL จาก Windows SDK, ข้ออนุญาต UN/CEFACT ฉบับเต็ม, ข้อมูลเสริมของไปรษณีย์ไทย, ภาพแบรนด์/QR ที่ไม่มีไฟล์สิทธิ์กำกับ, รายการ crates ในไบนารีติดตั้งของ Velopack และรายการชิ้นส่วนภายใน PDFium 159
 
 ## ตาราง C · ข้อความนี้อยู่ที่ไหนบ้าง
 
@@ -100,10 +100,10 @@
 3. เพิ่ม **Microsoft.Windows.SDK.NET.Ref 10.0.19041.57** พร้อมชื่อ DLL และ license URL หลังยืนยันเงื่อนไขการแจกจ่าย แจกแจง ID และรุ่นของ .NET/WPF runtime packs กับ apphost ภายใต้แถว .NET เดิม
 4. ระบุ **Velopack และ vpk 1.2.161 เฉพาะ GitHub** รวม launcher stub และประกาศของ Rust crates ที่อยู่ในไบนารีซึ่งแจกจริง
 5. เพิ่ม IBM Plex Sans Thai **OFL-1.1** ให้เห็นว่าใช้ทั้งเว็บและคู่มือ พร้อมให้ฉบับเว็บที่เผยแพร่เข้าถึง copyright และข้อความ OFL ได้ ไฟล์ต้นฉบับอยู่ใน `site-src/fonts/IBM-Plex-OFL.txt` และตรวจฟอนต์ระบบที่ฝังจริงในคู่มือ PDF ก่อนเพิ่มข้อความสิทธิ์ที่เกี่ยวข้อง
-6. เติมที่มาและข้อความสิทธิ์ที่ยืนยันแล้วของ Segoe WP, UN/CEFACT และข้อมูลเสริมของไปรษณีย์ไทย รวบรวมหลักฐานที่มาและสิทธิ์ของภาพแบรนด์/QR สำหรับรายการทรัพย์สิน ส่วนไอคอน YRK PDF ให้ชี้ไปที่ `NOTICE` ของโครงการ
+6. เติมที่มาและข้อความสิทธิ์ที่ยืนยันแล้วของ UN/CEFACT และข้อมูลเสริมของไปรษณีย์ไทย รวบรวมหลักฐานที่มาและสิทธิ์ของภาพแบรนด์/QR สำหรับรายการทรัพย์สิน ส่วนไอคอน YRK PDF ให้ชี้ไปที่ `NOTICE` ของโครงการ
 7. คงหมายเหตุ PDFsharp **6.2.4 MIT / 6.5.0 AGPL-3.0-only** และระบุว่า `osd.traineddata` สำหรับปรับแนวสแกนอยู่ในกลุ่มข้อมูล Tesseract ที่ดาวน์โหลดภายหลัง
 
-## ผลตรวจต่อ (ขั้น 9b ข้อ 6, 2026-12-03) · ตรวจและบันทึกเท่านั้น ยังไม่แก้ csproj หรือ THIRD-PARTY-NOTICES
+## ผลตรวจต่อ (ขั้น 9b ข้อ 6, 2026-12-03)
 
 ### (a) `Microsoft.Windows.SDK.NET.dll` และ `WinRT.Runtime.dll` แจกไปกับโปรแกรมได้หรือไม่
 
@@ -115,9 +115,13 @@
 
 ### (b) `PdfSharp.WPFonts.dll` (ฟอนต์ Segoe WP)
 
-- **ยืนยันแล้ว:** ไฟล์นี้อยู่ใน `lib/net10.0/` ของ PDFsharp 6.2.4 และถูกส่งไปกับ App เพราะ restore ดึง runtime asset ทุกไฟล์ในแพ็กเกจ
+- **ยืนยันแล้ว:** ไฟล์นี้อยู่ใน `lib/net10.0/` ของ PDFsharp 6.2.4 และเคยถูกส่งไปกับ App เพราะ restore ดึง runtime asset ทุกไฟล์ในแพ็กเกจ
 - **ยืนยันแล้ว:** โค้ดของเราไม่ได้ลงทะเบียน font resolver (ค้น `FontResolver` และ `GlobalFontSettings` ใน `src/` ไม่พบ) และใช้ PDFsharp แค่ 3 จุด (`PdfCompressor.cs`, `ScanPdfBuilder.cs`, `ScanViewModel.cs`) ซึ่งใช้ `XImage`/`DrawImage` และอ่าน/เขียนวัตถุ PDF ไม่มีการสร้าง `XFont` หรือ `DrawString` ฟอนต์ในไฟล์ PDF ที่โปรแกรมเขียนมาจาก Sarabun/ฟอนต์ของเอกสารผ่านโค้ดของเราเอง
 - **ยืนยันแล้ว:** ในแพ็กเกจ 6.2.4 มีเพียง `PdfSharp.Quality.dll` และ `PdfSharp.Snippets.dll` (ชุดตัวอย่างและเครื่องมือทดสอบของ PDFsharp) ที่อ้างถึง `PdfSharp.WPFonts` ส่วน `PdfSharp.dll` เอง (ที่ Core อ้าง) ไม่มีข้อความอ้างถึงเลย
 - **ยืนยันแล้ว:** ข้อความสิทธิ์ที่ฝังในฟอนต์ (อ่านจากไบนารี) คือ "© 2010 Microsoft Corporation. All Rights Reserved... You may use this font as permitted by the EULA for the product in which this font is included to display and print content. You may only (i) embed this font in content as permitted by the embedding restrictions included in this font; and (ii) temporarily download this font to a printer or other output device to help print content." ส่วน nuspec ของ PDFsharp ระบุ MIT ระดับแพ็กเกจเท่านั้น README ของแพ็กเกจไม่กล่าวถึงฟอนต์ จึง**ไม่มีหลักฐานว่า MIT ครอบคลุมฟอนต์ Segoe WP** และเงื่อนไข "EULA ของผลิตภัณฑ์ที่ฟอนต์อยู่" ไม่ใช่สิทธิ์แจกจ่ายฟอนต์เป็นไฟล์ต่างหาก
-- **ต้องให้ Ken ตัดสิน:** ยอมให้ส่ง DLL ที่มีฟอนต์ Microsoft ซึ่งสิทธิ์แจกจ่ายไม่ชัดและเราไม่ได้ใช้ ไปกับโปรแกรมต่อไปหรือไม่
-- **แนะนำ:** ตัดออกจากผลลัพธ์ที่ส่ง (ไม่ใช่ตัดแพ็กเกจ) ได้อย่างปลอดภัยในทางโค้ด เพราะ `PdfSharp.dll` ไม่อ้างถึง ทำโดยตั้ง `ExcludeAssets`/ลบไฟล์ในขั้น publish เฉพาะ `PdfSharp.WPFonts.dll` (และ `PdfSharp.Quality.dll`, `PdfSharp.Snippets.dll` ถ้ายืนยันว่าไม่ถูกโหลด) แล้ว**ตรวจก่อนทำจริง**ว่า (1) `dotnet publish` ไม่เหลือไฟล์ที่ deps.json อ้าง (2) เทสต์สแกนเป็น PDF/บีบอัด PDF ผ่านเมื่อไม่มีไฟล์นั้น (3) แก้ประโยคใน `THIRD-PARTY-NOTICES.md` บรรทัด 46–47 ที่ยังบอกว่า DLL นี้ส่งไปด้วย การเปลี่ยนนี้แตะ csproj จึงรอ Ken อนุมัติ
+- **ทำแล้ว** · `Directory.Build.targets` กรอง `PdfSharp.WPFonts.dll`, `PdfSharp.Quality.dll` และ `PdfSharp.Snippets.dll` จากรายการ assembly ที่ SDK ใช้สร้างผลลัพธ์ build, publish และ `deps.json` ทั้ง GitHub และ Store อัปเดต `THIRD-PARTY-NOTICES.md` แล้ว และคง PDFsharp 6.2.4 ในรายการตรวจไลเซนส์
+
+### การตัดสินใจของ Ken (2026-12-03)
+
+- **(a) Windows SDK DLL:** คง `Microsoft.Windows.SDK.NET.dll` และ `WinRT.Runtime.dll` ไว้ (สแกน WinRT ต้องใช้) งานที่ต้องทำอยู่ใน plan.md ขั้น 16: เพิ่มรายการใน `THIRD-PARTY-NOTICES.md` (สัญญา Windows SDK ข้อ 2.a) และให้ผู้รู้กฎหมายอ่านข้อ 2.a ก่อนขั้น 17 ถ้า Ken สะดวก
+- **(b) PdfSharp.WPFonts.dll:** ตัดออก (พร้อม `PdfSharp.Quality.dll`, `PdfSharp.Snippets.dll`) ทั้ง GitHub และ Store — ทำแล้ว ดูหัวข้อ (b) ข้างบน; เทสต์ `PdfSharpOutputTests` ล้มถ้ามีไฟล์เหล่านี้กลับมาใน output

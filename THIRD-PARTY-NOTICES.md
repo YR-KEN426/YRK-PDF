@@ -43,8 +43,8 @@ trademarks of Ko-fi Labs Limited. They are used only to link to the developer's 
 - Text editing embeds subsets of fonts installed on the user's computer into the user's own documents.
   The font's embedding permission (OS/2 fsType) is checked first: "restricted" fonts are never embedded
   (Leelawadee UI is used instead) and "no subsetting" fonts are embedded whole. The program ships one font family,
-  Sarabun in three weights (SIL OFL, which allows embedding and redistribution with its license); `PdfSharp.WPFonts.dll`,
-  part of the PDFsharp package, contains small Segoe WP fonts that PDFsharp can fall back to.
+  Sarabun in three weights (SIL OFL, which allows embedding and redistribution with its license).
+  Both the GitHub and Microsoft Store builds exclude `PdfSharp.WPFonts.dll` and its embedded Segoe WP fonts.
 - Velopack's `Update.exe` and `Setup.exe` are written in Rust. Velopack allows only permissive licenses for
   their crates (MIT, Apache-2.0, BSD, ISC, Zlib, Unicode-3.0, MPL-2.0 and similar, see its `deny.toml`)
   but does not publish a per-crate notice file; one can be generated from its `Cargo.lock` with

@@ -1,4 +1,25 @@
 <Project>
+  <!-- Resolve package assets in every consumer, so App and tests both generate matching deps.json files. -->
+  <PropertyGroup>
+    <UnusedPdfSharpAssemblyPattern>^PdfSharp\.(WPFonts|Quality|Snippets)$</UnusedPdfSharpAssemblyPattern>
+  </PropertyGroup>
+  <Target Name="ExcludeUnusedPdfSharpAssets" AfterTargets="ResolvePackageAssets">
+    <ItemGroup>
+      <_UnusedPdfSharpCandidate Include="@(RuntimeCopyLocalItems);@(ResolvedCompileFileDefinitions)" />
+      <_UnusedPdfSharpAsset Include="@(_UnusedPdfSharpCandidate)"
+          Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(_UnusedPdfSharpCandidate.Filename)', '$(UnusedPdfSharpAssemblyPattern)'))" />
+      <RuntimeCopyLocalItems Remove="@(_UnusedPdfSharpAsset)" />
+      <ResolvedCompileFileDefinitions Remove="@(_UnusedPdfSharpAsset)" />
+    </ItemGroup>
+  </Target>
+  <!-- Publishing with a runtime store or preserved package layout resolves copy-local assets again. -->
+  <Target Name="ExcludeUnusedPdfSharpPublishAssets" AfterTargets="_ComputeResolvedCopyLocalPublishAssets">
+    <ItemGroup>
+      <_ResolvedCopyLocalPublishAssets Remove="@(_ResolvedCopyLocalPublishAssets)"
+          Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(_ResolvedCopyLocalPublishAssets.Filename)', '$(UnusedPdfSharpAssemblyPattern)'))" />
+    </ItemGroup>
+  </Target>
+
   <!-- Stryker.NET only (set YRK_STRYKER=1, see stryker-config.app.json); normal builds are unaffected.
        1) The design-time build of the WPF app project sees the generated *.g.cs files twice (duplicate Compile items).
        2) Stryker compiles the mutated app without honouring StartupObject, so Program.Main and the generated App.Main clash:
