@@ -225,6 +225,7 @@
                     </DataGrid.ColumnHeaderStyle>
                     <DataGrid.RowStyle>
                         <Style TargetType="DataGridRow">
+                            <Setter Property="AutomationProperties.Name" Value="{Binding Description}" />
                             <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
                             <Style.Triggers>
                                 <Trigger Property="IsSelected" Value="True">

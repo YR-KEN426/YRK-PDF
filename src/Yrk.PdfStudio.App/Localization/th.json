@@ -676,6 +676,7 @@
   "Certified as accurate": "รับรองความถูกต้อง",
   "Include today's date": "ใส่วันที่วันนี้",
   "Handwritten signature": "ลายเซ็น",
+  "Saved signature {0}": "ลายเซ็นที่บันทึกไว้ {0}",
   "No signature (sign separately)": "ไม่มีลายเซ็น (เซ็นแยกเอง)",
 
   // --- Digital signatures ----------------------------------------------------------------------

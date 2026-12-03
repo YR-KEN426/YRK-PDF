@@ -13,6 +13,11 @@ namespace Yrk.PdfStudio.App.Services;
 /// </summary>
 public sealed record DigitalId(string Name, string? Issuer, DateTime? NotAfter, string? Thumbprint, string? FilePath)
 {
+    public string AccessibilityName => string.IsNullOrWhiteSpace(Name) || Name.AsSpan().IndexOfAny('\\', '/', ':') >= 0
+        ? Loc.T("Digital ID") : Name;
+
+    public override string ToString() => AccessibilityName;
+
     public bool IsFile => FilePath is not null;
 
     public bool IsExpired => NotAfter < DateTime.Now;

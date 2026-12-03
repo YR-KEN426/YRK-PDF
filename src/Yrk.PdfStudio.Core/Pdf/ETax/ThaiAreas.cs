@@ -3,7 +3,10 @@ using System.Globalization;
 namespace Yrk.PdfStudio.Core.Pdf.ETax;
 
 /// <summary>A province, district or subdistrict and its code.</summary>
-public sealed record ThaiArea(string Code, string Name);
+public sealed record ThaiArea(string Code, string Name)
+{
+    public string AccessibilityName => $"{Code} {Name}";
+}
 
 /// <summary>
 /// Thai provinces (2 digits), districts (4) and subdistricts (6), which the e-Tax XML gives as codes (TIS 1099 and

@@ -26,6 +26,11 @@
 
         <TextBlock Text="Signature" Margin="0,12,0,4" />
         <ComboBox x:Name="SignatureChoice" AutomationProperties.Name="Signature" SelectionChanged="OnOptionsChanged" Height="52">
+            <ComboBox.ItemContainerStyle>
+                <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+                    <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+                </Style>
+            </ComboBox.ItemContainerStyle>
             <ComboBox.ItemTemplate>
                 <DataTemplate>
                     <Grid Height="40">
@@ -34,14 +39,14 @@
                                 <Style TargetType="TextBlock">
                                     <Setter Property="Visibility" Value="Collapsed" />
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding}" Value="{x:Null}">
+                                        <DataTrigger Binding="{Binding Signature}" Value="{x:Null}">
                                             <Setter Property="Visibility" Value="Visible" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
-                        <Image Source="{Binding Image}" HorizontalAlignment="Left" Stretch="Uniform" MaxWidth="200" />
+                        <Image Source="{Binding Signature.Image}" HorizontalAlignment="Left" Stretch="Uniform" MaxWidth="200" />
                     </Grid>
                 </DataTemplate>
             </ComboBox.ItemTemplate>

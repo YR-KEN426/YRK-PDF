@@ -57,6 +57,11 @@
                             <TextBox x:Name="TypedName" AutomationProperties.Name="Name" Padding="6,5" TextChanged="OnInputChanged" />
                             <ListBox x:Name="FontList" AutomationProperties.Name="Font" Grid.Row="1" Margin="0,8,0,0" SelectionChanged="OnInputChanged"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                                        <Setter Property="AutomationProperties.Name" Value="{Binding Source}" />
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
                                         <StackPanel Margin="4,2" Background="{DynamicResource PaperBrush}">

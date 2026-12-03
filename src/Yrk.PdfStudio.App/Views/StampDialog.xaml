@@ -31,6 +31,13 @@
         </DataTemplate>
         <Style x:Key="StampList" TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}">
             <Setter Property="ItemTemplate" Value="{StaticResource StampTile}" />
+            <Setter Property="ItemContainerStyle">
+                <Setter.Value>
+                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                        <Setter Property="AutomationProperties.Name" Value="{Binding Design.Text}" />
+                    </Style>
+                </Setter.Value>
+            </Setter>
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />

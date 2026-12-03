@@ -35,7 +35,8 @@ public partial class DigitalSignDialog : Window
         }
 
         var handwritten = new List<HandwrittenOption> { new(Loc.T("Signer's name (no handwritten signature)"), null) };
-        handwritten.AddRange(signatures.Select(s => new HandwrittenOption(string.Empty, s)));
+        handwritten.AddRange(signatures.Select((signature, index) =>
+            new HandwrittenOption(Loc.F("Saved signature {0}", index + 1), signature)));
         HandwrittenChoice.ItemsSource = handwritten;
         HandwrittenChoice.SelectedItem = handwritten.FirstOrDefault(h => h.Signature?.Id == _settings.HandwrittenId) ?? handwritten[0];
 

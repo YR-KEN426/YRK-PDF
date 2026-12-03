@@ -12,9 +12,9 @@ public partial class CertifiedCopyDialog : Window
     {
         InitializeComponent();
 
-        // null = "no signature"; then the user's saved signatures, newest first.
-        var choices = new List<SavedSignature?> { null };
-        choices.AddRange(signatures);
+        var choices = new List<SignatureOption> { new(Loc.T("No signature (sign separately)"), null) };
+        choices.AddRange(signatures.Select((signature, index) =>
+            new SignatureOption(Loc.F("Saved signature {0}", index + 1), signature)));
         SignatureChoice.ItemsSource = choices;
         SignatureChoice.SelectedIndex = signatures.Count > 0 ? 1 : 0;
 
@@ -28,7 +28,9 @@ public partial class CertifiedCopyDialog : Window
     private CertifiedCopyOptions CurrentOptions => new(
         PurposeInput.Text,
         DateBox.IsChecked == true,
-        (SignatureChoice.SelectedItem as SavedSignature)?.Image);
+        (SignatureChoice.SelectedItem as SignatureOption)?.Signature?.Image);
+
+    private sealed record SignatureOption(string Label, SavedSignature? Signature);
 
     private void OnOptionsChanged(object sender, RoutedEventArgs e) => UpdatePreview();
 

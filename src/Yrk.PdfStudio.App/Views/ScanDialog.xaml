@@ -6,6 +6,12 @@
         Foreground="{DynamicResource TextBrush}"
         Background="{DynamicResource SurfaceBrush}" FontFamily="{StaticResource UiFont}">
     <Window.Resources>
+        <Style x:Key="ScannerItem" TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+            <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+        </Style>
+        <Style x:Key="ScanOptionItem" TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+            <Setter Property="AutomationProperties.Name" Value="{Binding Text}" />
+        </Style>
         <Style x:Key="PresetChip" TargetType="RadioButton" BasedOn="{StaticResource ToolbarButton}">
             <Setter Property="GroupName" Value="ScanPresets"/>
             <Setter Property="Focusable" Value="True"/>
@@ -43,10 +49,12 @@
             <StackPanel>
                 <WrapPanel x:Name="ScannerRow" Margin="0,0,0,8">
                     <TextBlock Text="Scanner" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                    <ComboBox x:Name="Devices" AutomationProperties.Name="Scanner" Width="240" DisplayMemberPath="Name" SelectionChanged="OnDeviceChanged"/>
+                    <ComboBox x:Name="Devices" AutomationProperties.Name="Scanner" Width="240" DisplayMemberPath="Name" SelectionChanged="OnDeviceChanged"
+                              ItemContainerStyle="{StaticResource ScannerItem}"/>
                     <Button Content="Find scanners again" Click="OnFind" Style="{StaticResource ToolbarButton}" Margin="6,0,12,0"/>
                     <TextBlock Text="Paper source" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                    <ComboBox x:Name="Sources" AutomationProperties.Name="Paper source" Width="150" DisplayMemberPath="Text" SelectedValuePath="Value" HorizontalAlignment="Left" SelectionChanged="OnSourceChanged"/>
+                    <ComboBox x:Name="Sources" AutomationProperties.Name="Paper source" Width="150" DisplayMemberPath="Text" SelectedValuePath="Value" HorizontalAlignment="Left" SelectionChanged="OnSourceChanged"
+                              ItemContainerStyle="{StaticResource ScanOptionItem}"/>
                     <Button x:Name="GlassButton" Content="Preview glass" Click="OnGlassPreview" Style="{StaticResource ToolbarButton}" Margin="8,0,0,0"/>
                 </WrapPanel>
                 <WrapPanel x:Name="PresetRow" Margin="0,0,0,8">
@@ -61,7 +69,8 @@
             <Expander x:Name="MoreSettings" Grid.Row="1" Header="More settings" Margin="0,0,0,10">
                 <WrapPanel Margin="0,8,0,0">
                     <TextBlock Text="Color mode" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                    <ComboBox x:Name="Colors" AutomationProperties.Name="Color mode" Width="140" DisplayMemberPath="Text" SelectedValuePath="Value" SelectionChanged="OnColorChanged"/>
+                    <ComboBox x:Name="Colors" AutomationProperties.Name="Color mode" Width="140" DisplayMemberPath="Text" SelectedValuePath="Value" SelectionChanged="OnColorChanged"
+                              ItemContainerStyle="{StaticResource ScanOptionItem}"/>
                     <TextBlock Text="DPI" VerticalAlignment="Center" Margin="12,0,8,0"/><ComboBox x:Name="Dpi" AutomationProperties.Name="DPI" Width="80"/>
                     <TextBlock Text="Paper size" VerticalAlignment="Center" Margin="12,0,8,0"/>
                     <ComboBox x:Name="PaperSize" AutomationProperties.Name="Paper size" Width="250" SelectedValuePath="Tag" SelectionChanged="OnPaperChanged"/>
@@ -86,6 +95,7 @@
                                  ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                  AllowDrop="True" PreviewMouseLeftButtonDown="OnDragStart" PreviewMouseMove="OnDragMove" Drop="OnDrop">
                             <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                                <Setter Property="AutomationProperties.Name" Value="{Binding PageLabel}"/>
                                 <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}"/>
                             </Style></ListBox.ItemContainerStyle>
                             <ListBox.ItemTemplate><DataTemplate>

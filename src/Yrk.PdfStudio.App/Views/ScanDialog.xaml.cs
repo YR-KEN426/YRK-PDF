@@ -132,6 +132,7 @@ public partial class ScanDialog : Window
         ShowPaperSizes();
         UpdateCropNumbers();
         UpdateEmptyHint();
+        foreach (var page in _model.Pages) page.RefreshPageLabel();
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)

@@ -73,6 +73,18 @@
             <TextBlock DockPanel.Dock="Top" Text="Changes" FontWeight="SemiBold" Margin="10,8,10,4" />
             <ListBox x:Name="RegionList" ItemsSource="{Binding Regions}" BorderThickness="0" Background="Transparent"
                      SelectionChanged="OnRegionSelected" AutomationProperties.Name="Changed areas">
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                        <Setter Property="AutomationProperties.Name">
+                            <Setter.Value>
+                                <MultiBinding StringFormat="{}{0}: {1}">
+                                    <Binding Path="Number" />
+                                    <Binding Path="Description" />
+                                </MultiBinding>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
                 <ListBox.ItemTemplate>
                     <DataTemplate DataType="{x:Type vm:CompareRegionViewModel}">
                         <StackPanel Orientation="Horizontal" Margin="2,3">

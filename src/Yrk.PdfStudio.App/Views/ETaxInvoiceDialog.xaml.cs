@@ -294,13 +294,22 @@ public partial class ETaxInvoiceDialog : Window
     /// <summary>One row of the items table, as typed.</summary>
     public sealed class ItemRow : INotifyPropertyChanged
     {
+        private string _description = string.Empty;
         private string _quantity = "1";
         private string _unitPrice = string.Empty;
         private string _discount = string.Empty;
 
         public event PropertyChangedEventHandler? PropertyChanged;
 
-        public string Description { get; set; } = string.Empty;
+        public string Description
+        {
+            get => _description;
+            set
+            {
+                _description = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Description)));
+            }
+        }
 
         public string Unit { get; set; } = string.Empty;
 

@@ -639,5 +639,16 @@ public sealed class ScanPageEntry(ScanSessionPage page) : ObservableObject
     private string _blank = string.Empty;
     public string Blank { get => _blank; set => SetProperty(ref _blank, value); }
     private int _number;
-    public int Number { get => _number; set => SetProperty(ref _number, value); }
+    public int Number
+    {
+        get => _number;
+        set
+        {
+            if (SetProperty(ref _number, value)) RefreshPageLabel();
+        }
+    }
+
+    public string PageLabel => Loc.F("Page {0}", Number);
+
+    internal void RefreshPageLabel() => OnPropertyChanged(nameof(PageLabel));
 }

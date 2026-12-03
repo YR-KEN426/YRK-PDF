@@ -1111,6 +1111,11 @@
                                     <MenuItem Header="Delete pages" Click="OnDeletePages" InputGestureText="Del" />
                                 </ContextMenu>
                             </ListBox.ContextMenu>
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                                    <Setter Property="AutomationProperties.Name" Value="{Binding Number}" />
+                                </Style>
+                            </ListBox.ItemContainerStyle>
                             <ListBox.ItemTemplate>
                                 <DataTemplate DataType="{x:Type vm:PageViewModel}">
                                     <StackPanel Margin="0,6">
@@ -1141,6 +1146,18 @@
                             <ListBox x:Name="CommentList" AutomationProperties.Name="Comments" ItemsSource="{Binding Comments}" SelectedItem="{Binding SelectedComment}"
                                      Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                                        <Setter Property="AutomationProperties.Name">
+                                            <Setter.Value>
+                                                <MultiBinding StringFormat="{}{0}, {1}">
+                                                    <Binding Path="KindLabel" />
+                                                    <Binding Path="PageLabel" />
+                                                </MultiBinding>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
                                 <ListBox.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:CommentViewModel}">
                                         <StackPanel Margin="2,4">
@@ -1181,6 +1198,11 @@
                             <ListBox ItemsSource="{Binding Signatures}" BorderThickness="0" Background="Transparent"
                                      HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                      AutomationProperties.Name="Signatures">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                                        <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
                                 <ListBox.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:SignatureInfoViewModel}">
                                         <StackPanel Margin="0,6">
@@ -1246,6 +1268,11 @@
                             <Grid>
                                 <ListBox ItemsSource="{Binding Layers}" BorderThickness="0" Background="Transparent" HorizontalContentAlignment="Stretch"
                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Layers">
+                                    <ListBox.ItemContainerStyle>
+                                        <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                                            <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+                                        </Style>
+                                    </ListBox.ItemContainerStyle>
                                     <ListBox.ItemTemplate>
                                         <DataTemplate DataType="{x:Type vm:LayerViewModel}">
                                             <CheckBox Margin="{Binding Indent}" IsChecked="{Binding IsVisible}" IsEnabled="{Binding CanToggle}"
@@ -1283,10 +1310,11 @@
                     </TabItem>
                     <TabItem Header="Bookmarks" Tag="&#xE8A4;">
                         <Grid>
-                            <TreeView ItemsSource="{Binding Bookmarks}" Background="Transparent" BorderThickness="0"
+                            <TreeView ItemsSource="{Binding Bookmarks}" Background="Transparent" BorderThickness="0" AutomationProperties.Name="Bookmarks"
                                       SelectedItemChanged="OnBookmarkSelected">
                                 <TreeView.Resources>
                                     <Style TargetType="TreeViewItem">
+                                        <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
                                         <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
                                         <Setter Property="FocusVisualStyle" Value="{StaticResource ControlFocus}" />
                                         <Setter Property="Template">
@@ -1365,6 +1393,11 @@
                             <ListBox x:Name="ReadingMarkList" AutomationProperties.Name="Reading marks" ItemsSource="{Binding ReadingMarks}"
                                      Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                                        <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
                                 <ListBox.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:ReadingMarkViewModel}">
                                         <Border Background="Transparent" Padding="2,6" MouseLeftButtonUp="OnReadingMarkClick">

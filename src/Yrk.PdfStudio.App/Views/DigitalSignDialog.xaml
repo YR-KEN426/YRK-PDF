@@ -26,6 +26,11 @@
 
                 <TextBlock Text="Digital ID" Margin="0,0,0,4" />
                 <ListBox x:Name="IdList" Height="150" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="OnIdSelectionChanged" AutomationProperties.Name="Digital IDs">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                            <Setter Property="AutomationProperties.Name" Value="{Binding AccessibilityName}" />
+                        </Style>
+                    </ListBox.ItemContainerStyle>
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Margin="2,3">
@@ -84,6 +89,11 @@
                 <TextBlock Text="Appearance" Margin="0,14,0,4" />
                 <RadioButton x:Name="VisibleOption" Content="Show the signature on the page (drag a box where it goes)" IsChecked="True" Checked="OnAppearanceChanged" />
                 <ComboBox x:Name="HandwrittenChoice" Height="44" Margin="20,6,0,0" AutomationProperties.Name="Handwritten signature">
+                    <ComboBox.ItemContainerStyle>
+                        <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+                            <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+                        </Style>
+                    </ComboBox.ItemContainerStyle>
                     <ComboBox.ItemTemplate>
                         <DataTemplate>
                             <Grid Height="34">

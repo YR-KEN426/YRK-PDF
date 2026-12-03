@@ -16,6 +16,11 @@
         </WrapPanel>
         <Grid KeyboardNavigation.TabIndex="0" KeyboardNavigation.TabNavigation="Local">
             <ListBox x:Name="CertificateList" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="My trusted certificates">
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                        <Setter Property="AutomationProperties.Name" Value="{Binding Description}" />
+                    </Style>
+                </ListBox.ItemContainerStyle>
                 <ListBox.ItemTemplate>
                     <DataTemplate><TextBlock Text="{Binding Description}" TextWrapping="Wrap" Margin="4,6" /></DataTemplate>
                 </ListBox.ItemTemplate>

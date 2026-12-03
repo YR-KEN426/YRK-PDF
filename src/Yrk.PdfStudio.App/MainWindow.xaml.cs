@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.IO;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
@@ -1258,6 +1259,7 @@ public partial class MainWindow : Window
     private void OnSignButtonClick(object sender, RoutedEventArgs e)
     {
         var menu = new ContextMenu { PlacementTarget = (UIElement)sender, Placement = PlacementMode.Bottom };
+        var number = 0;
         foreach (var signature in _viewModel.SavedSignatures)
         {
             var remove = new Button
@@ -1281,7 +1283,9 @@ public partial class MainWindow : Window
             DockPanel.SetDock(remove, Dock.Right);
             header.Children.Add(remove);
             header.Children.Add(new Image { Source = signature.Image, Height = 36, MaxWidth = 180, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Left });
-            menu.Items.Add(new MenuItem { Header = header, Command = _viewModel.PlaceSignatureCommand, CommandParameter = signature });
+            var item = new MenuItem { Header = header, Command = _viewModel.PlaceSignatureCommand, CommandParameter = signature };
+            AutomationProperties.SetName(item, Loc.F("Saved signature {0}", ++number));
+            menu.Items.Add(item);
         }
 
         if (_viewModel.SavedSignatures.Count > 0)
@@ -1722,14 +1726,16 @@ public partial class MainWindow : Window
     {
         foreach (var file in Services.RecentFiles.Items)
         {
-            menu.Items.Add(new MenuItem
+            var item = new MenuItem
             {
                 Header = file.Name.Replace("_", "__", StringComparison.Ordinal), // Not an access key.
                 ToolTip = file.Path,
                 Tag = UiTranslator.KeepText,
                 Command = _viewModel.OpenRecentCommand,
                 CommandParameter = file.Path,
-            });
+            };
+            AutomationProperties.SetName(item, file.Name);
+            menu.Items.Add(item);
         }
 
         if (menu.Items.Count == 0)

@@ -21,7 +21,6 @@ public static class UiTranslator
         TextBlock.TextProperty,
         ContentControl.ContentProperty,
         HeaderedContentControl.HeaderProperty,
-        HeaderedItemsControl.HeaderProperty,
         FrameworkElement.ToolTipProperty,
         Window.TitleProperty,
         AutomationProperties.NameProperty,
@@ -139,6 +138,12 @@ public static class UiTranslator
                 {
                     TranslateProperty(element, property);
                 }
+            }
+
+            // MenuItem adds an owner to HeaderProperty, whose OwnerType remains HeaderedContentControl.
+            if (element is MenuItem item)
+            {
+                TranslateProperty(item, MenuItem.HeaderProperty);
             }
 
             if (element is TextBlock { Inlines.Count: > 0 } block && DependencyPropertyHelper.GetValueSource(block, TextBlock.TextProperty).BaseValueSource == BaseValueSource.Default)
