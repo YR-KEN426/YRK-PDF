@@ -149,6 +149,7 @@
 - หน้าเว็บ `docs/release-repo/site-src` th/en: เปลี่ยนภาพ + ข้อความให้ตรงฟังก์ชันปัจจุบัน แล้ว `build\build-site.ps1`
 - `README.md`, `docs/release-repo/README.md`, `SECURITY.md`, `THIRD-PARTY-NOTICES.md` (ตามผลขั้น 7 และ `license-audit.md` ขั้น 9b; เลขรุ่นต้องตรง csproj ทุกตัว)
 - **ข้อกฎหมายและข้อจำกัด (ต่อจากขั้น 9b) ให้ตรงกันทุกจุดเผยแพร่:**
+  - **TODO จากขั้น 9b:** ลิงก์ "ข้อกฎหมายและข้อจำกัด" ใน About (`AboutDialog.xaml.cs` `OnOpenLegalNotes`) ตอนนี้เปิดต้นคู่มือ เพราะยังไม่มี anchor เมื่อเขียนบทข้อกฎหมายแล้วให้ใส่ anchor ในคู่มือ th/en และให้ลิงก์เปิดไปที่ anchor นั้น (ลบคอมเมนต์ TODO ในโค้ดด้วย)
   - คู่มือ th/en: เพิ่มบท "ข้อกฎหมาย ข้อจำกัด และคำเตือน" (ไม่รับประกัน, license, เครื่องหมายการค้า, ลายเซ็นอิเล็กทรอนิกส์, e-Tax, ปิดทับ, OCR, ลิขสิทธิ์เอกสาร, ดาวน์โหลดเฉพาะจากแหล่งทางการ)
   - หน้าเว็บ th/en: footer ใส่ไม่รับประกัน + เครื่องหมายการค้า + ลิงก์ LICENSE/notices + ลิงก์บทข้อกฎหมาย; เพิ่ม notice ฟอนต์ IBM Plex Sans Thai (OFL) ที่หน้าเว็บใช้; แก้ "licences" ให้สะกดแบบเดียวกันทั้งเว็บ
   - README ทั้งสอง repo และ `docs/store/listing.md`: ประโยคไม่รับประกัน + e-Tax/ลายเซ็นแบบสั้น (Store ห้าม URL ในคำอธิบาย ใช้ช่องลิงก์แทน)
@@ -198,7 +199,7 @@
 - [x] ขั้น 7 หน้า Store + ทบทวนกฎ + notices + แผนแก้ด่วน (`docs/store/listing.md`, `docs/audit/notices-check.md`; App Developer Agreement 8.11 อ่านแล้ว 2026-12-03 สรุปใน `docs/microsoft-store-research.md`)
 - [ ] ขั้น 8 VM + รายการทดสอบติดตั้ง (รายการเสร็จแล้วใน `docs/audit/install-matrix.md`; VM ยังไม่สร้าง: VirtualBox ติดตั้งแล้ว, ISO Win11 Enterprise eval en-US อยู่นอก repo)
 - [ ] ขั้น 9 แก้บั๊กจากผู้ใช้ 1.2.6
-- [ ] ขั้น 9b license + ข้อกฎหมาย + คำเตือนในโปรแกรม (B-003 นโยบายความเป็นส่วนตัว)
+- [ ] ขั้น 9b license + ข้อกฎหมาย + คำเตือนในโปรแกรม (B-003 นโยบายความเป็นส่วนตัว) — ทำแล้ว (รอ Ken ตรวจ): ตรวจ license (`license-audit.md` + ผลตรวจต่อข้อ 6), A1–A4 หน้า About, B1 หน้าสร้าง Digital ID, B2 หน้าวาดลายเซ็น, E นโยบายความเป็นส่วนตัว (B-003 แก้แล้ว; วันที่ปรับปรุงเป็นตัวยึด `<1.2.7 release date>` อยู่ใน release-checklist), F/F2 README ทั้งสอง; **ยังไม่ทำ: C (ปิดทับ) เพราะข้อความไม่ตรงโค้ด รอ Ken ตัดสิน**
 - [ ] ขั้น 10 agent เดิน 20–30 เส้นทาง
 - [ ] ขั้น 11 Ken ทดสอบเอง + VM
 - [ ] ขั้น 12 เปิดในโปรแกรมอื่น + qpdf/veraPDF
