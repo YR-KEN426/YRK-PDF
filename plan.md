@@ -211,14 +211,17 @@
 - [ ] ขั้น 17 แพ็กเกจ Store + private audience
 - [ ] ขั้น 18 ปล่อย 1.2.7
 
-## ส่งต่อ (2026-12-02)
-- **ทำถึง:** ช่วง A เสร็จ ยกเว้นการสร้าง VM ของขั้น 8 ผลตรวจแผนจาก Codex รอบ read-only แก้ครบแล้ว (83a74a8 สคริปต์ปล่อยรุ่น, bbb1aea Store ไม่มี Velopack + `-TestSign`, 753b0d3 เทสต์, dc9b6dc About/อีเมล/บีบอัด) และ B-001/B-002 แก้แล้ว (c7c4353) ทุกอย่าง push แล้ว
-- **เทสต์ล่าสุด:** ชุดหลักผ่าน 3941 ข้าม 11, `build/test-release-draft.ps1` ผ่าน 25/25 ส่วนเทสต์ build รุ่น Store ข้ามโดยค่าเริ่มต้น ต้องตั้ง `YRK_RUN_STORE_BUILD_TEST=1` จึงจะรัน
-- **Ken ต้องทำก่อนช่วง B:**
-  - สร้าง VM `Win11-Test` (8 GB, 4 CPU, EFI, 80 GB, TPM + Secure Boot, Guest Additions, snapshot `Clean`)
-  - รัน WACK กับแพ็กเกจ Store ด้วยสิทธิ์ admin
+## ส่งต่อ (2026-12-03)
+- **ทำถึง:** ช่วง A เสร็จ (ขั้น 0–7) + ขั้น 9b เสร็จ (license, ข้อความกฎหมาย/คำเตือนในโปรแกรม, นโยบายความเป็นส่วนตัว B-003, README) push แล้วถึง 71c0f63; ขั้น 8 สร้าง VM แล้ว (b7fa0e5)
+- **เทสต์ล่าสุด:** ชุดหลักผ่าน 3941 ข้าม 11 (ก่อน 9b) + `PdfSharpOutputTests` ใหม่ผ่าน, `build/test-release-draft.ps1` ผ่าน 25/25, `build/check-licenses.ps1` ผ่าน (13 แพ็กเกจใน allowlist), `build/export-privacy.ps1 -Check` ผ่าน; เทสต์ build รุ่น Store ต้องตั้ง `YRK_RUN_STORE_BUILD_TEST=1`
+- **VM:** `Win11-Test` user `Tester` (ไม่มีรหัสผ่าน) snapshot `Clean` แล้ว ยังไม่ยืนยันว่า Guest Additions ลงสำเร็จ (เปิดครั้งหน้าลองลากขยายหน้าต่าง ถ้าจอไม่ขยายให้ลงแล้วถ่าย Clean ใหม่) host เปิด Memory Integrity → VirtualBox ใช้โหมด NEM ช้า จอดำเป็นพัก แก้ด้วย `VBoxManage controlvm Win11-Test reset` การปิด Memory Integrity Ken ตัดสินใจและทำเอง
+- **Ken ค้างทำ (ไม่บล็อกช่วง B):** แก้หน้า GitHub Sponsors ตาม F2 ใน `docs/audit/legal-text-draft.md`; เช็ก Ko-fi ว่าไม่เปิด Goal/Shop/Membership; ถ้าได้ ให้ผู้รู้กฎหมายดูข้อความลายเซ็นอิเล็กทรอนิกส์/e-Tax และข้อ 2.a license Windows SDK ก่อนขั้น 17; รัน WACK บน VM ในขั้น 11
 - **ถัดไป:** ช่วง B เริ่มราว 8–15 ธ.ค. หลังรับความเห็นผู้ใช้ 1.2.6 เริ่มจากขั้น 9
+- **งานกฎหมายที่ยกไปขั้น 16:** เลขรุ่นใน THIRD-PARTY-NOTICES (ACadSharp 3.8.35, PDFium 159.0.8152, Mvvm 8.4.2, Pkcs 10.0.15), notice ไฟล์ Windows SDK, notice ฟอนต์ IBM Plex Sans Thai (OFL), บทข้อกฎหมายในคู่มือ + anchor ให้ลิงก์ A4 ใน About, footer เว็บ, ข้อความหน้า Store, ติ๊กตาราง C ใน `docs/audit/license-audit.md` ให้ครบ, จัดบรรทัด NOTICE ที่ตัดแปลกในหน้า About; เทียบปลายทางเครือข่ายซ้ำ (I-09/S-11) กับนโยบายความเป็นส่วนตัว
 - **ข้อควรระวัง:**
+  - วันที่ปรับปรุงนโยบายความเป็นส่วนตัวเป็นตัวยึด `<1.2.7 release date>` ต้องกรอกก่อนปล่อย (อยู่ใน release-checklist)
+  - PdfSharp ต้องคงที่ 6.2.4 (MIT; 6.5 เป็น AGPL) แพ็กเกจใหม่ต้องผ่าน `check-licenses.ps1`
+  - ข้อความกฎหมายที่ Claude ร่างไม่ใช่คำปรึกษากฎหมาย Ken ให้ความสำคัญเรื่อง license/กฎหมายสูงสุด
   - ตอนนี้แพ็กเกจ Store ยังขึ้นเลขรุ่น 1.2.6.0 เพราะ `Directory.Build.props` ยังไม่ขึ้นเป็น 1.2.7 ให้ขึ้นเลขรุ่นตอนโค้ดนิ่งในขั้น 14
   - การปล่อยรุ่นใช้ `release-draft.ps1` (Snapshot → ทดสอบ feed → Upload → VerifyDraft → Open) เพราะ `release.ps1 -Publish/-FinishDraft` ปิดแล้ว
   - ใบรับรองทดสอบของ `-TestSign` อยู่ที่ `%LOCALAPPDATA%\YRK-test-cert` ห้าม commit
