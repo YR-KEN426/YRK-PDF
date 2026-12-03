@@ -4,6 +4,7 @@ using System.IO;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Yrk.PdfStudio.App.Services.Backup;
+using Yrk.PdfStudio.Core;
 
 
 namespace Yrk.PdfStudio.App.Services;
@@ -31,8 +32,7 @@ public static class RecentFiles
     public const int MaxCount = 12;
     private static readonly Regex TemporaryFileName = new(@"\A(?:recent(?:-times)?|reader-bookmarks|reading-positions)\.json\.[0-9a-fA-F]{32}\.tmp\z", RegexOptions.CultureInvariant);
 
-    private static readonly string DefaultFilePath = System.IO.Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YRK", "EasyPdf", "recent.json");
+    internal static readonly string DefaultFilePath = System.IO.Path.Combine(UserDataLocation.Root, "recent.json");
 
     // Async-local overrides keep independent app harnesses from sharing either the user's list or each other's list.
     private sealed class TestStorage(string path, Func<DateTimeOffset> utcNow)

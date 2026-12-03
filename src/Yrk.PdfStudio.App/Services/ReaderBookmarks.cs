@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text.Json;
 using Yrk.PdfStudio.App.Services.Backup;
+using Yrk.PdfStudio.Core;
 
 namespace Yrk.PdfStudio.App.Services;
 
@@ -12,8 +13,7 @@ internal static class ReaderBookmarks
 {
     internal const int MaxCount = 200;
     internal const int MaxBookmarksPerFile = 100;
-    internal static string FilePath { get; set; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YRK", "EasyPdf", "reader-bookmarks.json");
+    internal static string FilePath { get; set; } = Path.Combine(UserDataLocation.Root, "reader-bookmarks.json");
 
     private static readonly object Gate = new();
     private sealed record Document(IReadOnlyList<ReaderBookmark> Bookmarks, DateTimeOffset LastUsed);

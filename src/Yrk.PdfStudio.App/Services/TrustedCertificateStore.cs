@@ -1,6 +1,7 @@
 using System.IO;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using Yrk.PdfStudio.Core;
 
 namespace Yrk.PdfStudio.App.Services;
 
@@ -8,13 +9,13 @@ namespace Yrk.PdfStudio.App.Services;
 public sealed class TrustedCertificateStore
 {
     public static TrustedCertificateStore Default { get; } = new();
-    private readonly string _folder;
+    internal string Folder { get; }
     private readonly Action<string> _remove;
     public event EventHandler<EventArgs>? Changed;
 
     public TrustedCertificateStore(string? folder = null, Action<string>? remove = null)
     {
-        _folder = Path.GetFullPath(folder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YRK", "EasyPdf", "TrustedCertificates"));
+        Folder = Path.GetFullPath(folder ?? Path.Combine(UserDataLocation.Root, "TrustedCertificates"));
         _remove = remove ?? (path => Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(path,
             Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs, Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin));
     }
@@ -30,7 +31,7 @@ public sealed class TrustedCertificateStore
     private void CheckFolder()
     {
         // Do not follow junctions or symlinks to files outside this store.
-        for (var dir = new DirectoryInfo(_folder); dir is not null; dir = dir.Parent)
+        for (var dir = new DirectoryInfo(Folder); dir is not null; dir = dir.Parent)
             if (dir.Exists && (dir.Attributes & FileAttributes.ReparsePoint) != 0)
                 throw new IOException("The certificate folder must not be a link.");
     }
@@ -39,8 +40,8 @@ public sealed class TrustedCertificateStore
     {
         CheckFolder();
         var result = new List<X509Certificate2>();
-        if (!Directory.Exists(_folder)) return result;
-        foreach (var path in Directory.EnumerateFiles(_folder, "*.cer"))
+        if (!Directory.Exists(Folder)) return result;
+        foreach (var path in Directory.EnumerateFiles(Folder, "*.cer"))
         {
             try
             {
@@ -59,8 +60,8 @@ public sealed class TrustedCertificateStore
     public void Add(X509Certificate2 certificate)
     {
         CheckFolder();
-        Directory.CreateDirectory(_folder);
-        var path = Path.Combine(_folder, Fingerprint(certificate) + ".cer");
+        Directory.CreateDirectory(Folder);
+        var path = Path.Combine(Folder, Fingerprint(certificate) + ".cer");
         // CreateNew never overwrites an existing user file, including a symlink.
         var bytes = certificate.Export(X509ContentType.Cert);
         if (File.Exists(path))
@@ -98,7 +99,7 @@ public sealed class TrustedCertificateStore
     public void Delete(X509Certificate2 certificate)
     {
         CheckFolder();
-        var path = Path.Combine(_folder, Fingerprint(certificate) + ".cer");
+        var path = Path.Combine(Folder, Fingerprint(certificate) + ".cer");
         if (!File.Exists(path)) return;
         if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) throw new IOException("The certificate file must not be a link.");
         _remove(path);

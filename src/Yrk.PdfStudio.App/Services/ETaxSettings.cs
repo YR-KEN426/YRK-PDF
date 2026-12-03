@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Yrk.PdfStudio.Core;
 using Yrk.PdfStudio.Core.Pdf.ETax;
 
 namespace Yrk.PdfStudio.App.Services;
@@ -10,8 +11,7 @@ public sealed class ETaxSettings
 {
     private static volatile bool s_saveSuspended;
     internal static void SuspendSavingUntilRestart() => s_saveSuspended = true;
-    private static readonly string DefaultPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YRK", "EasyPdf", "etax.json");
+    internal static readonly string DefaultPath = Path.Combine(UserDataLocation.Root, "etax.json");
 
     private static readonly JsonSerializerOptions Json = new()
     {

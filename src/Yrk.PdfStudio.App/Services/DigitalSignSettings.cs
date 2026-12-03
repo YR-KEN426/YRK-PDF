@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using Yrk.PdfStudio.Core;
 
 namespace Yrk.PdfStudio.App.Services;
 
@@ -13,8 +14,7 @@ public sealed class DigitalSignSettings
     // signature) travels in the clear, and it contains no document content.
     public const string DefaultTimestampUrl = "http://timestamp.digicert.com";
 
-    private static readonly string FilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YRK", "EasyPdf", "digital-sign.json");
+    internal static readonly string FilePath = Path.Combine(UserDataLocation.Root, "digital-sign.json");
 
     public string? LastId { get; set; }
 

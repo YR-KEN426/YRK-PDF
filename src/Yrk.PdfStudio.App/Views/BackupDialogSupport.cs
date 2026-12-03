@@ -2,16 +2,20 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Security;
 using System.Security.Cryptography;
+using Yrk.PdfStudio.Core;
 
 namespace Yrk.PdfStudio.App.Views;
 
 internal static class BackupDialogSupport
 {
-    internal static string DataDirectory => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YRK", "EasyPdf");
+    internal static string DataDirectory => UserDataLocation.Root;
     internal static string AppVersion => typeof(BackupDialogSupport).Assembly.GetName().Version?.ToString() ?? "1.2.0";
-    internal static bool IsInsideData(string path) => Path.GetFullPath(path).StartsWith(
-        DataDirectory + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+    internal static bool IsInsideData(string path)
+    {
+        var root = Path.GetFullPath(DataDirectory);
+        var prefix = Path.EndsInDirectorySeparator(root) ? root : root + Path.DirectorySeparatorChar;
+        return Path.GetFullPath(path).StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
+    }
     internal static bool IsExpected(Exception ex) => ex is IOException or UnauthorizedAccessException
         or InvalidDataException or CryptographicException or ArgumentException or InvalidOperationException or NotSupportedException;
 

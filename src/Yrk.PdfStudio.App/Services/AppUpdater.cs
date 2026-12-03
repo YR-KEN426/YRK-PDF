@@ -243,8 +243,7 @@ public sealed class AppSettings
         lock (SaveLock) s_saveSuspended = false;
     }
 
-    private static readonly string FilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YRK", "EasyPdf", "settings.json");
+    internal static readonly string FilePath = Path.Combine(Core.UserDataLocation.Root, "settings.json");
     private static readonly JsonObject Defaults = Snapshot(new AppSettings());
     private JsonObject? _baseline;
 

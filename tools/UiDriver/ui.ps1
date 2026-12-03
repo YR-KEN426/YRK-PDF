@@ -106,8 +106,36 @@ function IsFront { $fg = [W2]::GetForegroundWindow(); $fpid = 0; [W2]::GetWindow
 function TypeU([string]$t) { Guard; foreach ($c in $t.ToCharArray()) { if (-not (IsFront)) { throw "Focus left YRK PDF while typing; stopped" }; [U]::Char($c); Start-Sleep -Milliseconds 40 }; Start-Sleep -Milliseconds 300 }
 function Key([byte]$vk) { Guard; [K]::keybd_event($vk,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 40; [K]::keybd_event($vk,0,2,[UIntPtr]::Zero); Start-Sleep -Milliseconds 150 }
 function Chord([byte]$vk) { Guard; [K]::keybd_event(0x11,0,0,[UIntPtr]::Zero); [K]::keybd_event($vk,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 50; [K]::keybd_event($vk,0,2,[UIntPtr]::Zero); [K]::keybd_event(0x11,0,2,[UIntPtr]::Zero); Start-Sleep 2 }
-function Open-App([string]$file) {
-  Get-Process YrkEasyPdf -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null; $_.WaitForExit(10000) | Out-Null }
+function Open-App([string]$file, [switch]$CleanData) {
+  $defaultData = [IO.Path]::GetFullPath((Join-Path $env:TEMP 'yrk-uidriver-data'))
+  if ([string]::IsNullOrWhiteSpace($env:YRK_EASYPDF_DATA_DIR)) {
+    $env:YRK_EASYPDF_DATA_DIR = $defaultData
+  }
+  if ($CleanData -and -not [string]::Equals(
+      $env:YRK_EASYPDF_DATA_DIR.Trim().TrimEnd([char[]]'\/'), $defaultData, [StringComparison]::OrdinalIgnoreCase)) {
+    throw '-CleanData can only clear the default UiDriver data folder.'
+  }
+  Get-Process YrkEasyPdf -ErrorAction SilentlyContinue | ForEach-Object {
+    $_.CloseMainWindow() | Out-Null
+    if (-not $_.WaitForExit(10000) -and $CleanData) { throw 'YRK PDF must exit before clearing test data.' }
+  }
+  if ($CleanData -and (Test-Path -LiteralPath $defaultData)) {
+    # Reject links before recursive removal to keep cleanup inside the test folder.
+    $pending = [Collections.Generic.Stack[IO.FileSystemInfo]]::new()
+    $dataFolder = Get-Item -LiteralPath $defaultData -Force -ErrorAction Stop
+    if ($dataFolder -isnot [IO.DirectoryInfo]) { throw "Expected a test data folder at $defaultData." }
+    $pending.Push($dataFolder)
+    while ($pending.Count -gt 0) {
+      $item = $pending.Pop()
+      if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+        throw "Cannot clear test data containing a link at $($item.FullName)."
+      }
+      if ($item -is [IO.DirectoryInfo]) {
+        Get-ChildItem -LiteralPath $item.FullName -Force -ErrorAction Stop | ForEach-Object { $pending.Push($_) }
+      }
+    }
+    Remove-Item -LiteralPath $defaultData -Recurse -Force -ErrorAction Stop
+  }
   $env:YRK_EASYPDF_LOG_DIR = Join-Path $env:TEMP 'yrk-uidriver-logs'
   Start-Process (Join-Path $PSScriptRoot 'uiapp\YrkEasyPdf.exe') -ArgumentList "`"$file`""
   $sw=[Diagnostics.Stopwatch]::StartNew(); while (-not (Get-Win) -and $sw.Elapsed.TotalSeconds -lt 20) { Start-Sleep 1 }

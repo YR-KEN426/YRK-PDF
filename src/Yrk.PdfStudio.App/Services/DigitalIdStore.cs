@@ -2,6 +2,7 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Security.Cryptography.Pkcs;
 using System.Security.Cryptography.X509Certificates;
+using Yrk.PdfStudio.Core;
 using Yrk.PdfStudio.Core.Pdf.Signatures;
 
 namespace Yrk.PdfStudio.App.Services;
@@ -23,14 +24,14 @@ public sealed record DigitalId(string Name, string? Issuer, DateTime? NotAfter, 
 
 public sealed class DigitalIdStore
 {
-    private readonly string _folder;
+    internal string Folder { get; }
     private readonly Action<string> _remove;
     private readonly IReadOnlyList<DigitalId>? _fixedIds;
 
     /// <param name="remove">Takes a file away (the Recycle Bin unless a test says otherwise).</param>
     public DigitalIdStore(string? folder = null, Action<string>? remove = null)
     {
-        _folder = folder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YRK", "EasyPdf", "DigitalIDs");
+        Folder = folder ?? Path.Combine(UserDataLocation.Root, "DigitalIDs");
         _remove = remove ?? MoveToRecycleBin;
     }
 
@@ -42,9 +43,9 @@ public sealed class DigitalIdStore
     {
         if (_fixedIds is not null) return _fixedIds;
         var ids = new List<DigitalId>();
-        if (Directory.Exists(_folder))
+        if (Directory.Exists(Folder))
         {
-            foreach (var path in Directory.EnumerateFiles(_folder, "*.pfx").Concat(Directory.EnumerateFiles(_folder, "*.p12")))
+            foreach (var path in Directory.EnumerateFiles(Folder, "*.pfx").Concat(Directory.EnumerateFiles(Folder, "*.p12")))
             {
                 // The public part of a .pfx is usually readable without the password.
                 ids.Add(ReadFileInfo(path) ?? new DigitalId(Path.GetFileNameWithoutExtension(path), null, null, null, path));
@@ -135,12 +136,12 @@ public sealed class DigitalIdStore
 
     private DigitalId Save(byte[] pfx, string name)
     {
-        Directory.CreateDirectory(_folder);
+        Directory.CreateDirectory(Folder);
         var safe = string.Concat(name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c)).Trim();
-        var path = Path.Combine(_folder, (safe.Length > 0 ? safe : "Digital ID") + ".pfx");
+        var path = Path.Combine(Folder, (safe.Length > 0 ? safe : "Digital ID") + ".pfx");
         for (var i = 2; File.Exists(path); i++)
         {
-            path = Path.Combine(_folder, $"{safe} ({i}).pfx");
+            path = Path.Combine(Folder, $"{safe} ({i}).pfx");
         }
 
         File.WriteAllBytes(path, pfx);

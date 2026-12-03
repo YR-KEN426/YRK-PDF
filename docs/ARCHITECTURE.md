@@ -236,6 +236,7 @@ Notes:
   code maps to one glyph through /CIDToGIDMap; codes are UTF-16 units, ToUnicode is the identity), in
   render mode 3, one Tm per run stretched over its box. The glyph is a rectangle, not empty: PDFium ignores
   rotated text whose glyphs have no outline.
+- For testing only, set `YRK_EASYPDF_DATA_DIR` to an absolute path to relocate all user data except logs (`YRK_EASYPDF_LOG_DIR`) and app updates.
 - **Content streams** (`Cos/ContentStream.cs`) are tokenised with their byte ranges, so unchanged operators
   are copied byte for byte. `ContentFont` reads what is needed to place characters: code length (simple
   fonts, Identity-H, UCS-2 CMaps, embedded CMaps), /Widths and /W, ascent and descent.

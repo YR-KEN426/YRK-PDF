@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using Yrk.PdfStudio.Core;
 
 namespace Yrk.PdfStudio.App.Services;
 
@@ -30,8 +31,7 @@ public static class RecoveryStore
             throw new ArgumentException("Recovery ID must be a GUID.", nameof(id));
     }
 
-    public static string Folder { get; set; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YRK", "EasyPdf", "Recovery");
+    public static string Folder { get; set; } = Path.Combine(UserDataLocation.Root, "Recovery");
 
     /// <summary>The copies this run of the program wrote, deleted when it closes normally.</summary>
     private static readonly HashSet<string> Written = [];
@@ -67,6 +67,7 @@ public static class RecoveryStore
     public static void Keep(string id, string pdf, string originalPath, string name)
     {
         ValidateId(id);
+        Directory.CreateDirectory(Folder);
         var entry = new RecoveryEntry(id, originalPath, name, DateTime.Now);
         File.Move(pdf, entry.PdfPath, overwrite: true);
         File.WriteAllText(Path.Combine(Folder, id + ".json"), JsonSerializer.Serialize(entry));

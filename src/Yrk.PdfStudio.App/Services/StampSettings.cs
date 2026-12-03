@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Yrk.PdfStudio.App.Services.Backup;
 using Yrk.PdfStudio.App.Imaging;
+using Yrk.PdfStudio.Core;
 
 namespace Yrk.PdfStudio.App.Services;
 
@@ -11,8 +12,7 @@ public sealed class StampSettings
 {
     private static volatile bool s_saveSuspended;
     internal static void SuspendSavingUntilRestart() => s_saveSuspended = true;
-    private static readonly string DefaultPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YRK", "EasyPdf", "stamps.json");
+    internal static readonly string DefaultPath = Path.Combine(UserDataLocation.Root, "stamps.json");
 
     private static readonly JsonSerializerOptions Json = new()
     {

@@ -1,6 +1,7 @@
 using System.IO;
 using System.Security.Cryptography;
 using System.Windows.Media.Imaging;
+using Yrk.PdfStudio.Core;
 
 namespace Yrk.PdfStudio.App.Services;
 
@@ -30,7 +31,7 @@ public sealed class SignatureStore : ISignatureStore
     private const string Extension = ".yrksig";
     private readonly Backup.IBackupSignatureProtection _protection;
 
-    private readonly string _folder;
+    internal string Folder { get; }
     private readonly Action<string> _log;
 
     public SignatureStore(string? folder = null, Action<string>? log = null)
@@ -42,19 +43,18 @@ public sealed class SignatureStore : ISignatureStore
     {
         _protection = protection;
         _log = log ?? App.LogMessage;
-        _folder = folder ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YRK", "EasyPdf", "Signatures");
+        Folder = folder ?? Path.Combine(UserDataLocation.Root, "Signatures");
     }
 
     public IReadOnlyList<SavedSignature> LoadAll()
     {
-        if (!Directory.Exists(_folder))
+        if (!Directory.Exists(Folder))
         {
             return [];
         }
 
         var signatures = new List<SavedSignature>();
-        foreach (var file in new DirectoryInfo(_folder).GetFiles("*" + Extension).OrderByDescending(f => f.CreationTimeUtc))
+        foreach (var file in new DirectoryInfo(Folder).GetFiles("*" + Extension).OrderByDescending(f => f.CreationTimeUtc))
         {
             try
             {
@@ -75,10 +75,10 @@ public sealed class SignatureStore : ISignatureStore
     public SavedSignature Save(SignatureArt art)
     {
         if (s_saveSuspended) return new SavedSignature(Guid.NewGuid().ToString("N"), art);
-        Directory.CreateDirectory(_folder);
+        Directory.CreateDirectory(Folder);
         var id = Guid.NewGuid().ToString("N");
         var encrypted = _protection.Protect(art.Serialize());
-        File.WriteAllBytes(Path.Combine(_folder, id + Extension), encrypted);
+        File.WriteAllBytes(Path.Combine(Folder, id + Extension), encrypted);
         return new SavedSignature(id, art);
     }
 
@@ -90,6 +90,6 @@ public sealed class SignatureStore : ISignatureStore
             throw new ArgumentException("Invalid signature id.", nameof(id));
         }
 
-        File.Delete(Path.Combine(_folder, id + Extension));
+        File.Delete(Path.Combine(Folder, id + Extension));
     }
 }

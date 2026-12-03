@@ -48,8 +48,7 @@ public sealed class OcrLanguageData
     internal OcrLanguageData(string? folder, HttpClient client,
         IReadOnlyDictionary<string, (string Sha256, long Size)> verificationData)
     {
-        Folder = folder ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YRK", "EasyPdf", "tessdata");
+        Folder = folder ?? Path.Combine(UserDataLocation.Root, "tessdata");
         _client = client;
         _verificationData = verificationData;
     }

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.IO;
 using System.Runtime.InteropServices;
+using Yrk.PdfStudio.Core;
 
 namespace Yrk.PdfStudio.App.Services;
 
@@ -80,9 +81,14 @@ public sealed class PackageIdentity
     }
 
     /// <summary>Explorer runs outside the package: give it physical paths, including legacy data if present.</summary>
-    public IReadOnlyList<string> GetDataFolders() => GetDataFolders(
-        HasIdentity ? UnredirectedLocalAppData() : Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        Directory.Exists);
+    public IReadOnlyList<string> GetDataFolders()
+    {
+        if (UserDataLocation.TryGetOverride(out var root)) return [root];
+
+        return GetDataFolders(
+            HasIdentity ? UnredirectedLocalAppData() : Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            Directory.Exists);
+    }
 
     internal IReadOnlyList<string> GetDataFolders(string localAppData, Func<string, bool> directoryExists)
     {
