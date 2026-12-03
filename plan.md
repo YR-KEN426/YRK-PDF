@@ -178,7 +178,7 @@
 - [x] ขั้น 5 สคริปต์ qpdf/veraPDF (ดึง XML ที่ฝังใน e-Tax เองแล้ว: tools/Interop/ExtractEmbedded)
 - [x] ขั้น 6 เลขหน้าสารบัญคู่มือ
 - [x] ขั้น 6b ปล่อยรุ่นจากไฟล์ที่ทดสอบแล้ว (draft ไม่ build ซ้ำ)
-- [x] ขั้น 7 หน้า Store + ทบทวนกฎ + notices + แผนแก้ด่วน (`docs/store/listing.md`, `docs/audit/notices-check.md`; ยังไม่ได้อ่าน App Developer Agreement เพราะดึงข้อความจาก PDF ไม่ได้)
+- [x] ขั้น 7 หน้า Store + ทบทวนกฎ + notices + แผนแก้ด่วน (`docs/store/listing.md`, `docs/audit/notices-check.md`; App Developer Agreement 8.11 อ่านแล้ว 2026-12-03 สรุปใน `docs/microsoft-store-research.md`)
 - [ ] ขั้น 8 VM + รายการทดสอบติดตั้ง (รายการเสร็จแล้วใน `docs/audit/install-matrix.md`; VM ยังไม่สร้าง: VirtualBox ติดตั้งแล้ว, ISO Win11 Enterprise eval en-US อยู่นอก repo)
 - [ ] ขั้น 9 แก้บั๊กจากผู้ใช้ 1.2.6
 - [ ] ขั้น 10 agent เดิน 20–30 เส้นทาง
@@ -197,7 +197,6 @@
 - **Ken ต้องทำก่อนช่วง B:**
   - สร้าง VM `Win11-Test` (8 GB, 4 CPU, EFI, 80 GB, TPM + Secure Boot, Guest Additions, snapshot `Clean`)
   - รัน WACK กับแพ็กเกจ Store ด้วยสิทธิ์ admin
-  - อ่าน App Developer Agreement
 - **ถัดไป:** ช่วง B เริ่มราว 8–15 ธ.ค. หลังรับความเห็นผู้ใช้ 1.2.6 เริ่มจากขั้น 9
 - **ข้อควรระวัง:**
   - ตอนนี้แพ็กเกจ Store ยังขึ้นเลขรุ่น 1.2.6.0 เพราะ `Directory.Build.props` ยังไม่ขึ้นเป็น 1.2.7 ให้ขึ้นเลขรุ่นตอนโค้ดนิ่งในขั้น 14
