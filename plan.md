@@ -227,7 +227,7 @@
 - [x] ขั้น 9b license + ข้อกฎหมาย + คำเตือนในโปรแกรม (B-003 นโยบายความเป็นส่วนตัว) — ทำแล้ว: ตรวจ license (`license-audit.md` + ผลตรวจต่อข้อ 6), A1–A4 หน้า About, B1 หน้าสร้าง Digital ID, B2 หน้าวาดลายเซ็น, E นโยบายความเป็นส่วนตัว (B-003 แก้แล้ว; วันที่ปรับปรุงเป็นตัวยึด `<1.2.7 release date>` อยู่ใน release-checklist), F/F2 README ทั้งสอง; C (ปิดทับ) ใส่ข้อความที่ Ken อนุมัติแล้ว + README ตรงโค้ด; ตัด PdfSharp.WPFonts/Quality/Snippets ออกจาก output ทั้งสองรุ่น; คง Windows SDK DLL (ดูขั้น 16)
 - [x] ขั้น 9c ไอคอนโปรแกรมแบบ A + ไอคอนไฟล์ PDF/DWG แยก
 - [x] ขั้น 10a โฟลเดอร์ข้อมูลทดสอบ `YRK_EASYPDF_DATA_DIR`
-- [ ] ขั้น 10 agent เดิน 20–30 เส้นทาง
+- [x] ขั้น 10 agent เดิน 20–30 เส้นทาง (24 เส้นทางใน `docs/audit/ui-routes.md` ทำล่วงหน้า 2026-12-03; บั๊ก B-004–B-029, รอ Ken ตัดสิน N-001–N-005)
 - [ ] ขั้น 11 Ken ทดสอบเอง + VM
 - [ ] ขั้น 12 เปิดในโปรแกรมอื่น + qpdf/veraPDF
 - [ ] ขั้น 13 คนจริง 2–3 คน
@@ -242,7 +242,7 @@
 - **เทสต์ล่าสุด:** ชุดหลักผ่าน 3941 ข้าม 11 (ก่อน 9b) + `PdfSharpOutputTests` ใหม่ผ่าน, `build/test-release-draft.ps1` ผ่าน 25/25, `build/check-licenses.ps1` ผ่าน (13 แพ็กเกจใน allowlist), `build/export-privacy.ps1 -Check` ผ่าน; เทสต์ build รุ่น Store ต้องตั้ง `YRK_RUN_STORE_BUILD_TEST=1`
 - **VM:** `Win11-Test` user `Tester` (ไม่มีรหัสผ่าน) snapshot `Clean` แล้ว ยังไม่ยืนยันว่า Guest Additions ลงสำเร็จ (เปิดครั้งหน้าลองลากขยายหน้าต่าง ถ้าจอไม่ขยายให้ลงแล้วถ่าย Clean ใหม่) host เปิด Memory Integrity → VirtualBox ใช้โหมด NEM ช้า จอดำเป็นพัก แก้ด้วย `VBoxManage controlvm Win11-Test reset` การปิด Memory Integrity Ken ตัดสินใจและทำเอง
 - **Ken ค้างทำ (ไม่บล็อกช่วง B):** แก้หน้า GitHub Sponsors ตาม F2 ใน `docs/audit/legal-text-draft.md`; เช็ก Ko-fi ว่าไม่เปิด Goal/Shop/Membership; ถ้าได้ ให้ผู้รู้กฎหมายดูข้อความลายเซ็นอิเล็กทรอนิกส์/e-Tax และข้อ 2.a license Windows SDK ก่อนขั้น 17; รัน WACK บน VM ในขั้น 11
-- **ถัดไป:** ช่วง B เริ่มราว 8–15 ธ.ค. หลังรับความเห็นผู้ใช้ 1.2.6 เริ่มจากขั้น 9
+- **ถัดไป:** ขั้น 10 ทำล่วงหน้าแล้ว (2026-12-03, 2d6ff51 ขั้น 10a + ผลใน `findings.md`) ขั้น 9 ยังรอความเห็นผู้ใช้ 1.2.6 ราว 8–15 ธ.ค.; Ken ตัดสิน N-001–N-005; ขั้น 11 เพิ่ม: จอ 1366×768 กับหน้าต่าง Digital ID (B-014) และหน้าต่างสแกน (B-023), OCR ตรวจทานคำด้วยสแกนคุณภาพต่ำ (N-005), About ภาษาอังกฤษ; ขั้น 10 ใช้ build ในเครื่อง (ไม่มี feed อัปเดต) จึงไม่ได้ตรวจส่วนอัปเดต; UiDriver: Get-Win ควรกรอง ClassName=Window, Home/End ไม่ทำงาน, ลิงก์เว็บเปิดใน Edge ของ Ken; R15 ต้องใช้ Debug build (เครื่องสแกนจำลองมีเฉพาะ Debug)
 - **งานกฎหมายที่ยกไปขั้น 16:** เลขรุ่นใน THIRD-PARTY-NOTICES (ACadSharp 3.8.35, PDFium 159.0.8152, Mvvm 8.4.2, Pkcs 10.0.15), notice ไฟล์ Windows SDK, notice ฟอนต์ IBM Plex Sans Thai (OFL), บทข้อกฎหมายในคู่มือ + anchor ให้ลิงก์ A4 ใน About, footer เว็บ, ข้อความหน้า Store, ติ๊กตาราง C ใน `docs/audit/license-audit.md` ให้ครบ, จัดบรรทัด NOTICE ที่ตัดแปลกในหน้า About; เทียบปลายทางเครือข่ายซ้ำ (I-09/S-11) กับนโยบายความเป็นส่วนตัว
 - **ข้อควรระวัง:**
   - วันที่ปรับปรุงนโยบายความเป็นส่วนตัวเป็นตัวยึด `<1.2.7 release date>` ต้องกรอกก่อนปล่อย (อยู่ใน release-checklist)
