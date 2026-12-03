@@ -106,6 +106,15 @@
 - ใช้ Release build ทั้งรุ่น GitHub และ `YrkStore`; ภาพผลเก็บใน `tools/UiDriver/shots/` (ไม่ commit)
 - ผลจดใน `findings.md`
 
+## ขั้น 10a: โฟลเดอร์ข้อมูลทดสอบ `YRK_EASYPDF_DATA_DIR` (Ken เลือก 2026-12-03, ทำก่อนขั้น 10) — implementer (`gpt-6.2-sol` · medium), Claude ตรวจ diff ทุกบรรทัด (แตะที่เก็บ Digital ID/ลายเซ็น)
+เหตุผล: ขั้น 10 ห้ามแตะข้อมูลจริงของ Ken แต่ทุก store เขียนลง `%LOCALAPPDATA%\YRK\EasyPdf` (หรือโฟลเดอร์ใน Packages ของ MSIX) ตายตัว ใช้ต่อในขั้น 15 (ภาพหน้าจอ)
+- **จุดเดียว:** หา path ข้อมูลผู้ใช้ทุกจุดในแอป (`DigitalIdStore`, `TrustedCertificateStore`, `RecoveryStore`, `SignatureStore`, การตั้งค่า, ไฟล์ล่าสุด, ตรา/ตรายาง, สำรอง `.yrkbackup` และที่อื่นที่ใช้ `LocalApplicationData`/`ApplicationData`/`PackageIdentity` หาโฟลเดอร์ข้อมูล) ให้มาจากฟังก์ชันเดียว (ต่อจากของเดิมใน `PackageIdentity`) 
+- **กติกา:** ถ้า env `YRK_EASYPDF_DATA_DIR` มีค่า ไม่ว่าง และเป็น path เต็ม (rooted) → ใช้โฟลเดอร์นั้นเป็นรากข้อมูล (สร้างถ้ายังไม่มี) ทั้งรุ่น GitHub และ Store; ค่าว่าง/path สัมพัทธ์ → ไม่สนใจ ใช้ที่เดิม; ไม่มี env → พฤติกรรมเดิมทุกอย่าง (path เดิม byte ต่อ byte)
+- **ไม่เปลี่ยน:** ส่วนอัปเดต Velopack/feed/กุญแจตรวจลายเซ็นอัปเดต และโฟลเดอร์ log (มี `YRK_EASYPDF_LOG_DIR` อยู่แล้ว) ห้ามย้ายตาม env นี้; ปุ่ม "เปิดโฟลเดอร์ข้อมูล" (DATA-005) ให้เปิดโฟลเดอร์ที่ใช้จริง
+- **UiDriver:** `tools/UiDriver/ui.ps1` `Open-App` ตั้ง `YRK_EASYPDF_DATA_DIR=%TEMP%\yrk-uidriver-data` เป็นค่าเริ่มต้น (มีพารามิเตอร์ล้างโฟลเดอร์ก่อนเปิด) + อัปเดต README
+- **เทสต์:** ตามแบบเทสต์ store ที่มีอยู่: มี env → ทุก store เขียนใต้โฟลเดอร์ทดสอบ; ไม่มี env/ค่าว่าง/สัมพัทธ์ → path เดิม; ไม่มีจุดไหนในโค้ดแอปที่ยังเรียก `LocalApplicationData` เองนอกจากฟังก์ชันกลางและส่วนอัปเดต (เทสต์ค้นซอร์สแบบเดียวกับเทสต์ที่มี ถ้ามี)
+- **เอกสาร:** `docs/ARCHITECTURE.md` บรรทัดเดียวเรื่อง env นี้ (สำหรับทดสอบเท่านั้น ไม่ประกาศในคู่มือผู้ใช้)
+
 ## ขั้น 11: Ken ทดสอบเองส่วนที่ agent ทำไม่ได้ + ติดตั้งบน VM — Ken, Claude สรุปผล
 - เครื่องสแกน Toshiba (ถาดป้อน/สองหน้า), เครื่องพิมพ์, ใบรับรองจริง, High Contrast, สองจอที่ขยายต่างกัน, จอ 1366×768
 - ทำตาม `install-matrix.md` บน VM ทุกแถว ใช้ตัวติดตั้งจากขั้น build ทดสอบ (ไม่ใช่ตัวที่ปล่อยจริง) และแพ็กเกจ Store จากขั้น 2b (identity จริง) + รัน WACK บน VM
@@ -217,6 +226,7 @@
 - [ ] ขั้น 9 แก้บั๊กจากผู้ใช้ 1.2.6
 - [x] ขั้น 9b license + ข้อกฎหมาย + คำเตือนในโปรแกรม (B-003 นโยบายความเป็นส่วนตัว) — ทำแล้ว: ตรวจ license (`license-audit.md` + ผลตรวจต่อข้อ 6), A1–A4 หน้า About, B1 หน้าสร้าง Digital ID, B2 หน้าวาดลายเซ็น, E นโยบายความเป็นส่วนตัว (B-003 แก้แล้ว; วันที่ปรับปรุงเป็นตัวยึด `<1.2.7 release date>` อยู่ใน release-checklist), F/F2 README ทั้งสอง; C (ปิดทับ) ใส่ข้อความที่ Ken อนุมัติแล้ว + README ตรงโค้ด; ตัด PdfSharp.WPFonts/Quality/Snippets ออกจาก output ทั้งสองรุ่น; คง Windows SDK DLL (ดูขั้น 16)
 - [x] ขั้น 9c ไอคอนโปรแกรมแบบ A + ไอคอนไฟล์ PDF/DWG แยก
+- [ ] ขั้น 10a โฟลเดอร์ข้อมูลทดสอบ `YRK_EASYPDF_DATA_DIR`
 - [ ] ขั้น 10 agent เดิน 20–30 เส้นทาง
 - [ ] ขั้น 11 Ken ทดสอบเอง + VM
 - [ ] ขั้น 12 เปิดในโปรแกรมอื่น + qpdf/veraPDF
