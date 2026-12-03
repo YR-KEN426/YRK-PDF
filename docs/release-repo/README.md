@@ -44,11 +44,17 @@ key, and the program refuses an update whose signature does not match. The sourc
 
 YRK PDF ฟรีสำหรับทุกคน รวมถึงใช้ในบริษัท และจะฟรีทุกความสามารถต่อไป ถ้าโปรแกรมช่วยให้งานของคุณง่ายขึ้น
 สนับสนุนการพัฒนาได้ที่ [Ko-fi](https://ko-fi.com/yrklab) / [GitHub Sponsors](https://github.com/sponsors/YR-KEN426)
-เงินสนับสนุนใช้เป็นค่าใบรับรองเซ็นโปรแกรม เวลาพัฒนา และค่าใช้จ่ายสำหรับทำ Platform อื่น (Windows on ARM, Android, macOS, iOS) ขอบคุณครับ
+การสนับสนุนเป็นการขอบคุณ ไม่ใช่การซื้อ ไม่ได้ปลดล็อกฟีเจอร์หรือได้สิทธิ์พิเศษ เงินช่วยค่าใบรับรองเซ็นโค้ดและเวลาพัฒนา ส่วนแพลตฟอร์มอื่นเป็นเป้าหมายร่วมที่ยังไม่มีกำหนดเวลา
 
 YRK PDF is free for everyone, including businesses, and will stay that way. If it saves you time, you can
-support its development through [Ko-fi](https://ko-fi.com/yrklab) / [GitHub Sponsors](https://github.com/sponsors/YR-KEN426): code signing,
-development time, and the costs of other platforms (Windows on ARM, Android, macOS, iOS). Thank you!
+support its development through [Ko-fi](https://ko-fi.com/yrklab) / [GitHub Sponsors](https://github.com/sponsors/YR-KEN426).
+Support is a thank-you, not a purchase: it does not unlock features or buy priority. It helps pay for a code-signing certificate and development time, and other platforms are a shared goal with no promised dates.
+
+## Thank you to supporters / ขอบคุณผู้สนับสนุน
+
+Thank you! If you'd like your name or a nickname on our thank-you list, email support@yrklab.com with the name to show. You can ask us to change or remove it at any time.
+
+ขอบคุณครับ ถ้าต้องการให้ใส่ชื่อหรือชื่อเล่นในรายชื่อขอบคุณ ส่งอีเมลมาที่ support@yrklab.com พร้อมชื่อที่ต้องการให้แสดง ขอแก้หรือลบได้ทุกเมื่อ
 
 ## How it is made
 

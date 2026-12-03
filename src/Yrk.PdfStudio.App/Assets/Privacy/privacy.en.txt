@@ -1,6 +1,6 @@
 # YRK PDF Privacy Policy
 
-Last updated: 5 November 2026
+Last updated: <1.2.7 release date>
 
 YRK PDF is a free Windows program that runs on your computer. We wrote this policy to be clear about what the program does with your data.
 
@@ -18,7 +18,7 @@ The program connects to the internet only in these 5 cases. In every case, your 
 1. Check for a new version: The program asks the download page on GitHub whether a new version is available. If so, it downloads it and installs it only when you click Restart. Every update file must pass YRK signature verification first.
   - The first time you open the program, it asks whether to check automatically. You can change this later at Settings → Privacy and safety.
   - The Microsoft Store version does not contact GitHub for updates. Microsoft Store updates it, so this case does not apply to it.
-2. Download OCR language data: Downloads from the Tesseract project on GitHub once per language, after you confirm.
+2. Download OCR language data: Downloads from the Tesseract project on GitHub once per language, and the text-orientation data for automatic page rotation (about 10 MB) from the same source, after you confirm.
   - All text recognition happens on your computer.
 3. Sign with a timestamp: The program sends the signature hash to the timestamp authority (DigiCert by default), without sending the document.
   - Used only when you select this option.
@@ -45,7 +45,7 @@ The program stores data at %LOCALAPPDATA%\YRK\EasyPdf. No data is sent from your
 | Saved signature images | Images of signatures | Encrypted using Windows protection tied to your user account |
 | Digital IDs | Certificates and keys for digital signing | Protected by the Digital ID password |
 | Recovery copies | Copies of unsaved documents, written every 1 minute while editing | Password-protected files retain their original password · Deleted when you save, discard, or close the program normally |
-| OCR language data | Downloaded language files | Files are checked for integrity before use |
+| OCR language data and text-orientation data | Downloaded language files | Files are checked for integrity before use |
 | Error logs | Program error details, which may include file or folder names | Not sent from your computer · Up to 1 MB per day · Automatically deleted after 14 days |
 
 Temporary files: While running, the program may store temporary copies in the Windows Temp folder, for example for undo or to convert DWG files.
@@ -63,6 +63,7 @@ Deleting data: Open the data folder from Settings → Privacy and safety → "Op
 - The website does not use cookies, trackers, or load resources from other websites.
 - The feedback form uses Google Forms. Information you enter is sent to Google under Google’s policy, and YRK LAB uses it only to reply and improve the program.
 - The support the developer button takes you to GitHub Sponsors, Ko-fi or displays a PromptPay QR code. Payments are subject to the provider’s terms.
+- If you ask to be listed as a supporter, we show only the name you give us and remove it when you ask.
 
 ## Contact
 

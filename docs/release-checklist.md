@@ -1,6 +1,7 @@
 # เช็กลิสต์ก่อนปล่อยรุ่น (สำหรับ Ken)
 
 - ก่อนปล่อยทุกรุ่น รัน `powershell -ExecutionPolicy Bypass -File build\check-licenses.ps1` และตรวจว่าผ่าน
+- ก่อน build รุ่น 1.2.7 ให้แทน `<1.2.7 release date>` ใน `docs/release-repo/site-src/index.html` และ `docs/release-repo/site-src/en/index.html` ด้วยวันปล่อยจริง (ไทยใช้ พ.ศ. และอังกฤษใช้ ค.ศ.); จากนั้นรัน `powershell -File build\export-privacy.ps1` แล้วรัน `git grep -n "<1.2.7 release date>" -- src/ docs/release-repo/site-src/` และตรวจว่าไม่พบผลลัพธ์ก่อน build
 
 ## ทดสอบการอัปเดตก่อนปล่อย
 
