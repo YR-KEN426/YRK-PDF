@@ -504,12 +504,26 @@
                     </Button>
                     <StackPanel x:Name="SearchControls" Orientation="Horizontal">
                     <Grid x:Name="SearchField" Width="220" VerticalAlignment="Center">
-                        <TextBox x:Name="SearchBox" Style="{StaticResource ToolbarTextBox}" Padding="26,4,72,4"
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBox x:Name="SearchBox" Style="{StaticResource ToolbarTextBox}" Padding="26,4,8,4"
                                  Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                                  KeyDown="OnSearchBoxKeyDown" GotKeyboardFocus="OnTextBoxGotKeyboardFocus"
                                  AutomationProperties.Name="Find in document" />
-                        <TextBlock Text="{Binding SearchStatus}" HorizontalAlignment="Right" Margin="0,0,8,0" MaxWidth="62" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"
-                                   ToolTip="{Binding SearchStatus}" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" />
+                        <TextBlock x:Name="SearchResultText" Grid.Row="1" Text="{Binding SearchStatus}" Margin="8,2,8,0" TextWrapping="WrapWithOverflow"
+                                   Tag="keep-text" Foreground="{DynamicResource SecondaryTextBrush}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SearchStatus}" Value="">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                         <TextBlock Style="{StaticResource IconText}" Text="&#xE721;" FontSize="13" Margin="8,0,0,0"
                                    HorizontalAlignment="Left" IsHitTestVisible="False" Foreground="{DynamicResource SecondaryTextBrush}" />
                         <TextBlock Text="Find (Ctrl+F) · Enter = next" Margin="28,0,8,0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsHitTestVisible="False"
@@ -526,13 +540,13 @@
                             </TextBlock.Style>
                         </TextBlock>
                     </Grid>
-                    <Button Style="{StaticResource ToolbarButton}" Command="{Binding FindPreviousCommand}" ToolTip="Previous result (Shift+F3)" AutomationProperties.Name="Previous result">
+                    <Button Style="{StaticResource ToolbarButton}" VerticalAlignment="Top" Command="{Binding FindPreviousCommand}" ToolTip="Previous result (Shift+F3)" AutomationProperties.Name="Previous result">
                         <TextBlock Style="{StaticResource IconText}" Text="&#xE70E;" />
                     </Button>
-                    <Button Style="{StaticResource ToolbarButton}" Command="{Binding FindNextCommand}" ToolTip="Next result (F3)" AutomationProperties.Name="Next result">
+                    <Button Style="{StaticResource ToolbarButton}" VerticalAlignment="Top" Command="{Binding FindNextCommand}" ToolTip="Next result (F3)" AutomationProperties.Name="Next result">
                         <TextBlock Style="{StaticResource IconText}" Text="&#xE70D;" />
                     </Button>
-                    <CheckBox Content="Aa" IsChecked="{Binding MatchCase}" Margin="6,0,2,0" VerticalAlignment="Center" ToolTip="Match case" AutomationProperties.Name="Match case" />
+                    <CheckBox Content="Aa" IsChecked="{Binding MatchCase}" Margin="6,7,2,0" VerticalAlignment="Top" ToolTip="Match case" AutomationProperties.Name="Match case" />
                     </StackPanel>
                 </StackPanel>
             </Grid>
@@ -546,7 +560,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="StatusText" Text="{Binding StatusMessage}" Margin="10,0,10,0" VerticalAlignment="Center"
+                    <TextBlock x:Name="StatusText" Text="{Binding StatusMessage}" Tag="keep-text" Margin="10,0,10,0" VerticalAlignment="Center"
                                TextTrimming="CharacterEllipsis" ToolTip="{Binding StatusMessage}"
                                Foreground="{DynamicResource SecondaryTextBrush}" />
                     <StackPanel Grid.Column="1" Orientation="Horizontal" IsEnabled="{Binding HasDocument}" Visibility="{Binding ShowsDocument, Converter={StaticResource BoolToVisibility}}">
@@ -566,7 +580,7 @@
                         <Button Style="{StaticResource ToolbarButton}" Command="{Binding ZoomOutCommand}" ToolTip="Zoom out (Ctrl+-)" AutomationProperties.Name="Zoom out">
                             <TextBlock Style="{StaticResource IconText}" Text="&#xE71F;" />
                         </Button>
-                        <ComboBox x:Name="ZoomBox" Width="104" IsEditable="True" VerticalAlignment="Center" Margin="2,0"
+                        <ComboBox x:Name="ZoomBox" Width="140" IsEditable="True" VerticalAlignment="Center" Margin="2,0"
                                   ItemsSource="{Binding ZoomPresets}"
                                   Text="{Binding ZoomText, UpdateSourceTrigger=LostFocus}"
                                   KeyDown="OnZoomBoxKeyDown"
@@ -1344,12 +1358,16 @@
             <!-- Open files, one tab each (shown once a second file is open). -->
             <Border x:Name="TabStripBar" DockPanel.Dock="Top" Background="{DynamicResource PreviewBackgroundBrush}" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1"
                     Visibility="Collapsed">
-                <DockPanel>
-                    <Button DockPanel.Dock="Right" Click="OnNewTabClick" Padding="8,2" Margin="2" Background="Transparent" BorderThickness="0"
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button Grid.Column="1" VerticalAlignment="Top" Click="OnNewTabClick" Padding="8,2" Margin="4,2,2,2" Background="Transparent" BorderThickness="0"
                             ToolTip="Open in new tab" AutomationProperties.Name="Open in new tab">
                         <TextBlock Style="{StaticResource IconText}" Text="&#xE710;" />
                     </Button>
-                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                    <ScrollViewer ClipToBounds="True" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                         <ItemsControl x:Name="TabStrip" Focusable="False">
                             <ItemsControl.ItemContainerStyle>
                                 <Style TargetType="ContentPresenter">
@@ -1402,7 +1420,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </ScrollViewer>
-                </DockPanel>
+                </Grid>
             </Border>
             <Border x:Name="UpdateBanner" DockPanel.Dock="Top" Background="{DynamicResource InformationBackgroundBrush}" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="10,5"
                     Visibility="{Binding ShowUpdateBanner, Converter={StaticResource BoolToVisibility}}">
@@ -1450,8 +1468,8 @@
                 <Border Width="22" Height="22" Background="{DynamicResource ToolbarBrush}" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,1,1"
                         Cursor="Hand" MouseLeftButtonUp="OnRulerCornerClick" AutomationProperties.Name="Ruler unit and scale"
                         Visibility="{Binding ShowRulers, Converter={StaticResource BoolToVisibility}}" ToolTip="{Binding RulerUnitTip}">
-                    <TextBlock Text="{Binding RulerUnit}" FontSize="9" HorizontalAlignment="Center" VerticalAlignment="Center"
-                               Foreground="{DynamicResource SecondaryTextBrush}" AutomationProperties.Name="Ruler unit" />
+                    <TextBlock x:Name="RulerUnitLabel" Text="{Binding RulerUnit}" FontSize="9" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Tag="keep-text" Foreground="{DynamicResource SecondaryTextBrush}" AutomationProperties.Name="{Binding RulerUnit}" />
                 </Border>
                 <ctrl:Ruler x:Name="TopRuler" Grid.Column="1" Height="22" Orientation="Horizontal" AutomationProperties.Name="Horizontal ruler"
                             Background="{DynamicResource ToolbarBrush}" Visibility="{Binding ShowRulers, Converter={StaticResource BoolToVisibility}}" />

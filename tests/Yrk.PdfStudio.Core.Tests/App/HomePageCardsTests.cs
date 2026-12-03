@@ -412,6 +412,9 @@ public sealed partial class HomePageTests
             var card = Cards(window).Single(b => (string)b.Tag == "amount");
             var title = Assert.Single(((Grid)card.Content).Children.OfType<StackPanel>()).Children.OfType<TextBlock>().First();
             Assert.Equal("จำนวนเงิน\u200Bเป็นตัวหนังสือ", title.Text);
+            Assert.Equal("th", title.Language.IetfLanguageTag);
+            Assert.Equal(TextWrapping.WrapWithOverflow, title.TextWrapping);
+            Assert.Equal(TextTrimming.WordEllipsis, title.TextTrimming);
             Assert.Equal("จำนวนเงินเป็นตัวหนังสือ", AutomationProperties.GetName(card));
         }, language: "th");
     }

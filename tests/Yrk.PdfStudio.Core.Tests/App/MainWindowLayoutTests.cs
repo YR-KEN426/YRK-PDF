@@ -211,6 +211,147 @@ public sealed class MainWindowLayoutTests
     }
 
     [Theory]
+    [InlineData("th", "ไม่พบผลลัพธ์", "ผลที่ 1 จาก 4", "ผลที่ 2 จาก 4")]
+    [InlineData("en", "No results", "Result 1 of 4", "Result 2 of 4")]
+    public void Search_reports_the_current_result_and_clears_its_label_with_the_query(
+        string language, string noResults, string first, string second)
+    {
+        Sta.Run(() =>
+        {
+            using var application = new Yrk.PdfStudio.Testing.WpfTestApp(language);
+            var harness = new AppTestHarness();
+            var window = new MainWindow(harness.Model, () => throw new NotSupportedException());
+            try
+            {
+                var model = harness.Model;
+                Yrk.PdfStudio.Testing.WpfTestApp.Await(model.OpenFileAsync(harness.CreatePdf()));
+                var editor = (TextBox)window.FindName("SearchBox");
+                var status = (TextBlock)window.FindName("SearchResultText");
+                Yrk.PdfStudio.Testing.WpfTestApp.Layout(window);
+
+                void Find(string query, string expected)
+                {
+                    var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                    void OnStatusChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+                    {
+                        if (e.PropertyName == nameof(MainViewModel.SearchStatus) && model.SearchStatus == expected)
+                            done.TrySetResult();
+                    }
+
+                    model.PropertyChanged += OnStatusChanged;
+                    try
+                    {
+                        editor.SetCurrentValue(TextBox.TextProperty, query);
+                        model.FindNextCommand.Execute(null);
+                        Yrk.PdfStudio.Testing.WpfTestApp.Await(done.Task);
+                    }
+                    finally { model.PropertyChanged -= OnStatusChanged; }
+
+                    Yrk.PdfStudio.Testing.WpfTestApp.Layout(window);
+                    Assert.Equal(expected, status.Text);
+                    Assert.Equal(Visibility.Visible, status.Visibility);
+                }
+
+                Find("missing word", noResults);
+                Find("the", first);
+                model.FindNextCommand.Execute(null);
+                Yrk.PdfStudio.Testing.WpfTestApp.Layout(window);
+                Assert.Equal(second, model.SearchStatus);
+                Assert.Equal(second, status.Text);
+
+                editor.SetCurrentValue(TextBox.TextProperty, string.Empty);
+                model.FindNextCommand.Execute(null);
+                Yrk.PdfStudio.Testing.WpfTestApp.Layout(window);
+                Assert.Empty(model.SearchText);
+                Assert.Empty(model.SearchStatus);
+                Assert.Empty(status.Text);
+                Assert.Equal(Visibility.Collapsed, status.Visibility);
+            }
+            finally { window.Close(); AwaitBatch(harness.DisposeAsync().AsTask()); }
+            return true;
+        });
+    }
+
+    [Fact]
+    public void Opening_and_switching_files_clears_the_status_bar()
+    {
+        Sta.Run(() =>
+        {
+            using var application = new Yrk.PdfStudio.Testing.WpfTestApp("th");
+            var first = new AppTestHarness();
+            var second = new AppTestHarness();
+            var window = new MainWindow(first.Model, () => second.Model);
+            try
+            {
+                var firstPath = first.CreatePdf();
+                var secondPath = second.CreatePdf();
+                first.Model.StatusMessage = "Search failed";
+                AwaitBatch(window.OpenInTabAsync(firstPath));
+                Assert.Empty(first.Model.StatusMessage);
+
+                first.Model.StatusMessage = "Search failed";
+                Yrk.PdfStudio.Testing.WpfTestApp.Layout(window);
+                var status = (TextBlock)window.FindName("StatusText");
+                Assert.Equal("ค้นหาไม่สำเร็จ", status.Text);
+
+                AwaitBatch(window.OpenInTabAsync(secondPath));
+                Yrk.PdfStudio.Testing.WpfTestApp.Layout(window);
+                Assert.Same(second.Model, window.DataContext);
+                Assert.Empty(status.Text);
+
+                AwaitBatch(window.OpenInTabAsync(firstPath));
+                Yrk.PdfStudio.Testing.WpfTestApp.Layout(window);
+                Assert.Same(first.Model, window.DataContext);
+                Assert.Empty(first.Model.StatusMessage);
+                Assert.Empty(status.Text);
+            }
+            finally
+            {
+                window.Close();
+                AwaitBatch(second.DisposeAsync().AsTask());
+                AwaitBatch(first.DisposeAsync().AsTask());
+            }
+            return true;
+        });
+    }
+
+    [Fact]
+    public void Ruler_corner_keeps_showing_the_selected_unit_after_translation()
+    {
+        Sta.Run(() =>
+        {
+            using var application = new Yrk.PdfStudio.Testing.WpfTestApp("th");
+            var harness = new AppTestHarness();
+            var model = harness.Model;
+            var previousUnit = model.MeasureUnit;
+            var window = new MainWindow(model, () => throw new NotSupportedException());
+            AppSettings.SuspendSavingUntilRestart();
+            try
+            {
+                AwaitBatch(model.OpenFileAsync(harness.CreatePdf()));
+                model.ToggleRulersCommand.Execute(null);
+                var label = (TextBlock)window.FindName("RulerUnitLabel");
+                foreach (var unit in new[] { "in", "mm", "cm" })
+                {
+                    model.MeasureUnit = unit;
+                    Yrk.PdfStudio.Testing.WpfTestApp.Await(model.GetRulerScaleAsync(model.Pages[0]));
+                    Yrk.PdfStudio.Testing.WpfTestApp.Layout(window);
+                    Assert.Equal(unit, model.RulerUnit);
+                    Assert.Equal(unit, label.Text);
+                }
+            }
+            finally
+            {
+                model.MeasureUnit = previousUnit;
+                AppSettings.ResetSavingForTests();
+                window.Close();
+                AwaitBatch(harness.DisposeAsync().AsTask());
+            }
+            return true;
+        });
+    }
+
+    [Theory]
     [InlineData("th")]
     [InlineData("en")]
     public void Search_expands_retains_query_and_collapses_to_icon_when_narrow(string language)

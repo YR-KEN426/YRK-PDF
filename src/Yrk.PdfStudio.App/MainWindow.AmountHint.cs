@@ -87,7 +87,10 @@ public partial class MainWindow
         }
 
         var row = new StackPanel { Orientation = Orientation.Horizontal };
-        row.Children.Add(new TextBlock { Text = Loc.T("Amount in words"), VerticalAlignment = VerticalAlignment.Center, FontSize = 12, Tag = UiTranslator.KeepText });
+        row.Children.Add(ThemeResources.Apply(new TextBlock
+        {
+            Text = Loc.T("Amount in words"), VerticalAlignment = VerticalAlignment.Center, FontSize = 12, Tag = UiTranslator.KeepText,
+        }, (TextBlock.ForegroundProperty, "TextBrush")));
         row.Children.Add(Choice(Loc.T("Thai"), english: false));
         row.Children.Add(Choice(Loc.T("English"), english: true));
         return ThemeResources.Apply(new Border

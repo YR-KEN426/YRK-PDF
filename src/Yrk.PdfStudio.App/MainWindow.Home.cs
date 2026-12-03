@@ -400,11 +400,14 @@ public partial class MainWindow
             }, (TextBlock.ForegroundProperty, category.Brush)),
         }, (Border.BackgroundProperty, category.SoftBrush));
         // Full cards reserve two title lines so cards keep one height across rows and sections.
+        var language = System.Windows.Markup.XmlLanguage.GetLanguage(Loc.Language);
+        var trimming = Loc.IsThai ? TextTrimming.WordEllipsis : TextTrimming.CharacterEllipsis;
         var text = new StackPanel { Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         text.Children.Add(new TextBlock
         {
             Text = HomeTitleWithBreaks(tool.Title), FontWeight = FontWeights.SemiBold, FontSize = 14,
-            TextWrapping = compact ? TextWrapping.NoWrap : TextWrapping.Wrap, TextTrimming = TextTrimming.CharacterEllipsis,
+            Language = language,
+            TextWrapping = compact ? TextWrapping.NoWrap : TextWrapping.WrapWithOverflow, TextTrimming = trimming,
             LineHeight = HomeCardTitleLine, LineStackingStrategy = LineStackingStrategy.BlockLineHeight, MaxHeight = HomeCardTitleLine * (compact ? 1 : 2),
             Tag = UiTranslator.KeepText,
         });
@@ -412,7 +415,8 @@ public partial class MainWindow
         {
             text.Children.Add(ThemeResources.Apply(new TextBlock
             {
-                Text = tool.Text, FontSize = 12, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis, Tag = UiTranslator.KeepText,
+                Text = tool.Text, FontSize = 12, Language = language, Tag = UiTranslator.KeepText,
+                TextWrapping = TextWrapping.NoWrap, TextTrimming = trimming,
             }, (TextBlock.ForegroundProperty, "HomeMutedTextBrush")));
         }
 

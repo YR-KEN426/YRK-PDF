@@ -221,6 +221,7 @@ public partial class MainWindow : Window
         _gesturePage = null;
         _rulerPage = null;
         Detach(_viewModel);
+        tab.StatusMessage = string.Empty;
         Attach(tab);
     }
 

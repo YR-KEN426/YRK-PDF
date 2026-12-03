@@ -19,14 +19,14 @@
         <TextBlock x:Name="ErrorText" Foreground="{DynamicResource ErrorBrush}" Margin="0,6,0,0" Visibility="Collapsed"
                    Text="Enter an amount in numbers." />
 
-        <TextBlock Text="Thai" Margin="0,14,0,4" Foreground="{DynamicResource SecondaryTextBrush}" />
+        <TextBlock Text="Thai" Margin="0,14,0,4" Foreground="{DynamicResource TextBrush}" />
         <TextBox x:Name="ThaiWords" IsReadOnly="True" TextWrapping="Wrap" Padding="6,5" AutomationProperties.Name="Thai words" />
         <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
             <Button x:Name="CopyThai" Content="Copy" Style="{StaticResource SecondaryButton}" IsEnabled="False" Click="OnCopyThai" AutomationProperties.Name="Copy Thai words" />
             <Button x:Name="PlaceThai" Content="Put on the page" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" IsEnabled="False" Click="OnPlaceThai" AutomationProperties.Name="Put Thai words on the page" />
         </StackPanel>
 
-        <TextBlock Text="English" Margin="0,14,0,4" Foreground="{DynamicResource SecondaryTextBrush}" />
+        <TextBlock Text="English" Margin="0,14,0,4" Foreground="{DynamicResource TextBrush}" />
         <TextBox x:Name="EnglishWords" IsReadOnly="True" TextWrapping="Wrap" Padding="6,5" AutomationProperties.Name="English words" />
         <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
             <Button x:Name="CopyEnglish" Content="Copy" Style="{StaticResource SecondaryButton}" IsEnabled="False" Click="OnCopyEnglish" AutomationProperties.Name="Copy English words" />

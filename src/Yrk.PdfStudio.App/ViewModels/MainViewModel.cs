@@ -313,7 +313,7 @@ public sealed partial class MainViewModel : ObservableObject
         get => _searchText;
         set
         {
-            if (SetProperty(ref _searchText, value ?? string.Empty) && _searchText.Trim().Length == 0)
+            if (SetProperty(ref _searchText, value ?? string.Empty))
             {
                 ClearSearch();
             }
@@ -342,6 +342,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (await ConfirmDiscardOrSaveAsync())
         {
+            StatusMessage = string.Empty;
             var opened = IsDrawing(path)
                 ? await OpenDrawingAsync(path)
                 : await OpenDocumentAsync(path, password: null, restore: null, keepEdits: false);
@@ -1100,7 +1101,8 @@ public sealed partial class MainViewModel : ObservableObject
             _isSearchRunning = false;
             UpdateSearchStatus();
         }
-        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException ||
+            (ex is PdfException && cancellation.IsCancellationRequested))
         {
         }
         catch (PdfException)
@@ -1154,13 +1156,13 @@ public sealed partial class MainViewModel : ObservableObject
             var progress = pageCount > 0 ? $" {pagesSearched * 100 / pageCount}%" : string.Empty;
             SearchStatus = _hits.Count == 0
                 ? Loc.T("Searching…") + progress
-                : Loc.F("{0} of {1}+ · searching…", _hits.IndexOf(_currentHit!) + 1, _hits.Count) + progress;
+                : Loc.F("Result {0} of {1}+ · searching…", _hits.IndexOf(_currentHit!) + 1, _hits.Count) + progress;
             return;
         }
 
         SearchStatus = _hits.Count == 0
             ? Loc.T("No results")
-            : Loc.F("{0} of {1}", _hits.IndexOf(_currentHit!) + 1, _hits.Count);
+            : Loc.F("Result {0} of {1}", _hits.IndexOf(_currentHit!) + 1, _hits.Count);
     }
 
     private void ClearSearch()

@@ -149,7 +149,7 @@ public static class UiTranslator
                 }
             }
         }
-        else if (node is Run run)
+        else if (node is Run run && run.Parent is not TextBlock { Tag: KeepText })
         {
             TranslateProperty(run, Run.TextProperty);
         }
