@@ -52,7 +52,7 @@ public static class FileAssociation
             progId.SetValue("FriendlyTypeName", typeName);
             var iconPath = Path.GetFullPath(Path.Combine(assetsDirectory, $"file-{extension[1..]}.ico"));
             using var icon = progId.CreateSubKey("DefaultIcon");
-            icon.SetValue(null, File.Exists(iconPath) ? $"\"{iconPath}\"" : exeIcon);
+            icon.SetValue(null, File.Exists(iconPath) ? $"\"{iconPath}\",0" : exeIcon);
             using var open = progId.CreateSubKey(@"shell\open\command");
             open.SetValue(null, command);
 

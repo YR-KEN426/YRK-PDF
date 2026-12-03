@@ -116,7 +116,7 @@ public class FileIconTests
             {
                 var progId = $@"{registryBase}\Classes\{progIdName}";
                 Assert.Equal(typeName, Registry.GetValue($@"HKEY_CURRENT_USER\{progId}", null, null));
-                var expectedIcon = iconsExist ? $"\"{Path.Combine(assets, $"file-{extension}.ico")}\"" : exeIcon;
+                var expectedIcon = iconsExist ? $"\"{Path.Combine(assets, $"file-{extension}.ico")}\",0" : exeIcon;
                 Assert.Equal(expectedIcon, Registry.GetValue($@"HKEY_CURRENT_USER\{progId}\DefaultIcon", null, null));
                 Assert.Equal(progIdName, Registry.GetValue($@"HKEY_CURRENT_USER\{capabilitiesKey}\FileAssociations", $".{extension}", null));
 
