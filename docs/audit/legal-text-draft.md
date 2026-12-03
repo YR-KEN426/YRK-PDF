@@ -30,9 +30,10 @@ Ken ทำเครื่องหมายแต่ละข้อ: ✅ ใช�
 - TH: ลายเซ็นแบบรูปภาพเป็นภาพบนหน้าเอกสาร ไม่ได้ป้องกันการแก้ไข ถ้าต้องการลายเซ็นที่ตรวจสอบได้ ให้ใช้ Digital ID ใช้รูปลายเซ็นและตรายางของคุณเอง หรือที่ได้รับอนุญาตเท่านั้น
 - EN: An image signature is a picture on the page and does not protect the document from changes; use a Digital ID for a verifiable signature. Use only your own signature and stamp images, or ones you are authorised to use.
 
-## C. ปิดทับข้อมูลลับ — ในหน้ายืนยันก่อนปิดทับ (ต้องยืนยันกับโค้ดก่อนใส่ ห้ามเขียนเกินจริง)
-- TH: ข้อความและภาพที่อยู่ใต้กรอบจะถูกลบออกจากไฟล์ แต่โปรแกรมไม่ได้ค้นใน bookmark, คุณสมบัติเอกสาร (Properties) และข้อความแทนภาพ บางหน้าอาจถูกแปลงเป็นภาพ ตรวจไฟล์ผลลัพธ์ก่อนส่งต่อทุกครั้ง
-- EN: Text and images under the boxes are removed from the file, but bookmarks, document properties and alternate text are not searched, and some pages may be turned into images. Check the result before you share it.
+## C. ปิดทับข้อมูลลับ — ในหน้ายืนยันก่อนปิดทับ (Ken อนุมัติข้อความแก้ไข 2026-12-03)
+- TH: ข้อความและภาพที่อยู่ใต้กรอบจะถูกลบออกจากไฟล์ ส่วน bookmark, คุณสมบัติเอกสาร (Properties) และข้อความแทนภาพจะถูกลบออกทั้งไฟล์ บางหน้าอาจถูกแปลงเป็นภาพ ตรวจไฟล์ผลลัพธ์ก่อนส่งต่อทุกครั้ง
+- EN: Text and images under the boxes are removed from the file. Bookmarks, document properties and alternate text are removed from the whole document. Some pages may be turned into images. Check the result before you share it.
+- **ทำไมร่างแรกผิด:** ร่างแรกเขียนว่า bookmark, Properties และข้อความแทนภาพ "ไม่ได้ถูกค้น" (อาจยังเหลือคำที่ปิดทับ) ตามบรรทัดข้อจำกัดเดิมใน README แต่โค้ดจริง (`PdfRedactor.StripHiddenData`) ลบ Info, Metadata, StructTreeRoot (ข้อความแทนภาพ), MarkInfo และ Outlines (bookmark) ออกทั้งเอกสารทุกครั้ง ข้อความในหน้ายืนยันเดิมก็บอกว่าลบอยู่แล้ว บรรทัดใน README ล้าสมัย จึงแก้ทั้งร่างและ README ให้ตรงโค้ด
 
 ## D. e-Tax — คงข้อความเดิม (ไม่ได้รับรองจากกรมสรรพากร / ไม่ใช่ผู้ให้บริการ / ผู้ใช้ส่งเอง) ตรวจแค่ว่า th/en ตรงกันทุกจุด
 

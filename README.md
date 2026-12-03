@@ -425,8 +425,10 @@ powershell -ExecutionPolicy Bypass -File build/release.ps1 -UpdateUrl https://do
   are x64/x86 only (no Windows on ARM yet) and need the Microsoft Visual C++ runtime. Setup installs it;
   the portable copy needs it installed already (most PCs have it).
 - **Redaction:** pages whose marked text uses Type 3 fonts, vertical writing or fonts without width
-  tables are turned into images rather than edited. Text that is not on the page itself is not searched:
-  bookmarks, document properties and tagged-PDF alternate text may still mention a redacted word. A path
+  tables are turned into images rather than edited. Bookmarks, document properties (Info and XMP
+  metadata), tagged-PDF alternate text and other hidden data (attachments, thumbnails, scripts) are
+  removed from the whole document on every redaction (not only where marked), so they cannot keep a
+  redacted word, but any of them you wanted to keep is lost too. A path
   that only partly lies under a mark (a table line, for example) stays, covered by the black box.
   Password-protected PDFs can be redacted too; the result keeps the same passwords.
 - **Text editing** works one line at a time and does not reflow paragraphs. A line in a font without
