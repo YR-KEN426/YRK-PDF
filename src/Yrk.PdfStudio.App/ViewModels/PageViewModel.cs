@@ -42,6 +42,11 @@ public sealed class PageViewModel : ObservableObject
 
     public int Number => Index + 1;
 
+    /// <summary>Screen-reader name, also for list items that are not realized yet (UIA then reads ToString).</summary>
+    public string AccessibilityName => Loc.F("Page {0}", Number);
+
+    public override string ToString() => AccessibilityName;
+
     public double WidthPoints { get; }
 
     public double HeightPoints { get; }

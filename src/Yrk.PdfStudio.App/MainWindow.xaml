@@ -427,7 +427,7 @@
 
                     <Border Style="{StaticResource ToolbarDivider}" Visibility="{Binding ShowsDocument, Converter={StaticResource BoolToVisibility}}" />
 
-                    <Button Style="{StaticResource ToolbarButton}" Command="ApplicationCommands.Open" ToolTip="Open (Ctrl+O)"
+                    <Button Style="{StaticResource ToolbarButton}" Command="ApplicationCommands.Open" ToolTip="Open (Ctrl+O)" AutomationProperties.Name="Open"
                             Visibility="{Binding ShowsDocument, Converter={StaticResource BoolToVisibility}}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Style="{StaticResource IconText}" Text="&#xE8E5;" />
@@ -1115,7 +1115,7 @@
                             </ListBox.ContextMenu>
                             <ListBox.ItemContainerStyle>
                                 <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
-                                    <Setter Property="AutomationProperties.Name" Value="{Binding Number}" />
+                                    <Setter Property="AutomationProperties.Name" Value="{Binding AccessibilityName}" />
                                 </Style>
                             </ListBox.ItemContainerStyle>
                             <ListBox.ItemTemplate>

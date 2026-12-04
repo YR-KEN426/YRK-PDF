@@ -41,6 +41,11 @@ public sealed class AccessibilityNameTests
             page.Number = 3;
             Assert.Equal(pageLabel, page.PageLabel);
             Assert.Contains(nameof(ScanPageEntry.PageLabel), changed);
+
+            // Thumbnails that are not realized yet are read through ToString (B-031).
+            var thumbnail = new PageViewModel(2, new Core.Pdf.PdfPageSize(595, 842));
+            Assert.Equal(pageLabel, thumbnail.AccessibilityName);
+            Assert.Equal(pageLabel, thumbnail.ToString());
         }
         finally { Loc.Language = oldLanguage; }
     }
@@ -87,7 +92,7 @@ public sealed class AccessibilityNameTests
     [InlineData("Views/ThaiAddressFields.xaml", "PostcodeInput", "Postcode")]
     [InlineData("Views/TrustedCertificatesDialog.xaml", "CertificateList", "Description")]
     [InlineData("Views/FileListDialog.xaml", "FileList", "Name")]
-    [InlineData("MainWindow.xaml", "ThumbnailList", "Number")]
+    [InlineData("MainWindow.xaml", "ThumbnailList", "AccessibilityName")]
     [InlineData("MainWindow.xaml", "ReadingMarkList", "Name")]
     public void Object_item_containers_bind_to_a_display_label(string file, string controlName, string label)
     {
@@ -117,6 +122,22 @@ public sealed class AccessibilityNameTests
                       where style is null || !style.Descendants(wpf + "Setter")
                           .Any(setter => (string?)setter.Attribute("Property") == "AutomationProperties.Name")
                       select $"{Path.GetFileName(file)}: {list.Attribute(xaml + "Name")?.Value ?? list.Attribute("ItemsSource")?.Value}";
+        Assert.Empty(unnamed);
+    }
+
+    // A button bound to a built-in command is otherwise named by the command's English text, e.g. "Open" (B-031).
+    [Fact]
+    public void Buttons_with_built_in_commands_have_a_translatable_name()
+    {
+        XNamespace wpf = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
+        var source = AppSource();
+        var files = Directory.EnumerateFiles(Path.Combine(source, "Views"), "*.xaml", SearchOption.AllDirectories)
+            .Append(Path.Combine(source, "MainWindow.xaml"));
+        var unnamed = from file in files
+                      from button in XDocument.Load(file).Descendants(wpf + "Button")
+                      where ((string?)button.Attribute("Command"))?.StartsWith("ApplicationCommands.", StringComparison.Ordinal) == true
+                      where button.Attribute("AutomationProperties.Name") is null && button.Attribute("Content") is null
+                      select $"{Path.GetFileName(file)}: {button.Attribute("Command")!.Value}";
         Assert.Empty(unnamed);
     }
 
