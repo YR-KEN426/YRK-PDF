@@ -1,4 +1,3 @@
-using Yrk.PdfStudio.App.Imaging;
 using Yrk.PdfStudio.Core.Pdf.Signatures;
 
 namespace Yrk.PdfStudio.App.ViewModels;
@@ -8,6 +7,9 @@ public sealed class SignatureInfoViewModel(PdfSignatureInfo info)
 {
 
     public PdfSignatureInfo Info { get; } = info;
+
+    /// <summary>Signing time in the app's usual date style (local time, UI language), without the raw PDF offset.</summary>
+    internal static string FormatSigningTime(DateTimeOffset time) => time.ToLocalTime().ToString("g", Loc.FormatCulture);
 
     public string Title => Loc.F(Info.IsCertification ? "Certified by {0}" : "Signed by {0}", Info.SignerName.Length > 0 ? Info.SignerName : Loc.T("unknown signer"));
 
@@ -61,7 +63,7 @@ public sealed class SignatureInfoViewModel(PdfSignatureInfo info)
             }
             if (Info.SigningTime is { } time)
             {
-                var when = DigitalSignatureRenderer.FormatTime(time.ToLocalTime());
+                var when = FormatSigningTime(time);
                 lines.Add(Info.IsTimestamped ? Loc.F("Signed: {0} (trusted timestamp)", when) : Loc.F("Signed: {0} (signer's clock)", when));
             }
 

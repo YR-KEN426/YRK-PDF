@@ -134,11 +134,15 @@ public partial class DigitalSignDialog : Window
             export.Click += (_, _) =>
             {
                 var picker = new SaveFileDialog { Filter = Loc.T("Certificates (*.cer)|*.cer"), DefaultExt = ".cer", AddExtension = true,
-                    FileName = TrustedCertificateStore.Fingerprint(certificate) + ".cer", OverwritePrompt = true };
+                    FileName = CertificateExportFileName(certificate), OverwritePrompt = true };
                 if (picker.ShowDialog(details) != true) return;
                 try { File.WriteAllBytes(picker.FileName, certificate.Export(X509ContentType.Cert)); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException)
-                { ShowError(ErrorCatalog.SignatureCertificateExport, ex, details); }
+                {
+                    ShowError(ErrorCatalog.SignatureCertificateExport, ex, details);
+                    return;
+                }
+                new DialogService(details).ShowInfo(Loc.F("Saved the certificate as \"{0}\".", Path.GetFileName(picker.FileName)));
             };
             panel.Children.Add(export);
             details.Content = panel;
@@ -146,6 +150,31 @@ public partial class DigitalSignDialog : Window
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException)
         { ShowError(ErrorCatalog.SignatureCertificateOpen, ex); }
+    }
+
+    internal static string CertificateExportFileName(X509Certificate2 certificate)
+    {
+        const int maxNameLength = 80;
+        var subject = certificate.GetNameInfo(X509NameType.SimpleName, false);
+        var validParts = subject.Split(Path.GetInvalidFileNameChars());
+        var words = string.Join(' ', validParts).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        var name = string.Join(' ', words).TrimEnd(' ', '.');
+        var stem = name.Split('.', 2)[0].TrimEnd();
+        var reserved = stem.ToUpperInvariant() is "CON" or "PRN" or "AUX" or "NUL"
+            or ['C', 'O', 'M', >= '1' and <= '9']
+            or ['L', 'P', 'T', >= '1' and <= '9'];
+
+        var limit = reserved ? maxNameLength - 1 : maxNameLength;
+        if (name.Length > limit)
+        {
+            if (char.IsHighSurrogate(name[limit - 1]))
+                limit--;
+            name = name[..limit].TrimEnd(' ', '.');
+        }
+
+        if (reserved)
+            name = name.Insert(stem.Length, "_");
+        return (name.Length == 0 ? "certificate" : name) + ".cer";
     }
 
     private void OnCreateId(object sender, RoutedEventArgs e)

@@ -15,6 +15,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled" Focusable="False"
@@ -140,19 +141,23 @@
                 <TextBlock Text="Stores your certificates and their revocation lists in the file (PAdES B-LT). Best together with a trusted timestamp."
                            FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" Margin="20,2,0,0" />
 
-                <DockPanel Margin="0,12,0,0">
-                    <Button x:Name="CopyButton" DockPanel.Dock="Right" Content="Copy info for problem report"
-                            AutomationProperties.Name="Copy info for problem report" Style="{StaticResource SecondaryButton}"
-                            VerticalAlignment="Top" Margin="12,0,0,0" Visibility="Collapsed" />
-                    <TextBlock x:Name="ErrorText" Foreground="{DynamicResource ErrorBrush}" TextWrapping="Wrap" Visibility="Collapsed" />
-                </DockPanel>
-                <TextBlock x:Name="CopyFeedback" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed"
-                           Foreground="{DynamicResource SecondaryTextBrush}" AutomationProperties.Name="Copy status"
-                           AutomationProperties.LiveSetting="Polite" />
             </StackPanel>
         </ScrollViewer>
 
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Grid.Row="1" Margin="0,16,0,0">
+        <StackPanel Grid.Row="1">
+            <DockPanel>
+                <Button x:Name="CopyButton" DockPanel.Dock="Right" Content="Copy info for problem report"
+                        AutomationProperties.Name="Copy info for problem report" Style="{StaticResource SecondaryButton}"
+                        VerticalAlignment="Top" Margin="12,12,0,0" Visibility="Collapsed" />
+                <TextBlock x:Name="ErrorText" Foreground="{DynamicResource ErrorBrush}" TextWrapping="Wrap"
+                           Margin="0,12,0,0" Visibility="Collapsed" />
+            </DockPanel>
+            <TextBlock x:Name="CopyFeedback" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed"
+                       Foreground="{DynamicResource SecondaryTextBrush}" AutomationProperties.Name="Copy status"
+                       AutomationProperties.LiveSetting="Polite" />
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Grid.Row="2" Margin="0,16,0,0">
             <Button Content="Continue" IsDefault="True" Style="{StaticResource PrimaryButton}" Click="OnContinue" />
             <Button Content="Cancel" IsCancel="True" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" />
         </StackPanel>
