@@ -1,8 +1,10 @@
 ﻿using System.Globalization;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using System.Buffers.Binary;
 using Yrk.PdfStudio.App.Imaging;
 using Yrk.PdfStudio.Core.Pdf;
+using Yrk.PdfStudio.Core.Pdf.Cos;
 using Yrk.PdfStudio.Core.Pdf.Pdfium;
 using Yrk.PdfStudio.Core.Pdf.Signatures;
 using Yrk.PdfStudio.Core.Pdf.Text;
@@ -16,6 +18,7 @@ internal static class CorpusPdfFactory
 {
     public const string ThaiText = "ภาษาไทย สัญญา ผู้ใช้งาน น้ำใจ ทดสอบ 123";
     public static readonly string[] Names = ["scan", "word-like", "signed", "password", "mixed-pages", "thai", "form", "large-500"];
+    public const string WordThaiText = "ลมทะเล พานก";
 
     public static async Task<CorpusSample> CreateAsync(string name, string directory, PdfiumEngine engine)
     {
@@ -83,6 +86,97 @@ internal static class CorpusPdfFactory
         // Keep this corpus independent of fonts installed by the user and catch accidental fallback.
         Assert.All(blocks.SelectMany(b => b.Runs), run => Assert.Contains("Sarabun", run.Font.PostScriptName, StringComparison.Ordinal));
         File.WriteAllBytes(path, PdfTextWriter.AddText(File.ReadAllBytes(path), blocks));
+    }
+
+    internal static byte[] WordThaiPdf(bool? typedStream)
+    {
+        var source = new CosNewDocument();
+        var root = source.Reserve();
+        var pages = source.Reserve();
+        var page = source.Add(new CosDictionary().Set("Type", new CosName("Page")).Set("Parent", pages)
+            .Set("MediaBox", CosArray.FromNumbers(0, 0, 595, 842)));
+        source.Set(pages, new CosDictionary().Set("Type", new CosName("Pages"))
+            .Set("Count", new CosInteger(1)).Set("Kids", new CosArray([page])));
+        source.Set(root, new CosDictionary().Set("Type", new CosName("Catalog")).Set("Pages", pages));
+
+        string[] fragments = ["ลม", "ทะเ", "ล", " ", "พา", "นก"];
+        var shaped = Sta.Run(() =>
+        {
+            var family = new Uri(Path.Combine(AppContext.BaseDirectory, "Assets", "Fonts") + Path.DirectorySeparatorChar).AbsoluteUri + "#Sarabun";
+            var lines = fragments.Select(fragment => TextShaper.Shape(fragment, family, fragment == " ", false, 24)).ToArray();
+            return TextShaper.ToShapedTexts(lines);
+        });
+        var document = CosDocument.Load(source.Build(root));
+        var update = new CosIncrementalUpdate(document);
+        var edit = new CosPageEdit(document, document.GetPages()[0]);
+        var fontResources = shaped.SelectMany(fragment => fragment.Runs).GroupBy(run => run.Font)
+            .Select((runs, index) =>
+            {
+                var font = PdfTextWriter.AddFont(update, runs.Key, runs.SelectMany(run => run.Glyphs), index);
+                return (Font: runs.Key, Name: edit.AddResource("Font", "WordFont", font.Reference), font.Codes);
+            }).ToDictionary(font => font.Font, font => (font.Name, font.Codes));
+        Assert.Equal(2, fontResources.Count);
+
+        var content = new StringBuilder();
+        var x = 70.0;
+        for (var i = 0; i < fragments.Length; i++)
+        {
+            var run = Assert.Single(shaped[i].Runs);
+            Assert.InRange(run.Glyphs.Count, 1, 3);
+            var (name, codes) = fontResources[run.Font];
+            var glyphs = string.Concat(run.Glyphs.Select(g => codes[(g.Id, g.Text)].ToString("X4", CultureInfo.InvariantCulture)));
+            content.Append(CultureInfo.InvariantCulture,
+                $"q 60 690 300 70 re W n /Span <</MCID {i}>> BDC BT /{name} 24 Tf {(i % 2 == 0 ? 2 : 0)} Tr 1 0 0 1 {x:0.####} 720 Tm <{glyphs}> Tj ET EMC Q\n");
+            x += shaped[i].Width;
+        }
+
+        edit.Append(content.ToString());
+        edit.Commit(update);
+        var classic = PdfFiles.Compact(update.Build().Bytes);
+        return typedStream is { } typed ? WordXrefStream(classic, typed) : classic;
+    }
+
+    internal static byte[] WordXrefStream(byte[] classic, bool typed, Action<CosDictionary>? change = null, int omitRows = 0)
+    {
+        var document = CosDocument.Load(classic);
+        var xref = (int)document.StartXref;
+        var size = document.Size + 1;
+        const int width = 7;
+        var entries = new byte[size * width];
+        BinaryPrimitives.WriteUInt16BigEndian(entries.AsSpan(5), 65535);
+        foreach (var id in document.ObjectIds.Append(new CosObjectId(size - 1, 0)))
+        {
+            // Each object was written at the start of a line by CosCompactWriter.
+            var header = Encoding.ASCII.GetBytes(FormattableString.Invariant($"\n{id.Number} 0 obj\n"));
+            var offset = id.Number == size - 1 ? xref : classic.AsSpan(0, xref).IndexOf(header) + 1;
+            Assert.True(offset > 0);
+            var entry = entries.AsSpan(id.Number * width, width);
+            entry[0] = 1;
+            BinaryPrimitives.WriteInt32BigEndian(entry[1..], offset);
+        }
+
+        // PNG Up: each row has a filter byte and the differences from the preceding row.
+        var predicted = new byte[(size - omitRows) * (width + 1)];
+        for (var row = 0; row < size - omitRows; row++)
+        {
+            predicted[row * (width + 1)] = 2;
+            for (var column = 0; column < width; column++)
+                predicted[row * (width + 1) + column + 1] = unchecked((byte)(entries[row * width + column]
+                    - (row == 0 ? 0 : entries[(row - 1) * width + column])));
+        }
+
+        var dictionary = document.Trailer.Clone().Set("Size", new CosInteger(size))
+            .Set("W", CosArray.FromNumbers(1, 4, 2)).Set("Index", CosArray.FromNumbers(0, size))
+            .Set("Filter", new CosName("FlateDecode"))
+            .Set("DecodeParms", new CosDictionary().Set("Columns", new CosInteger(width)).Set("Predictor", new CosInteger(12)));
+        if (typed) dictionary.Set("Type", new CosName("XRef"));
+        change?.Invoke(dictionary);
+        using var output = new MemoryStream();
+        output.Write(classic.AsSpan(0, xref));
+        var writer = new CosWriter(output);
+        writer.WriteIndirectObject(new CosObjectId(size - 1, 0), new CosStream(dictionary, CosFilters.Deflate(predicted)));
+        writer.WriteRaw($"startxref\n{xref}\n%%EOF\n");
+        return output.ToArray();
     }
 
     private static void CreatePages(string path, int count, bool mixed = false, bool empty = false)

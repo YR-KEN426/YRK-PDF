@@ -287,12 +287,12 @@ internal sealed partial class CosDocument
         if (!parser.PeekKeyword("xref"))
         {
             var (_, value) = parser.ParseIndirectObject();
-            if (value is not CosStream stream || (stream.Dictionary["Type"] as CosName)?.Value != "XRef")
+            if (value is not CosStream stream)
             {
                 throw new PdfException("Invalid cross-reference section.");
             }
 
-            AddXrefStreamEntries(stream, overrideFree: false);
+            AddXrefStreamEntries(stream);
             return (stream.Dictionary, true);
         }
 
@@ -328,13 +328,19 @@ internal sealed partial class CosDocument
             throw new PdfException("Invalid trailer.");
         }
 
+        var hidden = trailer["XRefStm"] as CosInteger;
+        var hybridPlaceholders = hidden is null ? null : new HashSet<int>();
         foreach (var (number, entry) in section)
         {
-            _xref.TryAdd(number, entry); // Newer sections are read first and win.
+            // Newer sections win. Only a free placeholder in this revision may be filled by its hybrid stream.
+            if (_xref.TryAdd(number, entry) && entry.Kind == XrefKind.Free)
+            {
+                hybridPlaceholders?.Add(number);
+            }
         }
 
         // Hybrid file: objects hidden from old readers are listed in an extra stream (§7.5.8.4).
-        if (trailer["XRefStm"] is CosInteger hidden)
+        if (hidden is not null)
         {
             if (hidden.Value <= 0 || hidden.Value >= Data.Length)
             {
@@ -344,16 +350,24 @@ internal sealed partial class CosDocument
             var streamParser = new CosParser(Data) { Position = (int)hidden.Value };
             if (streamParser.ParseIndirectObject().Value is CosStream xrefStream)
             {
-                AddXrefStreamEntries(xrefStream, overrideFree: true);
+                AddXrefStreamEntries(xrefStream, hybridPlaceholders);
             }
         }
 
         return (trailer, false);
     }
 
-    private void AddXrefStreamEntries(CosStream stream, bool overrideFree)
+    private void AddXrefStreamEntries(CosStream stream, HashSet<int>? hybridPlaceholders = null)
     {
         var dictionary = stream.Dictionary;
+        var typeName = dictionary["Type"];
+        if (typeName is not null and not CosName { Value: "XRef" })
+        {
+            throw new PdfException("Invalid cross-reference section.");
+        }
+
+        // Word and PDFium's incremental writer can omit /Type. Require a complete xref layout in that case.
+        var missingType = typeName is null;
         if (dictionary["W"] is not CosArray { Count: 3 } widthArray)
         {
             throw new PdfException("Cross-reference stream without /W.");
@@ -367,6 +381,11 @@ internal sealed partial class CosDocument
 
         var widths = wideWidths.Select(w => (int)w).ToArray();
         var size = (dictionary["Size"] as CosInteger)?.Value ?? 0;
+        if (missingType && (size is <= 0 or > int.MaxValue || dictionary["Index"] is not (null or CosArray)))
+        {
+            throw new PdfException("Invalid cross-reference stream index.");
+        }
+
         var index = dictionary["Index"] is CosArray indexArray
             ? indexArray.Items.Select(i => (i as CosInteger)?.Value ?? -1).ToArray()
             : [0, size];
@@ -387,7 +406,13 @@ internal sealed partial class CosDocument
                 throw new PdfException("Invalid cross-reference stream entry count.");
             }
 
-            count = Math.Min(count, (data.Length - position) / entryLength);
+            var available = (data.Length - position) / entryLength;
+            if (missingType && (index[pair] >= size || count > size - index[pair] || count > available))
+            {
+                throw new PdfException("Invalid cross-reference stream entry count.");
+            }
+
+            count = Math.Min(count, available);
             for (long i = 0; i < count; i++)
             {
                 var type = widths[0] == 0 ? 1 : Field(widths[0]);
@@ -407,7 +432,7 @@ internal sealed partial class CosDocument
                     continue;
                 }
 
-                if (overrideFree && _xref.TryGetValue(number, out var existing) && existing.Kind == XrefKind.Free)
+                if (hybridPlaceholders?.Remove(number) == true)
                 {
                     _xref[number] = entry.Value;
                 }
@@ -416,6 +441,11 @@ internal sealed partial class CosDocument
                     _xref.TryAdd(number, entry.Value);
                 }
             }
+        }
+
+        if (missingType && position != data.Length)
+        {
+            throw new PdfException("Invalid cross-reference stream entry count.");
         }
 
         long Field(int width)

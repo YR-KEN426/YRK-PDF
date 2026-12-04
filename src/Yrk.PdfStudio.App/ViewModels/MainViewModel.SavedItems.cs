@@ -49,8 +49,8 @@ public sealed partial class MainViewModel
         }
         catch (Exception ex) when (ex is PdfException or ObjectDisposedException)
         {
-            StatusMessage = "The saved items on this page could not be read safely.";
-            return true;
+            StatusMessage = Loc.T("The saved items on this page could not be read safely.");
+            return false;
         }
     }
 
@@ -142,7 +142,7 @@ public sealed partial class MainViewModel
             catch (Exception ex) when (ex is PdfException or ObjectDisposedException)
             {
                 ClearSavedItemSelection();
-                StatusMessage = "The saved items on this page could not be read safely.";
+                StatusMessage = Loc.T("The saved items on this page could not be read safely.");
             }
             finally { IsBusy = false; _savedItemEditInProgress = false; }
         }
