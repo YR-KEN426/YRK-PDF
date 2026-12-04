@@ -118,6 +118,58 @@ public sealed class WordPdfEditingTests
         Assert.True(CosDocument.Load(data).WasReconstructed);
     }
 
+    // Every feature that reads the file structure must take all three xref layouts, also after an incremental save.
+    [Theory]
+    [InlineData(null, false)] [InlineData(null, true)]
+    [InlineData(true, false)] [InlineData(true, true)]
+    [InlineData(false, false)] [InlineData(false, true)]
+    public async Task Redaction_signing_PdfA_and_compression_accept_every_xref_layout(bool? typedStream, bool incremental)
+    {
+        using var engine = new PdfiumEngine();
+        var source = await CreateSource(engine, typedStream, incremental);
+        var folder = Directory.CreateTempSubdirectory("yrk-word-cos-");
+        try
+        {
+            // Redaction: the clip band holding the words.
+            var band = new NormalizedRect(55.0 / 595, 78.0 / 842, 310.0 / 595, 90.0 / 842);
+            var redacted = await PdfRedactor.RedactAsync(source, [new PdfRedactionArea(0, band)], engine, new WpfImageCodec());
+            Assert.False(CosDocument.Load(redacted.Output).WasReconstructed);
+            await using (var document = await engine.OpenBytesAsync(redacted.Output, "redacted.pdf"))
+            {
+                var text = await document.GetPageTextAsync(0);
+                Assert.DoesNotContain("ลม", text, StringComparison.Ordinal);
+                Assert.DoesNotContain("นก", text, StringComparison.Ordinal);
+            }
+
+            // Signing appends only and verifies.
+            using var signer = X509CertificateLoader.LoadPkcs12(
+                DigitalIdFactory.CreateSelfSigned("Word Xref Signer", null, null, "word-xref"), "word-xref", X509KeyStorageFlags.EphemeralKeySet);
+            var signed = await PdfSigner.SignAsync(source, new PdfSignRequest(signer, Reason: "ทดสอบ"));
+            Assert.True(signed.AsSpan(0, source.Length).SequenceEqual(source), "Signing must only append.");
+            Assert.False(CosDocument.Load(signed).WasReconstructed);
+            var signature = Assert.Single(PdfSignatureVerifier.Verify(signed, new PdfVerifyOptions(CheckRevocation: false)));
+            Assert.True(signature.IsIntact);
+            Assert.False(signature.ModifiedAfterSigning);
+
+            // PDF/A keeps the words.
+            var archived = Sta.Run(() => PdfA.Convert(source, new WpfPdfAFontSource(), "Word"));
+            Assert.False(CosDocument.Load(archived.Pdf).WasReconstructed);
+            await using (var document = await engine.OpenBytesAsync(archived.Pdf, "archived.pdf"))
+                Assert.Contains(CorpusPdfFactory.WordThaiText, await document.GetPageTextAsync(0), StringComparison.Ordinal);
+
+            // Compression keeps the words.
+            var input = Path.Combine(folder.FullName, "word.pdf");
+            var output = Path.Combine(folder.FullName, "word-compressed.pdf");
+            File.WriteAllBytes(input, source);
+            await PdfCompressor.CompressAsync(input, null, output, new PdfCompressionOptions(), new WpfImageCodec());
+            var compressed = File.ReadAllBytes(output);
+            Assert.False(CosDocument.Load(compressed).WasReconstructed);
+            await using (var document = await engine.OpenBytesAsync(compressed, "compressed.pdf"))
+                Assert.Contains(CorpusPdfFactory.WordThaiText, await document.GetPageTextAsync(0), StringComparison.Ordinal);
+        }
+        finally { folder.Delete(recursive: true); }
+    }
+
     private static async Task<byte[]> CreateSource(PdfiumEngine engine, bool? typedStream, bool incremental)
     {
         var original = CorpusPdfFactory.WordThaiPdf(typedStream);
