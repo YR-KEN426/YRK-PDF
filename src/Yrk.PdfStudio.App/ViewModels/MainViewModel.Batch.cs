@@ -129,6 +129,7 @@ public sealed partial class MainViewModel
         var sizes = new List<(long? Before, long? After)>();
         var failed = new List<(string File, string Reason)>();
         var removedSignatures = false;
+        var keptOriginals = 0;
         var cancelled = false;
         Exception? lastFailure = null;
         var succeeded = 0;
@@ -150,10 +151,11 @@ public sealed partial class MainViewModel
                     IReadOnlyList<string> outputs;
                     if (compression is not null)
                     {
-                        var (path, removed) = await CompressBatchFileAsync(file, request.OutputFolder, compression,
+                        var (path, removed, keptOriginal) = await CompressBatchFileAsync(file, request.OutputFolder, compression,
                             signedFiles.GetValueOrDefault(file), _operation.Token);
                         outputs = [path];
                         removedSignatures |= removed;
+                        if (keptOriginal) keptOriginals++;
                     }
                     else
                     {
@@ -208,6 +210,10 @@ public sealed partial class MainViewModel
         if (BatchSizeSummary(sizes) is { } sizeSummary)
         {
             summary += "\n" + sizeSummary;
+        }
+        if (keptOriginals > 0)
+        {
+            summary += "\n" + Loc.F("{0} file(s) did not get smaller, so the copy is the original file unchanged.", keptOriginals);
         }
         if (removedSignatures)
         {
@@ -298,7 +304,11 @@ public sealed partial class MainViewModel
         return null;
     }
 
-    private static async Task<(string Path, bool RemovedSignatures)> CompressBatchFileAsync(
+    /// <summary>
+    /// Compresses one batch file. When the result is not smaller, the copy becomes the original bytes (N-006),
+    /// which also keeps any digital signatures intact.
+    /// </summary>
+    internal static async Task<(string Path, bool RemovedSignatures, bool KeptOriginal)> CompressBatchFileAsync(
         string file, string outputFolder, PdfCompressionOptions options, int approvedSignatureCount, CancellationToken cancellationToken)
     {
         var output = UniquePath(Path.Combine(outputFolder, Path.GetFileNameWithoutExtension(file) + " (compressed).pdf"), file);
@@ -306,7 +316,13 @@ public sealed partial class MainViewModel
         {
             var result = await PdfCompressor.CompressAsync(file, null, output, options, new WpfImageCodec(),
                 approvedSignatureCount, cancellationToken);
-            return (output, result.SignatureValuesRemoved > 0);
+            if (result.CompressedSize >= result.OriginalSize)
+            {
+                File.Copy(file, output, overwrite: true);
+                return (output, false, true);
+            }
+
+            return (output, result.SignatureValuesRemoved > 0, false);
         }
         catch (PdfRestrictedException ex)
         {

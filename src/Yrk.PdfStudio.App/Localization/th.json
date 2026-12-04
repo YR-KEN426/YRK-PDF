@@ -597,6 +597,7 @@
   "{0} of the selected files have digital signatures. The compressed copies of these files will not have digital signatures (the signature images stay, but they cannot verify the documents). The original files are not changed. If you need to send a signed document, send the original.": "ไฟล์ที่เลือก {0} ไฟล์มีลายเซ็นดิจิทัล สำเนาที่บีบอัดของไฟล์เหล่านี้จะไม่มีลายเซ็นดิจิทัล (ภาพลายเซ็นยังอยู่ แต่ใช้ยืนยันเอกสารไม่ได้) ไฟล์ต้นฉบับไม่เปลี่ยน ถ้าต้องส่งเอกสารที่ลงนามแล้ว ให้ส่งไฟล์ต้นฉบับ",
   "Continue compression": "บีบอัดต่อ",
   "Removed the digital signatures from the copy": "นำลายเซ็นดิจิทัลออกจากสำเนาแล้ว",
+  "{0} file(s) did not get smaller, so the copy is the original file unchanged.": "{0} ไฟล์บีบอัดแล้วไม่เล็กลง สำเนาจึงเป็นไฟล์เดิมที่ไม่ได้เปลี่ยนแปลง",
   "Open the compressed copy?": "เปิดสำเนาที่บีบอัดไหม",
   "Open it anyway?": "เปิดไฟล์นี้ไหม",
   "Saved \"{0}\": {1} ({2:P0} smaller, {3} image(s) recompressed).": "บันทึก \"{0}\" แล้ว: {1} (เล็กลง {2:P0} บีบอัดรูปใหม่ {3} รูป)",

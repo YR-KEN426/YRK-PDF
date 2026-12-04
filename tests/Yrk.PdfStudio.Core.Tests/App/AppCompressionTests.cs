@@ -55,7 +55,8 @@ public sealed class AppCompressionTests
     public async Task Batch_compression_warns_once_using_the_number_of_signed_files(bool proceed)
     {
         await using var app = new AppTestHarness();
-        var source = app.CreatePdf();
+        // A large lossless picture, so the copy really shrinks and is not replaced by the original (N-006).
+        var source = await CreateLargeImagePdfAsync(app);
         var original = AddSignatureFields(source, populated: true);
         var unsigned = TestPdfFactory.CreateReportPdf(app.PathFor("unsigned.pdf"));
         var unsignedOriginal = AddSignatureFields(unsigned, populated: false);
@@ -226,6 +227,53 @@ public sealed class AppCompressionTests
         await using var asUser = await app.Engine.OpenAsync(output, "reader");
         Assert.True(asUser.IsEncrypted);
         Assert.False(asUser.Permissions.HasFlag(PdfPermissions.Copy));
+    }
+
+    // N-006: a batch copy is never larger than its source; a file that does not shrink is copied unchanged.
+    [Fact]
+    public async Task Batch_compression_keeps_the_original_when_the_result_is_not_smaller()
+    {
+        await using var app = new AppTestHarness();
+        var once = app.PathFor("once.pdf");
+        await PdfCompressor.CompressAsync(app.CreatePdf(), null, once, new PdfCompressionOptions(), new WpfImageCodec());
+        var compact = File.ReadAllBytes(once);
+        var probe = app.PathFor("probe.pdf");
+        var again = await PdfCompressor.CompressAsync(once, null, probe, new PdfCompressionOptions(), new WpfImageCodec());
+        Assert.True(again.CompressedSize >= again.OriginalSize, "The fixture must not shrink a second time.");
+
+        var folder = app.PathFor("output");
+        app.Dialogs.Answer(nameof(IDialogService.AskBatch), new BatchRequest([once], BatchAction.Compress, folder));
+        app.Dialogs.Answer(nameof(IDialogService.AskCompression), new PdfCompressionOptions());
+        app.Dialogs.Answer(nameof(IDialogService.AskYesNo), false);
+
+        await app.Model.BatchCommand.ExecuteAsync(null);
+
+        Assert.Empty(app.Dialogs.Named(nameof(IDialogService.ShowError)));
+        var output = Assert.Single(Directory.GetFiles(folder));
+        Assert.Equal(compact, File.ReadAllBytes(output));
+        var summary = Summary(app);
+        Assert.Contains("1 file(s) did not get smaller, so the copy is the original file unchanged.", summary, StringComparison.Ordinal);
+        Assert.DoesNotContain(RemovedNotice, summary, StringComparison.Ordinal);
+    }
+
+    private static async Task<string> CreateLargeImagePdfAsync(AppTestHarness app)
+    {
+        const int width = 1500, height = 2000;
+        var pixels = new byte[width * height * 4];
+        for (var i = 0; i < pixels.Length; i += 4)
+        {
+            var x = i / 4 % width;
+            var y = i / 4 / width;
+            pixels[i] = (byte)(255 * x / width);
+            pixels[i + 1] = (byte)(255 * y / height);
+            pixels[i + 2] = 128;
+            pixels[i + 3] = 255;
+        }
+        var bitmap = System.Windows.Media.Imaging.BitmapSource.Create(width, height, 96, 96, System.Windows.Media.PixelFormats.Bgra32, null, pixels, width * 4);
+        bitmap.Freeze();
+        var path = app.PathFor("source.pdf");
+        await app.Engine.CreateFromImagesAsync([new PdfBitmapInput(ImageConversion.ToPdfImage(bitmap))], new ImagesToPdfOptions(PdfPageSizeMode.A4), path);
+        return path;
     }
 
     private static string Summary(AppTestHarness app) =>
