@@ -11,6 +11,7 @@ internal sealed partial class PdfiumDocument
 
     /// <summary>Marks an annotation deleted in this session (the value is its old /F flags) until it is purged on save.</summary>
     private const string DeletedKey = "YRK_Deleted";
+    private const string InkKindKey = "YRK_InkKind";
 
     // The text page of the page being selected on, kept while the user drags.
     private (int Index, IntPtr Page, IntPtr Text)? _textPageCache;
@@ -76,6 +77,31 @@ internal sealed partial class PdfiumDocument
             },
             PdfWorkPriority.Interactive,
             cancellationToken);
+    }
+
+    public Task SetDrawingStyleAsync(PdfAnnotationRef annotation, PdfDrawingStyle style, CancellationToken cancellationToken = default)
+    {
+        if (!double.IsFinite(style.Width) || style.Width <= 0 || style.Width > float.MaxValue)
+        {
+            throw new ArgumentException("A drawing needs a positive stroke width.", nameof(style));
+        }
+
+        return ChangeAnnotationAsync(annotation, (page, annot, index) =>
+        {
+            var kind = (PdfAnnotationKind)PdfiumNative.FPDFAnnot_GetSubtype(annot);
+            if (!IsEditableDrawing(annot, kind, annotation.Id)
+                || PdfiumNative.FPDFAnnot_GetBorder(annot, out var horizontal, out var vertical, out _) == 0)
+            {
+                throw new PdfException("The drawing style could not be changed.");
+            }
+
+            // Setting the border removes the old appearance, allowing the colour to be updated as well.
+            _ = PdfiumNative.FPDFAnnot_SetBorder(annot, horizontal, vertical, (float)style.Width);
+            var color = style.Color;
+            _ = PdfiumNative.FPDFAnnot_SetColor(annot, PdfiumNative.FPDFANNOT_COLORTYPE_Color, color.R, color.G, color.B, color.A);
+            _ = PdfiumNative.FPDFAnnot_SetStringValue(annot, "M", PdfDate(DateTimeOffset.Now));
+            RegenerateDrawingAppearance(page, annot, kind, (float)style.Width);
+        }, cancellationToken);
     }
 
     public Task DeleteAnnotationAsync(PdfAnnotationRef annotation, CancellationToken cancellationToken = default) =>
@@ -153,8 +179,8 @@ internal sealed partial class PdfiumDocument
                 Top = (float)Math.Max(a.Y, b.Y),
             };
 
-            // Ink strokes are mapped from the old box to the new one, so they match the appearance, which
-            // viewers fit to /Rect themselves.
+            // Map ink geometry to the new box. Rebuild app drawings so the appearance uses a fixed
+            // width in page points instead of having the old appearance stretched to the new box.
             double oldLeft = Math.Min(old.Left, old.Right), oldBottom = Math.Min(old.Bottom, old.Top);
             var scaleX = Math.Abs(old.Right - old.Left) > 0.01 ? (rect.Right - rect.Left) / Math.Abs(old.Right - old.Left) : 1;
             var scaleY = Math.Abs(old.Top - old.Bottom) > 0.01 ? (rect.Top - rect.Bottom) / Math.Abs(old.Top - old.Bottom) : 1;
@@ -183,6 +209,13 @@ internal sealed partial class PdfiumDocument
 
             _ = PdfiumNative.FPDFAnnot_SetRect(annot, ref rect);
             _ = PdfiumNative.FPDFAnnot_SetStringValue(annot, "M", PdfDate(DateTimeOffset.Now));
+            var kind = (PdfAnnotationKind)PdfiumNative.FPDFAnnot_GetSubtype(annot);
+            if (IsEditableDrawing(annot, kind, annotation.Id)
+                && PdfiumNative.FPDFAnnot_GetBorder(annot, out var horizontal, out var vertical, out var width) != 0)
+            {
+                _ = PdfiumNative.FPDFAnnot_SetBorder(annot, horizontal, vertical, width);
+                RegenerateDrawingAppearance(page, annot, kind, width);
+            }
         }, cancellationToken);
 
     private Task<bool> ChangeAnnotationAsync(PdfAnnotationRef annotation, Action<IntPtr, IntPtr, int> change, CancellationToken cancellationToken)
@@ -395,20 +428,26 @@ internal sealed partial class PdfiumDocument
                     continue; // Deleted in this session, kept only for Undo.
                 }
 
-                var kind = PdfiumNative.FPDFAnnot_GetSubtype(annot);
-                PdfColor? color = PdfiumNative.FPDFAnnot_GetColor(annot, PdfiumNative.FPDFANNOT_COLORTYPE_Color, out var r, out var g, out var b, out var a) != 0
-                    ? new PdfColor((byte)r, (byte)g, (byte)b, (byte)a)
-                    : null;
+                var kind = (PdfAnnotationKind)PdfiumNative.FPDFAnnot_GetSubtype(annot);
+                var id = ReadString(annot, "NM");
+                var color = ReadAnnotationColor(annot);
                 result.Add(new PdfAnnotation(
                     pageIndex,
                     i,
-                    ReadString(annot, "NM"),
-                    Enum.IsDefined(typeof(PdfAnnotationKind), kind) ? (PdfAnnotationKind)kind : PdfAnnotationKind.Unknown,
+                    id,
+                    Enum.IsDefined(kind) ? kind : PdfAnnotationKind.Unknown,
                     ToNormalized(page, deviceWidth, deviceHeight, rect.Left, rect.Top, rect.Right, rect.Bottom),
                     color,
                     ReadString(annot, "Contents"),
                     ReadString(annot, "T"),
-                    ReadString(annot, "M")));
+                    ReadString(annot, "M"))
+                {
+                    InkKind = kind == PdfAnnotationKind.Ink ? ReadInkKind(annot, id) : PdfInkKind.Pen,
+                    DrawingStyle = IsEditableDrawing(annot, kind, id) && color is { } actualColor
+                        && PdfiumNative.FPDFAnnot_GetBorder(annot, out _, out _, out var width) != 0 && width > 0
+                        ? new PdfDrawingStyle(actualColor, width)
+                        : null,
+                });
             }
             finally
             {
@@ -417,6 +456,78 @@ internal sealed partial class PdfiumDocument
         }
 
         return result;
+    }
+
+    private static bool IsEditableDrawing(IntPtr annot, PdfAnnotationKind kind, string id) =>
+        kind is PdfAnnotationKind.Square or PdfAnnotationKind.Circle or PdfAnnotationKind.Ink
+        && Guid.TryParseExact(id, "N", out _)
+        && (kind != PdfAnnotationKind.Ink || PdfiumNative.FPDFAnnot_GetInkListCount(annot) > 0);
+
+    private static void RegenerateDrawingAppearance(IntPtr page, IntPtr annot, PdfAnnotationKind kind, float width)
+    {
+        if (kind == PdfAnnotationKind.Ink && PdfiumNative.FPDFAnnot_GetRect(annot, out var rect) != 0)
+        {
+            // PDFium inflates /Rect by half the stroke width when generating ink appearances.
+            // Compensate first to preserve the requested bounds and keep repeated undo/redo from growing them.
+            var insetX = Math.Min(width, rect.Right - rect.Left) / 2;
+            var insetY = Math.Min(width, rect.Top - rect.Bottom) / 2;
+            rect.Left += insetX;
+            rect.Right -= insetX;
+            rect.Bottom += insetY;
+            rect.Top -= insetY;
+            _ = PdfiumNative.FPDFAnnot_SetRect(annot, ref rect);
+        }
+
+        GenerateAppearances(page);
+    }
+
+    private static PdfColor? ReadAnnotationColor(IntPtr annot)
+    {
+        if (PdfiumNative.FPDFAnnot_GetColor(annot, PdfiumNative.FPDFANNOT_COLORTYPE_Color, out var r, out var g, out var b, out var a) != 0)
+        {
+            return new PdfColor((byte)r, (byte)g, (byte)b, (byte)a);
+        }
+
+        // With an appearance stream, the rendered path takes precedence over the dictionary colour.
+        var count = PdfiumNative.FPDFAnnot_GetObjectCount(annot);
+        for (var i = 0; i < count; i++)
+        {
+            var path = PdfiumNative.FPDFAnnot_GetObject(annot, i);
+            if (PdfiumNative.FPDFPageObj_GetType(path) != PdfiumNative.FPDF_PAGEOBJ_PATH
+                || PdfiumNative.FPDFPath_GetDrawMode(path, out var fill, out var stroke) == 0)
+            {
+                continue;
+            }
+
+            if ((stroke != 0 && PdfiumNative.FPDFPageObj_GetStrokeColor(path, out r, out g, out b, out a) != 0)
+                || (fill != 0 && PdfiumNative.FPDFPageObj_GetFillColor(path, out r, out g, out b, out a) != 0))
+            {
+                return new PdfColor((byte)r, (byte)g, (byte)b, (byte)a);
+            }
+        }
+
+        return null;
+    }
+
+    private static PdfInkKind ReadInkKind(IntPtr annot, string id)
+    {
+        var marker = ReadString(annot, InkKindKey);
+        if (marker == "Line") return PdfInkKind.Line;
+        if (marker == "Arrow") return PdfInkKind.Arrow;
+        if (marker == "Pen" || !Guid.TryParseExact(id, "N", out _)) return PdfInkKind.Pen;
+
+        // Older versions wrote both as ink: a two-point shaft and, for an arrow, a V sharing its tip.
+        var count = PdfiumNative.FPDFAnnot_GetInkListCount(annot);
+        if (PdfiumNative.FPDFAnnot_GetInkListPath(annot, 0, null, 0) != 2) return PdfInkKind.Pen;
+        if (count == 1) return PdfInkKind.Line;
+        if (count != 2 || PdfiumNative.FPDFAnnot_GetInkListPath(annot, 1, null, 0) != 3) return PdfInkKind.Pen;
+
+        var shaft = new PdfiumNative.FS_POINTF[2];
+        var head = new PdfiumNative.FS_POINTF[3];
+        return PdfiumNative.FPDFAnnot_GetInkListPath(annot, 0, shaft, 2) == 2
+            && PdfiumNative.FPDFAnnot_GetInkListPath(annot, 1, head, 3) == 3
+            && shaft[1].X == head[1].X && shaft[1].Y == head[1].Y
+            ? PdfInkKind.Arrow : PdfInkKind.Pen;
     }
 
     private static string ReadString(IntPtr annot, string key) =>
@@ -525,6 +636,7 @@ internal sealed partial class PdfiumDocument
                     break;
 
                 case PdfInkSpec ink:
+                    _ = PdfiumNative.FPDFAnnot_SetStringValue(annot, InkKindKey, "Pen");
                     foreach (var stroke in ink.Strokes.Where(s => s.Count > 0))
                     {
                         AddStroke(annot, stroke.Select(ToPage).ToList(), bounds);
@@ -535,6 +647,7 @@ internal sealed partial class PdfiumDocument
                     break;
 
                 case PdfArrowSpec arrow:
+                    _ = PdfiumNative.FPDFAnnot_SetStringValue(annot, InkKindKey, arrow.Head ? "Arrow" : "Line");
                     var start = ToPage(arrow.Start);
                     var end = ToPage(arrow.End);
                     AddStroke(annot, [start, end], bounds);

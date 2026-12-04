@@ -200,6 +200,8 @@ public interface IPdfDocument : IAsyncDisposable
 
     Task SetAnnotationContentsAsync(PdfAnnotationRef annotation, string contents, CancellationToken cancellationToken = default);
 
+    Task SetDrawingStyleAsync(PdfAnnotationRef annotation, PdfDrawingStyle style, CancellationToken cancellationToken = default);
+
     Task RemoveAnnotationAsync(PdfAnnotationRef annotation, CancellationToken cancellationToken = default);
 
     /// <summary>

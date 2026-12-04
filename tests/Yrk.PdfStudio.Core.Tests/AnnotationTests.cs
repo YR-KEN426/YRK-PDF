@@ -70,6 +70,9 @@ public sealed class AnnotationTests : IDisposable
             [PdfAnnotationKind.Highlight, PdfAnnotationKind.Note, PdfAnnotationKind.Ink, PdfAnnotationKind.Square, PdfAnnotationKind.Circle, PdfAnnotationKind.Ink],
             annotations.Select(a => a.Kind));
         Assert.All(annotations, a => Assert.Equal(32, a.Id.Length));
+        Assert.All(annotations.Skip(2), a => Assert.Equal(Red, a.Color));
+        Assert.Equal(PdfInkKind.Pen, annotations[2].InkKind);
+        Assert.Equal(PdfInkKind.Arrow, annotations[5].InkKind);
         Assert.Equal("Check this", annotations[0].Contents);
         Assert.Equal("หมายเหตุภาษาไทย", annotations[1].Contents);
         Assert.Equal("Ken", annotations[1].Author);
@@ -94,6 +97,7 @@ public sealed class AnnotationTests : IDisposable
         var (start, end) = (new NormalizedPoint(0.2, 0.8), new NormalizedPoint(0.6, 0.8));
         await document.AddAnnotationAsync(0, new PdfArrowSpec(start, end, 1, Red, Head: false));
         await document.AddAnnotationAsync(1, new PdfArrowSpec(start, end, 1, Red));
+        Assert.Equal(PdfInkKind.Line, Assert.Single(await document.GetAnnotationsAsync(0)).InkKind);
         var (width, height) = (1190, 1684);
         var line = await document.RenderPageAsync(0, width, height);
         var arrow = await document.RenderPageAsync(1, width, height);
@@ -103,6 +107,31 @@ public sealed class AnnotationTests : IDisposable
         var beside = Enumerable.Range(3, 6).Select(d => (X: x - (d * 2), Y: y - d)).ToList(); // Along one side of the head, clear of the line.
         Assert.DoesNotContain(beside, p => IsRed(line, p.X, p.Y));
         Assert.Contains(beside, p => IsRed(arrow, p.X, p.Y));
+    }
+
+    [Fact]
+    public async Task Resizing_arrow_regenerates_the_appearance_at_the_original_stroke_width()
+    {
+        await using var document = await _engine.OpenAsync(SamplePath);
+        var id = await document.AddAnnotationAsync(0, new PdfArrowSpec(new(0.2, 0.8), new(0.5, 0.8), 4, Red));
+        var original = Assert.Single(await document.GetAnnotationsAsync(0));
+        var before = await document.RenderPageAsync(0, 1190, 1684);
+        var resized = original.Bounds with { Width = original.Bounds.Width * 1.5, Height = original.Bounds.Height * 2 };
+        await document.MoveAnnotationAsync(new PdfAnnotationRef(0, -1, id), resized);
+        var after = await document.RenderPageAsync(0, 1190, 1684);
+        var updated = Assert.Single(await document.GetAnnotationsAsync(0));
+
+        Assert.Equal(original.DrawingStyle, updated.DrawingStyle);
+        Assert.Equal(PdfInkKind.Arrow, updated.InkKind);
+        var originalThickness = CountRedPixels(before);
+        Assert.InRange(originalThickness, 6, 10);
+        Assert.InRange(CountRedPixels(after), originalThickness - 1, originalThickness + 1);
+
+        static int CountRedPixels(PdfBitmap bitmap) => Enumerable.Range(1250, 180).Count(y =>
+        {
+            var i = (y * bitmap.Stride) + (400 * 4);
+            return bitmap.Pixels[i + 2] > 150 && bitmap.Pixels[i] < 150;
+        });
     }
 
     [Fact]

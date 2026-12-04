@@ -226,7 +226,7 @@
                 </Thumb>
                 <Canvas Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisibility}}">
                     <TextBox Text="{Binding Text, UpdateSourceTrigger=Explicit}" FontSize="{Binding FontSize}"
-                             FontFamily="{Binding FontFamily}" FontWeight="{Binding FontWeight}" FontStyle="{Binding FontStyle}" Foreground="{Binding Foreground}" Padding="0" BorderThickness="0.6" MinWidth="40"
+                             FontFamily="{Binding FontFamily}" FontWeight="{Binding FontWeight}" FontStyle="{Binding FontStyle}" Foreground="{Binding Foreground}" Padding="0" BorderThickness="0.6" MinWidth="40" MaxWidth="{Binding TextEditorMaxWidth}"
                              BorderBrush="{DynamicResource AccentBrush}" Background="{DynamicResource TextEditorBackgroundBrush}" AcceptsReturn="True"
                              IsVisibleChanged="OnTextEditorVisibleChanged" Loaded="OnTextEditorLoaded" LostKeyboardFocus="OnTextEditorLostFocus"
                              PreviewKeyDown="OnTextEditorKeyDown" ContextMenu="{StaticResource TypingMenu}" />
@@ -257,11 +257,13 @@
                 </TextBlock>
                 <!-- Pinned to the frame's top-right corner but kept upright, so it never reads sideways or upside down. -->
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" RenderTransformOrigin="0,1"
+                            Loaded="OnItemActionsLoaded"
                             Visibility="{Binding IsSelected, Converter={StaticResource BoolToVisibility}}">
                     <StackPanel.RenderTransform>
                         <TransformGroup>
                             <RotateTransform Angle="{Binding UprightAngle}" />
                             <TranslateTransform X="{Binding Width}" Y="-22" />
+                            <TranslateTransform />
                         </TransformGroup>
                     </StackPanel.RenderTransform>
                     <Button Content="↻ 90°" Padding="2,0" Height="18" Margin="0,0,2,0" Click="OnItemRotate90"

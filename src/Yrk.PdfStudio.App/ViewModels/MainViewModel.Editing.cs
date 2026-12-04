@@ -124,11 +124,17 @@ public sealed partial class MainViewModel
         var pointY = y * page.HeightPoints;
         if (placement.Kind == PlacedItemKind.Text)
         {
+            if (placement.Words is { } words)
+            {
+                var amount = PlaceAmountWords(page, pointX, pointY, words);
+                SelectItem(amount);
+                amount.IsEditing = true;
+                return;
+            }
+
             var item = PlacedItemViewModel.CreateText(page.Index, page.WidthPoints, page.HeightPoints, _newTextStyle);
             var lineHeight = TextRendering.Measure("Ag", _newTextStyle).Height;
-            var textWidth = placement.Words is { } words ? TextRendering.Measure(words, _newTextStyle).Width + (2 * TextRendering.Padding) : 40;
-            item.Text = placement.Words ?? string.Empty;
-            item.Bounds = item.ToBounds(pointX, pointY - (lineHeight / 2), textWidth, lineHeight);
+            item.Bounds = item.ToBounds(pointX, pointY - (lineHeight / 2), 40, lineHeight);
             AttachItem(item); // Recorded for undo once it has text (see CommitText).
             SelectItem(item);
             item.IsEditing = true;
@@ -397,6 +403,8 @@ public sealed partial class MainViewModel
         RedoCommand = new RelayCommand(_undo.Redo, () => !IsBusy && _undo.CanRedo);
         CancelCommand = new RelayCommand(() =>
         {
+            if (TryCancelEditingTool()) return;
+
             EndPlacement();
             CancelDigitalPlacement();
             CancelMeasurementDraft();
@@ -433,6 +441,20 @@ public sealed partial class MainViewModel
         {
             // Saved signatures are a convenience; the app works without them.
         }
+    }
+
+    internal bool TryCancelEditingTool()
+    {
+        if (!IsPlacing && CurrentTool is not (AnnotationTool.Pen or AnnotationTool.Rectangle or AnnotationTool.Ellipse or AnnotationTool.Arrow or AnnotationTool.Line))
+        {
+            return false;
+        }
+
+        CancelPageGesture();
+        EndPlacement();
+        CancelDigitalPlacement();
+        CurrentTool = AnnotationTool.Select;
+        return true;
     }
 
     private void NewSignature()

@@ -405,8 +405,29 @@ public partial class MainWindow : Window
     // A new tab shows the start page, as in a browser.
     private void OnNewTabClick(object sender, RoutedEventArgs e) => ShowHome();
 
+    private bool _cancelledEditingToolWithEscape;
+
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
+        if (!e.Handled && e.Key == Key.Escape && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            if (!e.IsRepeat)
+            {
+                _cancelledEditingToolWithEscape = _viewModel.TryCancelEditingTool();
+                if (_cancelledEditingToolWithEscape && _gesturePage is { } page)
+                {
+                    _gesturePage = null;
+                    page.ReleaseMouseCapture();
+                }
+            }
+
+            if (_cancelledEditingToolWithEscape)
+            {
+                e.Handled = true;
+                return;
+            }
+        }
+
         // Handle only bare F4 here, before child editors. ComboBox owns F4 for its dropdown;
         // Alt+F4 (Key.System) and all modified gestures continue through WPF unchanged.
         if (!e.Handled && e.Key == Key.F4 && Keyboard.Modifiers == ModifierKeys.None)
@@ -1425,6 +1446,54 @@ public partial class MainWindow : Window
     // Popup input routes through its logical parent to the page, which would deselect the item.
     // Stop bubbling after Slider/Thumb process the press; leave preview input unhandled.
     private void OnItemOpacityPopupMouseDown(object sender, MouseButtonEventArgs e) => e.Handled = true;
+
+    private void OnItemActionsLoaded(object sender, RoutedEventArgs e)
+    {
+        var bar = (StackPanel)sender;
+        bar.LayoutUpdated -= ClampItemActions;
+        bar.LayoutUpdated += ClampItemActions;
+        bar.Unloaded -= OnItemActionsUnloaded;
+        bar.Unloaded += OnItemActionsUnloaded;
+
+        void ClampItemActions(object? _, EventArgs args)
+        {
+            if (!PageScroller.IsVisible || !bar.IsVisible || bar.RenderSize.Width <= 0 || bar.RenderSize.Height <= 0
+                || VisualTreeHelper.GetParent(bar) is not FrameworkElement item
+                || FindAncestor<ScrollContentPresenter>(item) is not { } viewport
+                || bar.RenderTransform is not TransformGroup group
+                || group.Children[^1] is not TranslateTransform offset)
+            {
+                return;
+            }
+
+            var itemToViewport = item.TransformToAncestor(viewport);
+            if (itemToViewport.Inverse is not { } viewportToItem) return;
+            var visible = new Rect(viewport.RenderSize);
+            var correction = new Vector();
+            if (visible.IntersectsWith(itemToViewport.TransformBounds(new Rect(item.RenderSize))))
+            {
+                var current = bar.TransformToAncestor(viewport).TransformBounds(new Rect(bar.RenderSize));
+                var applied = itemToViewport.Transform(new Point(offset.X, offset.Y)) - itemToViewport.Transform(new Point());
+                current.Offset(-applied);
+                var delta = ClampItemActionsOffset(current, visible);
+                correction = viewportToItem.Transform((Point)delta) - viewportToItem.Transform(new Point());
+            }
+
+            if (Math.Abs(offset.X - correction.X) > 0.01) offset.X = correction.X;
+            if (Math.Abs(offset.Y - correction.Y) > 0.01) offset.Y = correction.Y;
+        }
+
+        void OnItemActionsUnloaded(object _, RoutedEventArgs args)
+        {
+            bar.LayoutUpdated -= ClampItemActions;
+            bar.Unloaded -= OnItemActionsUnloaded;
+        }
+    }
+
+    internal static Vector ClampItemActionsOffset(Rect bar, Rect viewport) =>
+        new(
+            Math.Clamp(bar.Left, viewport.Left, Math.Max(viewport.Left, viewport.Right - bar.Width)) - bar.Left,
+            Math.Clamp(bar.Top, viewport.Top, Math.Max(viewport.Top, viewport.Bottom - bar.Height)) - bar.Top);
 
     private void OnItemOpacityMouseUp(object sender, MouseButtonEventArgs e) => FinishItemOpacityChange();
 

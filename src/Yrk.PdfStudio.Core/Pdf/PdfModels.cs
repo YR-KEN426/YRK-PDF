@@ -104,6 +104,15 @@ public enum PdfAnnotationKind
     Widget = 20,
 }
 
+public enum PdfInkKind
+{
+    Pen,
+    Line,
+    Arrow,
+}
+
+public readonly record struct PdfDrawingStyle(PdfColor Color, double Width);
+
 /// <param name="Index">Position in the page's annotation list when it was read.</param>
 /// <param name="Id">The annotation name (/NM). Annotations made by this app always have one; others may not.</param>
 /// <param name="Modified">The raw PDF date (/M), for example "D:20261017213000+07'00'".</param>
@@ -118,6 +127,10 @@ public sealed record PdfAnnotation(
     string Author,
     string Modified)
 {
+    public PdfInkKind InkKind { get; init; }
+
+    public PdfDrawingStyle? DrawingStyle { get; init; }
+
     /// <summary>Comment-like annotations shown in the comments list (not links, form fields or popups).</summary>
     public bool IsComment => Kind is not (PdfAnnotationKind.Link or PdfAnnotationKind.Widget or PdfAnnotationKind.Popup or PdfAnnotationKind.Unknown);
 }

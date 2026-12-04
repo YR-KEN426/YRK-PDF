@@ -60,7 +60,7 @@ public sealed partial class MainViewModel
             if (value == AnnotationTool.Highlight && _yellowBeforeDrawing)
             {
                 _yellowBeforeDrawing = false; // The Insert menu chose black for drawing: the highlighter goes back to yellow.
-                AnnotationColor = Palette[0];
+                SetDefaultAnnotationColor(Palette[0]);
             }
 
             var leftTextEditing = _currentTool == AnnotationTool.EditText && value != AnnotationTool.EditText;
@@ -89,23 +89,45 @@ public sealed partial class MainViewModel
 
     public Color AnnotationColor
     {
-        get => _annotationColor;
+        get => SelectedComment?.Annotation.DrawingStyle is { Color: var color }
+            ? Color.FromRgb(color.R, color.G, color.B)
+            : _annotationColor;
         set
         {
-            if (SetProperty(ref _annotationColor, value))
+            SetDefaultAnnotationColor(value);
+            if (SelectedComment?.Annotation.DrawingStyle is { } style)
             {
-                OnPropertyChanged(nameof(AnnotationBrush));
+                DrawingStyleChangeTask = ChangeSelectedDrawingStyleAsync(style with { Color = new PdfColor(value.R, value.G, value.B, style.Color.A) });
             }
         }
     }
 
-    public Brush AnnotationBrush => Frozen(new SolidColorBrush(_annotationColor));
+    private void SetDefaultAnnotationColor(Color color)
+    {
+        if (SetProperty(ref _annotationColor, color, nameof(AnnotationColor)))
+        {
+            OnPropertyChanged(nameof(AnnotationBrush));
+        }
+    }
+
+    public Brush AnnotationBrush => Frozen(new SolidColorBrush(AnnotationColor));
 
     public double StrokeWidth
     {
-        get => _strokeWidth;
-        set => SetProperty(ref _strokeWidth, Math.Clamp(value, 0.5, 12));
+        get => SelectedComment?.Annotation.DrawingStyle?.Width ?? _strokeWidth;
+        set
+        {
+            if (!double.IsFinite(value)) return;
+            var width = Math.Clamp(value, 0.5, 12);
+            SetProperty(ref _strokeWidth, width);
+            if (SelectedComment?.Annotation.DrawingStyle is { } style)
+            {
+                DrawingStyleChangeTask = ChangeSelectedDrawingStyleAsync(style with { Width = width });
+            }
+        }
     }
+
+    internal Task DrawingStyleChangeTask { get; private set; } = Task.CompletedTask;
 
     public bool HasTextSelection => _textSelection is not null;
 
@@ -132,6 +154,9 @@ public sealed partial class MainViewModel
 
             _selectedComment = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(AnnotationColor));
+            OnPropertyChanged(nameof(AnnotationBrush));
+            OnPropertyChanged(nameof(StrokeWidth));
             if (value is null || value.PageIndex >= Pages.Count)
             {
                 return;
@@ -575,12 +600,58 @@ public sealed partial class MainViewModel
             return null;
         }
 
+        if (spec is PdfInkSpec or PdfShapeSpec or PdfArrowSpec)
+        {
+            // Later style and resize steps refer to this same drawing after undoing and redoing its creation.
+            var reference = new PdfAnnotationRef(pageIndex, -1, id);
+            _undo.Push(
+                () => _ = RunAnnotationChangeAsync(pageIndex, () => document.DeleteAnnotationAsync(reference)),
+                () => _ = RunAnnotationChangeAsync(pageIndex, () => document.RestoreAnnotationAsync(reference)));
+            return id;
+        }
+
         // Redo creates the annotation again with a new id, so the undo always targets the current one.
         var current = id;
         _undo.Push(
             () => _ = RunAnnotationChangeAsync(pageIndex, () => document.RemoveAnnotationAsync(new PdfAnnotationRef(pageIndex, -1, current))),
             () => _ = RunAnnotationChangeAsync(pageIndex, async () => current = await document.AddAnnotationAsync(pageIndex, spec)));
         return id;
+    }
+
+    private async Task ChangeSelectedDrawingStyleAsync(PdfDrawingStyle after)
+    {
+        if (IsBusy || _document is not { } document || SelectedComment is not { Annotation.DrawingStyle: { } before } comment
+            || before == after || !ConfirmFirstEdit())
+        {
+            return;
+        }
+
+        var reference = comment.Reference;
+        if (await ApplyAsync(after) && document == _document)
+        {
+            _undo.Push(
+                () => DrawingStyleChangeTask = ApplyAsync(before),
+                () => DrawingStyleChangeTask = ApplyAsync(after));
+        }
+
+        async Task<bool> ApplyAsync(PdfDrawingStyle style)
+        {
+            IsBusy = true;
+            try
+            {
+                var changed = false;
+                await RunAnnotationChangeAsync(reference.PageIndex, async () =>
+                {
+                    await document.SetDrawingStyleAsync(reference, style);
+                    changed = true;
+                }, keepSelectionId: SelectedComment?.Reference == reference ? reference.Id : null);
+                return changed;
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
     }
 
     /// <summary>Runs an annotation change, then redraws the page and refreshes its comments.</summary>

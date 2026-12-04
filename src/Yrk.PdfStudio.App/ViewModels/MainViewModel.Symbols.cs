@@ -26,7 +26,7 @@ public sealed partial class MainViewModel
     public void ChooseDrawingTool(AnnotationTool tool)
     {
         _yellowBeforeDrawing = _annotationColor == Palette[0];
-        AnnotationColor = DrawingColor;
+        SetDefaultAnnotationColor(DrawingColor);
         CurrentTool = tool;
     }
 

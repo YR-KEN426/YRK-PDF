@@ -55,6 +55,8 @@ public sealed class PlacedItemViewModel : ObservableObject
     public bool IsImage => Kind != PlacedItemKind.Text;
 
     public bool ShowTextPreview => IsText && !_isEditing;
+    private bool IsAmountWords { get; init; }
+    public double TextEditorMaxWidth => IsAmountWords ? Width : double.PositiveInfinity;
 
     public bool ShowResizeHandle => IsImage && _isSelected && !IsSaved;
 
@@ -146,6 +148,7 @@ public sealed class PlacedItemViewModel : ObservableObject
                 OnPropertyChanged(nameof(Top));
                 OnPropertyChanged(nameof(Width));
                 OnPropertyChanged(nameof(Height));
+                if (IsAmountWords) OnPropertyChanged(nameof(TextEditorMaxWidth));
             }
         }
     }
@@ -210,8 +213,8 @@ public sealed class PlacedItemViewModel : ObservableObject
         int pageIndex, PlacedItemKind kind, double pageWidth, double pageHeight, BitmapSource image, Services.SignatureArt? art = null, Imaging.RenderedStamp? stamp = null) =>
         new(pageIndex, kind, pageWidth, pageHeight, image, string.Empty, TextStyle.Default) { Art = art, Stamp = stamp };
 
-    public static PlacedItemViewModel CreateText(int pageIndex, double pageWidth, double pageHeight, TextStyle style) =>
-        new(pageIndex, PlacedItemKind.Text, pageWidth, pageHeight, null, string.Empty, style);
+    public static PlacedItemViewModel CreateText(int pageIndex, double pageWidth, double pageHeight, TextStyle style, bool isAmountWords = false) =>
+        new(pageIndex, PlacedItemKind.Text, pageWidth, pageHeight, null, string.Empty, style) { IsAmountWords = isAmountWords };
 
     public static PlacedItemViewModel CreateSaved(PdfPageItem item, double pageWidth, double pageHeight) =>
         new(item.Reference.PageIndex, PlacedItemKind.Picture, pageWidth, pageHeight, null, string.Empty, TextStyle.Default)

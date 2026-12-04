@@ -121,6 +121,7 @@ public sealed class ColorUsageGuardTests
         new("ViewModels/MainViewModel.Annotations.cs", "Color.FromArgb(0x66,_annotationColor.R,_annotationColor.G,_annotationColor.B)", 1, "Annotation ink palette and content-matching highlight previews must retain PDF colors."),
         new("ViewModels/MainViewModel.Annotations.cs", "Color.FromRgb(0x21,0x21,0x21)", 1, "Annotation ink palette and content-matching highlight previews must retain PDF colors."),
         new("ViewModels/MainViewModel.Annotations.cs", "Color.FromRgb(0x2E,0x7D,0x32)", 1, "Annotation ink palette and content-matching highlight previews must retain PDF colors."),
+        new("ViewModels/MainViewModel.Annotations.cs", "Color.FromRgb(color.R,color.G,color.B)", 1, "Annotation ink palette and content-matching highlight previews must retain PDF colors."),
         new("ViewModels/MainViewModel.Annotations.cs", "Color.FromRgb(0x64,0xB5,0xF6)", 1, "Annotation ink palette and content-matching highlight previews must retain PDF colors."),
         new("ViewModels/MainViewModel.Annotations.cs", "Color.FromRgb(0x7E,0xE0,0x81)", 1, "Annotation ink palette and content-matching highlight previews must retain PDF colors."),
         new("ViewModels/MainViewModel.Annotations.cs", "Color.FromRgb(0xE5,0x39,0x35)", 1, "Annotation ink palette and content-matching highlight previews must retain PDF colors."),

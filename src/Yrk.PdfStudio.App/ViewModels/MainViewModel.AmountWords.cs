@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.Input;
+using Yrk.PdfStudio.App.Imaging;
 
 namespace Yrk.PdfStudio.App.ViewModels;
 
@@ -16,5 +17,25 @@ public sealed partial class MainViewModel
         {
             BeginPlacement(new Placement(PlacedItemKind.Text, null, null, "Click where the words should go. Press Esc to cancel.", Words: words));
         }
+    }
+
+    private PlacedItemViewModel PlaceAmountWords(PageViewModel page, double x, double y, string words)
+    {
+        var style = _newTextStyle;
+        var size = TextRendering.Measure(words, style);
+        if (size.Width > page.WidthPoints)
+        {
+            var padding = 2 * TextRendering.Padding;
+            // Leave room for the editor border and WPF glyph metric rounding at the new size.
+            style = style with { FontSize = style.FontSize * (page.WidthPoints - padding - 1) / (size.Width - padding) };
+            size = TextRendering.Measure(words, style);
+        }
+
+        var item = PlacedItemViewModel.CreateText(page.Index, page.WidthPoints, page.HeightPoints, style, isAmountWords: true);
+        item.Text = words;
+        item.Bounds = item.ToBounds(x, y - (size.Height / 2), size.Width, size.Height);
+        AttachItem(item);
+        _undo.Push(() => DetachItem(item), () => AttachItem(item));
+        return item;
     }
 }

@@ -537,6 +537,14 @@ internal static class PdfiumNative
 
     [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int FPDFAnnot_GetObjectCount(IntPtr annot);
+
+    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr FPDFAnnot_GetObject(IntPtr annot, int index);
+
+    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern int FPDFAnnot_AppendAttachmentPoints(IntPtr annot, ref FS_QUADPOINTSF quadPoints);
 
     [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
@@ -546,6 +554,10 @@ internal static class PdfiumNative
     [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern int FPDFAnnot_SetBorder(IntPtr annot, float horizontalRadius, float verticalRadius, float borderWidth);
+
+    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int FPDFAnnot_GetBorder(IntPtr annot, out float horizontalRadius, out float verticalRadius, out float borderWidth);
 
     [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
