@@ -53,7 +53,7 @@
             <StackPanel Margin="0,0,8,0">
         <StackPanel Margin="0,0,0,12">
             <TextBlock Text="Make an e-Tax document (tax invoice, debit note, credit note)" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
-            <Expander Header="YRK PDF e-Tax status" Margin="0,4,0,0"><StackPanel>
+            <Expander x:Name="ETaxStatus" Header="YRK PDF e-Tax status" IsExpanded="True" Margin="0,4,0,0"><StackPanel>
             <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,4,0,6"
                        Text="The PDF is made as PDF/A-3 with the Revenue Department's XML (ETDA standard) inside. Sign it with your digital ID afterwards, then email it to the buyer." />
 

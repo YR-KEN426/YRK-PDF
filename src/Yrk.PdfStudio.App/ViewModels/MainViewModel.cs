@@ -59,7 +59,7 @@ public sealed partial class MainViewModel : ObservableObject
     private ZoomMode _zoomMode = ZoomMode.FitWidth;
     private int _currentPageIndex;
     private bool _isSidebarOpen = true;
-    private readonly string? _sidebarSettingsPath;
+    private readonly string? _settingsPath;
     private double _dpiScale = 1.0;
 
     private string _searchText = string.Empty;
@@ -85,9 +85,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     // The explicit settings path is for tests; the four-argument form above is kept for reflection-based callers.
     internal MainViewModel(IPdfEngine engine, IDialogService dialogs, ISignatureStore signatureStore,
-        TrustedCertificateStore trustedCertificateStore, string? sidebarSettingsPath)
+        TrustedCertificateStore trustedCertificateStore, string? settingsPath)
     {
-        _sidebarSettingsPath = sidebarSettingsPath;
+        _settingsPath = settingsPath;
         RestoreSidebarPreference();
         _trustedCertificateStore = trustedCertificateStore;
         _engine = engine;
@@ -116,7 +116,7 @@ public sealed partial class MainViewModel : ObservableObject
         ToggleSidebarCommand = new RelayCommand(() =>
         {
             IsSidebarOpen = !IsSidebarOpen;
-            AppSettings.Update(settings => settings.IsSidebarOpen = IsSidebarOpen, _sidebarSettingsPath);
+            AppSettings.Update(settings => settings.IsSidebarOpen = IsSidebarOpen, _settingsPath);
         });
         InitializeEditing();
     }
@@ -225,7 +225,7 @@ public sealed partial class MainViewModel : ObservableObject
         set => SetProperty(ref _isSidebarOpen, value);
     }
 
-    internal void RestoreSidebarPreference() => IsSidebarOpen = AppSettings.Load(_sidebarSettingsPath).IsSidebarOpen;
+    internal void RestoreSidebarPreference() => IsSidebarOpen = AppSettings.Load(_settingsPath).IsSidebarOpen;
 
     public int CurrentPageIndex => _currentPageIndex;
 

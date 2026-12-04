@@ -1,4 +1,6 @@
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -8,6 +10,7 @@ using Yrk.PdfStudio.App.Imaging;
 using Yrk.PdfStudio.App.Localization;
 using Yrk.PdfStudio.App.Services;
 using Yrk.PdfStudio.App.ViewModels;
+using Yrk.PdfStudio.App.Views;
 using Yrk.PdfStudio.Core.Pdf;
 using Yrk.PdfStudio.Testing;
 
@@ -18,6 +21,56 @@ public sealed class EditingToolTests
 {
     private static readonly NormalizedPoint Start = new(0.2, 0.7);
     private static readonly NormalizedPoint End = new(0.5, 0.8);
+
+    [Theory]
+    [InlineData("th", AnnotationTool.Note, "ชื่อผู้เขียนความคิดเห็น", "ชื่อนี้จะถูกบันทึกลงในไฟล์ PDF พร้อมความคิดเห็นและรูปวาด ผู้ที่ได้รับไฟล์จะเห็นชื่อนี้ ปล่อยว่างเพื่อใช้ชื่อบัญชี Windows")]
+    [InlineData("en", AnnotationTool.Rectangle, "Comment author name", "This name is saved in the PDF with your comments and drawings, and anyone who receives the file can see it. Leave it blank to use your Windows account name.")]
+    public void Comment_author_setting_applies_to_new_annotations_only(string language, AnnotationTool tool, string label, string help)
+    {
+        Sta.Run(() =>
+        {
+            using var wpf = new WpfTestApp(language);
+            var app = new AppTestHarness();
+            try
+            {
+                var opening = app.OpenAsync(app.CreatePdf());
+                WpfTestApp.Await(opening);
+                Assert.True(opening.Result);
+                var model = app.Model;
+                var page = model.Pages[0];
+
+                string AddAnnotation()
+                {
+                    var ids = model.Comments.Select(comment => comment.Annotation.Id).ToHashSet();
+                    model.CurrentTool = tool;
+                    Assert.True(model.BeginPageGesture(page, Start));
+                    WpfTestApp.Await(model.EndPageGesture(tool == AnnotationTool.Note ? Start : End));
+                    return Assert.Single(model.Comments.Where(comment => !ids.Contains(comment.Annotation.Id))).Annotation.Id;
+                }
+
+                var original = AddAnnotation();
+                var settings = new PrivacyDialog(new MainViewModel.AboutModel(model));
+                WpfTestApp.Layout(settings);
+                var authorBox = Assert.IsType<TextBox>(settings.FindName("CommentAuthorNameBox"));
+                Assert.Empty(authorBox.Text);
+                Assert.Equal(label, AutomationProperties.GetName(authorBox));
+                Assert.Equal(help, Assert.IsType<TextBlock>(settings.FindName("CommentAuthorNameHelp")).Text);
+                authorBox.Text = "ผู้ตรวจทาน";
+                settings.Close();
+                Assert.Equal("ผู้ตรวจทาน", AppSettings.Load(app.PathFor("settings.json")).CommentAuthorName);
+
+                var next = AddAnnotation();
+                Assert.Equal(Environment.UserName, model.Comments.Single(comment => comment.Annotation.Id == original).Annotation.Author);
+                Assert.Equal("ผู้ตรวจทาน", model.Comments.Single(comment => comment.Annotation.Id == next).Annotation.Author);
+                Assert.Empty(wpf.Errors);
+            }
+            finally
+            {
+                WpfTestApp.Await(app.DisposeAsync().AsTask());
+            }
+            return true;
+        });
+    }
 
     [Fact]
     public void Window_consumes_escape_only_while_an_editing_tool_is_active()

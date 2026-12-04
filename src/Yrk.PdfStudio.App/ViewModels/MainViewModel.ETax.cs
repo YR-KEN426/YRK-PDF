@@ -51,8 +51,12 @@ public sealed partial class MainViewModel
 
         await OpenFileAsync(output);
         StatusMessage = Loc.F("Saved {0}", Path.GetFileName(output));
-        _dialogs.ShowInfo(Loc.F(
-            "Saved \"{0}\" as PDF/A-3 with the e-Tax Invoice XML inside.\n\nCheck it, then:\n• e-Tax Invoice & e-Receipt: sign it with your company's digital ID (Digital signature).\n• e-Tax Invoice by Email: from the email address registered with the Revenue Department, send this one file to the buyer with a copy to csemail@etax.teda.th, with the subject written as the Revenue Department asks. The service stamps the time on it.",
-            Path.GetFileName(output)));
+        _dialogs.ShowInfo(ETaxResultMessage(Path.GetFileName(output)));
     }
+
+    internal static string ETaxResultMessage(string fileName) =>
+        Loc.F(
+            "Saved \"{0}\" as PDF/A-3 with the e-Tax Invoice XML inside.\n\nCheck it, then:\n• e-Tax Invoice & e-Receipt: sign it with your company's digital ID (Digital signature).\n• e-Tax Invoice by Email: from the email address registered with the Revenue Department, send this one file to the buyer with a copy to csemail@etax.teda.th, with the subject written as the Revenue Department asks. The service stamps the time on it.",
+            fileName)
+        + "\n\n" + Loc.T("YRK PDF is not an e-Tax Invoice service provider and is not certified by the Revenue Department. Check the file before you submit it; you are responsible for submitting it yourself.");
 }

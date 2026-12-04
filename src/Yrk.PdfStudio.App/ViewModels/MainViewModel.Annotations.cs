@@ -582,7 +582,15 @@ public sealed partial class MainViewModel
 
     // --- Creating and changing annotations ----------------------------------------------------
 
-    private static string Author => Environment.UserName;
+    private string CommentAuthorName
+    {
+        get => AppSettings.Load(_settingsPath).CommentAuthorName ?? string.Empty;
+        set => AppSettings.Update(settings => settings.CommentAuthorName = value, _settingsPath);
+    }
+
+    private string Author => CommentAuthorName is { } name && !string.IsNullOrWhiteSpace(name)
+        ? name
+        : Environment.UserName;
 
     /// <summary>Adds an annotation with undo/redo. Returns its id, or null if it failed.</summary>
     private async Task<string?> AddAnnotationAsync(PageViewModel page, PdfAnnotationSpec spec)

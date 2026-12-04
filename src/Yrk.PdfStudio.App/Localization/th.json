@@ -1086,6 +1086,8 @@
   "\"{0}\" is no longer there (moved, renamed or deleted). It was taken off the recent list.": "ไม่พบ \"{0}\" แล้ว (อาจถูกย้าย เปลี่ยนชื่อ หรือลบ) จึงเอาออกจากรายการไฟล์ล่าสุด",
 
   // Privacy and safety
+  "Comment author name": "ชื่อผู้เขียนความคิดเห็น",
+  "This name is saved in the PDF with your comments and drawings, and anyone who receives the file can see it. Leave it blank to use your Windows account name.": "ชื่อนี้จะถูกบันทึกลงในไฟล์ PDF พร้อมความคิดเห็นและรูปวาด ผู้ที่ได้รับไฟล์จะเห็นชื่อนี้ ปล่อยว่างเพื่อใช้ชื่อบัญชี Windows",
   "Privacy policy": "นโยบายความเป็นส่วนตัว",
   "Read the full privacy policy": "อ่านนโยบายความเป็นส่วนตัวฉบับเต็ม",
   "No AI services: your documents are never sent to an AI or cloud service. Text recognition (OCR) runs entirely on this computer.": "ไม่ใช้บริการ AI: เอกสารของคุณไม่ถูกส่งไปให้ AI หรือบริการคลาวด์ใด ๆ การอ่านข้อความจากภาพ (OCR) ทำในเครื่องนี้ทั้งหมด",
@@ -1569,6 +1571,7 @@
   "These buttons open your web browser.": "ปุ่มเหล่านี้จะเปิดเว็บเบราว์เซอร์ของคุณ",
   "Missing embedded privacy policy.": "ไม่พบไฟล์นโยบายความเป็นส่วนตัวที่ฝังในโปรแกรม",
   "YRK PDF e-Tax status": "สถานะของ e-Tax ใน YRK PDF",
+  "YRK PDF is not an e-Tax Invoice service provider and is not certified by the Revenue Department. Check the file before you submit it; you are responsible for submitting it yourself.": "YRK PDF ไม่ใช่ผู้ให้บริการ e-Tax Invoice และไม่ได้รับการรับรองจากกรมสรรพากร โปรดตรวจไฟล์ก่อนส่ง คุณเป็นผู้รับผิดชอบการส่งเอง",
   "• Follows ETDA standard ขมธอ. 3-2560, version 2.0": "• ทำตามมาตรฐาน ETDA ขมธอ. 3-2560 เวอร์ชัน 2.0",
   "• A sample XML file passed the structure check on the Revenue Department's validation page": "• ไฟล์ XML ตัวอย่างผ่านการตรวจโครงสร้างที่หน้าตรวจสอบของกรมสรรพากร",
   "• It has never been tested by actually submitting to the e-Tax Invoice system": "• ยังไม่เคยทดสอบส่งจริงในระบบ e-Tax Invoice",

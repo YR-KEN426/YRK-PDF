@@ -13,6 +13,21 @@ public sealed class AppSettingsTests : IDisposable
     public AppSettingsTests() => AppSettings.ResetSavingForTests();
 
     [Fact]
+    public void Comment_author_name_defaults_to_blank_and_round_trips_in_settings()
+    {
+        File.WriteAllText(SettingsPath, """{"Language":"th"}""");
+        Assert.Empty(AppSettings.Load(SettingsPath).CommentAuthorName);
+
+        AppSettings.Update(settings => settings.CommentAuthorName = "ผู้ตรวจทาน", SettingsPath);
+        var loaded = AppSettings.Load(SettingsPath);
+        Assert.Equal("ผู้ตรวจทาน", loaded.CommentAuthorName);
+        Assert.Equal("th", loaded.Language);
+
+        AppSettings.Update(settings => settings.CommentAuthorName = "", SettingsPath);
+        Assert.Empty(AppSettings.Load(SettingsPath).CommentAuthorName);
+    }
+
+    [Fact]
     public void Scan_dpi_defaults_to_200_and_keeps_a_saved_value()
     {
         Assert.Equal(200, AppSettings.Load(SettingsPath).ScanDpi);

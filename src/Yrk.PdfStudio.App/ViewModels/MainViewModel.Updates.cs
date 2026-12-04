@@ -410,6 +410,12 @@ public sealed partial class MainViewModel
             set => owner.ShowRecentOnHome = value;
         }
 
+        public string CommentAuthorName
+        {
+            get => owner.CommentAuthorName;
+            set => owner.CommentAuthorName = value;
+        }
+
         public bool IsUpdateReady => owner.IsUpdateReady;
 
         public string UpdateReadyText => owner.UpdateReadyText;

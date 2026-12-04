@@ -25,6 +25,16 @@ public partial class PrivacyDialog : Window
         AutoUpdateBox.IsChecked = about?.CheckAutomatically ?? false;
         AutoUpdateBox.Visibility = about?.CanUpdate == true ? Visibility.Visible : Visibility.Collapsed;
         ShowRecentBox.IsChecked = about?.ShowRecentOnHome ?? true;
+        var originalAuthorName = about?.CommentAuthorName ?? string.Empty;
+        CommentAuthorNameBox.Text = originalAuthorName;
+        if (about is not null)
+        {
+            Closed += (_, _) =>
+            {
+                if (CommentAuthorNameBox.Text != originalAuthorName)
+                    about.CommentAuthorName = CommentAuthorNameBox.Text;
+            };
+        }
         ShowUpdateLine();
         _ready = true;
     }

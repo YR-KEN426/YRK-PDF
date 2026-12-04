@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using Yrk.PdfStudio.App.Localization;
 using Yrk.PdfStudio.App.Services;
+using Yrk.PdfStudio.App.ViewModels;
 using Yrk.PdfStudio.App.Views;
 using Yrk.PdfStudio.Core.Pdf.ETax;
 using Yrk.PdfStudio.Core.Pdf.Text;
@@ -16,6 +17,50 @@ namespace Yrk.PdfStudio.Core.Tests;
 [Collection("WPF Application")]
 public sealed class ETaxPresentationTests
 {
+    [Fact]
+    public void Status_starts_expanded_in_each_dialog_even_if_the_previous_one_was_collapsed()
+    {
+        Sta.Run(() =>
+        {
+            using var app = new WpfTestApp("en");
+            var settings = new ETaxSettings();
+            var first = new ETaxInvoiceDialog(settings);
+            var status = Assert.IsType<Expander>(first.FindName("ETaxStatus"));
+            Assert.True(status.IsExpanded);
+            var contents = Assert.IsType<StackPanel>(status.Content);
+            Assert.Equal(5, contents.Children.OfType<TextBlock>().Count(text => text.Text.StartsWith('•')));
+            status.IsExpanded = false;
+            Assert.False(status.IsExpanded);
+            first.Close();
+
+            var reopened = new ETaxInvoiceDialog(settings);
+            Assert.True(Assert.IsType<Expander>(reopened.FindName("ETaxStatus")).IsExpanded);
+            reopened.Close();
+            return true;
+        });
+    }
+
+    [Theory]
+    [InlineData("th", "ระบบจะประทับเวลาให้", "YRK PDF ไม่ใช่ผู้ให้บริการ e-Tax Invoice และไม่ได้รับการรับรองจากกรมสรรพากร โปรดตรวจไฟล์ก่อนส่ง คุณเป็นผู้รับผิดชอบการส่งเอง")]
+    [InlineData("en", "The service stamps the time on it.", "YRK PDF is not an e-Tax Invoice service provider and is not certified by the Revenue Department. Check the file before you submit it; you are responsible for submitting it yourself.")]
+    public void Result_appends_the_localized_warning_after_one_blank_line(string language, string originalEnding, string warning)
+    {
+        Sta.Run(() =>
+        {
+            using var app = new WpfTestApp(language);
+            var message = MainViewModel.ETaxResultMessage("invoice.pdf");
+            Assert.Contains("invoice.pdf", message);
+            Assert.EndsWith(originalEnding + "\n\n" + warning, message);
+            if (language == "th")
+            {
+                Assert.True(Loc.TryTranslate("YRK PDF is not an e-Tax Invoice service provider and is not certified by the Revenue Department. Check the file before you submit it; you are responsible for submitting it yourself.", out var translated));
+                Assert.Equal(warning, translated);
+            }
+
+            return true;
+        });
+    }
+
     [Theory]
     [InlineData("th")]
     [InlineData("en")]
@@ -84,6 +129,17 @@ public sealed class ETaxPresentationTests
                 WpfTestApp.Layout(dialog);
                 WpfTestApp.Pump();
                 var scroll = (ScrollViewer)dialog.FindName("FormScrollViewer");
+                var status = (Expander)dialog.FindName("ETaxStatus");
+                Assert.True(status.IsExpanded);
+                var warning = status.TransformToAncestor(scroll).TransformBounds(new Rect(status.RenderSize));
+                Assert.True(warning.Top >= 0 && warning.Bottom <= scroll.ViewportHeight,
+                    $"Status: {warning}; viewport {scroll.ViewportHeight}");
+
+                var total = (TextBlock)dialog.FindName("GrandTotalText");
+                var before = total.TransformToAncestor(dialog).Transform(new Point());
+                var documentType = (FrameworkElement)dialog.FindName("TypeInput");
+                scroll.ScrollToVerticalOffset(documentType.TransformToAncestor(scroll).Transform(new Point()).Y);
+                WpfTestApp.Layout(dialog);
                 foreach (var name in new[] { "TypeInput", "NumberInput", "DateInput" })
                 {
                     var field = (FrameworkElement)dialog.FindName(name);
@@ -92,8 +148,6 @@ public sealed class ETaxPresentationTests
                     Assert.True(bounds.Left >= 0 && bounds.Right <= scroll.ViewportWidth);
                     Assert.True(field.ActualHeight >= 26);
                 }
-                var total = (TextBlock)dialog.FindName("GrandTotalText");
-                var before = total.TransformToAncestor(dialog).Transform(new Point());
                 scroll.ScrollToBottom();
                 WpfTestApp.Layout(dialog);
                 Assert.True(scroll.VerticalOffset > 0);

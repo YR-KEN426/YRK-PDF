@@ -37,7 +37,7 @@ Links in the Help menu (manual, FAQ, feedback) open in your browser, not in the 
 The program stores data at %LOCALAPPDATA%\YRK\EasyPdf. No data is sent from your computer.
 
 | Data | What is stored | Protection |
-| Settings | Language, update checks, units | Not encrypted |
+| Settings | Language, update checks, units, comment author name | Not encrypted |
 | Recent files | Names and locations of up to 12 recently opened files; no contents | Not encrypted · Can be cleared with the "Clear recent files list" button |
 | Stamps | Text and appearance of stamps you create | Not encrypted |
 | Seller details for e-Tax | Name, tax ID, branch, address, phone, email, and latest document number | Not encrypted |
@@ -47,6 +47,8 @@ The program stores data at %LOCALAPPDATA%\YRK\EasyPdf. No data is sent from your
 | Recovery copies | Copies of unsaved documents, written every 1 minute while editing | Password-protected files retain their original password · Deleted when you save, discard, or close the program normally |
 | OCR language data and text-orientation data | Downloaded language files | Files are checked for integrity before use |
 | Error logs | Program error details, which may include file or folder names | Not sent from your computer · Up to 1 MB per day · Automatically deleted after 14 days |
+
+Author name in files: When you add a comment or drawing, the program saves an author name in the PDF, as PDF programs usually do. By default this is your Windows account name. You can change it at Settings → Comment author name.
 
 Temporary files: While running, the program may store temporary copies in the Windows Temp folder, for example for undo or to convert DWG files.
 
