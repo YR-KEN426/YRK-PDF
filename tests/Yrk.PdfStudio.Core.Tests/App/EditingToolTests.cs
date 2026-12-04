@@ -45,7 +45,7 @@ public sealed class EditingToolTests
                     model.CurrentTool = tool;
                     Assert.True(model.BeginPageGesture(page, Start));
                     WpfTestApp.Await(model.EndPageGesture(tool == AnnotationTool.Note ? Start : End));
-                    return Assert.Single(model.Comments.Where(comment => !ids.Contains(comment.Annotation.Id))).Annotation.Id;
+                    return Assert.Single(model.Comments, comment => !ids.Contains(comment.Annotation.Id)).Annotation.Id;
                 }
 
                 var original = AddAnnotation();
