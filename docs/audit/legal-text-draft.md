@@ -98,6 +98,11 @@ Ken ทำเครื่องหมายแต่ละข้อ: ✅ ใช�
 - **นโยบายความเป็นส่วนตัว:**
   - ตาราง "ข้อมูลที่เก็บไว้ในเครื่อง" แถว การตั้งค่า: th "ภาษา, การตรวจหารุ่นใหม่, หน่วยวัด, ชื่อผู้เขียนความคิดเห็น" / en "Language, update checks, units, comment author name"
   - เพิ่มย่อหน้าหลังตาราง (ก่อน "ไฟล์ชั่วคราว"):
-    - th: "ชื่อผู้เขียนในไฟล์: เมื่อคุณเพิ่มความคิดเห็นหรือรูปวาด โปรแกรมจะบันทึกชื่อผู้เขียนลงในไฟล์ PDF ตามปกติของโปรแกรม PDF ทั่วไป ค่าเริ่มต้นคือชื่อบัญชี Windows ของคุณ เปลี่ยนได้ที่ ตั้งค่า → ชื่อผู้เขียนความคิดเห็น"
-    - en: "Author name in files: When you add a comment or drawing, the program saves an author name in the PDF, as PDF programs usually do. By default this is your Windows account name. You can change it at Settings → Comment author name."
+    - th: "ชื่อผู้เขียนในไฟล์: เมื่อคุณเพิ่มความคิดเห็นหรือรูปวาด โปรแกรมจะบันทึกชื่อผู้เขียนลงในไฟล์ PDF ตามปกติของโปรแกรม PDF ทั่วไป ค่าเริ่มต้นคือชื่อบัญชี Windows ของคุณ เปลี่ยนได้ที่ ตั้งค่า → ความเป็นส่วนตัวและความปลอดภัย → ชื่อผู้เขียนความคิดเห็น" (Ken 2026-12-04: แก้ทางไปให้ตรงแอป)
+    - en: "Author name in files: When you add a comment or drawing, the program saves an author name in the PDF, as PDF programs usually do. By default this is your Windows account name. You can change it at Settings → Privacy and safety → Comment author name."
   - หลังแก้รัน `build/export-privacy.ps1 -Check`
+
+### H2b. B-022 งานชุด (Ken อนุมัติ 2026-12-04)
+- ถามครั้งเดียวก่อนเริ่มงานชุด เมื่อมีไฟล์ที่เลือกมีลายเซ็นดิจิทัลอย่างน้อย 1 ไฟล์ ปุ่ม "บีบอัดต่อ" / "ยกเลิก" (ค่าเริ่มต้น = ยกเลิก)
+  - th: "ไฟล์ที่เลือก {0} ไฟล์มีลายเซ็นดิจิทัล สำเนาที่บีบอัดของไฟล์เหล่านี้จะไม่มีลายเซ็นดิจิทัล (ภาพลายเซ็นยังอยู่ แต่ใช้ยืนยันเอกสารไม่ได้) ไฟล์ต้นฉบับไม่เปลี่ยน ถ้าต้องส่งเอกสารที่ลงนามแล้ว ให้ส่งไฟล์ต้นฉบับ"
+  - en: "{0} of the selected files have digital signatures. The compressed copies of these files will not have digital signatures (the signature images stay, but they cannot verify the documents). The original files are not changed. If you need to send a signed document, send the original."
