@@ -29,7 +29,14 @@ public partial class MainWindow
             QueueFitTopBar();
         };
         SearchPanel.IsVisibleChanged += (_, _) => QueueFitTopBar();
-        void LanguageChanged(object? sender, EventArgs e) => QueueFitTopBar();
+        void LanguageChanged(object? sender, EventArgs e)
+        {
+            QueueFitTopBar();
+            foreach (var page in _viewModel.Pages)
+            {
+                page.RefreshAccessibilityName();
+            }
+        }
         Localization.Loc.LanguageChanged += LanguageChanged;
         Closed += (_, _) => Localization.Loc.LanguageChanged -= LanguageChanged;
         InputBindings.Add(new KeyBinding(new CommunityToolkit.Mvvm.Input.RelayCommand(() =>

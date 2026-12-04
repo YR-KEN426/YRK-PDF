@@ -51,6 +51,32 @@ public sealed class AccessibilityNameTests
     }
 
     [Fact]
+    public void RefreshAccessibilityName_notifies_bindings_with_the_current_language()
+    {
+        var oldLanguage = Loc.Language;
+        try
+        {
+            Loc.Language = Loc.English;
+            var page = new PageViewModel(2, new Core.Pdf.PdfPageSize(595, 842));
+            Assert.Equal("Page 3", page.AccessibilityName);
+            var names = new List<string>();
+            page.PropertyChanged += (_, e) =>
+            {
+                Assert.Equal(nameof(PageViewModel.AccessibilityName), e.PropertyName);
+                names.Add(page.AccessibilityName);
+            };
+
+            Loc.Language = Loc.Thai;
+            page.RefreshAccessibilityName();
+            Loc.Language = Loc.English;
+            page.RefreshAccessibilityName();
+
+            Assert.Equal(new[] { "หน้า 3", "Page 3" }, names);
+        }
+        finally { Loc.Language = oldLanguage; }
+    }
+
+    [Fact]
     public void Menu_peer_names_follow_the_translated_header() => Sta.Run(() =>
     {
         using var app = new WpfTestApp(Loc.English);
@@ -125,19 +151,25 @@ public sealed class AccessibilityNameTests
         Assert.Empty(unnamed);
     }
 
-    // A button bound to a built-in command is otherwise named by the command's English text, e.g. "Open" (B-031).
+    // Check Type.Member and {x:Static Type.Member} for the five built-in WPF command classes (B-031).
     [Fact]
     public void Buttons_with_built_in_commands_have_a_translatable_name()
     {
         XNamespace wpf = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
+        string[] commandTypes = ["ApplicationCommands", "NavigationCommands", "EditingCommands", "ComponentCommands", "MediaCommands"];
         var source = AppSource();
         var files = Directory.EnumerateFiles(Path.Combine(source, "Views"), "*.xaml", SearchOption.AllDirectories)
             .Append(Path.Combine(source, "MainWindow.xaml"));
         var unnamed = from file in files
                       from button in XDocument.Load(file).Descendants(wpf + "Button")
-                      where ((string?)button.Attribute("Command"))?.StartsWith("ApplicationCommands.", StringComparison.Ordinal) == true
-                      where button.Attribute("AutomationProperties.Name") is null && button.Attribute("Content") is null
-                      select $"{Path.GetFileName(file)}: {button.Attribute("Command")!.Value}";
+                      let command = ((string?)button.Attribute("Command"))?.Trim() ?? string.Empty
+                      let member = command.StartsWith("{x:Static ", StringComparison.Ordinal) && command.EndsWith('}')
+                          ? command["{x:Static ".Length..^1].Trim()
+                          : command
+                      where commandTypes.Any(type => member.StartsWith(type + ".", StringComparison.Ordinal))
+                      where string.IsNullOrWhiteSpace((string?)button.Attribute("AutomationProperties.Name"))
+                          && string.IsNullOrWhiteSpace((string?)button.Attribute("Content"))
+                      select $"{Path.GetFileName(file)}: {command}";
         Assert.Empty(unnamed);
     }
 

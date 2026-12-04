@@ -132,13 +132,16 @@ public sealed class WordPdfEditingTests
         {
             // Redaction: the clip band holding the words.
             var band = new NormalizedRect(55.0 / 595, 78.0 / 842, 310.0 / 595, 90.0 / 842);
+            await using (var document = await engine.OpenBytesAsync(source, "source.pdf"))
+                Assert.Contains(CorpusPdfFactory.WordThaiText, await document.GetTextInAreaAsync(0, band), StringComparison.Ordinal);
             var redacted = await PdfRedactor.RedactAsync(source, [new PdfRedactionArea(0, band)], engine, new WpfImageCodec());
             Assert.False(CosDocument.Load(redacted.Output).WasReconstructed);
             await using (var document = await engine.OpenBytesAsync(redacted.Output, "redacted.pdf"))
             {
+                Assert.Empty((await document.GetTextInAreaAsync(0, band)).Trim());
                 var text = await document.GetPageTextAsync(0);
-                Assert.DoesNotContain("ลม", text, StringComparison.Ordinal);
-                Assert.DoesNotContain("นก", text, StringComparison.Ordinal);
+                foreach (var character in CorpusPdfFactory.WordThaiText.Where(c => !char.IsWhiteSpace(c)).Distinct())
+                    Assert.DoesNotContain(character, text);
             }
 
             // Signing appends only and verifies.
@@ -153,7 +156,10 @@ public sealed class WordPdfEditingTests
 
             // PDF/A keeps the words.
             var archived = Sta.Run(() => PdfA.Convert(source, new WpfPdfAFontSource(), "Word"));
-            Assert.False(CosDocument.Load(archived.Pdf).WasReconstructed);
+            var archive = CosDocument.Load(archived.Pdf);
+            Assert.False(archive.WasReconstructed);
+            Assert.NotEmpty(Assert.IsType<CosArray>(archive.Resolve(archive.Catalog["OutputIntents"])).Items);
+            Assert.IsType<CosStream>(archive.Resolve(archive.Catalog["Metadata"]));
             await using (var document = await engine.OpenBytesAsync(archived.Pdf, "archived.pdf"))
                 Assert.Contains(CorpusPdfFactory.WordThaiText, await document.GetPageTextAsync(0), StringComparison.Ordinal);
 
@@ -163,6 +169,7 @@ public sealed class WordPdfEditingTests
             File.WriteAllBytes(input, source);
             await PdfCompressor.CompressAsync(input, null, output, new PdfCompressionOptions(), new WpfImageCodec());
             var compressed = File.ReadAllBytes(output);
+            Assert.False(source.AsSpan().SequenceEqual(compressed));
             Assert.False(CosDocument.Load(compressed).WasReconstructed);
             await using (var document = await engine.OpenBytesAsync(compressed, "compressed.pdf"))
                 Assert.Contains(CorpusPdfFactory.WordThaiText, await document.GetPageTextAsync(0), StringComparison.Ordinal);

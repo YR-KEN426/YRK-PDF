@@ -69,7 +69,7 @@ public sealed class AppCompressionTests
         await app.Model.BatchCommand.ExecuteAsync(null);
 
         var warning = Assert.Single(app.Dialogs.Named(nameof(IDialogService.ConfirmCompressionWithSignatures)));
-        Assert.Equal("1 of the selected files have digital signatures. The compressed copies of these files will not have digital signatures (the signature images stay, but they cannot verify the documents). The original files are not changed. If you need to send a signed document, send the original.", warning.Arguments[0]);
+        Assert.Equal("1 of the selected files have digital signatures. Copies that get smaller lose their digital signatures. If a file does not get smaller, it is copied unchanged and keeps its digital signatures. The original files are not changed. If you need to send a signed document, send the original.", warning.Arguments[0]);
         Assert.Empty(app.Dialogs.Named(nameof(IDialogService.ShowError)));
         Assert.Equal(original, File.ReadAllBytes(source));
         Assert.Equal(unsignedOriginal, File.ReadAllBytes(unsigned));
@@ -240,6 +240,7 @@ public sealed class AppCompressionTests
         var probe = app.PathFor("probe.pdf");
         var again = await PdfCompressor.CompressAsync(once, null, probe, new PdfCompressionOptions(), new WpfImageCodec());
         Assert.True(again.CompressedSize >= again.OriginalSize, "The fixture must not shrink a second time.");
+        Assert.False(compact.AsSpan().SequenceEqual(File.ReadAllBytes(probe)));
 
         var folder = app.PathFor("output");
         app.Dialogs.Answer(nameof(IDialogService.AskBatch), new BatchRequest([once], BatchAction.Compress, folder));
@@ -249,11 +250,59 @@ public sealed class AppCompressionTests
         await app.Model.BatchCommand.ExecuteAsync(null);
 
         Assert.Empty(app.Dialogs.Named(nameof(IDialogService.ShowError)));
+        Assert.Empty(Directory.EnumerateFiles(folder, "*.yrk-batch"));
         var output = Assert.Single(Directory.GetFiles(folder));
         Assert.Equal(compact, File.ReadAllBytes(output));
         var summary = Summary(app);
         Assert.Contains("1 file(s) did not get smaller, so the copy is the original file unchanged.", summary, StringComparison.Ordinal);
         Assert.DoesNotContain(RemovedNotice, summary, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Batch_compression_keeps_signatures_when_the_result_is_not_smaller()
+    {
+        await using var app = new AppTestHarness();
+        var source = app.CreatePdf();
+        var original = AddSignatureFields(source, populated: true);
+        var folder = app.PathFor("output");
+        app.Dialogs.Answer(nameof(IDialogService.AskBatch), new BatchRequest([source], BatchAction.Compress, folder));
+        app.Dialogs.Answer(nameof(IDialogService.AskCompression), new PdfCompressionOptions());
+        app.Dialogs.Answer(nameof(IDialogService.ConfirmCompressionWithSignatures), true);
+        app.Dialogs.Answer(nameof(IDialogService.AskYesNo), false);
+
+        await app.Model.BatchCommand.ExecuteAsync(null);
+
+        Assert.Empty(app.Dialogs.Named(nameof(IDialogService.ShowError)));
+        Assert.Empty(Directory.EnumerateFiles(folder, "*.yrk-batch"));
+        var output = Assert.Single(Directory.GetFiles(folder));
+        Assert.Equal(original, File.ReadAllBytes(output));
+        var summary = Summary(app);
+        Assert.Contains("1 file(s) did not get smaller, so the copy is the original file unchanged.", summary.Split('\n'));
+        Assert.DoesNotContain(RemovedNotice, summary.Split('\n'));
+    }
+
+    [Fact]
+    public async Task Batch_compression_uses_a_unique_name_when_the_output_exists()
+    {
+        await using var app = new AppTestHarness();
+        var source = app.CreatePdf();
+        var folder = Directory.CreateDirectory(app.PathFor("output")).FullName;
+        var existing = Path.Combine(folder, "source (compressed).pdf");
+        var existingBytes = "existing file"u8.ToArray();
+        File.WriteAllBytes(existing, existingBytes);
+        app.Dialogs.Answer(nameof(IDialogService.AskBatch), new BatchRequest([source], BatchAction.Compress, folder));
+        app.Dialogs.Answer(nameof(IDialogService.AskCompression), new PdfCompressionOptions());
+        app.Dialogs.Answer(nameof(IDialogService.AskYesNo), false);
+
+        await app.Model.BatchCommand.ExecuteAsync(null);
+
+        Assert.Empty(app.Dialogs.Named(nameof(IDialogService.ShowError)));
+        Assert.Equal(existingBytes, File.ReadAllBytes(existing));
+        Assert.Empty(Directory.EnumerateFiles(folder, "*.yrk-batch"));
+        var output = Assert.Single(Directory.EnumerateFiles(folder).Where(path => path != existing));
+        Assert.Equal(Path.Combine(folder, "source (compressed) (2).pdf"), output);
+        await using var document = await app.Engine.OpenAsync(output);
+        Assert.True(document.PageCount > 0);
     }
 
     private static async Task<string> CreateLargeImagePdfAsync(AppTestHarness app)

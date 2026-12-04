@@ -72,7 +72,7 @@ public sealed partial class MainViewModel
                     return;
                 }
 
-                if (signedFiles.Count > 0 && !_dialogs.ConfirmCompressionWithSignatures(Loc.F("{0} of the selected files have digital signatures. The compressed copies of these files will not have digital signatures (the signature images stay, but they cannot verify the documents). The original files are not changed. If you need to send a signed document, send the original.", signedFiles.Count)))
+                if (signedFiles.Count > 0 && !_dialogs.ConfirmCompressionWithSignatures(Loc.F("{0} of the selected files have digital signatures. Copies that get smaller lose their digital signatures. If a file does not get smaller, it is copied unchanged and keeps its digital signatures. The original files are not changed. If you need to send a signed document, send the original.", signedFiles.Count)))
                 {
                     return;
                 }
@@ -311,22 +311,69 @@ public sealed partial class MainViewModel
     internal static async Task<(string Path, bool RemovedSignatures, bool KeptOriginal)> CompressBatchFileAsync(
         string file, string outputFolder, PdfCompressionOptions options, int approvedSignatureCount, CancellationToken cancellationToken)
     {
-        var output = UniquePath(Path.Combine(outputFolder, Path.GetFileNameWithoutExtension(file) + " (compressed).pdf"), file);
+        var snapshot = await File.ReadAllBytesAsync(file, cancellationToken);
+        var target = Path.Combine(outputFolder, Path.GetFileNameWithoutExtension(file) + " (compressed).pdf");
+        var tempName = Path.Combine(outputFolder, $"~{Guid.NewGuid():N}");
+        var temp = tempName + ".yrk-batch";
+        var snapshotPath = tempName + ".source.yrk-batch";
+        var ownsTemp = false;
         try
         {
-            var result = await PdfCompressor.CompressAsync(file, null, output, options, new WpfImageCodec(),
-                approvedSignatureCount, cancellationToken);
-            if (result.CompressedSize >= result.OriginalSize)
+            using (File.Open(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
-                File.Copy(file, output, overwrite: true);
-                return (output, false, true);
+                ownsTemp = true;
             }
 
-            return (output, result.SignatureValuesRemoved > 0, false);
+            PdfCompressionResult result;
+            var ownsSnapshot = false;
+            try
+            {
+                // The compressor accepts a path, so give it a private copy of the same bytes used for fallback.
+                await using (var input = new FileStream(snapshotPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, useAsync: true))
+                {
+                    ownsSnapshot = true;
+                    await input.WriteAsync(snapshot, cancellationToken);
+                }
+
+                result = await PdfCompressor.CompressAsync(snapshotPath, null, temp, options, new WpfImageCodec(),
+                    approvedSignatureCount, cancellationToken);
+            }
+            finally
+            {
+                if (ownsSnapshot) File.Delete(snapshotPath);
+            }
+
+            var keptOriginal = result.CompressedSize >= snapshot.LongLength;
+            if (keptOriginal)
+            {
+                await File.WriteAllBytesAsync(temp, snapshot, cancellationToken);
+            }
+
+            const int maxPublishAttempts = 20;
+            for (var attempt = 1; ; attempt++)
+            {
+                var output = UniquePath(target, file);
+                cancellationToken.ThrowIfCancellationRequested();
+                try
+                {
+                    File.Move(temp, output, overwrite: false);
+                    ownsTemp = false;
+                    return (output, !keptOriginal && result.SignatureValuesRemoved > 0, keptOriginal);
+                }
+                catch (IOException ex) when (attempt < maxPublishAttempts
+                    && (ex.HResult is unchecked((int)0x80070050) or unchecked((int)0x800700B7))) // File already exists.
+                {
+                    // Another writer claimed this name after UniquePath checked it.
+                }
+            }
         }
         catch (PdfRestrictedException ex)
         {
             throw new BatchSkipException(ex);
+        }
+        finally
+        {
+            if (ownsTemp) File.Delete(temp);
         }
     }
 

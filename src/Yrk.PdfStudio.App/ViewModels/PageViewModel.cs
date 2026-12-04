@@ -45,6 +45,8 @@ public sealed class PageViewModel : ObservableObject
     /// <summary>Screen-reader name, also for list items that are not realized yet (UIA then reads ToString).</summary>
     public string AccessibilityName => Loc.F("Page {0}", Number);
 
+    internal void RefreshAccessibilityName() => OnPropertyChanged(nameof(AccessibilityName));
+
     public override string ToString() => AccessibilityName;
 
     public double WidthPoints { get; }
