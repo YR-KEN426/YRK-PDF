@@ -20,6 +20,13 @@ public sealed class ETaxTests : IDisposable
     public void Dispose()
     {
         _engine.Dispose();
+        // Interop check (plan step 12): YRK_CORPUS_KEEP_DIR keeps the e-Tax PDFs for veraPDF.
+        if (Environment.GetEnvironmentVariable("YRK_CORPUS_KEEP_DIR") is { Length: > 0 } keep && System.IO.Path.IsPathRooted(keep))
+        {
+            var target = Directory.CreateDirectory(System.IO.Path.Combine(keep, "etax", _folder.Name));
+            foreach (var pdf in _folder.EnumerateFiles("*.pdf", SearchOption.AllDirectories))
+                pdf.CopyTo(System.IO.Path.Combine(target.FullName, pdf.Name), overwrite: true);
+        }
         _folder.Delete(recursive: true);
     }
 

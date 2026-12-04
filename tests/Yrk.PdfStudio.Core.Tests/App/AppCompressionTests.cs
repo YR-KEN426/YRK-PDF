@@ -299,7 +299,7 @@ public sealed class AppCompressionTests
         Assert.Empty(app.Dialogs.Named(nameof(IDialogService.ShowError)));
         Assert.Equal(existingBytes, File.ReadAllBytes(existing));
         Assert.Empty(Directory.EnumerateFiles(folder, "*.yrk-batch"));
-        var output = Assert.Single(Directory.EnumerateFiles(folder).Where(path => path != existing));
+        var output = Assert.Single(Directory.EnumerateFiles(folder), path => path != existing);
         Assert.Equal(Path.Combine(folder, "source (compressed) (2).pdf"), output);
         await using var document = await app.Engine.OpenAsync(output);
         Assert.True(document.PageCount > 0);
