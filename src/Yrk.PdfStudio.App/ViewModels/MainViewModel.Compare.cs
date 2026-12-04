@@ -55,7 +55,7 @@ public sealed partial class MainViewModel
             }
 
             StatusMessage = string.Empty;
-            _dialogs.ShowError(ErrorCatalog.FileOpen, ex);
+            ReportOpenError(ErrorCatalog.FileOpen, first is null ? _convertedFrom ?? current.FilePath : path, ex);
         }
         finally
         {

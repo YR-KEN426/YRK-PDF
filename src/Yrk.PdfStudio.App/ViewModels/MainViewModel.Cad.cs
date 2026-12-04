@@ -40,14 +40,14 @@ public sealed partial class MainViewModel
         return (pdfPath, result);
     }
 
-    private async Task<bool> OpenDrawingAsync(string path)
+    private async Task<bool> OpenDrawingAsync(string path, bool reportError)
     {
         IsBusy = true;
         StatusMessage = "Converting the drawing…";
         try
         {
             var (pdfPath, result) = await ConvertDrawingAsync(path);
-            if (!await OpenDocumentAsync(pdfPath, null, null, keepEdits: false))
+            if (!await OpenDocumentAsync(pdfPath, null, null, keepEdits: false, reportError: reportError))
             {
                 return false;
             }
@@ -60,10 +60,10 @@ public sealed partial class MainViewModel
                 + (result.Warnings.Count > 0 ? Loc.F(" · not drawn: {0}", string.Join(", ", result.Warnings.Take(3))) : string.Empty);
             return true;
         }
-        catch (Exception ex) when (ex is PdfException or IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is PdfException or IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             StatusMessage = string.Empty;
-            _dialogs.ShowError(ErrorCatalog.CadOpen, ex);
+            ReportOpenError(ErrorCatalog.CadOpen, path, ex, reportError);
             return false;
         }
         finally

@@ -2,10 +2,13 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
 using Yrk.PdfStudio.App;
 using Yrk.PdfStudio.App.Localization;
 using Yrk.PdfStudio.App.Services;
 using Yrk.PdfStudio.App.Views;
+using Yrk.PdfStudio.Testing;
 using PdfApp = Yrk.PdfStudio.App.App;
 
 namespace Yrk.PdfStudio.Core.Tests;
@@ -48,6 +51,35 @@ public sealed class ErrorDialogTests
                 application.Shutdown();
                 Reset();
             }
+            return true;
+        });
+    }
+
+    [Theory]
+    [InlineData(Loc.Thai)]
+    [InlineData(Loc.English)]
+    public void File_open_dialog_displays_the_name_and_gives_ok_initial_focus(string language)
+    {
+        Sta.Run(() =>
+        {
+            using var app = new WpfTestApp(language);
+            var dialog = new ErrorDialog(ErrorCatalog.FileOpen, null, "unreadable.pdf");
+            Assert.Equal(Loc.F(ErrorCatalog.FileOpen.Message, "unreadable.pdf"),
+                ((TextBlock)dialog.FindName("MessageText")).Text);
+            var ok = (Button)dialog.FindName("OkButton");
+            Assert.True(ok.IsDefault);
+            var focused = false;
+            var closedByEnter = false;
+            Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
+            {
+                focused = ReferenceEquals(ok, FocusManager.GetFocusedElement(dialog));
+                AccessKeyManager.ProcessKey(PresentationSource.FromVisual(dialog), "\r", false);
+                closedByEnter = !dialog.IsVisible;
+                if (!closedByEnter) dialog.Close();
+            }));
+            dialog.ShowDialog();
+            Assert.True(focused);
+            Assert.True(closedByEnter);
             return true;
         });
     }

@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Input;
 using Yrk.PdfStudio.App.Services;
 
 namespace Yrk.PdfStudio.App.Views;
@@ -20,6 +21,10 @@ public partial class ErrorDialog : Window
         CodeText.Text = error.Code;
         DetailsText.Text = ex is null ? Loc.T("No technical details available.") :
             $"{ex.GetType().FullName}\n{ReportRedactor.Redact(ex.Message)}\nHRESULT: 0x{ex.HResult:X8}";
+        if (error.Code == ErrorCatalog.FileOpen.Code)
+        {
+            FocusManager.SetFocusedElement(this, OkButton);
+        }
     }
 
     private void OnCopyClick(object sender, RoutedEventArgs e)

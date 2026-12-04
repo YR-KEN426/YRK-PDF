@@ -103,12 +103,15 @@ public partial class App : Application
             return;
         }
 
-        foreach (var path in args.Where(File.Exists))
+        var paths = args.Where(path => !path.StartsWith("--", StringComparison.Ordinal)
+            && (File.Exists(path) || MainViewModel.CanOpen(path))).ToArray();
+        foreach (var path in paths.Where(File.Exists))
         {
             try { PdfTemporaryFiles.Shared.RetainForPath(path); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-            await window.OpenInTabAsync(path);
         }
+        if (paths.Length == 1) await window.OpenInTabAsync(paths[0]);
+        else if (paths.Length > 1) await window.OpenManyInTabsAsync(paths);
     }
 
     protected override void OnExit(ExitEventArgs e)

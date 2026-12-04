@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Yrk.PdfStudio.App;
+using Yrk.PdfStudio.App.Localization;
 using Yrk.PdfStudio.App.ViewModels;
 using Yrk.PdfStudio.App.Services;
 using Yrk.PdfStudio.Core.Pdf;
@@ -524,12 +525,13 @@ public sealed class MainWindowLayoutTests
                 File.Copy(a, b);
                 var bad = first.PathFor("bad.pdf");
                 File.WriteAllText(bad, "Not a PDF");
+                var missing = first.PathFor("missing.pdf");
                 var locked = first.PathFor("locked.pdf");
                 File.WriteAllBytes(locked, Yrk.PdfStudio.Core.Pdf.Security.PdfSecurity.Protect(
                     File.ReadAllBytes(a), new("secret", "owner", Yrk.PdfStudio.Core.Pdf.Security.PdfPermissions.All)));
                 if (alreadyOpen) AwaitBatch(first.Model.OpenFileAsync(b));
                 var window = new MainWindow(first.Model, () => Create().Model);
-                var paths = new[] { bad, locked, a, a, b };
+                var paths = new[] { bad, locked, missing, a, a, b };
                 if (fromDialog)
                 {
                     first.Dialogs.Answer("PickPdfFiles", (object)paths);
@@ -541,7 +543,14 @@ public sealed class MainWindowLayoutTests
                 Assert.Equal(alreadyOpen ? new[] { b, a } : new[] { a, b }, window.Tabs.Select(t => t.DocumentPath));
                 Assert.Equal(a, Assert.Single(window.Tabs, t => t.IsActiveTab).DocumentPath);
                 if (!alreadyOpen) Assert.Same(first.Model, window.Tabs[0]);
-                Assert.Single(models.SelectMany(m => m.Dialogs.Named("ShowError")));
+                var report = Assert.Single(models.SelectMany(m => m.Dialogs.Named("ShowError")));
+                var error = Assert.IsType<ErrorInfo>(report.Arguments[0]);
+                Assert.Equal("YRK-FILE-002", error.Code);
+                Assert.Contains(Loc.F("Skipped {0} file(s) that could not be opened.", 3), error.Message);
+                Assert.Contains("bad.pdf", error.Message);
+                Assert.Contains("locked.pdf", error.Message);
+                Assert.Contains("missing.pdf", error.Message);
+                Assert.DoesNotContain(first.Folder, error.Message);
                 Assert.Single(models.SelectMany(m => m.Dialogs.Named("PromptPassword")));
                 Assert.Empty(models.SelectMany(m => m.Dialogs.Named("Confirm")));
 
@@ -551,6 +560,16 @@ public sealed class MainWindowLayoutTests
                 AwaitBatch(active.Model.OpenCommand.ExecuteAsync(null));
                 Assert.Equal(2, window.Tabs.Count);
                 Assert.Equal(b, Assert.Single(window.Tabs, t => t.IsActiveTab).DocumentPath);
+
+                var alias = Path.Combine(first.Folder, ".", Path.GetFileName(a).ToUpperInvariant());
+                AwaitBatch(window.OpenInTabAsync(alias));
+                Assert.Equal(a, Assert.Single(window.Tabs, t => t.IsActiveTab).DocumentPath);
+                Assert.Equal(2, window.Tabs.Count);
+
+                active = models.Single(m => m.Model.IsActiveTab);
+                AwaitBatch(active.Model.OpenRecentCommand.ExecuteAsync(b));
+                Assert.Equal(b, Assert.Single(window.Tabs, t => t.IsActiveTab).DocumentPath);
+                Assert.Equal(2, window.Tabs.Count);
                 return true;
             }
             finally

@@ -100,6 +100,7 @@ public sealed partial class MainViewModel
         _operation = new CancellationTokenSource();
         OnPropertyChanged(nameof(IsOperationRunning));
         var done = new List<string>();
+        var sizes = new List<(long? Before, long? After)>();
         var failed = new List<(string File, string Reason)>();
         var cancelled = false;
         Exception? lastFailure = null;
@@ -118,7 +119,10 @@ public sealed partial class MainViewModel
                 ReportOperation(Loc.F("File {0} of {1}: {2}", i + 1, request.Files.Count, Path.GetFileName(file)));
                 try
                 {
-                    done.AddRange(await ProcessOneAsync(file, request, compression, marks, protection, export, stamp, _operation.Token));
+                    var before = ReadBatchFileSize(file);
+                    var outputs = await ProcessOneAsync(file, request, compression, marks, protection, export, stamp, _operation.Token);
+                    done.AddRange(outputs);
+                    sizes.Add((before, TotalBatchFileSize(outputs.Select(ReadBatchFileSize))));
                     succeeded++;
                 }
                 catch (OperationCanceledException)
@@ -163,6 +167,10 @@ public sealed partial class MainViewModel
 
         StatusMessage = Loc.F("Processed {0} of {1} files", succeeded, request.Files.Count);
         var summary = Loc.F("Done: {0} of {1} file(s). The results are in \"{2}\".", succeeded, request.Files.Count, request.OutputFolder);
+        if (BatchSizeSummary(sizes) is { } sizeSummary)
+        {
+            summary += "\n" + sizeSummary;
+        }
         if (cancelled)
         {
             summary += "\n" + Loc.T("Stopped before the end, as you asked.");
@@ -193,6 +201,39 @@ public sealed partial class MainViewModel
             if (failed.Count > 0) _dialogs.ShowError(ErrorCatalog.BatchFailed, lastFailure);
             else _dialogs.ShowInfo(summary);
         }
+    }
+
+    private static long? ReadBatchFileSize(string path)
+    {
+        try { return new FileInfo(path).Length; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException
+            or NotSupportedException or System.Security.SecurityException) { return null; }
+    }
+
+    private static long? TotalBatchFileSize(IEnumerable<long?> sizes)
+    {
+        long total = 0;
+        foreach (var size in sizes)
+        {
+            if (size is not { } bytes || bytes > long.MaxValue - total) return null;
+            total += bytes;
+        }
+        return total;
+    }
+
+    internal static string? BatchSizeSummary(IReadOnlyList<(long? Before, long? After)> sizes)
+    {
+        if (sizes.Count == 0 || TotalBatchFileSize(sizes.Select(s => s.Before)) is not { } before
+            || TotalBatchFileSize(sizes.Select(s => s.After)) is not { } after) return null;
+
+        var from = FormatSize(before);
+        var to = FormatSize(after);
+        if (before == 0) return Loc.F("Total size {0} → {1}", from, to);
+
+        var change = Math.Abs((double)(after - before) / before);
+        return after < before ? Loc.F("Total size {0} → {1} ({2:P0} smaller)", from, to, change)
+            : after > before ? Loc.F("Total size {0} → {1} ({2:P0} larger)", from, to, change)
+            : Loc.F("Total size {0} → {1} ({2:P0} change)", from, to, change);
     }
 
     /// <summary>The marks dialog needs a document for its preview: the first file that opens.</summary>

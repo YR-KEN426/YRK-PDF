@@ -15,8 +15,17 @@ internal static class StaleFileCleanup
         for (var current = Path.GetFullPath(path); current is not null; current = Path.GetDirectoryName(current))
             ancestors.Push(current);
         foreach (var current in ancestors)
-            if ((File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0) return true;
+        {
+            if ((GetAttributesIfPresent(current) & FileAttributes.ReparsePoint) == FileAttributes.ReparsePoint)
+                return true;
+        }
         return false;
+    }
+
+    private static FileAttributes? GetAttributesIfPresent(string path)
+    {
+        try { return File.GetAttributes(path); }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) { return null; }
     }
 
     internal static void Run(string tempFolder, string recoveryFolder, Func<DateTime> utcNow, Action<string> log)
@@ -41,6 +50,7 @@ internal static class StaleFileCleanup
                 {
                     var full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
                     if (full == Path.TrimEndingDirectorySeparator(Path.GetPathRoot(full)!) || HasReparseAncestor(full)) return;
+                    if (GetAttributesIfPresent(full) is not { } folderAttributes || (folderAttributes & FileAttributes.ReparsePoint) != 0) return;
                     foreach (var path in Directory.EnumerateFileSystemEntries(full))
                         Attempt(() =>
                         {

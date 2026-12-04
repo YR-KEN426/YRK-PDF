@@ -1,4 +1,5 @@
 using System.IO;
+using Yrk.PdfStudio.App.Services;
 
 namespace Yrk.PdfStudio.App.ViewModels;
 
@@ -11,8 +12,8 @@ public sealed partial class MainViewModel
     private bool _isActiveTab;
     private EventHandler? _onLanguageChanged;
 
-    /// <summary>The user chose a file to open while this tab already shows one: open it in a new tab.</summary>
-    public event EventHandler<string>? OpenInNewTabRequested;
+    /// <summary>The user chose a file to open. The window selects its tab.</summary>
+    public event Func<string, bool, Task>? OpenFileRequested;
 
     /// <summary>The window opens the selected files sequentially in tabs.</summary>
     public event Func<IReadOnlyList<string>, Task>? OpenManyInTabsRequested;
@@ -86,15 +87,15 @@ public sealed partial class MainViewModel
 #endif
     }
 
-    private bool RequestOpenInNewTab(string path)
-    {
-        if (_document is null || OpenInNewTabRequested is null)
-        {
-            return false;
-        }
+    private Task RequestOpenFileAsync(string path, bool fromRecent = false) =>
+        OpenFileRequested is { } open ? open(path, fromRecent) : OpenFileInCurrentTabAsync(path, fromRecent);
 
-        OpenInNewTabRequested(this, path);
-        return true;
+    internal void ShowSkippedOpenFiles(IReadOnlyList<string> paths)
+    {
+        var names = string.Join(Environment.NewLine, paths.Take(5).Select(Path.GetFileName));
+        var message = Loc.F("Skipped {0} file(s) that could not be opened.", paths.Count) + "\n\n" + names;
+        if (paths.Count > 5) message += "\n" + Loc.F("…and {0} more", paths.Count - 5);
+        _dialogs.ShowError(ErrorCatalog.FileOpen with { Message = message });
     }
 
     private bool RequestCloseTab()

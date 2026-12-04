@@ -383,7 +383,7 @@ public static class TextLayout
         return false;
     }
 
-    private static double TabGap(double fontSize) => fontSize * 1.5;
+    internal static double TabGap(double fontSize) => fontSize * 1.5;
 
     private static TextRun Run(string text, PdfTextSpan style) =>
         new(text, style.FontSize, style.FontName, style.Bold, style.Italic, style.Color);

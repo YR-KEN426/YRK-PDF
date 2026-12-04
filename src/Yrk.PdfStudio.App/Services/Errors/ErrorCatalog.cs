@@ -108,7 +108,7 @@ public static class ErrorCatalog
     public static ErrorInfo ScannerSave { get; } = new("YRK-SCN-010", "The scanned pages could not be saved.", "Choose another folder and try again. If the problem continues, copy the problem report.");
 
     public static ErrorInfo FileMissing { get; } = new("YRK-FILE-001", "The recent file is no longer available. It was removed from the recent list.", "Locate the file and open it again.");
-    public static ErrorInfo FileOpen { get; } = new("YRK-FILE-002", "The document could not be opened.", "Check that the file is readable and try again.");
+    public static ErrorInfo FileOpen { get; } = new("YRK-FILE-002", "Could not open \"{0}\".", "Check that the file is readable and try again.");
     public static ErrorInfo FileOpenIllustrator { get; } = new("YRK-FILE-003", "The Illustrator document could not be opened.", "Save it in Illustrator with Create PDF Compatible File enabled, then try again.");
     public static ErrorInfo FileSave { get; } = new("YRK-FILE-004", "The document could not be saved.", "Check folder access and try saving again.");
     public static ErrorInfo FileReplace { get; } = new("YRK-FILE-005", "The original could not be replaced. A separate copy was saved.", "Check the saved copy, then close other programs using the original and save again.");

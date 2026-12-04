@@ -71,6 +71,38 @@ public sealed class TextWriterTests : IDisposable
     }
 
     [Fact]
+    public async Task Copying_two_table_rows_uses_tabs_without_splitting_words_in_a_cell()
+    {
+        var blocks = Sta.Run(() => TextShaper.ToBlocks(
+        [
+            (0, new NormalizedPoint(0.1, 0.6), new PdfColor(0, 0, 0), TextShaper.Shape("Floor plan", "Leelawadee UI", false, false, 11)),
+            (0, new NormalizedPoint(0.6, 0.6), new PdfColor(0, 0, 0), TextShaper.Shape("10", "Leelawadee UI", false, false, 11)),
+            (0, new NormalizedPoint(0.1, 0.63), new PdfColor(0, 0, 0), TextShaper.Shape("Site drawing", "Leelawadee UI", false, false, 11)),
+            (0, new NormalizedPoint(0.6, 0.63), new PdfColor(0, 0, 0), TextShaper.Shape("20", "Leelawadee UI", false, false, 11)),
+        ]));
+        var path = Path.Combine(_folder.FullName, "table.pdf");
+        File.WriteAllBytes(path, PdfTextWriter.AddText(File.ReadAllBytes(SamplePath), blocks));
+
+        await using var document = await _engine.OpenAsync(path);
+        var first = Assert.Single(await document.FindTextAsync(0, "Floor plan", PdfSearchOptions.None)).Rects[0];
+        var last = Assert.Single(await document.FindTextAsync(0, "20", PdfSearchOptions.None)).Rects[0];
+        var selection = await document.GetTextSelectionAsync(0,
+            new NormalizedPoint(first.X + 0.001, first.Y + first.Height / 2),
+            new NormalizedPoint(last.X + last.Width - 0.001, last.Y + last.Height / 2));
+        Assert.Equal("Floor plan\t10\r\nSite drawing\t20", selection?.Text);
+    }
+
+    [Fact]
+    public void Clipboard_text_builder_writes_tabs_only_at_column_breaks()
+    {
+        Assert.Equal("A B\tC\r\nD\tE", PdfiumDocument.BuildClipboardText(
+        [
+            [new('A', 0, 1), new(' ', 1, 2), new('B', 2, 3), new(' ', 3, 9, ColumnBreak: true), new('C', 9, 10)],
+            [new('D', 0, 1), new(' ', 1, 9, ColumnBreak: true), new('E', 9, 10)],
+        ]));
+    }
+
+    [Fact]
     public async Task Editing_reads_Thai_as_copying_does()
     {
         // The tone mark stored before the vowel, and a stray space before a sara am (as some fonts make PDFium

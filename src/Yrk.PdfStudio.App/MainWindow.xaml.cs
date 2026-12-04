@@ -18,6 +18,7 @@ namespace Yrk.PdfStudio.App;
 public partial class MainWindow : Window
 {
     private readonly Func<MainViewModel> _createTab;
+    private readonly SemaphoreSlim _openTabsGate = new(1);
     private MainViewModel _viewModel;
     private bool _syncingThumbnailSelection;
     private bool _thumbnailTrimPending;
@@ -170,7 +171,7 @@ public partial class MainWindow : Window
         tab.CommitEditsRequested += OnCommitEditsRequested;
         tab.CommentEditRequested += OnCommentEditRequested;
         tab.SignaturePanelRequested += OnSignaturePanelRequested;
-        tab.OpenInNewTabRequested += OnOpenInNewTabRequested;
+        tab.OpenFileRequested += OpenInTabAsync;
         tab.OpenManyInTabsRequested += OpenManyInTabsAsync;
         tab.CloseTabRequested += OnCloseTabRequested;
         tab.IsActiveTab = true;
@@ -205,7 +206,7 @@ public partial class MainWindow : Window
         tab.CommitEditsRequested -= OnCommitEditsRequested;
         tab.CommentEditRequested -= OnCommentEditRequested;
         tab.SignaturePanelRequested -= OnSignaturePanelRequested;
-        tab.OpenInNewTabRequested -= OnOpenInNewTabRequested;
+        tab.OpenFileRequested -= OpenInTabAsync;
         tab.OpenManyInTabsRequested -= OpenManyInTabsAsync;
         tab.CloseTabRequested -= OnCloseTabRequested;
         tab.IsActiveTab = false;
@@ -229,48 +230,65 @@ public partial class MainWindow : Window
     /// <summary>Opens files in order and selects the first one that opened successfully.</summary>
     public async Task OpenManyInTabsAsync(IReadOnlyList<string> paths)
     {
-        if (!_viewModel.ConfirmOpenManyFiles(paths.Count)) return;
-        MainViewModel? firstOpened = null;
-        foreach (var path in paths)
+        await _openTabsGate.WaitAsync();
+        try
         {
-            await OpenInTabAsync(path);
-            firstOpened ??= Tabs.FirstOrDefault(t => t.DocumentPath is { } open &&
-                string.Equals(Path.GetFullPath(open), Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase));
+            if (!_viewModel.ConfirmOpenManyFiles(paths.Count)) return;
+            MainViewModel? firstOpened = null;
+            var skipped = new List<string>();
+            foreach (var path in paths)
+            {
+                var opened = await OpenInTabCoreAsync(path, fromRecent: false, reportError: paths.Count == 1);
+                if (opened is null) skipped.Add(path);
+                else firstOpened ??= opened;
+            }
+            if (firstOpened is not null) SwitchTo(firstOpened);
+            if (paths.Count > 1 && skipped.Count > 0) _viewModel.ShowSkippedOpenFiles(skipped);
         }
-        if (firstOpened is not null) SwitchTo(firstOpened);
+        finally
+        {
+            _openTabsGate.Release();
+        }
     }
 
     /// <summary>
     /// Opens a file: in the current tab when it is empty, in the tab that already shows it, or in a new tab.
     /// Used by Open, drag and drop, and files sent from Explorer while the app is running.
     /// </summary>
-    public async Task OpenInTabAsync(string path)
+    public async Task OpenInTabAsync(string path, bool fromRecent = false)
     {
-        var existing = Tabs.FirstOrDefault(t => t.DocumentPath is { } open && string.Equals(Path.GetFullPath(open), Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase));
+        await _openTabsGate.WaitAsync();
+        try { await OpenInTabCoreAsync(path, fromRecent, reportError: true); }
+        finally { _openTabsGate.Release(); }
+    }
+
+    private async Task<MainViewModel?> OpenInTabCoreAsync(string path, bool fromRecent, bool reportError)
+    {
+        var normalized = OpenFilePath.FullPathOrOriginal(path);
+        var existing = Tabs.FirstOrDefault(t => t.DocumentPath is { } open &&
+            StringComparer.OrdinalIgnoreCase.Equals(OpenFilePath.FullPathOrOriginal(open), normalized));
         if (existing is not null)
         {
             SwitchTo(existing);
-            return;
+            return existing;
         }
 
         if (!_viewModel.HasDocument)
         {
-            await _viewModel.OpenFileAsync(path);
-            return;
+            var empty = _viewModel;
+            return await empty.OpenFileInCurrentTabAsync(path, fromRecent, reportError) ? empty : null;
         }
 
         var previous = _viewModel;
         var tab = _createTab();
         Tabs.Insert(Tabs.IndexOf(previous) + 1, tab);
         SwitchTo(tab);
-        await tab.OpenFileAsync(path);
-        if (!tab.HasDocument)
-        {
-            // It could not be opened (and said why): go back to where the user was.
-            SwitchTo(previous);
-            Tabs.Remove(tab);
-            await tab.CloseTabAsync();
-        }
+        if (await tab.OpenFileInCurrentTabAsync(path, fromRecent, reportError)) return tab;
+
+        if (_viewModel == tab) SwitchTo(previous);
+        Tabs.Remove(tab);
+        await tab.CloseTabAsync();
+        return null;
     }
 
     /// <summary>
@@ -358,7 +376,6 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void OnOpenInNewTabRequested(object? sender, string path) => await OpenInTabAsync(path);
 
     private async void OnCloseTabRequested(object? sender, EventArgs e)
     {

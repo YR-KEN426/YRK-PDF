@@ -490,10 +490,7 @@ public sealed partial class MainViewModel
 
         if (savedPath is not null && _dialogs.AskYesNo(Loc.F("Saved {0}. Open it now?", Path.GetFileName(savedPath))))
         {
-            if (!RequestOpenInNewTab(savedPath))
-            {
-                await OpenFileAsync(savedPath);
-            }
+            await RequestOpenFileAsync(savedPath);
         }
     }
 

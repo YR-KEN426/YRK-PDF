@@ -12,7 +12,7 @@ namespace Yrk.PdfStudio.Core.Pdf.Pdfium;
 internal sealed partial class PdfiumDocument
 {
     /// <summary>A character as exported, with its box in points on the page as displayed.</summary>
-    private readonly record struct PlacedChar(char C, double Left, double Right);
+    internal readonly record struct PlacedChar(char C, double Left, double Right, bool ColumnBreak = false);
 
     /// <summary>A line of the page as exported: its characters, with a space between pieces, and its height.</summary>
     private sealed record PlacedLine(List<PlacedChar> Chars, double Top, double Bottom)
@@ -21,6 +21,20 @@ internal sealed partial class PdfiumDocument
     }
 
     private (int PageIndex, int Revision, List<PlacedLine>? Lines)? _placedTextCache;
+    private (int PageIndex, int Revision, List<PlacedLine>? Lines)? _tableSelectionCache;
+
+    private List<PlacedLine>? TableSelectionLines(int pageIndex)
+    {
+        if (_tableSelectionCache is { } cached && cached.PageIndex == pageIndex && cached.Revision == _revision)
+        {
+            return cached.Lines;
+        }
+
+        var lines = ToLines(ReadTextSpans(pageIndex).Spans);
+        var table = lines.Any(line => line.Chars.Any(c => c.ColumnBreak)) ? lines : null;
+        _tableSelectionCache = (pageIndex, _revision, table);
+        return table;
+    }
 
     /// <summary>
     /// The page's lines read by position when its stored text reads wrong: when at least a fifth of the Thai pieces
@@ -90,11 +104,13 @@ internal sealed partial class PdfiumDocument
         foreach (var row in rows.OrderBy(r => r.Min(s => s.Y)))
         {
             var placed = new List<PlacedChar>();
+            PdfTextSpan? previous = null;
             foreach (var span in row.OrderBy(s => s.X))
             {
-                if (placed.Count > 0)
+                if (previous is not null)
                 {
-                    placed.Add(new PlacedChar(' ', placed[^1].Right, span.X));
+                    var columnBreak = span.X - previous.Right > TextLayout.TabGap(Math.Max(previous.FontSize, span.FontSize));
+                    placed.Add(new PlacedChar(' ', placed[^1].Right, span.X, columnBreak));
                 }
 
                 var piece = span.Text.TrimEnd();
@@ -116,6 +132,7 @@ internal sealed partial class PdfiumDocument
 
                     placed.Add(new PlacedChar(piece[i], left, right));
                 }
+                previous = span;
             }
 
             lines.Add(new PlacedLine(placed, row.Min(s => s.Y), row.Max(s => s.Bottom)));
@@ -139,7 +156,7 @@ internal sealed partial class PdfiumDocument
     }
 
     /// <summary>The text from one point to another, read line by line as printed.</summary>
-    private PdfTextSelection? SelectByPosition(int pageIndex, List<PlacedLine> lines, NormalizedPoint start, NormalizedPoint end)
+    private PdfTextSelection? SelectByPosition(int pageIndex, List<PlacedLine> lines, NormalizedPoint start, NormalizedPoint end, bool requireColumns = false)
     {
         if (lines.Count == 0)
         {
@@ -163,10 +180,14 @@ internal sealed partial class PdfiumDocument
             picked.Add((line, chars));
         }
 
-        var text = string.Join("\r\n", picked.Select(p => string.Concat(p.Chars.Select(c => c.C)).Trim()));
+        var text = BuildClipboardText(picked.Select(p => p.Chars));
+        if (requireColumns && !text.Contains('\t')) return null;
         var rects = picked.Where(p => p.Chars.Count > 0).Select(p => Box(size, lines[p.Line], p.Chars)).ToList();
         return rects.Count == 0 ? null : new PdfTextSelection(pageIndex, 0, text.Length, rects, text);
     }
+
+    internal static string BuildClipboardText(IEnumerable<IReadOnlyList<PlacedChar>> rows) =>
+        string.Join("\r\n", rows.Select(row => string.Concat(row.Select(c => c.ColumnBreak ? '\t' : c.C)).Trim()));
 
     /// <summary>The text of the characters whose middle is in an area, line by line.</summary>
     private static string TextInAreaByPosition(PdfPageSize size, List<PlacedLine> lines, NormalizedRect area)

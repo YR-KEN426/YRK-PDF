@@ -32,7 +32,7 @@ internal static class SingleInstance
     public static bool SendToFirst(string[] args)
     {
         // Files are passed with full paths: the running copy has another working folder.
-        var message = string.Join('\n', args.Select(arg => arg.StartsWith("--", StringComparison.Ordinal) ? arg : Path.GetFullPath(arg)));
+        var message = string.Join('\n', args.Select(arg => arg.StartsWith("--", StringComparison.Ordinal) ? arg : OpenFilePath.FullPathOrOriginal(arg)));
         try
         {
             using var client = new NamedPipeClientStream(".", Id, PipeDirection.Out, PipeOptions.CurrentUserOnly);

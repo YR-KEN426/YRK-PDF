@@ -98,15 +98,17 @@ public sealed class AppUpdaterCleanupTests : IDisposable
     }
 
     [Fact]
-    public void Cleanup_logs_io_errors_and_continues_with_the_next_folder()
+    public void Cleanup_skips_missing_folder_without_logging_and_continues_with_the_next_folder()
     {
         var path = Path.Combine(_root, $"~old.{Id}.yrk-writing");
         File.WriteAllText(path, "old");
         File.SetLastWriteTimeUtc(path, Now.AddDays(-15));
         var logs = new List<string>();
-        StaleFileCleanup.Run(Path.Combine(_root, "missing"), _root, () => Now, logs.Add);
+        var missing = Path.Combine(_root, "missing", "recovery");
+        Assert.False(StaleFileCleanup.HasReparseAncestor(missing));
+        StaleFileCleanup.Run(missing, _root, () => Now, logs.Add);
         Assert.False(File.Exists(path));
-        Assert.Single(logs);
+        Assert.Empty(logs);
     }
 
     [AppLogTests.FileSymbolicLinkFact]
@@ -130,6 +132,7 @@ public sealed class AppUpdaterCleanupTests : IDisposable
         Directory.SetLastWriteTimeUtc(stage, Now.AddDays(-2));
         try
         {
+            Assert.True(StaleFileCleanup.HasReparseAncestor(Path.Combine(rootLink, "missing", "recovery")));
             StaleFileCleanup.Run(temp, rootLink, () => Now, _ => { });
             StaleFileCleanup.Run(temp, recent, () => Now, _ => { });
             Assert.Equal("keep", File.ReadAllText(protectedFile));

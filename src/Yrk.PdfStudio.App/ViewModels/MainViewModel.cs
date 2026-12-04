@@ -338,20 +338,28 @@ public sealed partial class MainViewModel : ObservableObject
         private set => SetProperty(ref _searchStatus, Loc.T(value));
     }
 
-    public async Task OpenFileAsync(string path)
+    public Task OpenFileAsync(string path) => OpenFileInCurrentTabAsync(path);
+
+    internal async Task<bool> OpenFileInCurrentTabAsync(string path, bool fromRecent = false, bool reportError = true)
     {
-        if (await ConfirmDiscardOrSaveAsync())
+        if (fromRecent && !File.Exists(path))
         {
-            StatusMessage = string.Empty;
-            var opened = IsDrawing(path)
-                ? await OpenDrawingAsync(path)
-                : await OpenDocumentAsync(path, password: null, restore: null, keepEdits: false);
-            if (opened)
-            {
-                _suppressReadingPosition = false;
-                RecentFiles.Add(path);
-            }
+            RecentFiles.Remove(path);
+            _dialogs.ShowError(ErrorCatalog.FileMissing);
+            return false;
         }
+
+        if (!await ConfirmDiscardOrSaveAsync()) return false;
+        StatusMessage = string.Empty;
+        var opened = IsDrawing(path)
+            ? await OpenDrawingAsync(path, reportError)
+            : await OpenDocumentAsync(path, password: null, restore: null, keepEdits: false, reportError: reportError);
+        if (opened)
+        {
+            _suppressReadingPosition = false;
+            RecentFiles.Add(path);
+        }
+        return opened;
     }
 
     private IAsyncRelayCommand<string>? _openRecentCommand;
@@ -364,17 +372,7 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        if (!File.Exists(path))
-        {
-            RecentFiles.Remove(path);
-            _dialogs.ShowError(ErrorCatalog.FileMissing);
-            return;
-        }
-
-        if (!RequestOpenInNewTab(path))
-        {
-            await OpenFileAsync(path);
-        }
+        await RequestOpenFileAsync(path, fromRecent: true);
     });
 
     private IRelayCommand? _clearRecentCommand;
@@ -391,13 +389,13 @@ public sealed partial class MainViewModel : ObservableObject
     /// the unsaved overlays and field values are re-attached (used when reloading the same file).
     /// </summary>
     /// <param name="copyPath">A working copy of <paramref name="path"/> to read instead (see <see cref="ApplyNewFieldsAsync"/>).</param>
-    private async Task<bool> OpenDocumentAsync(string path, string? password, ViewState? restore, bool keepEdits, string? copyPath = null, byte[]? copyBytes = null)
+    private async Task<bool> OpenDocumentAsync(string path, string? password, ViewState? restore, bool keepEdits, string? copyPath = null, byte[]? copyBytes = null, bool reportError = true)
     {
         var reopening = HasDocument || IsReopeningDocument;
         try
         {
             if (reopening) BeginDocumentReopen();
-            return await OpenDocumentCoreAsync(path, password, restore, keepEdits, copyPath, copyBytes);
+            return await OpenDocumentCoreAsync(path, password, restore, keepEdits, copyPath, copyBytes, reportError);
         }
         finally
         {
@@ -405,7 +403,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    private async Task<bool> OpenDocumentCoreAsync(string path, string? password, ViewState? restore, bool keepEdits, string? copyPath, byte[]? copyBytes)
+    private async Task<bool> OpenDocumentCoreAsync(string path, string? password, ViewState? restore, bool keepEdits, string? copyPath, byte[]? copyBytes, bool reportError)
     {
         while (true)
         {
@@ -451,13 +449,19 @@ public sealed partial class MainViewModel : ObservableObject
                     return false;
                 }
             }
-            catch (Exception ex) when (ex is PdfException or IOException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is PdfException or IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
             {
-                _dialogs.ShowError(Path.GetExtension(path).Equals(".ai", StringComparison.OrdinalIgnoreCase)
-                    ? ErrorCatalog.FileOpenIllustrator : ErrorCatalog.FileOpen, ex);
+                ReportOpenError(Path.GetExtension(path).Equals(".ai", StringComparison.OrdinalIgnoreCase)
+                    ? ErrorCatalog.FileOpenIllustrator : ErrorCatalog.FileOpen, path, ex, reportError);
                 return false;
             }
         }
+    }
+
+    private void ReportOpenError(ErrorInfo error, string path, Exception ex, bool reportError = true)
+    {
+        if (reportError) _dialogs.ShowError(error, ex, Path.GetFileName(path));
+        else App.LogError(error, ex);
     }
 
     /// <summary>Called by the view whenever the page list scrolls or resizes.</summary>
@@ -570,7 +574,7 @@ public sealed partial class MainViewModel : ObservableObject
         var paths = _dialogs.PickPdfFiles();
         if (paths.Count == 1)
         {
-            if (!RequestOpenInNewTab(paths[0])) await OpenFileAsync(paths[0]);
+            await RequestOpenFileAsync(paths[0]);
         }
         else if (paths.Count > 1 && OpenManyInTabsRequested is { } openMany)
         {

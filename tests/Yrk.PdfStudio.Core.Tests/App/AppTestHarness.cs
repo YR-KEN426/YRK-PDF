@@ -20,7 +20,8 @@ internal sealed class AppTestHarness : IAsyncDisposable
     public string? FailedWritePath { get; private set; }
     public bool PartialFileExistedAtFailure { get; private set; }
 
-    public AppTestHarness(bool failWriteMidway = false, Func<IPdfDocument, IPdfDocument>? wrapOpenedDocument = null, bool failReopen = false)
+    public AppTestHarness(bool failWriteMidway = false, Func<IPdfDocument, IPdfDocument>? wrapOpenedDocument = null, bool failReopen = false,
+        ISignatureStore? signatureStore = null)
     {
         _recentFiles = RecentFiles.UseStorage(PathFor("recent.json"));
         _homeTools = HomeRecentTools.UseStorage(PathFor("settings.json"));
@@ -39,7 +40,7 @@ internal sealed class AppTestHarness : IAsyncDisposable
             })
             : Engine;
         TrustedCertificates = new TrustedCertificateStore(PathFor("trusted-certificates"), File.Delete);
-        Model = new MainViewModel(modelEngine, Dialogs.Service, store, TrustedCertificates, PathFor("settings.json"));
+        Model = new MainViewModel(modelEngine, Dialogs.Service, signatureStore ?? store, TrustedCertificates, PathFor("settings.json"));
     }
 
     private async Task<IPdfDocument> WrapDocumentAsync(Task<IPdfDocument> opening, Func<IPdfDocument, IPdfDocument>? wrapOpenedDocument)
@@ -90,9 +91,9 @@ internal sealed class AppTestHarness : IAsyncDisposable
         return path;
     }
 
-    public Task<bool> OpenAsync(string path) => Invoke<Task<bool>>("OpenDocumentAsync", path, null, null, false, null, null);
+    public Task<bool> OpenAsync(string path) => Invoke<Task<bool>>("OpenDocumentAsync", path, null, null, false, null, null, true);
     public object CaptureViewState() => Invoke<object>("CaptureViewState");
-    public Task<bool> OpenWithViewStateAsync(string path, object state) => Invoke<Task<bool>>("OpenDocumentAsync", path, null, state, false, null, null);
+    public Task<bool> OpenWithViewStateAsync(string path, object state) => Invoke<Task<bool>>("OpenDocumentAsync", path, null, state, false, null, null, true);
     public Task<bool> SaveToAsync(string path) => Invoke<Task<bool>>("SaveToAsync", path);
     public Task<string?> TransformToAsync(string path) => Invoke<Task<string?>>("TransformToFileAsync", path, "Saving…",
         (Func<IPdfDocument, byte[], CancellationToken, Task<byte[]?>>)((_, bytes, _) => Task.FromResult<byte[]?>(bytes)));

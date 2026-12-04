@@ -7,7 +7,7 @@
 | รหัส | ข้อความ (ไทย) | Message (English) | สิ่งที่ทำได้ / What you can do |
 | --- | --- | --- | --- |
 | YRK-FILE-001 | ไม่พบไฟล์ล่าสุด จึงนำออกจากรายการแล้ว | The recent file is no longer available. It was removed from the recent list. | ค้นหาไฟล์แล้วเปิดอีกครั้ง<br>Locate the file and open it again. |
-| YRK-FILE-002 | เปิดเอกสารไม่ได้ | The document could not be opened. | ตรวจว่าไฟล์เปิดอ่านได้ แล้วลองอีกครั้ง<br>Check that the file is readable and try again. |
+| YRK-FILE-002 | เปิดไฟล์ "{0}" ไม่ได้ | Could not open "{0}". | ตรวจว่าไฟล์เปิดอ่านได้ แล้วลองอีกครั้ง<br>Check that the file is readable and try again. |
 | YRK-FILE-003 | เปิดเอกสาร Illustrator ไม่ได้ | The Illustrator document could not be opened. | บันทึกใน Illustrator โดยเปิด Create PDF Compatible File แล้วลองอีกครั้ง<br>Save it in Illustrator with Create PDF Compatible File enabled, then try again. |
 | YRK-FILE-004 | บันทึกเอกสารไม่ได้ | The document could not be saved. | ตรวจสิทธิ์เข้าถึงโฟลเดอร์ แล้วลองบันทึกอีกครั้ง<br>Check folder access and try saving again. |
 | YRK-FILE-008 | เขียนเอกสารแล้ว แต่บันทึกไม่สำเร็จ | The document was written, but saving could not be completed. | เอกสารของคุณอยู่ที่: {0} ให้เปลี่ยนนามสกุลเป็น .pdf หรือย้ายไฟล์ไปเก็บไว้<br>Your document is at: {0}. Rename it to .pdf or move it to keep it. |

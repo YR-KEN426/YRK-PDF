@@ -498,7 +498,7 @@ public sealed partial class MainViewModel
 
     private void DeleteSignature(SavedSignature? signature)
     {
-        if (signature is null)
+        if (signature is null || !_dialogs.AskYesNoDefaultNo(Loc.T("Delete this saved signature? This cannot be undone.")))
         {
             return;
         }

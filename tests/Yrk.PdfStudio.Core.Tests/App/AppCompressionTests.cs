@@ -1,4 +1,5 @@
 using Yrk.PdfStudio.App.Services;
+using Yrk.PdfStudio.App.ViewModels;
 using Yrk.PdfStudio.Core.Pdf;
 using Yrk.PdfStudio.Core.Pdf.Compression;
 using Yrk.PdfStudio.Core.Pdf.Security;
@@ -118,6 +119,8 @@ public sealed class AppCompressionTests
         Assert.Contains(ErrorCatalog.BatchProtected.Code, Assert.Single(summary.Split('\n'), line => line.Contains("restricted.pdf", StringComparison.Ordinal)), StringComparison.Ordinal);
         var output = Assert.Single(Directory.EnumerateFileSystemEntries(folder));
         Assert.Equal(Path.Combine(folder, "empty-owner (compressed).pdf"), output);
+        var sizeSummary = MainViewModel.BatchSizeSummary([(new FileInfo(emptyOwner).Length, new FileInfo(output).Length)]);
+        Assert.Contains(Assert.IsType<string>(sizeSummary), summary);
         var saved = PdfSecurity.Open(File.ReadAllBytes(output), null, PdfPermissions.Modify);
         Assert.True(saved.Crypt?.IsOwner);
         await using var asUser = await app.Engine.OpenAsync(output, "reader");

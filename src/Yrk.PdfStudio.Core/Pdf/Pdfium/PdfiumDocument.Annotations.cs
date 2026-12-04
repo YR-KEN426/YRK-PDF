@@ -304,6 +304,12 @@ internal sealed partial class PdfiumDocument
             selected = new string(MemoryMarshal.Cast<ushort, char>(buffer.AsSpan(0, Math.Max(0, written - 1))));
         }
 
+        if (TableSelectionLines(pageIndex) is { } table
+            && SelectByPosition(pageIndex, table, start, end, requireColumns: true) is { } tableSelection)
+        {
+            selected = tableSelection.Text;
+        }
+
         return new PdfTextSelection(pageIndex, first, count, rects, selected);
     }
 

@@ -38,12 +38,17 @@ public sealed class AppTabTests
         await using var app = new AppTestHarness();
         var path = app.CreatePdf();
         var newTabRequests = new List<string>();
-        app.Model.OpenInNewTabRequested += (_, file) => newTabRequests.Add(file);
         app.Model.OpenManyInTabsRequested += _ => throw new InvalidOperationException("Single file used batch opener");
         app.Dialogs.Answer("PickPdfFiles", (object)new[] { path });
         await app.Model.OpenCommand.ExecuteAsync(null);
         Assert.Equal(path, app.Model.DocumentPath);
         Assert.Empty(newTabRequests);
+
+        app.Model.OpenFileRequested += (file, _) =>
+        {
+            newTabRequests.Add(file);
+            return Task.CompletedTask;
+        };
 
         // Cancellation (the fake defaults to an empty list) changes nothing.
         await app.Model.OpenCommand.ExecuteAsync(null);

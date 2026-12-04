@@ -666,7 +666,7 @@ public sealed partial class MainViewModel
             }
             catch (Exception ex) when (ex is PdfException or IOException or UnauthorizedAccessException)
             {
-                _dialogs.ShowError(ErrorCatalog.FileOpen, ex);
+                ReportOpenError(ErrorCatalog.FileOpen, path, ex);
                 return null;
             }
         }
