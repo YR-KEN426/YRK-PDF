@@ -350,6 +350,11 @@ public sealed class DialogService : IDialogService
     public bool AskYesNoDefaultNo(string message) =>
         Show(message, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
 
+    public bool ConfirmCompressionWithSignatures(string message) =>
+        new MessageDialog(message, Caption,
+            [new("Continue compression", MessageBoxResult.Yes, 'P'), new("Cancel", MessageBoxResult.Cancel, 'C')],
+            MessageBoxResult.Cancel, MessageBoxResult.Cancel, MessageBoxImage.Warning, Owner).ShowResult() == MessageBoxResult.Yes;
+
     private MessageBoxResult Show(string message, MessageBoxButton buttons, MessageBoxImage icon,
         MessageBoxResult? defaultResult = null)
     {

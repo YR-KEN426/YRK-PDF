@@ -434,6 +434,20 @@ public sealed partial class MainViewModel
         }
 
         var source = _document.FilePath;
+        var password = _password;
+        var signatureCount = 0;
+        if (!await RunBusyAsync("Checking signatures…", async () =>
+            signatureCount = await PdfCompressor.CountSignatureValuesAsync(source, password),
+            ex => ex is PdfPasswordRequiredException ? ErrorCatalog.SecurityUnlock : ErrorCatalog.PageOperation))
+        {
+            return;
+        }
+
+        if (signatureCount > 0 && !_dialogs.ConfirmCompressionWithSignatures(Loc.F("This file has {0} digital signature(s). The compressed copy will not have digital signatures (the signature images stay, but they cannot verify the document). The original file is not changed. If you need to send the signed document, send the original.", signatureCount)))
+        {
+            return;
+        }
+
         var suggested = Path.GetFileNameWithoutExtension(source) + " (compressed).pdf";
         if (_dialogs.PickSavePdfFile(suggested, Path.GetDirectoryName(source), "Save compressed copy") is not { } output
             || !CheckNotOpenFile(output))
@@ -443,7 +457,7 @@ public sealed partial class MainViewModel
 
         PdfCompressionResult? result = null;
         var done = await RunBusyAsync("Compressing…", async () =>
-            result = await PdfCompressor.CompressAsync(source, _password, output, options, new WpfImageCodec()),
+            result = await PdfCompressor.CompressAsync(source, password, output, options, new WpfImageCodec(), signatureCount, default),
             ex => ex switch
             {
                 PdfRestrictedException => ErrorCatalog.CompressionOwnerPassword,
@@ -456,10 +470,17 @@ public sealed partial class MainViewModel
         }
 
         var summary = $"{FormatSize(result.OriginalSize)} → {FormatSize(result.CompressedSize)}";
-        var message = result.CompressedSize < result.OriginalSize
-            ? Loc.F("Saved \"{0}\": {1} ({2:P0} smaller, {3} image(s) recompressed).\n\nOpen the compressed copy?", Path.GetFileName(output), summary, result.Reduction, result.ImagesRecompressed)
-            : Loc.F("Saved \"{0}\", but it is not smaller ({1}). This PDF has little to compress.\n\nOpen it anyway?", Path.GetFileName(output), summary);
-        if (_dialogs.AskYesNo(message))
+        var smaller = result.CompressedSize < result.OriginalSize;
+        var message = smaller
+            ? Loc.F("Saved \"{0}\": {1} ({2:P0} smaller, {3} image(s) recompressed).", Path.GetFileName(output), summary, result.Reduction, result.ImagesRecompressed)
+            : Loc.F("Saved \"{0}\", but it is not smaller ({1}). This PDF has little to compress.", Path.GetFileName(output), summary);
+        if (result.SignatureValuesRemoved > 0)
+        {
+            message += "\n" + Loc.T("Removed the digital signatures from the copy");
+        }
+
+        var openPrompt = smaller ? Loc.T("Open the compressed copy?") : Loc.T("Open it anyway?");
+        if (_dialogs.AskYesNo(message + "\n\n" + openPrompt))
         {
             await OpenFileAsync(output);
         }

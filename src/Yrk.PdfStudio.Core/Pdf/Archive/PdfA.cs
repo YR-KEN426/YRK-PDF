@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security;
 using System.Text;
 using Yrk.PdfStudio.Core.Pdf.Cos;
+using Yrk.PdfStudio.Core.Pdf.Signatures;
 
 namespace Yrk.PdfStudio.Core.Pdf.Archive;
 
@@ -186,10 +187,8 @@ public static class PdfA
                 }
 
                 // A rewritten file breaks every digital signature: keep the fields, drop the now-invalid values.
-                if (document.Resolve(form["Fields"]) is CosArray fields && RemoveSignatureValues(fields, 0))
+                if (PdfSignatureValues.Remove(document, pdfACompatibility: true) > 0)
                 {
-                    catalog.Entries.Remove("Perms");
-                    form.Entries.Remove("SigFlags");
                     Changes.Add(new("Removed digital signatures, which a converted copy can no longer keep valid"));
                 }
             }
@@ -217,25 +216,6 @@ public static class PdfA
                     }
                 }
             }
-        }
-
-        private bool RemoveSignatureValues(CosArray fields, int depth)
-        {
-            var removed = false;
-            foreach (var field in fields.Items.Select(document.Resolve).OfType<CosDictionary>())
-            {
-                if (field["FT"] is CosName { Value: "Sig" } && field.Entries.Remove("V"))
-                {
-                    removed = true;
-                }
-
-                if (depth < 32 && document.Resolve(field["Kids"]) is CosArray kids)
-                {
-                    removed |= RemoveSignatureValues(kids, depth + 1);
-                }
-            }
-
-            return removed;
         }
 
         private void FixAnnotations(CosDictionary page)

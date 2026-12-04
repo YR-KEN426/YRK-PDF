@@ -175,6 +175,8 @@ public interface IDialogService
 
     bool AskYesNoDefaultNo(string message);
 
+    bool ConfirmCompressionWithSignatures(string message);
+
     void ShowError(ErrorInfo errorInfo, Exception? ex = null, params object[] args);
 }
 

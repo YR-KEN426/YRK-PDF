@@ -195,6 +195,8 @@ public sealed record PdfCompressionOptions(double MaxImageDpi = 150, int JpegQua
 
 public sealed record PdfCompressionResult(long OriginalSize, long CompressedSize, int ImagesRecompressed)
 {
+    public int SignatureValuesRemoved { get; init; }
+
     public double Reduction => OriginalSize == 0 ? 0 : 1 - ((double)CompressedSize / OriginalSize);
 }
 

@@ -38,6 +38,7 @@ public sealed partial class MainViewModel
 
         // The job's own settings, asked once with the usual dialogs.
         PdfCompressionOptions? compression = null;
+        var signedFiles = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         Imaging.PageMarkSettings? marks = null;
         PdfProtection? protection = null;
         ExportSettings? export = null;
@@ -47,6 +48,31 @@ public sealed partial class MainViewModel
             case BatchAction.Compress:
                 compression = _dialogs.AskCompression();
                 if (compression is null)
+                {
+                    return;
+                }
+
+                if (!await RunBusyAsync("Checking signatures…", async () =>
+                {
+                    foreach (var file in request.Files)
+                    {
+                        try
+                        {
+                            var count = await PdfCompressor.CountSignatureValuesAsync(file, null);
+                            if (count > 0) signedFiles[file] = count;
+                        }
+                        catch (Exception ex) when (ex is PdfException or IOException or UnauthorizedAccessException
+                            or InvalidOperationException or NotSupportedException)
+                        {
+                            // Let the per-file batch handling report unreadable or protected files.
+                        }
+                    }
+                }))
+                {
+                    return;
+                }
+
+                if (signedFiles.Count > 0 && !_dialogs.ConfirmCompressionWithSignatures(Loc.F("{0} of the selected files have digital signatures. The compressed copies of these files will not have digital signatures (the signature images stay, but they cannot verify the documents). The original files are not changed. If you need to send a signed document, send the original.", signedFiles.Count)))
                 {
                     return;
                 }
@@ -102,6 +128,7 @@ public sealed partial class MainViewModel
         var done = new List<string>();
         var sizes = new List<(long? Before, long? After)>();
         var failed = new List<(string File, string Reason)>();
+        var removedSignatures = false;
         var cancelled = false;
         Exception? lastFailure = null;
         var succeeded = 0;
@@ -120,7 +147,18 @@ public sealed partial class MainViewModel
                 try
                 {
                     var before = ReadBatchFileSize(file);
-                    var outputs = await ProcessOneAsync(file, request, compression, marks, protection, export, stamp, _operation.Token);
+                    IReadOnlyList<string> outputs;
+                    if (compression is not null)
+                    {
+                        var (path, removed) = await CompressBatchFileAsync(file, request.OutputFolder, compression,
+                            signedFiles.GetValueOrDefault(file), _operation.Token);
+                        outputs = [path];
+                        removedSignatures |= removed;
+                    }
+                    else
+                    {
+                        outputs = await ProcessOneAsync(file, request, marks, protection, export, stamp, _operation.Token);
+                    }
                     done.AddRange(outputs);
                     sizes.Add((before, TotalBatchFileSize(outputs.Select(ReadBatchFileSize))));
                     succeeded++;
@@ -170,6 +208,10 @@ public sealed partial class MainViewModel
         if (BatchSizeSummary(sizes) is { } sizeSummary)
         {
             summary += "\n" + sizeSummary;
+        }
+        if (removedSignatures)
+        {
+            summary += "\n" + Loc.T("Removed the digital signatures from the copy");
         }
         if (cancelled)
         {
@@ -256,10 +298,25 @@ public sealed partial class MainViewModel
         return null;
     }
 
+    private static async Task<(string Path, bool RemovedSignatures)> CompressBatchFileAsync(
+        string file, string outputFolder, PdfCompressionOptions options, int approvedSignatureCount, CancellationToken cancellationToken)
+    {
+        var output = UniquePath(Path.Combine(outputFolder, Path.GetFileNameWithoutExtension(file) + " (compressed).pdf"), file);
+        try
+        {
+            var result = await PdfCompressor.CompressAsync(file, null, output, options, new WpfImageCodec(),
+                approvedSignatureCount, cancellationToken);
+            return (output, result.SignatureValuesRemoved > 0);
+        }
+        catch (PdfRestrictedException ex)
+        {
+            throw new BatchSkipException(ex);
+        }
+    }
+
     private async Task<IReadOnlyList<string>> ProcessOneAsync(
         string file,
         BatchRequest request,
-        PdfCompressionOptions? compression,
         Imaging.PageMarkSettings? marks,
         PdfProtection? protection,
         ExportSettings? export,
@@ -268,21 +325,6 @@ public sealed partial class MainViewModel
     {
         var name = Path.GetFileNameWithoutExtension(file);
         string Target(string suffix, string extension) => UniquePath(Path.Combine(request.OutputFolder, name + suffix + extension), file);
-
-        if (request.Action == BatchAction.Compress)
-        {
-            var output = Target(" (compressed)", ".pdf");
-            try
-            {
-                await PdfCompressor.CompressAsync(file, null, output, compression!, new WpfImageCodec(), cancellationToken);
-            }
-            catch (PdfRestrictedException ex)
-            {
-                throw new BatchSkipException(ex);
-            }
-
-            return [output];
-        }
 
         await using var document = await _engine.OpenAsync(file, cancellationToken: cancellationToken);
         var needed = request.Action == BatchAction.Export

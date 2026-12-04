@@ -22,6 +22,7 @@ public sealed class MessageDialogTests
     // Contract                      Buttons -> caller results             Enter         Esc / title-bar X
     // AskSaveChanges                Save / Don't save / Cancel           Save          Cancel
     // AskYesNoDefaultNo             Yes / No -> true / false             false         false
+    // ConfirmCompressionWithSignatures  Continue compression / Cancel   false         false
     // AskYesNo                      Yes / No -> true / false             true          false
     // Confirm (OKCancel)            OK / Cancel -> true / false          true          false
     // ShowInfo (Show OK)             OK                                   close         close
@@ -30,7 +31,7 @@ public sealed class MessageDialogTests
     // CrashMessageBox themed path   OK                                   close         close
     // Save pipeline regressions: AppSaveTests covers cancelled/wrong save passwords and failed writes.
     // MessageDialogCloseTests covers several dirty tabs, cancelling save and failed save through OnClosing.
-    private static readonly string[] Sites = ["save", "clear-recent", "default-no", "yes-no", "ok-cancel", "info", "cut", "scan", "crash"];
+    private static readonly string[] Sites = ["save", "clear-recent", "default-no", "compress-signed", "yes-no", "ok-cancel", "info", "cut", "scan", "crash"];
 
     public static IEnumerable<object[]> Contracts =>
         from site in Sites
@@ -61,7 +62,7 @@ public sealed class MessageDialogTests
             var expectedIndex = action switch
             {
                 "button1" => 1, "button2" => 2,
-                "enter" => site switch { "default-no" or "clear-recent" => 1, "cut" => 1, "scan" => 2, _ => 0 },
+                "enter" => site switch { "default-no" or "clear-recent" or "compress-signed" => 1, "cut" => 1, "scan" => 2, _ => 0 },
                 "escape" or "x" => site switch { "save" or "scan" => 2, "info" or "crash" => 0, _ => 1 },
                 _ => 0,
             };
@@ -71,6 +72,7 @@ public sealed class MessageDialogTests
                 "scan" => ["Save", "Close without saving", "Cancel"],
                 "cut" => ["Continue closing", "Cancel"],
                 "yes-no" or "default-no" => ["Yes", "No"],
+                "compress-signed" => ["Continue compression", "Cancel"],
                 "ok-cancel" or "clear-recent" => ["OK", "Cancel"],
                 _ => ["OK"],
             };
@@ -91,7 +93,7 @@ public sealed class MessageDialogTests
                         Assert.StartsWith(Loc.T(labels[i]) + " (_", access.Text);
                         Assert.Same(Application.Current.Resources[buttons[i].IsDefault ? "PrimaryButton" : "SecondaryButton"], buttons[i].Style);
                     }
-                    var defaultIndex = site switch { "default-no" or "clear-recent" or "cut" => 1, "scan" => 2, _ => 0 };
+                    var defaultIndex = site switch { "default-no" or "clear-recent" or "cut" or "compress-signed" => 1, "scan" => 2, _ => 0 };
                     Assert.Same(buttons[defaultIndex], Assert.Single(buttons, b => b.IsDefault));
                     Assert.Same(buttons[defaultIndex], FocusManager.GetFocusedElement(dialog));
                     if (site == "save") Assert.Equal(Loc.F("Save changes to \"{0}\"?", "example.pdf"), ((TextBlock)dialog.FindName("MessageText")).Text);
@@ -139,6 +141,7 @@ public sealed class MessageDialogTests
                     "save" => service.AskSaveChanges("example.pdf"),
                     "clear-recent" => service.ConfirmClearRecent(),
                     "default-no" => service.AskYesNoDefaultNo("Continue closing"),
+                    "compress-signed" => service.ConfirmCompressionWithSignatures("Continue closing"),
                     "yes-no" => service.AskYesNo("Continue closing"),
                     "ok-cancel" => service.Confirm("Continue closing"),
                     "info" => Run(() => service.ShowInfo("Continue closing")),

@@ -1,13 +1,107 @@
+using Yrk.PdfStudio.App.Imaging;
 using Yrk.PdfStudio.App.Services;
 using Yrk.PdfStudio.App.ViewModels;
 using Yrk.PdfStudio.Core.Pdf;
 using Yrk.PdfStudio.Core.Pdf.Compression;
+using Yrk.PdfStudio.Core.Pdf.Cos;
 using Yrk.PdfStudio.Core.Pdf.Security;
+using Yrk.PdfStudio.Core.Pdf.Signatures;
 
 namespace Yrk.PdfStudio.Core.Tests;
 
 public sealed class AppCompressionTests
 {
+    private const string RemovedNotice = "Removed the digital signatures from the copy";
+    private static readonly PdfVerifyOptions Offline = new(CheckRevocation: false);
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Compression_confirms_populated_signature_fields_before_saving_a_copy(bool proceed)
+    {
+        await using var app = new AppTestHarness();
+        var source = app.CreatePdf();
+        var original = AddSignatureFields(source, populated: true);
+        var output = app.PathFor("compressed.pdf");
+        Assert.True(await app.OpenAsync(source));
+        Assert.Equal(2, (await PdfSignatureVerifier.VerifyFileAsync(source, Offline)).Count);
+        Assert.Equal(2, await PdfCompressor.CountSignatureValuesAsync(source, null));
+        app.Dialogs.Answer(nameof(IDialogService.AskCompression), new PdfCompressionOptions());
+        app.Dialogs.Answer(nameof(IDialogService.ConfirmCompressionWithSignatures), proceed);
+        app.Dialogs.Answer(nameof(IDialogService.PickSavePdfFile), output);
+        app.Dialogs.Answer(nameof(IDialogService.AskYesNo), false);
+
+        await app.Model.CompressCommand.ExecuteAsync(null);
+
+        var warning = Assert.Single(app.Dialogs.Named(nameof(IDialogService.ConfirmCompressionWithSignatures)));
+        Assert.Equal("This file has 2 digital signature(s). The compressed copy will not have digital signatures (the signature images stay, but they cannot verify the document). The original file is not changed. If you need to send the signed document, send the original.", warning.Arguments[0]);
+        Assert.Empty(app.Dialogs.Named(nameof(IDialogService.ShowError)));
+        Assert.Equal(original, File.ReadAllBytes(source));
+        if (!proceed)
+        {
+            Assert.False(File.Exists(output));
+            Assert.Empty(app.Dialogs.Named(nameof(IDialogService.PickSavePdfFile)));
+            Assert.Empty(app.Dialogs.Named(nameof(IDialogService.AskYesNo)));
+            return;
+        }
+
+        Assert.Contains(RemovedNotice, Summary(app).Split('\n'));
+        await AssertSignatureAppearancePreservedAsync(app, output);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Batch_compression_warns_once_using_the_number_of_signed_files(bool proceed)
+    {
+        await using var app = new AppTestHarness();
+        var source = app.CreatePdf();
+        var original = AddSignatureFields(source, populated: true);
+        var unsigned = TestPdfFactory.CreateReportPdf(app.PathFor("unsigned.pdf"));
+        var unsignedOriginal = AddSignatureFields(unsigned, populated: false);
+        var folder = app.PathFor("output");
+        app.Dialogs.Answer(nameof(IDialogService.AskBatch), new BatchRequest([source, unsigned], BatchAction.Compress, folder));
+        app.Dialogs.Answer(nameof(IDialogService.AskCompression), new PdfCompressionOptions());
+        app.Dialogs.Answer(nameof(IDialogService.ConfirmCompressionWithSignatures), proceed);
+        app.Dialogs.Answer(nameof(IDialogService.AskYesNo), false);
+
+        await app.Model.BatchCommand.ExecuteAsync(null);
+
+        var warning = Assert.Single(app.Dialogs.Named(nameof(IDialogService.ConfirmCompressionWithSignatures)));
+        Assert.Equal("1 of the selected files have digital signatures. The compressed copies of these files will not have digital signatures (the signature images stay, but they cannot verify the documents). The original files are not changed. If you need to send a signed document, send the original.", warning.Arguments[0]);
+        Assert.Empty(app.Dialogs.Named(nameof(IDialogService.ShowError)));
+        Assert.Equal(original, File.ReadAllBytes(source));
+        Assert.Equal(unsignedOriginal, File.ReadAllBytes(unsigned));
+        if (!proceed)
+        {
+            Assert.False(Directory.Exists(folder));
+            Assert.Empty(app.Dialogs.Named(nameof(IDialogService.AskYesNo)));
+            return;
+        }
+
+        Assert.Single(Summary(app).Split('\n'), line => line == RemovedNotice);
+        Assert.Equal(2, Directory.GetFiles(folder).Length);
+        await AssertSignatureAppearancePreservedAsync(app, Path.Combine(folder, "source (compressed).pdf"));
+        var unsignedCopy = CosDocument.Load(File.ReadAllBytes(Path.Combine(folder, "unsigned (compressed).pdf")));
+        var unsignedForm = Assert.IsType<CosDictionary>(unsignedCopy.Resolve(unsignedCopy.Catalog["AcroForm"]));
+        Assert.Equal(3, Assert.IsType<CosInteger>(unsignedForm["SigFlags"]).Value);
+    }
+
+    [Fact]
+    public async Task Compression_does_not_write_if_the_file_has_more_signatures_than_confirmed()
+    {
+        await using var app = new AppTestHarness();
+        var source = app.CreatePdf();
+        var original = AddSignatureFields(source, populated: true);
+        var output = app.PathFor("compressed.pdf");
+
+        await Assert.ThrowsAsync<PdfException>(() => PdfCompressor.CompressAsync(source, null, output,
+            new PdfCompressionOptions(), new WpfImageCodec(), approvedSignatureCount: 0, CancellationToken.None));
+
+        Assert.False(File.Exists(output));
+        Assert.Equal(original, File.ReadAllBytes(source));
+    }
+
     [Fact]
     public async Task Compression_asks_for_owner_password_and_preserves_the_original_password()
     {
@@ -57,6 +151,7 @@ public sealed class AppCompressionTests
     {
         await using var app = new AppTestHarness();
         var source = app.CreatePdf();
+        var original = AddSignatureFields(source, populated: false);
         Assert.True(await app.OpenAsync(source));
 
         var folder = Directory.CreateDirectory(app.PathFor("output"));
@@ -68,8 +163,11 @@ public sealed class AppCompressionTests
         await app.Model.CompressCommand.ExecuteAsync(null);
 
         Assert.Empty(app.Dialogs.Named(nameof(IDialogService.AskOwnerPassword)));
+        Assert.Empty(app.Dialogs.Named(nameof(IDialogService.ConfirmCompressionWithSignatures)));
+        Assert.DoesNotContain(RemovedNotice, Summary(app), StringComparison.Ordinal);
         Assert.True(File.Exists(output));
         Assert.False(PdfFiles.IsEncrypted(File.ReadAllBytes(output)));
+        Assert.Equal(original, File.ReadAllBytes(source));
     }
 
     [Theory]
@@ -114,7 +212,9 @@ public sealed class AppCompressionTests
         await app.Model.BatchCommand.ExecuteAsync(null);
 
         Assert.Empty(app.Dialogs.Named(nameof(IDialogService.ShowError)));
-        var summary = Assert.IsType<string>(Assert.Single(app.Dialogs.Named(nameof(IDialogService.AskYesNo))).Arguments[0]);
+        Assert.Empty(app.Dialogs.Named(nameof(IDialogService.ConfirmCompressionWithSignatures)));
+        var summary = Summary(app);
+        Assert.DoesNotContain(RemovedNotice, summary, StringComparison.Ordinal);
         Assert.Contains(ErrorCatalog.BatchPassword.Code, Assert.Single(summary.Split('\n'), line => line.Contains("needs-password.pdf", StringComparison.Ordinal)), StringComparison.Ordinal);
         Assert.Contains(ErrorCatalog.BatchProtected.Code, Assert.Single(summary.Split('\n'), line => line.Contains("restricted.pdf", StringComparison.Ordinal)), StringComparison.Ordinal);
         var output = Assert.Single(Directory.EnumerateFileSystemEntries(folder));
@@ -126,5 +226,74 @@ public sealed class AppCompressionTests
         await using var asUser = await app.Engine.OpenAsync(output, "reader");
         Assert.True(asUser.IsEncrypted);
         Assert.False(asUser.Permissions.HasFlag(PdfPermissions.Copy));
+    }
+
+    private static string Summary(AppTestHarness app) =>
+        Assert.IsType<string>(Assert.Single(app.Dialogs.Named(nameof(IDialogService.AskYesNo))).Arguments[0]);
+
+    private static byte[] AddSignatureFields(string path, bool populated)
+    {
+        var document = CosDocument.Load(File.ReadAllBytes(path));
+        var update = new CosIncrementalUpdate(document);
+        var page = document.GetPages()[0];
+        var appearance = update.Add(new CosStream(new CosDictionary()
+            .Set("Type", new CosName("XObject"))
+            .Set("Subtype", new CosName("Form"))
+            .Set("BBox", CosArray.FromNumbers(0, 0, 80, 20))
+            .Set("Resources", new CosDictionary()), "0 0 80 20 re f"u8.ToArray()));
+        var fields = new CosArray();
+        CosReference? firstSignature = null;
+        for (var i = 0; i < 2; i++)
+        {
+            var field = new CosDictionary().Set("FT", new CosName("Sig"))
+                .Set("Type", new CosName("Annot")).Set("Subtype", new CosName("Widget"))
+                .Set("T", CosString.FromText($"Signature{i + 1}"))
+                .Set("P", new CosReference(page.Id))
+                .Set("Rect", CosArray.FromNumbers(72, 92 + i * 30, 152, 112 + i * 30))
+                .Set("AP", new CosDictionary().Set("N", appearance))
+                .Set("V", CosNull.Instance);
+            if (populated)
+            {
+                var signature = update.Add(new CosDictionary().Set("Type", new CosName("Sig")));
+                field["V"] = signature;
+                firstSignature ??= signature;
+            }
+            fields.Items.Add(update.Add(field));
+        }
+
+        update.Replace(page.Id, page.Dictionary.Clone().Set("Annots", fields));
+        var catalog = document.Catalog.Clone()
+            .Set("AcroForm", new CosDictionary().Set("Fields", fields).Set("SigFlags", new CosInteger(3)));
+        if (firstSignature is not null)
+        {
+            catalog["Perms"] = new CosDictionary().Set("DocMDP", firstSignature);
+        }
+        update.Replace(((CosReference)document.Trailer["Root"]!).Id, catalog);
+        var bytes = update.Build().Bytes;
+        File.WriteAllBytes(path, bytes);
+        return bytes;
+    }
+
+    private static async Task AssertSignatureAppearancePreservedAsync(AppTestHarness app, string output)
+    {
+        await using var opened = await app.Engine.OpenAsync(output);
+        var widgets = await opened.GetFormFieldsAsync(0);
+        Assert.Equal(2, widgets.Count(widget => widget.Type == PdfFormFieldType.Signature));
+        Assert.Empty(await PdfSignatureVerifier.VerifyFileAsync(output, Offline));
+        var copy = CosDocument.Load(File.ReadAllBytes(output));
+        Assert.Null(copy.Catalog["Perms"]);
+        var form = Assert.IsType<CosDictionary>(copy.Resolve(copy.Catalog["AcroForm"]));
+        Assert.Null(form["SigFlags"]);
+        var fields = Assert.IsType<CosArray>(copy.Resolve(form["Fields"]));
+        Assert.Equal(2, fields.Count);
+        foreach (var item in fields.Items)
+        {
+            var field = Assert.IsType<CosDictionary>(copy.Resolve(item));
+            Assert.Equal("Sig", Assert.IsType<CosName>(field["FT"]).Value);
+            Assert.Null(field["V"]);
+            var ap = Assert.IsType<CosDictionary>(copy.Resolve(field["AP"]));
+            var normal = Assert.IsType<CosStream>(copy.Resolve(ap["N"]));
+            Assert.Equal("0 0 80 20 re f"u8.ToArray(), CosFilters.Decode(normal, copy.Resolve));
+        }
     }
 }

@@ -3,6 +3,7 @@ using PdfSharp.Pdf.Advanced;
 using PdfSharp.Pdf.IO;
 using Yrk.PdfStudio.Core.Pdf.Cos;
 using Yrk.PdfStudio.Core.Pdf.Security;
+using Yrk.PdfStudio.Core.Pdf.Signatures;
 
 namespace Yrk.PdfStudio.Core.Pdf.Compression;
 
@@ -21,13 +22,28 @@ public static class PdfCompressor
     private const int MinimumPixels = 64 * 64;
     private const double RequiredSaving = 0.9; // The new stream must be at most 90 % of the old one.
 
+    /// <summary>Counts populated signature fields without rewriting or verifying the PDF.</summary>
+    public static Task<int> CountSignatureValuesAsync(string path, string? password) =>
+        Task.Run(() => PdfSignatureValues.Count(PdfSecurity.Open(File.ReadAllBytes(path), password, PdfPermissions.None)));
+
     public static Task<PdfCompressionResult> CompressAsync(
         string sourcePath,
         string? password,
         string outputPath,
         PdfCompressionOptions options,
         IPdfImageCodec codec,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        CompressAsync(sourcePath, password, outputPath, options, codec, approvedSignatureCount: null, cancellationToken);
+
+    /// <param name="approvedSignatureCount">When supplied, refuse input with more signatures than the caller confirmed.</param>
+    public static Task<PdfCompressionResult> CompressAsync(
+        string sourcePath,
+        string? password,
+        string outputPath,
+        PdfCompressionOptions options,
+        IPdfImageCodec codec,
+        int? approvedSignatureCount,
+        CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrEmpty(sourcePath);
         ArgumentException.ThrowIfNullOrEmpty(outputPath);
@@ -38,11 +54,12 @@ public static class PdfCompressor
             throw new ArgumentException("Save the compressed copy under a different name.", nameof(outputPath));
         }
 
-        return Task.Run(() => Compress(sourcePath, password, outputPath, options, codec, cancellationToken), cancellationToken);
+        return Task.Run(() => Compress(sourcePath, password, outputPath, options, codec, approvedSignatureCount, cancellationToken), cancellationToken);
     }
 
     private static PdfCompressionResult Compress(
-        string sourcePath, string? password, string outputPath, PdfCompressionOptions options, IPdfImageCodec codec, CancellationToken cancellationToken)
+        string sourcePath, string? password, string outputPath, PdfCompressionOptions options, IPdfImageCodec codec,
+        int? approvedSignatureCount, CancellationToken cancellationToken)
     {
         var original = File.ReadAllBytes(sourcePath);
         CosDocument source;
@@ -60,9 +77,16 @@ public static class PdfCompressor
             throw new PdfRestrictedException();
         }
 
-        // Use the engine's password handling and keep the decrypted copy in memory.
         cancellationToken.ThrowIfCancellationRequested();
-        using var input = new MemoryStream(source.IsEncrypted ? CosCompactWriter.Write(source, decrypt: true) : original);
+        var signaturesRemoved = PdfSignatureValues.Remove(source);
+        if (approvedSignatureCount is { } approved && signaturesRemoved > approved)
+        {
+            throw new PdfException("The source PDF has more signature values than were confirmed for compression.");
+        }
+
+        // Strip signature values and unlock encrypted input in memory before PDFsharp rewrites the copy.
+        using var input = new MemoryStream(source.IsEncrypted || signaturesRemoved > 0
+            ? CosCompactWriter.Write(source, decrypt: true) : original);
         PdfDocument document;
         try
         {
@@ -138,7 +162,10 @@ public static class PdfCompressor
                 throw;
             }
 
-            return new PdfCompressionResult(original.LongLength, new FileInfo(fullOutput).Length, recompressed);
+            return new PdfCompressionResult(original.LongLength, new FileInfo(fullOutput).Length, recompressed)
+            {
+                SignatureValuesRemoved = signaturesRemoved,
+            };
         }
     }
 

@@ -13,7 +13,7 @@
         TextOptions.TextFormattingMode="Display">
     <StackPanel Margin="20">
         <TextBlock Text="Make the file smaller" FontSize="16" FontWeight="SemiBold" />
-        <TextBlock Text="Large photos and scans are reduced and re-encoded. A new copy is saved; the original is not changed. Digital signatures in the copy will no longer be valid."
+        <TextBlock Text="Large photos and scans are reduced and re-encoded. A new copy is saved; the original is not changed."
                    Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,4,0,14" TextWrapping="Wrap" />
 
         <RadioButton x:Name="Balanced" AutomationProperties.Name="Recommended" GroupName="Preset" IsChecked="True">
