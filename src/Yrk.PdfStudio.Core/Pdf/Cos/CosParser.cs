@@ -424,12 +424,7 @@ internal sealed class CosParser(ReadOnlyMemory<byte> data, Func<CosObjectId, Cos
             _ => -1,
         };
 
-        if (length > span.Length - start)
-        {
-            throw new PdfStreamLengthException($"Stream length exceeds the remaining data at byte {start}.");
-        }
-
-        if (length >= 0)
+        if (length >= 0 && length <= span.Length - start)
         {
             var check = new CosParser(_data) { Position = start + (int)length };
             check.SkipWhitespace();
@@ -469,4 +464,3 @@ internal sealed class CosParser(ReadOnlyMemory<byte> data, Func<CosObjectId, Cos
     private PdfException Error(string message) => new($"{message} at byte {Position}.");
 }
 
-internal sealed class PdfStreamLengthException(string message) : PdfException(message);

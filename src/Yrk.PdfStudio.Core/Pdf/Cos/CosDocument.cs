@@ -67,7 +67,7 @@ internal sealed partial class CosDocument
             document.ReadXref();
             _ = document.Catalog;
         }
-        catch (PdfException ex) when (ex is not (PdfStreamLengthException or PdfCompressionUnsupportedException))
+        catch (PdfException ex) when (ex is not PdfCompressionUnsupportedException)
         {
             document.Reconstruct();
         }
@@ -503,7 +503,7 @@ internal sealed partial class CosDocument
                     return value;
                 }
             }
-            catch (PdfException ex) when (ex is not (PdfStreamLengthException or PdfCompressionUnsupportedException))
+            catch (PdfException ex) when (ex is not PdfCompressionUnsupportedException)
             {
                 // Fall through to scanning: the offset is often off by a few bytes in damaged files.
             }
@@ -516,7 +516,7 @@ internal sealed partial class CosDocument
             {
                 return new CosParser(Data, GetObject) { Position = scanned }.ParseIndirectObject().Value;
             }
-            catch (PdfException ex) when (ex is not (PdfStreamLengthException or PdfCompressionUnsupportedException))
+            catch (PdfException ex) when (ex is not PdfCompressionUnsupportedException)
             {
             }
         }

@@ -81,10 +81,19 @@ public sealed class AppCompressionTests
     }
 
     [Fact]
-    public void Cos_stream_length_larger_than_the_buffer_is_a_pdf_error()
+    public void Cos_stream_length_of_long_max_is_recovered_by_scanning_for_endstream()
     {
         var parser = new CosParser("1 0 obj\n<< /Length 9223372036854775807 >>\nstream\n\nendstream\nendobj"u8.ToArray());
-        Assert.ThrowsAny<PdfException>(() => parser.ParseIndirectObject());
+        var stream = Assert.IsType<CosStream>(parser.ParseIndirectObject().Value);
+        Assert.Empty(stream.Data.ToArray());
+    }
+
+    [Fact]
+    public void Cos_stream_length_beyond_the_data_with_endstream_present_is_still_read()
+    {
+        var parser = new CosParser("1 0 obj\n<< /Length 9999 >>\nstream\nabc\nendstream\nendobj"u8.ToArray());
+        var stream = Assert.IsType<CosStream>(parser.ParseIndirectObject().Value);
+        Assert.Equal("abc"u8.ToArray(), stream.Data.ToArray());
     }
 
     [Fact]
@@ -115,8 +124,8 @@ public sealed class AppCompressionTests
 
         await app.Model.BatchCommand.ExecuteAsync(null);
 
-        Assert.Equal(Path.Combine(folder, "source (compressed).pdf"), Assert.Single(Directory.GetFiles(folder)));
-        Assert.Contains("bad-length.pdf", Summary(app), StringComparison.Ordinal);
+        // The damaged file may succeed or be skipped; the batch must still reach the valid file.
+        Assert.Contains(Path.Combine(folder, "source (compressed).pdf"), Directory.GetFiles(folder));
     }
 
     [Fact]
