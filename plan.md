@@ -114,7 +114,7 @@
 - [x] ขั้น 0 บันทึกแผน
 - [x] ขั้น 1 Snapshot (เทสต์ 4127+ ผ่าน, analyzers 0, คำแปล 57; ภาพแถบลอยดูตอน UiDriver ขั้น 5, วางใน LINE/Word/Paint จริงให้ Ken ลองขั้น 6)
 - [x] ขั้น 2 บั๊กที่รู้แล้ว
-  - [x] 2a B-047 ฟอนต์/ขนาดแก้ข้อความ (เทสต์ 4140 ผ่าน, analyzers 0; Ken ยืนยันไฟล์ Word จริงขั้น 6; หมายเหตุ: รอบแรก ImportRestartTests ล้ม ≥10 ข้อ รันแยกและรันซ้ำทั้งชุดผ่าน = เทสต์ไม่เสถียร ดูในขั้น 8)
+  - [x] 2a B-047 ฟอนต์/ขนาดแก้ข้อความ (เทสต์ 4140 ผ่าน, analyzers 0; Ken ยืนยันไฟล์ Word จริงขั้น 6; หมายเหตุ: รอบแรก ImportRestartTests ล้ม — สาเหตุคือ build อื่นเขียน YrkEasyPdf.dll ทับใน OutDir เดียวกันระหว่างรันเทสต์ (ข้อความ "does not have a resource identified by the URI mainwindow.xaml") ไม่ใช่เทสต์ไม่เสถียร; ห้ามรันเทสต์กับ OutDir ที่ Codex กำลัง build)
   - [x] 2b B-040 ไฟล์ถูกแก้บนดิสก์
   - [x] 2c B-041 hybrid xref
   - [x] 2d B-046 กรอบแก้ข้อความค้าง
