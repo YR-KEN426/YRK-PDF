@@ -69,6 +69,7 @@
 - ชุดเทสต์ใช้โฟลเดอร์ temp แยกของตัวเอง (`PrivateTempDirectory.cs` ตั้ง TMP/TEMP ก่อนเทสต์ใดๆ เริ่ม) เพราะ `PdfTemporaryFiles.Shared` จำตำแหน่ง temp ตั้งแต่เริ่ม และ `TemporaryFileSecurityTests` เคยล้มเพราะเห็นไฟล์ของโปรแกรมอื่นใน `%TEMP%` อาจเหลือโฟลเดอร์ `yrk-tests-*` ใน temp จริง ลบได้
 - นโยบายความเป็นส่วนตัวในโปรแกรมสร้างจากหน้าเว็บ: แก้ที่ `site-src` แล้วรัน `build\export-privacy.ps1` (`build-site.ps1` จะหยุดถ้าไม่ตรงกัน)
 - คู่มือ: แก้ `docs/guide/*.html` แล้วรัน `build\build-guide.ps1`
+- สคริปต์ .ps1 ที่มีข้อความไทยต้องบันทึกเป็น UTF-8 แบบมี BOM ไม่อย่างนั้น Windows PowerShell 5.1 อ่านเป็น ANSI แล้วไทยเพี้ยน (1.2.8 ขั้น 3c)
 - หน้าเว็บ: แก้ `docs/release-repo/site-src/` แล้วรัน `build\build-site.ps1`
 
 ## การออกรุ่น
