@@ -410,6 +410,9 @@ public sealed partial class MainViewModel : ObservableObject
         {
             try
             {
+                // A working copy still represents the originally opened disk version.
+                var fingerprint = (copyPath is not null || copyBytes is not null) && IsDocumentPath(path)
+                    ? _diskFingerprint : DiskFingerprint.Read(path);
                 var document = copyBytes is not null ? await _engine.OpenBytesAsync(copyBytes, path, password)
                     : copyPath is null ? await _engine.OpenAsync(path, password) : await _engine.OpenCopyAsync(path, copyPath, password);
                 if (copyPath == _workingCopy)
@@ -434,6 +437,7 @@ public sealed partial class MainViewModel : ObservableObject
                         restore = new ViewState(ZoomMode.FitWidth, 0, 0, page, page, 0);
                     }
                 }
+                _diskFingerprint = fingerprint;
                 LoadDocument(document, restore);
                 if (copyBytes is not null)
                 {
@@ -666,6 +670,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         _document = null;
+        _diskFingerprint = null;
         _convertedFrom = null;
         if (!IsReopeningDocument) ClearDocumentView();
         RaiseDocumentPropertiesChanged();

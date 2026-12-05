@@ -347,7 +347,8 @@ public sealed partial class MainViewModel
             return;
         }
 
-        if (files.Any(file => string.Equals(Path.GetFullPath(file), Path.GetFullPath(output), StringComparison.OrdinalIgnoreCase)))
+        bool IsInput(string path) => files.Any(file => RecentFiles.SameFile(file, path));
+        if (IsInput(output))
         {
             _dialogs.ShowError(ErrorCatalog.PageCombineName);
             return;
@@ -366,7 +367,18 @@ public sealed partial class MainViewModel
                 sources.Add(source);
             }
 
-            var done = await RunBusyAsync("Combining…", () => _engine.CombineAsync(sources, output));
+            if (ConfirmDocumentWrite(new(output)) is not { Path: var target }) return;
+            if (IsInput(target))
+            {
+                _dialogs.ShowError(ErrorCatalog.PageCombineName);
+                return;
+            }
+            output = target;
+            var done = await RunBusyAsync("Combining…", async () =>
+            {
+                await _engine.CombineAsync(sources, output);
+                RecordDocumentWrite(output);
+            });
             if (!done)
             {
                 return;

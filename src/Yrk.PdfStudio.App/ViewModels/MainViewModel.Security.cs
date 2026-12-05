@@ -135,7 +135,8 @@ public sealed partial class MainViewModel
     /// change a file left open on an unattended computer. A file without an open password is not asked about.
     /// </summary>
     /// <returns>Whether to go on, and the password to write the file with (null for an unprotected file).</returns>
-    private (bool Confirmed, string? Password) ConfirmPassword(PdfPermissions needed, string action, bool atSave = true)
+    private (bool Confirmed, string? Password) ConfirmPassword(PdfPermissions needed, string action, bool atSave = true,
+        byte[]? openedRevision = null)
     {
         if (_document is not { IsEncrypted: true } document)
         {
@@ -145,7 +146,7 @@ public sealed partial class MainViewModel
         byte[] bytes;
         try
         {
-            bytes = File.ReadAllBytes(document.FilePath);
+            bytes = openedRevision ?? File.ReadAllBytes(document.FilePath);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

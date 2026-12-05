@@ -53,6 +53,7 @@ public sealed partial class MainViewModel
             }
 
             _convertedFrom = path;
+            _diskFingerprint = null;
             RaiseDocumentPropertiesChanged();
             var layouts = result.Pages.Count(p => p.IsLayout);
             StatusMessage = (result.Pages[0].IsLayout ? Loc.T("Drawing shown with its layouts") : Loc.F("Drawing shown at {0}", result.Scale))

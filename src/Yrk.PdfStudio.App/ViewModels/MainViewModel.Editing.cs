@@ -886,12 +886,12 @@ public sealed partial class MainViewModel
     /// </summary>
     private async Task<bool> SaveToAsync(string targetPath)
     {
-        if (_document is null || IsBusy || (IsDirty && !await EnsureAllowedAsync(SavePermission, "save changes to it")))
+        if (_document is null || IsBusy || ConfirmDocumentWrite(new(targetPath)) is not { } target)
         {
             return false;
         }
 
-        if (IsDirty && !ConfirmPassword(SavePermission, "save changes to it").Confirmed)
+        if (IsDirty && !await EnsureAllowedAsync(SavePermission, "save changes to it"))
         {
             return false;
         }
@@ -901,6 +901,13 @@ public sealed partial class MainViewModel
             return false;
         }
 
+        var confirmOpenedRevision = IsDirty && document.IsEncrypted && ChangedDiskFingerprint(document.FilePath) is not null;
+        if (IsDirty && !confirmOpenedRevision && !ConfirmPassword(SavePermission, "save changes to it").Confirmed)
+        {
+            return false;
+        }
+
+        targetPath = target.Path;
         CommitEditsRequested?.Invoke(this, EventArgs.Empty);
         EndPlacement();
         IsBusy = true;
@@ -915,7 +922,16 @@ public sealed partial class MainViewModel
         {
             try
             {
+                if (confirmOpenedRevision)
+                {
+                    // The replacement may have a different password. Verify the version being saved.
+                    var openedRevision = await document.SaveToBytesAsync();
+                    if (!ConfirmPassword(SavePermission, "save changes to it", openedRevision: openedRevision).Confirmed)
+                        return false;
+                }
                 await WriteChangesAsync(document, tempPath);
+                if (await ConfirmStagedDocumentWriteAsync(target, tempPath) is not { } staged) return false;
+                (targetPath, tempPath) = staged;
             }
             catch (Exception ex)
             {

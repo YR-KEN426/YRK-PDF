@@ -14,6 +14,13 @@ public enum SaveChangesChoice
     Cancel,
 }
 
+public enum ExternalFileSaveChoice
+{
+    Cancel,
+    SaveAs,
+    Overwrite,
+}
+
 /// <param name="LockWithDigitalId">After placing it, also sign the document with a digital ID.</param>
 public sealed record SignatureDialogResult(SignatureArt Art, bool Remember, bool LockWithDigitalId);
 
@@ -81,6 +88,8 @@ public interface IDialogService
     Imaging.PageMarkSettings? AskPageMarks(ViewModels.PageMarksViewModel model);
 
     SaveChangesChoice AskSaveChanges(string fileName);
+
+    ExternalFileSaveChoice AskExternalFileSave(string fileName);
 
     /// <summary>Lets the user draw, type or import a signature.</summary>
     /// <param name="preparePdf">Renders and crops a PDF chosen as signature (null when it has no page).</param>

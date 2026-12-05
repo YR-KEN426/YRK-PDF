@@ -95,8 +95,13 @@ internal sealed class AppTestHarness : IAsyncDisposable
     public object CaptureViewState() => Invoke<object>("CaptureViewState");
     public Task<bool> OpenWithViewStateAsync(string path, object state) => Invoke<Task<bool>>("OpenDocumentAsync", path, null, state, false, null, null, true);
     public Task<bool> SaveToAsync(string path) => Invoke<Task<bool>>("SaveToAsync", path);
-    public Task<string?> TransformToAsync(string path) => Invoke<Task<string?>>("TransformToFileAsync", path, "Saving…",
-        (Func<IPdfDocument, byte[], CancellationToken, Task<byte[]?>>)((_, bytes, _) => Task.FromResult<byte[]?>(bytes)));
+    public Task<string?> TransformToAsync(string path, Action? beforeTransformCompletes = null) =>
+        Invoke<Task<string?>>("TransformToFileAsync", path, "Saving…",
+            (Func<IPdfDocument, byte[], CancellationToken, Task<byte[]?>>)((_, bytes, _) =>
+            {
+                beforeTransformCompletes?.Invoke();
+                return Task.FromResult<byte[]?>(bytes);
+            }));
 
     private T Invoke<T>(string name, params object?[] args) =>
         (T)typeof(MainViewModel).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(Model, args)!;

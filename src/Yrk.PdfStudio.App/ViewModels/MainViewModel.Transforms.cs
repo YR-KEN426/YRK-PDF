@@ -45,6 +45,9 @@ public sealed partial class MainViewModel
             return null;
         }
 
+        if (ConfirmDocumentWrite(new(targetPath)) is not { } target) return null;
+        var replacesDocument = IsDocumentPath(targetPath);
+        targetPath = target.Path;
         CommitEditsRequested?.Invoke(this, EventArgs.Empty);
         EndPlacement();
         IsBusy = true;
@@ -53,6 +56,7 @@ public sealed partial class MainViewModel
         OperationText = busyText;
         StatusMessage = busyText;
         var restore = CaptureViewState();
+        var originalPassword = _password;
         var readingMarksPath = document.FilePath;
         var folder = Path.GetDirectoryName(Path.GetFullPath(targetPath))!;
         var editsPath = Path.Combine(folder, $"~{Path.GetFileNameWithoutExtension(document.FilePath)}.{Guid.NewGuid():N}.yrk-saving");
@@ -81,6 +85,10 @@ public sealed partial class MainViewModel
                     var saved = ApplyFieldLooks(await TrimSaveAsync(document.FilePath, savedBytes), fieldLooks);
                     input = ApplyNewFields(ApplyLayerDefaults(ApplyTextEdits(realText ? ApplyPlacedText(saved) : saved)));
                 }
+                else if (replacesDocument && ChangedDiskFingerprint(document.FilePath) is not null)
+                {
+                    input = await document.SaveToBytesAsync(_operation.Token);
+                }
                 else
                 {
                     input = await File.ReadAllBytesAsync(document.FilePath);
@@ -93,6 +101,12 @@ public sealed partial class MainViewModel
                 }
 
                 await PdfTemporaryFiles.WriteDurableAsync(tempPath, output);
+                if (await ConfirmStagedDocumentWriteAsync(target, tempPath) is not { } staged)
+                {
+                    _password = originalPassword;
+                    return null;
+                }
+                (targetPath, tempPath) = staged;
             }
             catch (OperationCanceledException)
             {

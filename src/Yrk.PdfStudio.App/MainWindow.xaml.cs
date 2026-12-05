@@ -221,7 +221,7 @@ public partial class MainWindow : Window
         tab.IsActiveTab = false;
     }
 
-    private void SwitchTo(MainViewModel tab)
+    private void SwitchTo(MainViewModel tab, bool keepStatus = false)
     {
         if (tab == _viewModel)
         {
@@ -238,7 +238,7 @@ public partial class MainWindow : Window
         _gesturePage = null;
         _rulerPage = null;
         Detach(_viewModel);
-        tab.StatusMessage = string.Empty;
+        if (!keepStatus) tab.StatusMessage = string.Empty;
         Attach(tab);
     }
 
@@ -257,7 +257,7 @@ public partial class MainWindow : Window
                 if (opened is null) skipped.Add(path);
                 else firstOpened ??= opened;
             }
-            if (firstOpened is not null) SwitchTo(firstOpened);
+            if (firstOpened is not null) SwitchTo(firstOpened, keepStatus: firstOpened.HasDiskChangeWarning);
             if (paths.Count > 1 && skipped.Count > 0) _viewModel.ShowSkippedOpenFiles(skipped);
         }
         finally
@@ -285,6 +285,7 @@ public partial class MainWindow : Window
         if (existing is not null)
         {
             SwitchTo(existing);
+            await existing.RefreshOpenFileAsync(path, fromRecent, reportError);
             return existing;
         }
 

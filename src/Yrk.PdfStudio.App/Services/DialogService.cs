@@ -136,6 +136,21 @@ public sealed class DialogService : IDialogService
         };
     }
 
+    public ExternalFileSaveChoice AskExternalFileSave(string fileName)
+    {
+        var result = new MessageDialog(
+            Loc.F("\"{0}\" has changed outside YRK PDF since it was opened. Overwriting it will lose those changes.", fileName), Caption,
+            [new("Save as a new file…", MessageBoxResult.Yes, 'S', true), new("Overwrite", MessageBoxResult.No, 'O'),
+             new("Cancel", MessageBoxResult.Cancel, 'C')],
+            MessageBoxResult.Yes, MessageBoxResult.Cancel, MessageBoxImage.Warning, Owner).ShowResult();
+        return result switch
+        {
+            MessageBoxResult.Yes => ExternalFileSaveChoice.SaveAs,
+            MessageBoxResult.No => ExternalFileSaveChoice.Overwrite,
+            _ => ExternalFileSaveChoice.Cancel,
+        };
+    }
+
     public SignatureDialogResult? CreateSignature(Func<byte[], Task<SignatureArt?>> preparePdf)
     {
         var dialog = new SignatureDialog(preparePdf) { Owner = Owner };

@@ -52,9 +52,16 @@ public sealed partial class MainViewModel
             var bytes = await document.SaveDecryptedAsync();
             var title = Path.GetFileNameWithoutExtension(source);
             var result = await Task.Run(() => PdfA.Convert(bytes, new WpfPdfAFontSource(), title));
-            await File.WriteAllBytesAsync(path, result.Pdf);
-            StatusMessage = Loc.F("Saved as PDF/A: {0}", Path.GetFileName(path));
-            _dialogs.ShowInfo(Loc.F("Saved as PDF/A-2b: {0}", Path.GetFileName(path))
+            if (ConfirmDocumentWrite(new(path)) is not { } destination)
+            {
+                StatusMessage = string.Empty;
+                return;
+            }
+            var target = destination.Path;
+            await File.WriteAllBytesAsync(target, result.Pdf);
+            RecordDocumentWrite(target);
+            StatusMessage = Loc.F("Saved as PDF/A: {0}", Path.GetFileName(target));
+            _dialogs.ShowInfo(Loc.F("Saved as PDF/A-2b: {0}", Path.GetFileName(target))
                 + (result.Changes.Count > 0 ? "\n\n" + Loc.T("Adjusted for the standard:") + "\n" + Describe(result.Changes) : string.Empty));
         }
         catch (PdfAException ex)
