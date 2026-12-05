@@ -122,7 +122,7 @@
 - [ ] ขั้น 3 งานค้าง
   - [ ] 3a Schematron
   - [x] 3b ความเสี่ยงที่รับไว้ 2 ข้อ (รับไว้ถาวร เหตุผลใน PROJECT_NOTES "การตัดสินใจเรื่องโครงสร้าง")
-  - [ ] 3c .ps1 ข้อความไทย
+  - [x] 3c .ps1 ข้อความไทย (มีไฟล์เดียวที่มีภาษาไทยและไม่มี BOM: `tools/Interop/check-interop.ps1` → ใส่ UTF-8 BOM แล้ว PowerShell 5.1 อ่านถูก; .ps1 อื่นเป็น ASCII หรือมี BOM อยู่แล้ว)
   - [x] 3d license PDFium/CSUtilities (CSUtilities+CSMath MIT ยืนยันแล้ว; PDFium ไม่มีไลบรารีใหม่ ยืนยันจากแพ็กจริงในขั้น 10 ต้องให้ Ken อนุญาตดาวน์โหลด — ดู notices-check.md)
   - [x] 3e SignPath (ไม่ทำ เว้นแต่ผู้ใช้แจ้ง)
 - [ ] ขั้น 4 ความเห็นผู้ใช้ 1.2.6/1.2.7
