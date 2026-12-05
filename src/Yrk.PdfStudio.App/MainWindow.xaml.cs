@@ -186,6 +186,15 @@ public partial class MainWindow : Window
         _restoringScroll = true;
         var offset = tab.ScrollOffset;
         DataContext = tab;
+        // The Edit tab belongs to the window. Switching documents does not raise its Checked event.
+        if (EditTab.IsChecked == true && tab.CurrentTool != AnnotationTool.EditText)
+        {
+            tab.CurrentTool = AnnotationTool.EditText;
+        }
+        else if (EditTab.IsChecked != true && tab.CurrentTool == AnnotationTool.EditText)
+        {
+            tab.CurrentTool = AnnotationTool.Select;
+        }
         Dispatcher.BeginInvoke(
             () =>
             {

@@ -373,6 +373,8 @@
   // --- Edit tab ------------------------------------------------------------------------------
   "Edit text": "แก้ไขข้อความ",
   "Click on a line of text to edit it": "คลิกที่บรรทัดข้อความเพื่อแก้ไข",
+  "The text on this page could not be read for editing.": "อ่านข้อความในหน้านี้เพื่อแก้ไขไม่ได้",
+  "Text editing was cancelled.": "ยกเลิกการแก้ไขข้อความแล้ว",
   "Click a line of text to change it": "คลิกบรรทัดข้อความเพื่อแก้ไข",
   "Click a line, type, then press Enter or click outside it.": "คลิกบรรทัด พิมพ์ แล้วกด Enter หรือคลิกที่อื่น",
   "Edit the text, then press Enter or click outside it.": "แก้ข้อความแล้วกด Enter หรือคลิกที่อื่น",

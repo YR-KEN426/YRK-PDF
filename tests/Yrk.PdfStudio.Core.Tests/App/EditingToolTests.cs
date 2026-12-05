@@ -23,6 +23,66 @@ public sealed class EditingToolTests
     private static readonly NormalizedPoint End = new(0.5, 0.8);
 
     [Theory]
+    [InlineData(Loc.English, "Click on a line of text to edit it")]
+    [InlineData(Loc.Thai, "คลิกที่บรรทัดข้อความเพื่อแก้ไข")]
+    public void Edit_text_opens_a_line_on_each_document_tab(string language, string noTextStatus)
+    {
+        Sta.Run(() =>
+        {
+            using var wpf = new WpfTestApp(language);
+            var first = new AppTestHarness();
+            var second = new AppTestHarness();
+            var window = new MainWindow(first.Model, () => second.Model);
+            try
+            {
+                var firstPath = first.CreatePdf();
+                WpfTestApp.Await(window.OpenInTabAsync(firstPath));
+                var editTab = Assert.IsType<RadioButton>(window.FindName("EditTab"));
+                editTab.IsChecked = true;
+                Assert.Equal(AnnotationTool.EditText, first.Model.CurrentTool);
+
+                WpfTestApp.Await(window.OpenInTabAsync(second.CreatePdf()));
+                Assert.True(editTab.IsChecked);
+                var model = Assert.IsType<MainViewModel>(window.DataContext);
+                Assert.Same(second.Model, model);
+                ClickPage(model, new NormalizedPoint(.8, .8));
+                Assert.Null(model.ActiveTextEdit);
+                Assert.Equal(noTextStatus, model.StatusMessage);
+                AssertLineOpens(model);
+
+                WpfTestApp.Await(window.OpenInTabAsync(firstPath)); // Select the existing tab.
+                Assert.Same(first.Model, window.DataContext);
+                AssertLineOpens(first.Model);
+            }
+            finally
+            {
+                window.Close();
+                WpfTestApp.Await(second.DisposeAsync().AsTask());
+                WpfTestApp.Await(first.DisposeAsync().AsTask());
+            }
+            return true;
+        });
+
+        static void AssertLineOpens(MainViewModel model)
+        {
+            ClickPage(model, new NormalizedPoint(95d / 595, (842d - 767) / 842));
+            var edit = Assert.IsType<TextEditViewModel>(model.ActiveTextEdit);
+            Assert.True(edit.IsEditing);
+            Assert.Equal("Monthly report", edit.Text);
+        }
+
+        static void ClickPage(MainViewModel model, NormalizedPoint point)
+        {
+            var page = Assert.Single(model.Pages);
+            var select = model.TrySelectSavedItemAsync(page, point.X, point.Y);
+            WpfTestApp.Await(select);
+            Assert.False(select.Result);
+            Assert.True(model.BeginPageGesture(page, point));
+            WpfTestApp.Await(model.EndPageGesture(point));
+        }
+    }
+
+    [Theory]
     [InlineData("th", AnnotationTool.Note, "ชื่อผู้เขียนความคิดเห็น", "ชื่อนี้จะถูกบันทึกลงในไฟล์ PDF พร้อมความคิดเห็นและรูปวาด ผู้ที่ได้รับไฟล์จะเห็นชื่อนี้ ปล่อยว่างเพื่อใช้ชื่อบัญชี Windows")]
     [InlineData("en", AnnotationTool.Rectangle, "Comment author name", "This name is saved in the PDF with your comments and drawings, and anyone who receives the file can see it. Leave it blank to use your Windows account name.")]
     public void Comment_author_setting_applies_to_new_annotations_only(string language, AnnotationTool tool, string label, string help)

@@ -50,6 +50,13 @@ public sealed partial class MainViewModel
             return;
         }
 
+        // A tab can inherit the tool before its document opens. Confirm before editing that document.
+        if (!ConfirmFirstEdit())
+        {
+            StatusMessage = _textEditStatus = Loc.T("Text editing was cancelled.");
+            return;
+        }
+
         if (_textEdits.FirstOrDefault(e => e.Page == page && e.Contains(point)) is { } existing)
         {
             ActiveTextEdit = existing;
@@ -62,9 +69,18 @@ public sealed partial class MainViewModel
         {
             line = await document.GetTextLineAtAsync(page.Index, point);
         }
-        catch (PdfException)
+        catch (Exception ex) when (ex is PdfException or ObjectDisposedException)
         {
-            line = null;
+            if (document == _document)
+            {
+                StatusMessage = _textEditStatus = Loc.T("The text on this page could not be read for editing.");
+            }
+            return;
+        }
+
+        if (document != _document || !Pages.Contains(page))
+        {
+            return;
         }
 
         if (line is null || line.Text.Length == 0)
