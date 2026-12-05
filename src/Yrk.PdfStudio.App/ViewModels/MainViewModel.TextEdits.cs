@@ -94,7 +94,7 @@ public sealed partial class MainViewModel
 
         // The document's own font when it is installed; otherwise a substitute, sized to look as tall.
         var family = ResolveFamily(line.FontName, out var exact);
-        var size = exact ? line.FontSize : MatchSize(line, family, page.HeightPoints);
+        var size = exact ? line.FontSize : MatchSize(line, family);
         var frame = _textEditFrames.FirstOrDefault(f => f.PageIndex == page.Index
             && Math.Abs(f.CurrentBounds.X - line.Bounds.X) * page.WidthPoints < 1
             && Math.Abs(f.CurrentBounds.Y - line.Bounds.Y) * page.HeightPoints < 1
@@ -137,10 +137,9 @@ public sealed partial class MainViewModel
     /// A size for a substitute font that makes the line as tall on the page as the original: fonts differ a
     /// lot at the same point size (Thai ones especially), so the original line's ink height is matched.
     /// </summary>
-    internal static double MatchSize(PdfTextLine line, string family, double pageHeight)
+    internal static double MatchSize(PdfTextLine line, string family)
     {
-        var target = line.Bounds.Height * pageHeight;
-        if (target <= 0 || line.FontSize <= 0)
+        if (line.InkHeightPoints is not double target || target <= 0 || !double.IsFinite(target) || line.FontSize <= 0)
         {
             return line.FontSize;
         }
@@ -404,15 +403,17 @@ public sealed partial class MainViewModel
 
     /// <summary>
     /// The installed family for a PDF font name such as "ABCDEF+Sarabun-Bold", "TimesNewRomanPSMT" or
-    /// "TH SarabunPSK"; otherwise a Windows font that covers Thai and Latin.
+    /// "TH SarabunPSK"; otherwise bundled Sarabun for related fonts or a Windows fallback for Thai and Latin.
     /// </summary>
     internal static string ResolveFamily(string pdfFontName) => ResolveFamily(pdfFontName, out _);
 
     /// <param name="exact">False when the document's font is not installed and a substitute is returned.</param>
-    internal static string ResolveFamily(string pdfFontName, out bool exact)
+    internal static string ResolveFamily(string pdfFontName, out bool exact,
+        IReadOnlyDictionary<string, string>? installedFamilies = null)
     {
-        var name = Normalize(BaseName(pdfFontName));
-        if (InstalledFamilies.Value.TryGetValue(name, out var found))
+        installedFamilies ??= InstalledFamilies.Value;
+        var name = Normalize(BaseName(pdfFontName, installedFamilies));
+        if (installedFamilies.TryGetValue(name, out var found))
         {
             exact = true;
             return found;
@@ -420,15 +421,21 @@ public sealed partial class MainViewModel
 
         // "Sarabun-Light" in a Word file: the Sarabun shipped with the program has the same shapes and sizes.
         exact = name == Normalize(BundledFonts.Sarabun) && BundledFonts.HasSarabun;
-        return exact ? BundledFonts.Sarabun : TextShaper.ThaiFallbackFamily;
+        var isThSarabun = name is "thsarabun" or "thsarabunnew" or "thsarabunpsk";
+        return exact || (isThSarabun && BundledFonts.HasSarabun) ? BundledFonts.Sarabun : TextShaper.ThaiFallbackFamily;
     }
 
-    private static string BaseName(string pdfFontName)
+    private static string BaseName(string pdfFontName, IReadOnlyDictionary<string, string> installedFamilies)
     {
+        if (pdfFontName.Length > 7 && pdfFontName[6] == '+' && pdfFontName[..6].All(char.IsAsciiLetterUpper))
+        {
+            pdfFontName = pdfFontName[7..];
+        }
+
         var name = pdfFontName.Split('-', ',')[0];
         foreach (var suffix in new[] { "PSMT", "MT", "PS" })
         {
-            if (name.EndsWith(suffix, StringComparison.Ordinal) && name.Length > suffix.Length + 2 && !InstalledFamilies.Value.ContainsKey(Normalize(name)))
+            if (name.EndsWith(suffix, StringComparison.Ordinal) && name.Length > suffix.Length + 2 && !installedFamilies.ContainsKey(Normalize(name)))
             {
                 name = name[..^suffix.Length];
             }

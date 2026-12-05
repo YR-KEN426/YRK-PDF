@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 
 namespace Yrk.PdfStudio.Core.Pdf.Pdfium;
@@ -67,6 +68,7 @@ internal sealed partial class PdfiumDocument
         (first, last) = JoinPieces(text, buffer, count, first, last, EffectiveFontSize(text, hit));
         (first, last) = CellAround(text, first, last, hit, EffectiveFontSize(text, hit));
         double left = double.MaxValue, bottom = double.MaxValue, right = double.MinValue, top = double.MinValue;
+        double inkBottom = double.PositiveInfinity, inkTop = double.NegativeInfinity;
         for (var i = first; i <= last; i++)
         {
             if (PdfiumNative.FPDFText_GetCharBox(text, i, out var l, out var r, out var b, out var t) != 0 && r > l && t > b)
@@ -75,6 +77,18 @@ internal sealed partial class PdfiumDocument
                 right = Math.Max(right, r);
                 bottom = Math.Min(bottom, b);
                 top = Math.Max(top, t);
+
+                // Even the tight char box can have a fallback size for a space with no outline.
+                // Keep that box for editing and hit-testing, and omit it from the ink height.
+                var unicode = PdfiumNative.FPDFText_GetUnicode(text, i);
+                if (Rune.TryCreate((int)unicode, out var rune) && (Rune.IsWhiteSpace(rune)
+                    || Rune.GetUnicodeCategory(rune) is UnicodeCategory.Control or UnicodeCategory.Format))
+                {
+                    continue;
+                }
+
+                inkBottom = Math.Min(inkBottom, b);
+                inkTop = Math.Max(inkTop, t);
             }
         }
 
@@ -106,7 +120,10 @@ internal sealed partial class PdfiumDocument
             new PdfColor((byte)red, (byte)green, (byte)blue),
             fontName,
             weight >= 600 || (flags & ForceBoldFlag) != 0 || fontName.Contains("Bold", StringComparison.OrdinalIgnoreCase),
-            (flags & ItalicFlag) != 0 || fontName.Contains("Italic", StringComparison.OrdinalIgnoreCase) || fontName.Contains("Oblique", StringComparison.OrdinalIgnoreCase));
+            (flags & ItalicFlag) != 0 || fontName.Contains("Italic", StringComparison.OrdinalIgnoreCase) || fontName.Contains("Oblique", StringComparison.OrdinalIgnoreCase))
+        {
+            InkHeightPoints = inkTop > inkBottom ? inkTop - inkBottom : null,
+        };
     }
 
     /// <summary>

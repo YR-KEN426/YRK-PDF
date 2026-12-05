@@ -244,7 +244,11 @@ public sealed record PdfTextLine(
     PdfColor Color,
     string FontName,
     bool IsBold,
-    bool IsItalic);
+    bool IsItalic)
+{
+    /// <summary>Height of the union of visible-character boxes in PDF user-space points, when available.</summary>
+    public double? InkHeightPoints { get; init; }
+}
 
 /// <summary>A rectangle of pixels within a page rendered at a given size (origin top-left).</summary>
 public readonly record struct PdfPixelRegion(int X, int Y, int Width, int Height);

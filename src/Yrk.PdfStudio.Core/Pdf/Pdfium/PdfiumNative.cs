@@ -267,6 +267,10 @@ internal static class PdfiumNative
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern int FPDFText_GetCharBox(IntPtr textPage, int index, out double left, out double right, out double bottom, out double top);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    public static extern uint FPDFText_GetUnicode(IntPtr textPage, int index);
+
     /// <summary>1 for a space or line break PDFium added (not in the PDF's text), 0 otherwise, -1 on error.</summary>
     [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
