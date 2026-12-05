@@ -5,27 +5,47 @@ namespace Yrk.PdfStudio.Core.Pdf.Signatures;
 /// <summary>Reads or removes signature values without changing the fields or their appearances.</summary>
 internal static class PdfSignatureValues
 {
-    public static int Count(CosDocument document) => Find(document, pdfACompatibility: false).Count();
+    public static int Count(CosDocument document) =>
+        Find(document, pdfACompatibility: false)
+            .Select(field => (CosDictionary)document.Resolve(field["V"])!)
+            .Concat(PermissionSignatures(document))
+            .Distinct().Count();
 
     public static int Remove(CosDocument document, bool pdfACompatibility = false)
     {
         var removed = 0;
+        var signatures = new HashSet<CosDictionary>();
         foreach (var field in Find(document, pdfACompatibility))
         {
-            if (field.Entries.Remove("V"))
+            if (field.Entries.Remove("V", out var value)
+                && (document.Resolve(value) is not CosDictionary signature || signatures.Add(signature)))
             {
                 removed++;
             }
         }
 
+        removed += PermissionSignatures(document).Count(signatures.Add);
         if (removed > 0)
         {
             var catalog = document.Catalog;
             catalog.Entries.Remove("Perms");
-            ((CosDictionary)document.Resolve(catalog["AcroForm"])!).Entries.Remove("SigFlags");
+            if (document.Resolve(catalog["AcroForm"]) is CosDictionary form)
+            {
+                form.Entries.Remove("SigFlags");
+            }
         }
 
         return removed;
+    }
+
+    private static IEnumerable<CosDictionary> PermissionSignatures(CosDocument document)
+    {
+        if (document.Resolve(document.Trailer["Root"]) is CosDictionary catalog
+            && document.Resolve(catalog["Perms"]) is CosDictionary permissions)
+        {
+            if (document.Resolve(permissions["UR3"]) is CosDictionary rights) yield return rights;
+            if (document.Resolve(permissions["DocMDP"]) is CosDictionary certification) yield return certification;
+        }
     }
 
     private static IEnumerable<CosDictionary> Find(CosDocument document, bool pdfACompatibility)
