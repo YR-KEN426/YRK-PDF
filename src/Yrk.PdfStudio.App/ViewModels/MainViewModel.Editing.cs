@@ -445,7 +445,8 @@ public sealed partial class MainViewModel
 
     internal bool TryCancelEditingTool()
     {
-        if (!IsPlacing && CurrentTool is not (AnnotationTool.Pen or AnnotationTool.Rectangle or AnnotationTool.Ellipse or AnnotationTool.Arrow or AnnotationTool.Line))
+        if (!IsPlacing && CurrentTool is not (AnnotationTool.Pen or AnnotationTool.Rectangle or AnnotationTool.Ellipse
+            or AnnotationTool.Arrow or AnnotationTool.Line or AnnotationTool.Snapshot))
         {
             return false;
         }

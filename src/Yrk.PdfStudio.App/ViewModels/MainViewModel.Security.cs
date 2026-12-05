@@ -186,10 +186,11 @@ public sealed partial class MainViewModel
 
     /// <summary>
     /// True when the open document allows <paramref name="needed"/>. Otherwise explains what the author
-    /// restricted and asks for the owner password; with the right one the document is reopened as owner.
+    /// restricted and asks for the owner password. By default, the right password reopens the document as owner.
     /// </summary>
     /// <param name="action">What the user wants to do, completing "doesn't allow you to …" (English, translated here).</param>
-    private async Task<bool> EnsureAllowedAsync(PdfPermissions needed, string action)
+    /// <param name="reopenAsOwner">False to authorize a read-only output against the current document.</param>
+    private async Task<bool> EnsureAllowedAsync(PdfPermissions needed, string action, bool reopenAsOwner = true)
     {
         if (_document is not { } document || (document.Permissions & needed) == needed)
         {
@@ -203,6 +204,14 @@ public sealed partial class MainViewModel
         {
             try
             {
+                if (!reopenAsOwner)
+                {
+                    // A Snapshot authorizes just this output and keeps the current pages and their redaction marks.
+                    if (await document.CheckSnapshotOwnerAsync(password)) return ReferenceEquals(_document, document);
+                    failed = true;
+                    continue;
+                }
+
                 await using (var check = await _engine.OpenAsync(document.FilePath, password))
                 {
                     if (check.Permissions != PdfPermissions.All)

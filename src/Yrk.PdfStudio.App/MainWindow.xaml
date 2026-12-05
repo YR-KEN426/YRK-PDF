@@ -605,6 +605,23 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Height="50">
+                    <ToggleButton x:Name="SnapshotToggle" Style="{StaticResource ToolbarToggle}" IsEnabled="{Binding HasDocument}"
+                                  Checked="OnSnapshotToolChanged" Unchecked="OnSnapshotToolChanged"
+                                  IsChecked="{Binding CurrentTool, Converter={x:Static conv:EnumEqualsConverter.Instance}, ConverterParameter={x:Static vm:AnnotationTool.Snapshot}, Mode=OneWay}"
+                                  ToolTip="Drag on a page to copy an image" AutomationProperties.Name="Snapshot">
+                        <Border BorderThickness="0,0,0,2">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsChecked, ElementName=SnapshotToggle}" Value="True">
+                                            <Setter Property="BorderBrush" Value="{DynamicResource TextBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Style="{StaticResource IconText}" Text="&#xE722;" />
+                        </Border>
+                    </ToggleButton>
                     <Button Style="{StaticResource ToolbarButton}" Command="{Binding UndoCommand}" ToolTip="Undo (Ctrl+Z)" AutomationProperties.Name="Undo">
                         <TextBlock Style="{StaticResource IconText}" Text="&#xE7A7;" />
                     </Button>
@@ -1585,6 +1602,7 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="{x:Type vm:PageViewModel}">
                             <Grid Width="{Binding DisplayWidth}" Height="{Binding DisplayHeight}" Margin="0,0,0,12" Background="{DynamicResource PaperBrush}"
+                                  PreviewMouseLeftButtonDown="OnSnapshotPageMouseDown"
                                   MouseLeftButtonDown="OnPageMouseLeftButtonDown"
                                   MouseMove="OnPageMouseMove"
                                   MouseLeftButtonUp="OnPageMouseLeftButtonUp"
@@ -1908,6 +1926,24 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </ScrollViewer>
+
+            <Canvas x:Name="SnapshotOverlay" Grid.Row="1" Grid.Column="1" ClipToBounds="True"
+                    LayoutUpdated="OnSnapshotOverlayLayoutUpdated">
+                <Rectangle x:Name="SnapshotOutline" Visibility="Collapsed" IsHitTestVisible="False"
+                           Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.5" StrokeDashArray="3 2" />
+                <Border x:Name="SnapshotActions" Visibility="Collapsed" Background="{DynamicResource SurfaceBrush}"
+                        BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1" CornerRadius="6" Padding="4">
+                    <WrapPanel>
+                        <Button Style="{StaticResource ToolbarButton}" Content="Copy again" AutomationProperties.Name="Copy again"
+                                Command="{Binding CopySnapshotCommand}" />
+                        <Button Style="{StaticResource ToolbarButton}" Content="Save as PNG…" AutomationProperties.Name="Save as PNG…"
+                                Command="{Binding SaveSnapshotCommand}" />
+                        <ComboBox Margin="4,0,0,0" MinWidth="90" VerticalAlignment="Center"
+                                  ItemsSource="{x:Static vm:MainViewModel.SnapshotResolutions}" SelectedItem="{Binding SnapshotDpi}"
+                                  ItemStringFormat="{}{0} dpi" ToolTip="Resolution" AutomationProperties.Name="Resolution" />
+                    </WrapPanel>
+                </Border>
+            </Canvas>
 
             <!-- The one font bar: styles added text, the line being edited, or the form field last clicked
                  (see TextStyleBarViewModel). It floats over the top of the pages so it never crowds the toolbar. -->

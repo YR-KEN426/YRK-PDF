@@ -197,6 +197,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             if (SetProperty(ref _pages, value))
             {
+                ClearSnapshot();
                 ClearRedactionMarks(); // Marks and text edits belong to the old pages.
                 ClearNewFields();
                 ClearTextEdits();
@@ -642,6 +643,7 @@ public sealed partial class MainViewModel : ObservableObject
         SaveReadingPosition();
         ClearSearch();
         CancelPageGesture();
+        ClearSnapshot();
         CancelDigitalPlacement();
         ClearSignatures();
         ClearLayers();

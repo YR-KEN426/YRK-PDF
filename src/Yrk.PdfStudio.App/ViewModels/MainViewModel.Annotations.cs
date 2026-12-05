@@ -63,14 +63,22 @@ public sealed partial class MainViewModel
                 SetDefaultAnnotationColor(Palette[0]);
             }
 
-            var leftTextEditing = _currentTool == AnnotationTool.EditText && value != AnnotationTool.EditText;
+            var previousTool = _currentTool;
+            var leftTextEditing = previousTool == AnnotationTool.EditText && value != AnnotationTool.EditText;
             if (SetProperty(ref _currentTool, value))
             {
+                if (previousTool == AnnotationTool.Snapshot)
+                {
+                    CancelPageGesture();
+                    ClearSnapshot();
+                }
+
                 ClearSavedItemSelection();
                 if (leftTextEditing)
                 {
                     _textEditRequest++;
-                    _ = ApplyTextEditsNowAsync(); // Another tool finishes the changed lines.
+                    // Snapshot reads the document without committing pending overlays.
+                    if (value != AnnotationTool.Snapshot) _ = ApplyTextEditsNowAsync();
                 }
 
                 EndPlacement();
@@ -180,6 +188,8 @@ public sealed partial class MainViewModel
     /// <summary>Starts a drag or click on a page. Returns true when the view should capture the mouse.</summary>
     public bool BeginPageGesture(PageViewModel page, NormalizedPoint point)
     {
+        if (_currentTool == AnnotationTool.Snapshot) return BeginSnapshotGesture(page, point);
+
         if (_document is not null && !IsBusy && _pendingDigitalSign is not null)
         {
             _gesture = new Gesture(page, point, [point]);
@@ -231,6 +241,12 @@ public sealed partial class MainViewModel
     {
         if (_gesture is not { } gesture)
         {
+            return;
+        }
+
+        if (_currentTool == AnnotationTool.Snapshot)
+        {
+            UpdateSnapshotGesture(gesture, point);
             return;
         }
 
@@ -314,6 +330,12 @@ public sealed partial class MainViewModel
         // Measured from where the mouse went down: a snapped start can be a few pixels away.
         var isClick = Distance(page, gesture.Pressed ?? gesture.Start, point) < ClickTolerance;
         page.ClearPreview();
+        if (_currentTool == AnnotationTool.Snapshot)
+        {
+            await EndSnapshotGesture(gesture, point);
+            return;
+        }
+
         if (_pendingDigitalSign is not null)
         {
             await EndDigitalPlacementAsync(page, gesture.Start, point, isClick);

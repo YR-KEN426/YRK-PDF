@@ -30,6 +30,7 @@ public enum AnnotationTool
     FieldDropdown,
     FieldSignature,
     FieldEdit,
+    Snapshot,
 }
 
 /// <summary>One annotation in the comments panel. Its text can be edited in place.</summary>

@@ -229,6 +229,12 @@ public partial class MainWindow : Window
         }
 
         CommitInPlaceEdits();
+        if (_viewModel.CurrentTool == AnnotationTool.Snapshot && _gesturePage is { } snapshotPage)
+        {
+            _gesturePage = null;
+            _viewModel.CancelPageGesture();
+            snapshotPage.ReleaseMouseCapture();
+        }
         _gesturePage = null;
         _rulerPage = null;
         Detach(_viewModel);
@@ -496,7 +502,7 @@ public partial class MainWindow : Window
         // As in Acrobat: hold Space to drag the page with the hand, H to keep the hand tool on.
         if (_viewModel.HasDocument && Keyboard.Modifiers == ModifierKeys.None && !IsTyping())
         {
-            if (e.Key == Key.Space)
+            if (e.Key == Key.Space && !SnapshotToggle.IsKeyboardFocusWithin && !SnapshotActions.IsKeyboardFocusWithin)
             {
                 if (!_spaceHeld)
                 {
@@ -571,6 +577,9 @@ public partial class MainWindow : Window
 
         switch (e.PropertyName)
         {
+            case nameof(MainViewModel.SnapshotSelection):
+                SnapshotOverlay.InvalidateArrange();
+                break;
             case nameof(MainViewModel.CurrentPageIndex):
                 SyncThumbnailSelection();
                 break;
@@ -718,6 +727,8 @@ public partial class MainWindow : Window
 
     private void OnHandToggleChanged(object sender, RoutedEventArgs e)
     {
+        if (HandToggle.IsChecked == true && _viewModel.CurrentTool == AnnotationTool.Snapshot)
+            _viewModel.CurrentTool = AnnotationTool.Select;
         UpdatePageCursor();
         PageScroller.Focus(); // So Space and H keep working after clicking the button.
     }

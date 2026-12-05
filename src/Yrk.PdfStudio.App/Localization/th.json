@@ -1035,6 +1035,7 @@
   "Export error": "ข้อผิดพลาดการส่งออก",
   "export it as images": "ส่งออกเป็นรูปภาพ",
   "export its text": "ส่งออกข้อความ",
+  "copy part of a page as an image": "คัดลอกบางส่วนของหน้าเป็นภาพ",
   "Signatures, added text, form entries and text edits are exported once they are saved.\n\nSave the document before exporting?": "ลายเซ็น ข้อความที่เพิ่ม ข้อมูลในฟอร์ม และการแก้ไขข้อความ จะถูกส่งออกเมื่อบันทึกแล้วเท่านั้น\n\nบันทึกเอกสารก่อนส่งออกหรือไม่?",
   "{0} of the image files already exist in this folder and will be replaced.": "มีไฟล์รูป {0} ไฟล์อยู่แล้วในโฟลเดอร์นี้ และจะถูกแทนที่",
   "Exporting page {0} of {1}…": "กำลังส่งออกหน้า {0} จาก {1}…",
@@ -2139,5 +2140,17 @@
   "Save an unlocked copy": "บันทึกสำเนาที่ปลดล็อก",
   "Files with restrictions require the owner password.": "ไฟล์ที่จำกัดสิทธิ์ต้องใช้รหัสผ่านเจ้าของ",
   "Permanently remove private details": "ลบข้อมูลส่วนตัวถาวร",
-  "Text, drawings and comments under the box are removed; can mark every match of a search.": "ข้อความ ภาพ และความคิดเห็นใต้กล่องถูกลบจริง ทำเครื่องหมายทุกที่ที่คำค้นปรากฏได้"
+  "Text, drawings and comments under the box are removed; can mark every match of a search.": "ข้อความ ภาพ และความคิดเห็นใต้กล่องถูกลบจริง ทำเครื่องหมายทุกที่ที่คำค้นปรากฏได้",
+  "Snapshot": "จับภาพบางส่วน",
+  "Drag on a page to copy an image": "ลากกรอบบนหน้าเพื่อคัดลอกภาพ",
+  "Image copied": "คัดลอกภาพแล้ว",
+  "Copy again": "คัดลอกอีกครั้ง",
+  "Save as PNG…": "บันทึกเป็น PNG…",
+  "{0} page {1}.png": "{0} หน้า {1}.png",
+  "The document does not allow copying an image.": "เอกสารนี้ไม่อนุญาตให้คัดลอกภาพ",
+  "Choose a file name ending in .png.": "เลือกชื่อไฟล์ที่ลงท้ายด้วย .png",
+  "Unsaved placements are omitted.": "ภาพไม่รวมรายการที่วางค้างไว้และยังไม่ได้บันทึก",
+  "Could not save the PNG.": "บันทึกภาพ PNG ไม่สำเร็จ",
+  "Could not copy the image.": "คัดลอกภาพไม่สำเร็จ",
+  "Snapshot is too large. Select a smaller area or lower the resolution.": "ภาพมีขนาดใหญ่เกินไป เลือกพื้นที่เล็กลงหรือลดความละเอียด"
 }
