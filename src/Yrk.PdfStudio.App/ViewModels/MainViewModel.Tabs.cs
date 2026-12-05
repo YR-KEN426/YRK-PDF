@@ -35,7 +35,11 @@ public sealed partial class MainViewModel
     public bool IsActiveTab
     {
         get => _isActiveTab;
-        set => SetProperty(ref _isActiveTab, value);
+        set
+        {
+            if (_isActiveTab != value) _textEditRequest++;
+            SetProperty(ref _isActiveTab, value);
+        }
     }
 
     /// <summary>Where this tab was scrolled to, restored when it becomes active again.</summary>

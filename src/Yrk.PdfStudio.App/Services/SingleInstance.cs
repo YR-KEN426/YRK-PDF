@@ -1,8 +1,10 @@
 using System.IO;
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text;
+using Yrk.PdfStudio.Core;
 
 namespace Yrk.PdfStudio.App.Services;
 
@@ -14,8 +16,18 @@ namespace Yrk.PdfStudio.App.Services;
 internal static class SingleInstance
 {
     private const int MaxMessageLength = 64 * 1024;
-    private static readonly string Id = "YRK.EasyPdf." + (WindowsIdentity.GetCurrent().User?.Value ?? Environment.UserName);
+    private static readonly string Id = InstanceId();
     private static Mutex? s_mutex;
+
+    private static string InstanceId()
+    {
+        using var identity = WindowsIdentity.GetCurrent();
+        var id = "YRK.EasyPdf." + (identity.User?.Value ?? Environment.UserName);
+        if (!UserDataLocation.TryGetOverride(out var root)) return id;
+
+        var path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root)).ToUpperInvariant();
+        return id + "." + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(path)));
+    }
 
     /// <summary>True for the first copy of the app for this user (it then listens for the others).</summary>
     public static bool TryBecomeFirst()

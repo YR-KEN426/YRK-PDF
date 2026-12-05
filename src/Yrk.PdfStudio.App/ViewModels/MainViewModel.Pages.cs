@@ -438,7 +438,12 @@ public sealed partial class MainViewModel
         var signatureCount = 0;
         if (!await RunBusyAsync("Checking signatures…", async () =>
             signatureCount = await PdfCompressor.CountSignatureValuesAsync(source, password),
-            ex => ex is PdfPasswordRequiredException ? ErrorCatalog.SecurityUnlock : ErrorCatalog.PageOperation))
+            ex => ex switch
+            {
+                PdfCompressionUnsupportedException => ErrorCatalog.CompressionStreamEncryption,
+                PdfPasswordRequiredException => ErrorCatalog.SecurityUnlock,
+                _ => ErrorCatalog.PageOperation,
+            }))
         {
             return;
         }
@@ -461,6 +466,7 @@ public sealed partial class MainViewModel
             ex => ex switch
             {
                 PdfRestrictedException => ErrorCatalog.CompressionOwnerPassword,
+                PdfCompressionUnsupportedException => ErrorCatalog.CompressionStreamEncryption,
                 PdfPasswordRequiredException => ErrorCatalog.SecurityUnlock,
                 _ => ErrorCatalog.PageOperation,
             });
@@ -696,7 +702,9 @@ public sealed partial class MainViewModel
     /// <summary>Writing over the open document would fail (it is being read), so stop early with a clear message.</summary>
     private bool CheckNotOpenFile(string path)
     {
-        if (_document is not null && string.Equals(Path.GetFullPath(path), Path.GetFullPath(_document.FilePath), StringComparison.OrdinalIgnoreCase))
+        if (_document is not null
+            && (string.Equals(Path.GetFullPath(path), Path.GetFullPath(_document.FilePath), StringComparison.OrdinalIgnoreCase)
+                || (File.Exists(path) && FileIdentity.AreSameFile(_document.FilePath, path))))
         {
             _dialogs.ShowError(ErrorCatalog.PageOutputName);
             return false;

@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Yrk.PdfStudio.App.Imaging;
 using Yrk.PdfStudio.App.Services;
 using Yrk.PdfStudio.App.ViewModels;
@@ -13,6 +14,186 @@ public sealed class AppCompressionTests
 {
     private const string RemovedNotice = "Removed the digital signatures from the copy";
     private static readonly PdfVerifyOptions Offline = new(CheckRevocation: false);
+
+    [RequiresHardLink]
+    public async Task Compression_rejects_a_hard_link_to_the_open_file()
+    {
+        await using var app = new AppTestHarness();
+        var source = app.CreatePdf();
+        var original = File.ReadAllBytes(source);
+        var alias = app.PathFor("alias.pdf");
+        Assert.True(CreateHardLink(alias, source, IntPtr.Zero));
+        Assert.True(await app.OpenAsync(source));
+        app.Dialogs.Answer(nameof(IDialogService.AskCompression), new PdfCompressionOptions());
+        app.Dialogs.Answer(nameof(IDialogService.PickSavePdfFile), alias);
+        app.Dialogs.Answer(nameof(IDialogService.AskYesNo), false);
+
+        await app.Model.CompressCommand.ExecuteAsync(null);
+
+        var error = Assert.Single(app.Dialogs.Named(nameof(IDialogService.ShowError)));
+        Assert.Same(ErrorCatalog.PageOutputName, error.Arguments[0]);
+        Assert.Equal(original, File.ReadAllBytes(alias));
+    }
+
+    [Theory]
+    [InlineData("EFF")]
+    [InlineData("Crypt")]
+    [InlineData("Crypt array")]
+    public async Task Compression_rejects_custom_stream_encryption_without_writing(string feature)
+    {
+        await using var app = new AppTestHarness();
+        var source = app.CreatePdf();
+        var plain = CosDocument.Load(File.ReadAllBytes(source));
+        var locked = CosDocument.Load(PdfSecurity.Protect(plain.Data, new PdfProtection("reader", "owner", PdfPermissions.All)), "owner");
+        var crypt = locked.Crypt!;
+        plain.Trailer["ID"] = locked.Trailer["ID"];
+        if (feature == "EFF")
+        {
+            crypt.Dictionary["EFF"] = new CosName("Identity");
+        }
+        else
+        {
+            var filter = new CosName("Crypt");
+            var parameters = new CosDictionary().Set("Name", new CosName("StdCF"));
+            var stream = new CosStream(new CosDictionary()
+                .Set("Type", new CosName("EmbeddedFile"))
+                .Set("Filter", feature == "Crypt" ? filter : new CosArray([filter]))
+                .Set("DecodeParms", feature == "Crypt" ? parameters : new CosArray([parameters])),
+                "test attachment"u8.ToArray());
+            var fileSpec = plain.AddObject(new CosDictionary().Set("Type", new CosName("Filespec"))
+                .Set("F", CosString.FromText("test.txt"))
+                .Set("EF", new CosDictionary().Set("F", plain.AddObject(stream))));
+            plain.Catalog["Names"] = new CosDictionary().Set("EmbeddedFiles",
+                new CosDictionary().Set("Names", new CosArray([CosString.FromText("test.txt"), fileSpec])));
+        }
+
+        var original = CosCompactWriter.Write(plain, crypt);
+        File.WriteAllBytes(source, original);
+        var folder = Directory.CreateDirectory(app.PathFor("output"));
+        var output = Path.Combine(folder.FullName, "compressed.pdf");
+
+        var error = await Assert.ThrowsAnyAsync<PdfException>(() => PdfCompressor.CompressAsync(source, "owner", output,
+            new PdfCompressionOptions(), new WpfImageCodec()));
+
+        Assert.Contains("not yet supported", error.Message, StringComparison.Ordinal);
+        Assert.Empty(folder.EnumerateFileSystemInfos());
+        Assert.Equal(original, File.ReadAllBytes(source));
+    }
+
+    [Fact]
+    public void Cos_stream_length_larger_than_the_buffer_is_a_pdf_error()
+    {
+        var parser = new CosParser("1 0 obj\n<< /Length 9223372036854775807 >>\nstream\n\nendstream\nendobj"u8.ToArray());
+        Assert.ThrowsAny<PdfException>(() => parser.ParseIndirectObject());
+    }
+
+    [Fact]
+    public async Task Batch_compression_skips_an_out_of_bounds_stream_length_and_continues()
+    {
+        await using var app = new AppTestHarness();
+        var valid = app.CreatePdf();
+        var malformed = app.PathFor("bad-length.pdf");
+        // An incomplete file makes the signature preflight use the COS reader's recovery path.
+        File.WriteAllBytes(malformed, """
+            %PDF-1.7
+            1 0 obj
+            << /Type /Catalog /Pages 2 0 R >>
+            endobj
+            2 0 obj
+            << /Type /Pages /Kids [] /Count 0 >>
+            endobj
+            3 0 obj
+            << /Length 9223372036854775807 >>
+            stream
+            endstream
+            endobj
+            """u8.ToArray());
+        var folder = app.PathFor("output");
+        app.Dialogs.Answer(nameof(IDialogService.AskBatch), new BatchRequest([malformed, valid], BatchAction.Compress, folder));
+        app.Dialogs.Answer(nameof(IDialogService.AskCompression), new PdfCompressionOptions());
+        app.Dialogs.Answer(nameof(IDialogService.AskYesNo), false);
+
+        await app.Model.BatchCommand.ExecuteAsync(null);
+
+        Assert.Equal(Path.Combine(folder, "source (compressed).pdf"), Assert.Single(Directory.GetFiles(folder)));
+        Assert.Contains("bad-length.pdf", Summary(app), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Batch_compression_never_creates_a_source_snapshot_in_the_output_folder()
+    {
+        await using var app = new AppTestHarness();
+        var source = app.CreatePdf();
+        var folder = Directory.CreateDirectory(app.PathFor("output")).FullName;
+        var published = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var snapshots = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        using var watcher = new FileSystemWatcher(folder) { NotifyFilter = NotifyFilters.FileName };
+        watcher.Created += (_, e) =>
+        {
+            if (e.Name!.EndsWith(".source.yrk-batch", StringComparison.Ordinal)) snapshots.Enqueue(e.Name);
+        };
+        watcher.Renamed += (_, e) =>
+        {
+            if (e.Name == "source (compressed).pdf") published.TrySetResult();
+        };
+        watcher.Error += (_, e) => published.TrySetException(e.GetException());
+        watcher.EnableRaisingEvents = true;
+
+        var result = await MainViewModel.CompressBatchFileAsync(source, folder, new PdfCompressionOptions(), 0, CancellationToken.None);
+
+        await published.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.True(File.Exists(result.Path));
+        Assert.Empty(snapshots);
+    }
+
+    [Theory]
+    [InlineData("UR3")]
+    [InlineData("DocMDP")]
+    public async Task Compression_counts_and_removes_catalog_only_signatures(string permission)
+    {
+        await using var app = new AppTestHarness();
+        var source = app.CreatePdf();
+        var document = CosDocument.Load(AddSignatureFields(source, populated: false));
+        var form = (CosDictionary)document.Resolve(document.Catalog["AcroForm"])!;
+        var fields = (CosArray)document.Resolve(form["Fields"])!;
+        foreach (var field in fields.Items)
+            ((CosDictionary)document.Resolve(field)!).Entries.Remove("V");
+        var signature = document.AddObject(new CosDictionary().Set("Type", new CosName("Sig")));
+        document.Catalog["Perms"] = document.AddObject(new CosDictionary().Set(permission, signature));
+        File.WriteAllBytes(source, CosCompactWriter.Write(document));
+        var output = app.PathFor("compressed.pdf");
+
+        Assert.Equal(1, await PdfCompressor.CountSignatureValuesAsync(source, null));
+        var result = await PdfCompressor.CompressAsync(source, null, output, new PdfCompressionOptions(), new WpfImageCodec(),
+            approvedSignatureCount: 1, CancellationToken.None);
+
+        Assert.Equal(1, result.SignatureValuesRemoved);
+        await AssertSignatureAppearancePreservedAsync(app, output);
+    }
+
+    public sealed class RequiresHardLinkAttribute : FactAttribute
+    {
+        public RequiresHardLinkAttribute()
+        {
+            var folder = Directory.CreateTempSubdirectory("yrk-hard-link-");
+            try
+            {
+                var source = Path.Combine(folder.FullName, "source");
+                File.WriteAllBytes(source, []);
+                if (!CreateHardLink(Path.Combine(folder.FullName, "alias"), source, IntPtr.Zero))
+                    Skip = "The test volume does not allow creating hard links.";
+            }
+            finally
+            {
+                folder.Delete(recursive: true);
+            }
+        }
+    }
+
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CreateHardLink(string fileName, string existingFileName, IntPtr securityAttributes);
 
     [Theory]
     [InlineData(true)]

@@ -14,6 +14,7 @@ namespace Yrk.PdfStudio.App.ViewModels;
 public sealed partial class MainViewModel
 {
     private readonly List<TextEditViewModel> _textEdits = [];
+    private long _textEditRequest;
     private sealed record TextEditFrame(int PageIndex, NormalizedRect CurrentBounds, NormalizedRect Bounds,
         double BaselineX, TextAlignment Alignment, string LeadingWhitespace);
     private List<TextEditFrame> _textEditFrames = [];
@@ -50,6 +51,8 @@ public sealed partial class MainViewModel
             return;
         }
 
+        var request = ++_textEditRequest;
+
         // A tab can inherit the tool before its document opens. Confirm before editing that document.
         if (!ConfirmFirstEdit())
         {
@@ -71,14 +74,14 @@ public sealed partial class MainViewModel
         }
         catch (Exception ex) when (ex is PdfException or ObjectDisposedException)
         {
-            if (document == _document)
+            if (IsCurrentRequest())
             {
                 StatusMessage = _textEditStatus = Loc.T("The text on this page could not be read for editing.");
             }
             return;
         }
 
-        if (document != _document || !Pages.Contains(page))
+        if (!IsCurrentRequest())
         {
             return;
         }
@@ -111,6 +114,9 @@ public sealed partial class MainViewModel
             ? string.Empty
             : Loc.F("The document's font {0} is not installed: {1} is used instead. Change the font or size on the toolbar if needed.", line.FontName, family);
         StatusMessage = _textEditStatus;
+
+        bool IsCurrentRequest() => request == _textEditRequest && _currentTool == AnnotationTool.EditText
+            && document == _document && Pages.Contains(page);
     }
 
     private string _textEditStatus = string.Empty;

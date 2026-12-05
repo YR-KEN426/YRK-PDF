@@ -7,6 +7,63 @@ namespace Yrk.PdfStudio.Core.Tests;
 public sealed class AppTextEditTests
 {
     [Theory]
+    [InlineData("tool")]
+    [InlineData("tool round trip")]
+    [InlineData("tab")]
+    [InlineData("tab round trip")]
+    [InlineData("newer click")]
+    public async Task Delayed_text_hit_does_not_open_a_stale_editor(string change)
+    {
+        var pending = new TaskCompletionSource<PdfTextLine?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var latest = new NormalizedPoint(.4, .6);
+        await using var app = new AppTestHarness(wrapOpenedDocument: document =>
+        {
+            var proxy = DispatchProxy.Create<IPdfDocument, SignatureSecurityTests.TestProxy>();
+            ((SignatureSecurityTests.TestProxy)(object)proxy).Handle = (method, args) =>
+                method.Name == nameof(IPdfDocument.GetTextLineAtAsync)
+                    ? ((NormalizedPoint)args![1]! == latest ? Task.FromResult<PdfTextLine?>(Line("New line", latest)) : pending.Task)
+                    : method.Invoke(document, args);
+            return proxy;
+        });
+        Assert.True(await app.OpenAsync(app.CreatePdf()));
+        app.Model.IsActiveTab = true;
+        app.Model.CurrentTool = AnnotationTool.EditText;
+        var page = app.Model.Pages[0];
+        var point = new NormalizedPoint(.2, .3);
+        Assert.True(app.Model.BeginPageGesture(page, point));
+        var delayed = app.Model.EndPageGesture(point);
+        Assert.False(delayed.IsCompleted);
+
+        TextEditViewModel? current = null;
+        switch (change)
+        {
+            case "tool":
+            case "tool round trip":
+                app.Model.CurrentTool = AnnotationTool.Select;
+                if (change == "tool round trip") app.Model.CurrentTool = AnnotationTool.EditText;
+                break;
+            case "tab":
+            case "tab round trip":
+                app.Model.IsActiveTab = false;
+                if (change == "tab round trip") app.Model.IsActiveTab = true;
+                break;
+            case "newer click":
+                Assert.True(app.Model.BeginPageGesture(page, latest));
+                await app.Model.EndPageGesture(latest);
+                current = Assert.IsType<TextEditViewModel>(app.Model.ActiveTextEdit);
+                break;
+        }
+
+        pending.SetResult(Line("Old line", point));
+        await delayed;
+
+        Assert.Same(current, app.Model.ActiveTextEdit);
+
+        static PdfTextLine Line(string text, NormalizedPoint at) =>
+            new(0, text, new NormalizedRect(at.X, at.Y, .2, .05), at, 12, new PdfColor(0, 0, 0), "Arial", false, false);
+    }
+
+    [Theory]
     [InlineData("Example added text")]
     [InlineData("ข้อความภาษาไทยทดสอบ")]
     public async Task AddTextCommand_save_and_reopen_keeps_extractable_text(string text)

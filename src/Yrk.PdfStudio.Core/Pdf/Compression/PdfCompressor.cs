@@ -22,9 +22,10 @@ public static class PdfCompressor
     private const int MinimumPixels = 64 * 64;
     private const double RequiredSaving = 0.9; // The new stream must be at most 90 % of the old one.
 
-    /// <summary>Counts populated signature fields without rewriting or verifying the PDF.</summary>
+    /// <summary>Counts signature values without rewriting or verifying the PDF.</summary>
     public static Task<int> CountSignatureValuesAsync(string path, string? password) =>
-        Task.Run(() => PdfSignatureValues.Count(PdfSecurity.Open(File.ReadAllBytes(path), password, PdfPermissions.None)));
+        Task.Run(() => PdfSignatureValues.Count(PdfSecurity.Open(File.ReadAllBytes(path), password, PdfPermissions.None,
+            rejectCustomStreamEncryption: true)));
 
     public static Task<PdfCompressionResult> CompressAsync(
         string sourcePath,
@@ -54,18 +55,31 @@ public static class PdfCompressor
             throw new ArgumentException("Save the compressed copy under a different name.", nameof(outputPath));
         }
 
-        return Task.Run(() => Compress(sourcePath, password, outputPath, options, codec, approvedSignatureCount, cancellationToken), cancellationToken);
+        return Task.Run(() => Compress(File.ReadAllBytes(sourcePath), password, outputPath, options, codec,
+            approvedSignatureCount, overwrite: true, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>Compresses an in-memory snapshot and publishes it to a new path.</summary>
+    public static Task<PdfCompressionResult> CompressSnapshotAsync(
+        byte[] snapshot, string outputPath, PdfCompressionOptions options, IPdfImageCodec codec,
+        int approvedSignatureCount, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        ArgumentException.ThrowIfNullOrEmpty(outputPath);
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(codec);
+        return Task.Run(() => Compress(snapshot, null, outputPath, options, codec, approvedSignatureCount,
+            overwrite: false, cancellationToken), cancellationToken);
     }
 
     private static PdfCompressionResult Compress(
-        string sourcePath, string? password, string outputPath, PdfCompressionOptions options, IPdfImageCodec codec,
-        int? approvedSignatureCount, CancellationToken cancellationToken)
+        byte[] original, string? password, string outputPath, PdfCompressionOptions options, IPdfImageCodec codec,
+        int? approvedSignatureCount, bool overwrite, CancellationToken cancellationToken)
     {
-        var original = File.ReadAllBytes(sourcePath);
         CosDocument source;
         try
         {
-            source = PdfSecurity.Open(original, password, PdfPermissions.Modify);
+            source = PdfSecurity.Open(original, password, PdfPermissions.Modify, rejectCustomStreamEncryption: true);
         }
         catch (PdfPasswordRequiredException) when (password is null)
         {
@@ -77,7 +91,13 @@ public static class PdfCompressor
             throw new PdfRestrictedException();
         }
 
-        cancellationToken.ThrowIfCancellationRequested();
+        // Check every indexed stream, even if the rewrite would discard it.
+        foreach (var id in source.ObjectIds)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            _ = source.GetObject(id);
+        }
+
         var signaturesRemoved = PdfSignatureValues.Remove(source);
         if (approvedSignatureCount is { } approved && signaturesRemoved > approved)
         {
@@ -139,10 +159,13 @@ public static class PdfCompressor
             cancellationToken.ThrowIfCancellationRequested();
             var fullOutput = Path.GetFullPath(outputPath);
             var temp = Path.Combine(Path.GetDirectoryName(fullOutput)!, $"~{Path.GetFileNameWithoutExtension(fullOutput)}.{Guid.NewGuid():N}.yrk-saving");
+            long compressedSize;
+            var ownsTemp = false;
             try
             {
                 using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
                 {
+                    ownsTemp = true;
                     if (relocked is null)
                     {
                         document.Save(stream, closeStream: false);
@@ -152,17 +175,18 @@ public static class PdfCompressor
                         stream.Write(relocked);
                     }
                     stream.Flush(flushToDisk: true);
+                    compressedSize = stream.Length;
                 }
                 cancellationToken.ThrowIfCancellationRequested();
-                File.Move(temp, fullOutput, overwrite: true);
+                File.Move(temp, fullOutput, overwrite);
             }
             catch
             {
-                File.Delete(temp);
+                if (ownsTemp) File.Delete(temp);
                 throw;
             }
 
-            return new PdfCompressionResult(original.LongLength, new FileInfo(fullOutput).Length, recompressed)
+            return new PdfCompressionResult(original.LongLength, compressedSize, recompressed)
             {
                 SignatureValuesRemoved = signaturesRemoved,
             };

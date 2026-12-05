@@ -69,6 +69,7 @@ public sealed partial class MainViewModel
                 ClearSavedItemSelection();
                 if (leftTextEditing)
                 {
+                    _textEditRequest++;
                     _ = ApplyTextEditsNowAsync(); // Another tool finishes the changed lines.
                 }
 

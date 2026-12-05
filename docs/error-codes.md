@@ -33,6 +33,7 @@
 | รหัส | ข้อความ (ไทย) | Message (English) | สิ่งที่ทำได้ / What you can do |
 | --- | --- | --- | --- |
 | YRK-CMP-001 | ต้องใช้รหัสผ่านเจ้าของของไฟล์จึงบีบอัดได้ | Compressing needs the file's owner password. | เปิดไฟล์ใหม่ด้วยรหัสเจ้าของ<br>Reopen the file with its owner password. |
+| YRK-CMP-002 | ยังไม่รองรับการบีบอัด PDF ที่ใช้ตัวกรองการเข้ารหัสเฉพาะสตรีม | Compressing PDFs with custom stream encryption is not yet supported. | ใช้ไฟล์ PDF ต้นฉบับ<br>Use the original PDF. |
 
 ## EXP
 

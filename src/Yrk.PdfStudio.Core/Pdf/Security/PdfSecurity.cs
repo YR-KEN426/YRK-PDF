@@ -197,9 +197,9 @@ public static class PdfSecurity
     }
 
     /// <summary>Opens an encrypted (or plain) file for changes made as incremental updates, encrypted with its own key.</summary>
-    internal static CosDocument Open(byte[] pdf, string? password, PdfPermissions needed)
+    internal static CosDocument Open(byte[] pdf, string? password, PdfPermissions needed, bool rejectCustomStreamEncryption = false)
     {
-        var document = CosDocument.Load(pdf, password ?? string.Empty);
+        var document = CosDocument.Load(pdf, password ?? string.Empty, rejectCustomStreamEncryption);
         if (needed != PdfPermissions.None && document.Crypt is { IsOwner: false } crypt && (crypt.Permissions & needed) == 0)
         {
             throw new PdfRestrictedException();

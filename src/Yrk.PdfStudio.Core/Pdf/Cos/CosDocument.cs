@@ -17,6 +17,7 @@ internal sealed partial class CosDocument
     private readonly Dictionary<CosObjectId, CosObject> _cache = [];
     private readonly Dictionary<int, IReadOnlyList<(int Number, CosObject Value)>> _objectStreams = [];
     private Dictionary<int, int>? _scannedOffsets;
+    private bool _rejectCustomStreamEncryption;
 
     private CosDocument(byte[] data) => Data = data;
 
@@ -58,15 +59,15 @@ internal sealed partial class CosDocument
 
     /// <param name="password">Unlocks an encrypted file (an empty password is tried when null).</param>
     /// <exception cref="PdfPasswordRequiredException">A password was given and it fits neither password of the file.</exception>
-    public static CosDocument Load(byte[] data, string? password = null)
+    public static CosDocument Load(byte[] data, string? password = null, bool rejectCustomStreamEncryption = false)
     {
-        var document = new CosDocument(data);
+        var document = new CosDocument(data) { _rejectCustomStreamEncryption = rejectCustomStreamEncryption };
         try
         {
             document.ReadXref();
             _ = document.Catalog;
         }
-        catch (PdfException)
+        catch (PdfException ex) when (ex is not (PdfStreamLengthException or PdfCompressionUnsupportedException))
         {
             document.Reconstruct();
         }
@@ -85,6 +86,12 @@ internal sealed partial class CosDocument
         if (Resolve(Trailer["Encrypt"]) is not CosDictionary encrypt)
         {
             return;
+        }
+
+        if (_rejectCustomStreamEncryption && encrypt["EFF"] is { } embeddedFilter
+            && (Resolve(embeddedFilter) as CosName)?.Value != ((Resolve(encrypt["StmF"]) as CosName)?.Value ?? "Identity"))
+        {
+            throw new PdfCompressionUnsupportedException();
         }
 
         Crypt = Security.CosCrypt.Open(encrypt, Trailer, password);
@@ -460,8 +467,29 @@ internal sealed partial class CosDocument
         }
     }
 
-    private CosObject? Decrypt(CosObject? value, CosObjectId id) =>
-        value is not null && Crypt is { } crypt && id != _encryptId ? crypt.Decrypt(value, id) : value;
+    private CosObject? Decrypt(CosObject? value, CosObjectId id)
+    {
+        if (_rejectCustomStreamEncryption && value is CosStream stream && stream.Dictionary["Filter"] is { } filter)
+        {
+            // Let a filter reference resolve without re-reading this stream if the references are circular.
+            _cache[id] = stream;
+            try
+            {
+                var resolved = Resolve(filter);
+                if (resolved is CosName { Value: "Crypt" }
+                    || resolved is CosArray filters && filters.Items.Any(item => Resolve(item) is CosName { Value: "Crypt" }))
+                {
+                    throw new PdfCompressionUnsupportedException();
+                }
+            }
+            finally
+            {
+                _cache.Remove(id);
+            }
+        }
+
+        return value is not null && Crypt is { } crypt && id != _encryptId ? crypt.Decrypt(value, id) : value;
+    }
 
     private CosObject? ReadAt(long offset, int expectedNumber)
     {
@@ -475,7 +503,7 @@ internal sealed partial class CosDocument
                     return value;
                 }
             }
-            catch (PdfException)
+            catch (PdfException ex) when (ex is not (PdfStreamLengthException or PdfCompressionUnsupportedException))
             {
                 // Fall through to scanning: the offset is often off by a few bytes in damaged files.
             }
@@ -488,7 +516,7 @@ internal sealed partial class CosDocument
             {
                 return new CosParser(Data, GetObject) { Position = scanned }.ParseIndirectObject().Value;
             }
-            catch (PdfException)
+            catch (PdfException ex) when (ex is not (PdfStreamLengthException or PdfCompressionUnsupportedException))
             {
             }
         }

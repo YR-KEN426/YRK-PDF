@@ -32,3 +32,8 @@ public sealed class PdfRestrictedException : PdfException
     {
     }
 }
+
+public sealed class PdfCompressionUnsupportedException()
+    : PdfException("Compressing PDFs with custom stream encryption is not yet supported.")
+{
+}

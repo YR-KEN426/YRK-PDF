@@ -1913,6 +1913,8 @@
   "The PDF operation could not be completed.": "ทำงานกับ PDF ไม่สำเร็จ",
   "Compressing needs the file's owner password.": "ต้องใช้รหัสผ่านเจ้าของของไฟล์จึงบีบอัดได้",
   "Reopen the file with its owner password.": "เปิดไฟล์ใหม่ด้วยรหัสเจ้าของ",
+  "Compressing PDFs with custom stream encryption is not yet supported.": "ยังไม่รองรับการบีบอัด PDF ที่ใช้ตัวกรองการเข้ารหัสเฉพาะสตรีม",
+  "Use the original PDF.": "ใช้ไฟล์ PDF ต้นฉบับ",
   "Check the source documents and try again.": "ตรวจเอกสารต้นฉบับ แล้วลองอีกครั้ง",
   "The output cannot replace the open document.": "ไฟล์ผลลัพธ์แทนที่เอกสารที่เปิดอยู่ไม่ได้",
   "Choose another name, or use Save to update the open document.": "เลือกชื่ออื่น หรือใช้บันทึกเพื่ออัปเดตเอกสารที่เปิดอยู่",

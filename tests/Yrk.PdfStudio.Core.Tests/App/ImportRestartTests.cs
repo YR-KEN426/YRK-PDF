@@ -41,6 +41,7 @@ public sealed class ImportRestartTests
         try
         {
             Assert.True(Await(app.OpenAsync(TextEditAlignmentTests.CreateSource(app, unsupported: true))));
+            app.Model.CurrentTool = AnnotationTool.EditText;
             var document = (IPdfDocument)typeof(MainViewModel).GetField("_document", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(app.Model)!;
             var bounds = Await(document.FindTextAsync(0, "ทนาย", PdfSearchOptions.None))[0].Rects[0];
             Await((Task)typeof(MainViewModel).GetMethod("BeginTextEditAsync", BindingFlags.NonPublic | BindingFlags.Instance)!

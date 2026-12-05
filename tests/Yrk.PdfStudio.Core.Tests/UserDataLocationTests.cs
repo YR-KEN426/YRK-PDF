@@ -1,3 +1,6 @@
+using System.Reflection;
+using System.Runtime.Loader;
+using System.Security.Principal;
 using Yrk.PdfStudio.App.Services;
 using Yrk.PdfStudio.App.Views;
 using Yrk.PdfStudio.Core.Pdf.Ocr;
@@ -10,6 +13,44 @@ public sealed class UserDataEnvironmentCollection;
 [Collection("User data environment")]
 public sealed class UserDataLocationTests
 {
+    [Fact]
+    public void Single_instance_names_keep_the_default_and_isolate_normalized_overrides()
+    {
+        using var identity = WindowsIdentity.GetCurrent();
+        var expectedDefault = "YRK.EasyPdf." + (identity.User?.Value ?? Environment.UserName);
+        var firstRoot = Path.Combine(PrivateTempDirectory.Path, "profile");
+        var previous = Environment.GetEnvironmentVariable(UserDataLocation.EnvironmentVariable);
+        try
+        {
+            Assert.Equal(expectedDefault, InstanceId(null));
+            var testId = InstanceId(firstRoot);
+            Assert.NotEqual(expectedDefault, testId);
+            Assert.Equal(testId, InstanceId(firstRoot.ToUpperInvariant().Replace('\\', '/') + "/./"));
+            Assert.NotEqual(testId, InstanceId(firstRoot + "-other"));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(UserDataLocation.EnvironmentVariable, previous);
+        }
+
+        static string InstanceId(string? root)
+        {
+            Environment.SetEnvironmentVariable(UserDataLocation.EnvironmentVariable, root);
+            // Simulate fresh startup without launching the app or acquiring the live app's mutex.
+            var context = new AssemblyLoadContext("Single-instance name test", isCollectible: true);
+            try
+            {
+                var app = context.LoadFromAssemblyPath(typeof(SingleInstance).Assembly.Location);
+                var type = app.GetType(typeof(SingleInstance).FullName!, throwOnError: true)!;
+                return Assert.IsType<string>(type.GetField("Id", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null));
+            }
+            finally
+            {
+                context.Unload();
+            }
+        }
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]

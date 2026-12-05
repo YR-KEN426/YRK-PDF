@@ -64,6 +64,7 @@ public sealed partial class TextEditAlignmentTests
 
         async Task Reopen(NormalizedRect bounds)
         {
+            app.Model.CurrentTool = AnnotationTool.EditText;
             var task = Sta.Run(() => (Task)typeof(MainViewModel).GetMethod("BeginTextEditAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .Invoke(app.Model, [app.Model.Pages[0], Center(bounds)])!);
             await task;

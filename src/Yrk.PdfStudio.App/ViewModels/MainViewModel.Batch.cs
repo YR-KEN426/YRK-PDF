@@ -188,6 +188,13 @@ public sealed partial class MainViewModel
                     lastFailure = ex;
                     failed.Add((file, Loc.T(ErrorCatalog.BatchProtected.Message) + " " + Loc.T(ErrorCatalog.BatchProtected.NextStep) + " (" + ErrorCatalog.BatchProtected.Code + ")"));
                 }
+                catch (PdfCompressionUnsupportedException ex)
+                {
+                    var error = ErrorCatalog.CompressionStreamEncryption;
+                    App.LogError(error, ex);
+                    lastFailure = ex;
+                    failed.Add((file, Loc.T(error.Message) + " " + Loc.T(error.NextStep) + " (" + error.Code + ")"));
+                }
                 catch (Exception ex) when (ex is PdfException or IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
                 {
                     App.LogError(ErrorCatalog.BatchFailed, ex);
@@ -246,7 +253,8 @@ public sealed partial class MainViewModel
         }
         else if (done.Count == 0)
         {
-            if (failed.Count > 0) _dialogs.ShowError(ErrorCatalog.BatchFailed, lastFailure);
+            if (failed.Count > 0) _dialogs.ShowError(lastFailure is PdfCompressionUnsupportedException
+                ? ErrorCatalog.CompressionStreamEncryption : ErrorCatalog.BatchFailed, lastFailure);
             else _dialogs.ShowInfo(summary);
         }
     }
@@ -313,35 +321,13 @@ public sealed partial class MainViewModel
     {
         var snapshot = await File.ReadAllBytesAsync(file, cancellationToken);
         var target = Path.Combine(outputFolder, Path.GetFileNameWithoutExtension(file) + " (compressed).pdf");
-        var tempName = Path.Combine(outputFolder, $"~{Guid.NewGuid():N}");
-        var temp = tempName + ".yrk-batch";
-        var snapshotPath = tempName + ".source.yrk-batch";
+        var temp = Path.Combine(outputFolder, $"~{Guid.NewGuid():N}.yrk-batch");
         var ownsTemp = false;
         try
         {
-            using (File.Open(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            {
-                ownsTemp = true;
-            }
-
-            PdfCompressionResult result;
-            var ownsSnapshot = false;
-            try
-            {
-                // The compressor accepts a path, so give it a private copy of the same bytes used for fallback.
-                await using (var input = new FileStream(snapshotPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, useAsync: true))
-                {
-                    ownsSnapshot = true;
-                    await input.WriteAsync(snapshot, cancellationToken);
-                }
-
-                result = await PdfCompressor.CompressAsync(snapshotPath, null, temp, options, new WpfImageCodec(),
-                    approvedSignatureCount, cancellationToken);
-            }
-            finally
-            {
-                if (ownsSnapshot) File.Delete(snapshotPath);
-            }
+            var result = await PdfCompressor.CompressSnapshotAsync(snapshot, temp, options, new WpfImageCodec(),
+                approvedSignatureCount, cancellationToken);
+            ownsTemp = true;
 
             var keptOriginal = result.CompressedSize >= snapshot.LongLength;
             if (keptOriginal)
