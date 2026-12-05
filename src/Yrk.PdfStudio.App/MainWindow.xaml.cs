@@ -1698,7 +1698,9 @@ public partial class MainWindow : Window
             // After the click that opened it has finished, or the page keeps the keyboard and typing goes nowhere.
             Dispatcher.BeginInvoke(() =>
             {
-                if (box.IsVisible)
+                // Not when another tool was chosen meanwhile (B-046): the editor would keep the keyboard on its own.
+                if (box.IsVisible && box.DataContext is TextEditViewModel { IsEditing: true }
+                    && _viewModel.CurrentTool == AnnotationTool.EditText)
                 {
                     Keyboard.Focus(box);
                     box.SelectAll();

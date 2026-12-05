@@ -13,6 +13,7 @@ namespace Yrk.PdfStudio.Core.Tests;
 public sealed class AppCompressionTests
 {
     private const string RemovedNotice = "Removed the digital signatures from the copy";
+    private const string RemovedNoticeForCopies = "Removed the digital signatures from the copies";
     private static readonly PdfVerifyOptions Offline = new(CheckRevocation: false);
 
     [RequiresHardLink]
@@ -270,7 +271,7 @@ public sealed class AppCompressionTests
             return;
         }
 
-        Assert.Single(Summary(app).Split('\n'), line => line == RemovedNotice);
+        Assert.Single(Summary(app).Split('\n'), line => line == RemovedNoticeForCopies);
         Assert.Equal(2, Directory.GetFiles(folder).Length);
         await AssertSignatureAppearancePreservedAsync(app, Path.Combine(folder, "source (compressed).pdf"));
         var unsignedCopy = CosDocument.Load(File.ReadAllBytes(Path.Combine(folder, "unsigned (compressed).pdf")));
@@ -406,6 +407,7 @@ public sealed class AppCompressionTests
         Assert.Empty(app.Dialogs.Named(nameof(IDialogService.ConfirmCompressionWithSignatures)));
         var summary = Summary(app);
         Assert.DoesNotContain(RemovedNotice, summary, StringComparison.Ordinal);
+        Assert.DoesNotContain(RemovedNoticeForCopies, summary, StringComparison.Ordinal);
         Assert.Contains(ErrorCatalog.BatchPassword.Code, Assert.Single(summary.Split('\n'), line => line.Contains("needs-password.pdf", StringComparison.Ordinal)), StringComparison.Ordinal);
         Assert.Contains(ErrorCatalog.BatchProtected.Code, Assert.Single(summary.Split('\n'), line => line.Contains("restricted.pdf", StringComparison.Ordinal)), StringComparison.Ordinal);
         var output = Assert.Single(Directory.EnumerateFileSystemEntries(folder));

@@ -77,6 +77,7 @@ public sealed partial class MainViewModel
                 if (leftTextEditing)
                 {
                     _textEditRequest++;
+                    CloseOpenTextEditors();
                     // Snapshot reads the document without committing pending overlays.
                     if (value != AnnotationTool.Snapshot) _ = ApplyTextEditsNowAsync();
                 }

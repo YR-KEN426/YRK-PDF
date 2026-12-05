@@ -224,7 +224,8 @@ public sealed partial class MainViewModel
         }
         if (removedSignatures)
         {
-            summary += "\n" + Loc.T("Removed the digital signatures from the copy");
+            summary += "\n" + Loc.T(request.Files.Count > 1
+                ? "Removed the digital signatures from the copies" : "Removed the digital signatures from the copy");
         }
         if (cancelled)
         {

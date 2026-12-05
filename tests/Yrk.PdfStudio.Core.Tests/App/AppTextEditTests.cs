@@ -7,6 +7,40 @@ namespace Yrk.PdfStudio.Core.Tests;
 public sealed class AppTextEditTests
 {
     [Theory]
+    [InlineData(AnnotationTool.Select)]
+    [InlineData(AnnotationTool.Snapshot)]
+    [InlineData(AnnotationTool.Highlight)]
+    public async Task Choosing_another_tool_right_after_a_line_opens_closes_its_editor(AnnotationTool next)
+    {
+        // B-046: the line opened just before the tool changed, so its editor never had the keyboard.
+        await using var app = new AppTestHarness(wrapOpenedDocument: document =>
+        {
+            var proxy = DispatchProxy.Create<IPdfDocument, SignatureSecurityTests.TestProxy>();
+            ((SignatureSecurityTests.TestProxy)(object)proxy).Handle = (method, args) =>
+                method.Name == nameof(IPdfDocument.GetTextLineAtAsync)
+                    ? Task.FromResult<PdfTextLine?>(new(0, "Line", new NormalizedRect(.2, .3, .2, .05), new NormalizedPoint(.2, .3),
+                        12, new PdfColor(0, 0, 0), "Arial", false, false))
+                    : method.Invoke(document, args);
+            return proxy;
+        });
+        Assert.True(await app.OpenAsync(app.CreatePdf()));
+        app.Model.IsActiveTab = true;
+        app.Model.CurrentTool = AnnotationTool.EditText;
+        var page = app.Model.Pages[0];
+        var point = new NormalizedPoint(.25, .32);
+        Assert.True(app.Model.BeginPageGesture(page, point));
+        await app.Model.EndPageGesture(point);
+        var opened = Assert.Single(page.TextEdits);
+        Assert.True(opened.IsEditing);
+
+        app.Model.CurrentTool = next;
+
+        Assert.False(opened.IsEditing);
+        Assert.Empty(page.TextEdits);
+        Assert.False(app.Model.HasTextEdits);
+    }
+
+    [Theory]
     [InlineData("tool")]
     [InlineData("tool round trip")]
     [InlineData("tab")]

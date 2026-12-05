@@ -604,6 +604,7 @@
   "{0} of the selected files have digital signatures. Copies that get smaller lose their digital signatures. If a file does not get smaller, it is copied unchanged and keeps its digital signatures. The original files are not changed. If you need to send a signed document, send the original.": "ไฟล์ที่เลือกมีลายเซ็นดิจิทัลอยู่ {0} ไฟล์ สำเนาที่บีบอัดแล้วมีขนาดเล็กลงจะสูญเสียลายเซ็นดิจิทัล หากบีบอัดแล้วขนาดไม่ลดลง โปรแกรมจะคัดลอกไฟล์ตามเดิมและเก็บลายเซ็นดิจิทัลไว้ ไฟล์ต้นฉบับจะไม่ถูกแก้ไข หากต้องส่งเอกสารที่ลงนามแล้ว ให้ส่งไฟล์ต้นฉบับ",
   "Continue compression": "บีบอัดต่อ",
   "Removed the digital signatures from the copy": "นำลายเซ็นดิจิทัลออกจากสำเนาแล้ว",
+  "Removed the digital signatures from the copies": "นำลายเซ็นดิจิทัลออกจากสำเนาแล้ว",
   "{0} file(s) did not get smaller, so the copy is the original file unchanged.": "{0} ไฟล์บีบอัดแล้วไม่เล็กลง สำเนาจึงเป็นไฟล์เดิมที่ไม่ได้เปลี่ยนแปลง",
   "Open the compressed copy?": "เปิดสำเนาที่บีบอัดไหม",
   "Open it anyway?": "เปิดไฟล์นี้ไหม",

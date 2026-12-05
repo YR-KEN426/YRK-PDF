@@ -374,6 +374,23 @@ public sealed partial class MainViewModel
         return true;
     }
 
+    /// <summary>
+    /// Leaving the edit-text tool (B-046): a line can finish opening just before another tool is chosen, so its
+    /// editor never had the keyboard and no focus change would close it. Typing in a focused editor is kept first.
+    /// </summary>
+    private void CloseOpenTextEditors()
+    {
+        CommitEditsRequested?.Invoke(this, EventArgs.Empty);
+        foreach (var edit in _textEdits.Where(e => e.IsEditing).ToList())
+        {
+            edit.IsEditing = false;
+            if (!edit.IsChanged)
+            {
+                DetachTextEdit(edit);
+            }
+        }
+    }
+
     private void AttachTextEdit(TextEditViewModel edit)
     {
         if (!Pages.Contains(edit.Page))
