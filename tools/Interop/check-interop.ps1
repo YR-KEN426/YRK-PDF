@@ -61,7 +61,8 @@ function Test-XmlAgainstSchema([string]$Xml, [string]$SchemaDirectory, [string]$
         $schemas.XmlResolver = New-Object System.Xml.XmlUrlResolver
         $schemaHandler = [System.Xml.Schema.ValidationEventHandler]{ param($sender, $evt) $errors.Add($evt.Message) }
         $schemas.add_ValidationEventHandler($schemaHandler)
-        $null = $schemas.Add($null, $schemaFiles[0].FullName)
+        # PowerShell turns $null into '' for a string parameter; NullString keeps the schema's own namespace.
+        $null = $schemas.Add([NullString]::Value, $schemaFiles[0].FullName)
         $schemas.Compile()
         $settings = New-Object System.Xml.XmlReaderSettings
         $settings.DtdProcessing = [System.Xml.DtdProcessing]::Prohibit
