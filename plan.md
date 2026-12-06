@@ -40,10 +40,13 @@
 - **2c B-041 hybrid xref** (`gpt-6.2-sol` · high: ตัวอ่าน COS, Claude อ่าน diff ทุกบรรทัดของ `CosDocument`) — ใน revision เดียวกัน รายการจาก `/XRefStm` ชนะตาราง classic สำหรับ object ที่ stream ระบุ (ตามที่ qpdf ทำ); ห้ามผ่อนการตรวจ offset/ขอบเขต; เทสต์ไฟล์สังเคราะห์ที่ตารางกับ stream ขัดกัน + เทสต์ข้ามฟีเจอร์ COS เดิม (`WordPdfEditingTests`) ผ่านหมด
 - **2d B-046 กรอบแก้ข้อความค้างเมื่อสลับเครื่องมือเร็วมาก** (`gpt-6.2-sol` · medium) — ทางออกจากโหมดแก้ข้อความซ่อนกรอบที่ยังไม่แก้ทุกกรณี รวมกรอบที่เปิดเสร็จหลัง `CurrentTool` เปลี่ยน (ตรวจซ้ำจุดที่ c9bbba2 แก้ B-043); เทสต์ ViewModel จำลองลำดับนี้
 - **2e ข้อความ EN ผลบีบอัดหลายไฟล์** "…from the copy" → "copies" เมื่อหลายไฟล์ (Claude แก้เอง เล็ก)
+- **2f B-048 จุดที่ B-040 ยังหลุด จากการตรวจของ Codex** (`gpt-6.2-sol` · high: เขียนทับไฟล์ผู้ใช้/การเข้ารหัส, Claude อ่าน diff ทุกบรรทัด) — (1) เมื่อไฟล์บนดิสก์เปลี่ยน การตรวจสิทธิ์/รหัสและการบันทึกต้องใช้เอกสารที่เปิดอยู่ (การเข้ารหัสเดิม) ไม่ใช่ไฟล์ใหม่บนดิสก์ (2) Save As/รวมไฟล์/PDF/A ที่ปลายทางเป็นไฟล์ที่เปิดอยู่ในแท็บใดก็ตามและเปลี่ยนบนดิสก์ ต้องถามแบบ B-040 (3) ตรวจลายนิ้วมือไฟล์ซ้ำทันทีก่อน `File.Move` (ช่วงที่เหลือหลังจากนั้นรับไว้เหมือน 3b; ขนาด+เวลาเท่าเดิมแต่เนื้อหาต่างรับไว้) (4) ลบไฟล์ชั่วคราวไม่สำเร็จให้แจ้งในแถบสถานะ; เทสต์ใน `AppDiskVersionTests.cs` ครบทุกข้อ
+- **2c หมายเหตุหลังตรวจ:** ทดสอบจริงแล้ว qpdf 12.4.2 และ PDFium ของแอปใช้ตารางเมื่อขัดกับ stream ใน revision เดียวกัน จึงย้อน 2c กลับเป็นพฤติกรรมเดิม (B-041 ไม่แก้)
 - ลำดับส่ง: (2a) → (2b) → (2c+2d); อัปเดตสถานะใน `findings.md` "แก้แล้ว (2x, commit …)"
 
 ## ขั้น 3: งานค้างที่ดึงเข้า 1.2.8 (L)
 - **3a Schematron e-Tax** — Claude + implementer (`gpt-6-luna` · low สำหรับสคริปต์): หาตัวประมวลผล XSLT 2.0 ที่สัญญาไม่ใช่ GPL ใช้เป็นเครื่องมือภายนอก (ไม่ฝังในโปรแกรม; Ken ยืนยันก่อนดาวน์โหลด) แล้วต่อ `tools/Interop/validate-etax-xsd.ps1` ให้ตรวจ `.sch` ของ ETDA 2.0 กับไฟล์ e-Tax 29 ไฟล์จากเทสต์; ไม่ผ่าน = บั๊กใน `findings.md`
+  - เครื่องมือ (Ken อนุญาตดาวน์โหลด 2026-12-06, อยู่นอก repo ที่ `D:/Software Project/YRK-tools`): Saxon-HE 13.1 (MPL-2.0) + xmlresolver 6.1.0 (Apache-2.0) จาก Maven Central ที่ `saxon/`, SchXslt 1.10.1 (Maven Central, แตกไว้ที่ `schxslt/x/xslt`), `XMLSchemaV2.zip` จาก etax.rd.go.th (แตกไว้ที่ `rd-schema/x/XMLSchemaV2/ETDA/data/standard`: .sch 6 ชุด + XSD); ทดสอบแล้ว: `java -cp "saxon/Saxon-HE-13.1.jar;saxon/xmlresolver-6.1.0.jar" net.sf.saxon.Transform -s:<X>_Schematron_2p0.sch -xsl:schxslt/x/xslt/2.0/pipeline-for-svrl.xsl -o:<out>.xsl schxslt.compile.default-query-binding=xslt2` คอมไพล์ได้ครบ 6 ชุด (ไฟล์ .sch ไม่ระบุ queryBinding)
 - **3b ความเสี่ยงที่ "รับไว้" 2 ข้อ** — Claude: (1) ช่วงเวลาระหว่างตรวจปลายทางกับย้ายไฟล์ (2) reparse point; อ่านโค้ดจุดนั้นเอง ตัดสินว่ารับไว้ (จดเหตุผลใน PROJECT_NOTES) หรือแก้ (ส่ง implementer `gpt-6.2-sol` · high ในขั้น 8)
 - **3c สคริปต์ .ps1 ข้อความไทยเพี้ยนใน PowerShell 5.1** — implementer (`gpt-6-luna` · low): บันทึก .ps1 ที่มีภาษาไทยเป็น UTF-8 BOM หรือตั้ง `[Console]::OutputEncoding`; เทสต์: รัน `check-interop.ps1` / `check-translations.ps1` ใน PowerShell 5.1 อ่านไทยได้; ห้ามแตะ `release*.ps1` นอกจากการ encoding (Claude ดู diff)
 - **3d license ค้าง** — Claude: เทียบรายชื่อโค้ดใน `pdfium.dll` 8152 กับ LICENSE ของ pdfium-binaries รุ่นนั้น และสัญญา CSUtilities/CSMath ใน repo ต้นทางของ ACadSharp 3.8.35; อัปเดต `docs/audit/notices-check.md` (แก้ `THIRD-PARTY-NOTICES.md` ในขั้น 10)
@@ -113,12 +116,13 @@
 ## สถานะ
 - [x] ขั้น 0 บันทึกแผน
 - [x] ขั้น 1 Snapshot (เทสต์ 4127+ ผ่าน, analyzers 0, คำแปล 57; ภาพแถบลอยดูตอน UiDriver ขั้น 5, วางใน LINE/Word/Paint จริงให้ Ken ลองขั้น 6)
-- [x] ขั้น 2 บั๊กที่รู้แล้ว
+- [ ] ขั้น 2 บั๊กที่รู้แล้ว
   - [x] 2a B-047 ฟอนต์/ขนาดแก้ข้อความ (เทสต์ 4140 ผ่าน, analyzers 0; Ken ยืนยันไฟล์ Word จริงขั้น 6; หมายเหตุ: รอบแรก ImportRestartTests ล้ม — สาเหตุคือ build อื่นเขียน YrkEasyPdf.dll ทับใน OutDir เดียวกันระหว่างรันเทสต์ (ข้อความ "does not have a resource identified by the URI mainwindow.xaml") ไม่ใช่เทสต์ไม่เสถียร; ห้ามรันเทสต์กับ OutDir ที่ Codex กำลัง build)
   - [x] 2b B-040 ไฟล์ถูกแก้บนดิสก์
-  - [x] 2c B-041 hybrid xref
+  - [x] 2c B-041 hybrid xref (ย้อนกลับ: qpdf+PDFium ใช้ตาราง)
   - [x] 2d B-046 กรอบแก้ข้อความค้าง
   - [x] 2e ข้อความ EN "copies"
+  - [ ] 2f B-048 จุดที่ B-040 ยังหลุด จากการตรวจของ Codex
 - [ ] ขั้น 3 งานค้าง
   - [ ] 3a Schematron
   - [x] 3b ความเสี่ยงที่รับไว้ 2 ข้อ (รับไว้ถาวร เหตุผลใน PROJECT_NOTES "การตัดสินใจเรื่องโครงสร้าง")

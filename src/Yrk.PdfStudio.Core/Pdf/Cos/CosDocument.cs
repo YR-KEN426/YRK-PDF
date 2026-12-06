@@ -336,14 +336,13 @@ internal sealed partial class CosDocument
         }
 
         var hidden = trailer["XRefStm"] as CosInteger;
-        var thisRevision = hidden is null ? null : new HashSet<int>();
+        var hybridPlaceholders = hidden is null ? null : new HashSet<int>();
         foreach (var (number, entry) in section)
         {
-            // Newer sections win. What this table added may be replaced by its own hybrid stream (B-041):
-            // within one revision the stream wins, as qpdf reads it, so all tools agree on the object.
-            if (_xref.TryAdd(number, entry))
+            // Newer sections win. Only a free placeholder in this revision may be filled by its hybrid stream.
+            if (_xref.TryAdd(number, entry) && entry.Kind == XrefKind.Free)
             {
-                thisRevision?.Add(number);
+                hybridPlaceholders?.Add(number);
             }
         }
 
@@ -358,15 +357,14 @@ internal sealed partial class CosDocument
             var streamParser = new CosParser(Data) { Position = (int)hidden.Value };
             if (streamParser.ParseIndirectObject().Value is CosStream xrefStream)
             {
-                AddXrefStreamEntries(xrefStream, thisRevision);
+                AddXrefStreamEntries(xrefStream, hybridPlaceholders);
             }
         }
 
         return (trailer, false);
     }
 
-    /// <param name="sameRevision">For a hybrid file: the entries its classic table added, which this stream replaces.</param>
-    private void AddXrefStreamEntries(CosStream stream, HashSet<int>? sameRevision = null)
+    private void AddXrefStreamEntries(CosStream stream, HashSet<int>? hybridPlaceholders = null)
     {
         var dictionary = stream.Dictionary;
         var typeName = dictionary["Type"];
@@ -441,7 +439,7 @@ internal sealed partial class CosDocument
                     continue;
                 }
 
-                if (sameRevision?.Remove(number) == true)
+                if (hybridPlaceholders?.Remove(number) == true)
                 {
                     _xref[number] = entry.Value;
                 }

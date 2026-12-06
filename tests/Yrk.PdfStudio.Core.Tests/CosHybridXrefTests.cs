@@ -5,17 +5,18 @@ namespace Yrk.PdfStudio.Core.Tests;
 
 /// <summary>
 /// B-041: a hybrid file (§7.5.8.4) lists objects both in its classic table and in the stream at /XRefStm.
-/// Within one revision the stream wins, as qpdf reads it; a newer revision still wins over both.
+/// Within one revision the table wins, as PDFium (what the user sees) and qpdf 12.4.2 read it;
+/// the stream only fills the table's free placeholders (Word files), and a newer revision wins over both.
 /// </summary>
 public sealed class CosHybridXrefTests
 {
     [Fact]
-    public void Hidden_stream_entry_wins_over_the_table_of_the_same_revision()
+    public void Table_entry_wins_over_the_hidden_stream_of_the_same_revision()
     {
         var document = CosDocument.Load(Hybrid(update: false));
 
         Assert.False(document.WasReconstructed);
-        Assert.Equal("stream", Text(document, 4));
+        Assert.Equal("table", Text(document, 4));
         Assert.Equal("only in stream", Text(document, 5));
         Assert.Equal("table", Text(document, 6));
         Assert.Single(document.GetPages());
