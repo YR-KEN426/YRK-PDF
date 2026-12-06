@@ -56,6 +56,8 @@
   - เขียนข้อความใน Info ใหม่ด้วยรหัสอักขระอื่น เช่น UTF-16 เป็น PDFDocEncoding: ต้องเทียบเป็นข้อความ ไม่ใช่ byte
   - ฟอร์มที่ Acrobat สร้างมี `/Encoding` ใน `/DR`: ถ้าไม่ได้เปลี่ยนต้องยอมรับ
   - ย้าย `/Annots` ของหน้าจาก array ในตัวไปเป็น object แยก แล้วต่อ widget ใหม่ไว้ท้าย
+- เทสต์ UI ล้มเป็นชุดด้วย "does not have a resource identified by the URI '/YrkEasyPdf;component/…'" ขึ้นกับลำดับเทสต์ (1.2.8): เทสต์ใดก็ตามที่โหลด YrkEasyPdf.dll สำเนาที่สอง (AssemblyLoadContext/LoadFrom) ทำให้ WPF จำ assembly ผิดตัวตามชื่อ ห้ามโหลดสำเนาแอปใน test host เดียวกับเทสต์ UI; ให้เรียกเมธอดตรงๆ ด้วย reflection แทน
+- ตัวอ่าน COS ต้องเห็น object เดียวกับ PDFium (ที่ผู้ใช้เห็น): ทดสอบจริงแล้ว hybrid xref ใน revision เดียวกัน PDFium และ qpdf ใช้ตาราง; xref เสียแบบที่ PDFium สร้างใหม่ COS ต้องสร้างใหม่ตาม (B-041, B-049) ตัดสินด้วยไฟล์จำลอง + PDFium/qpdf จริง ไม่ใช่จากการอ่านสเปกอย่างเดียว
 
 ## วิธีทำงานในเครื่อง
 
