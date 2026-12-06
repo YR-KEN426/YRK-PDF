@@ -46,7 +46,6 @@ public sealed partial class MainViewModel
         }
 
         if (ConfirmDocumentWrite(new(targetPath)) is not { } target) return null;
-        var replacesDocument = IsDocumentPath(targetPath);
         targetPath = target.Path;
         CommitEditsRequested?.Invoke(this, EventArgs.Empty);
         EndPlacement();
@@ -70,28 +69,27 @@ public sealed partial class MainViewModel
             try
             {
                 byte[] input;
+                byte[] openedRevision;
                 if (IsDirty)
                 {
                     var realText = CanWriteRealText;
                     var fieldLooks = BuildFieldLooks(document); // Before the fields are committed and reloaded.
                     await CommitOverlaysAsync(document, keepText: realText);
-                    byte[] savedBytes;
-                    if (document.IsEncrypted) savedBytes = await document.SaveToBytesAsync();
+                    if (document.IsEncrypted) openedRevision = await document.SaveToBytesAsync();
                     else
                     {
                         await document.SaveAsync(editsPath);
-                        savedBytes = await File.ReadAllBytesAsync(editsPath);
+                        openedRevision = await File.ReadAllBytesAsync(editsPath);
+                        File.Delete(editsPath);
                     }
-                    var saved = ApplyFieldLooks(await TrimSaveAsync(document.FilePath, savedBytes), fieldLooks);
+                    var saved = document.IsEncrypted ? openedRevision : await TrimSaveAsync(document.FilePath, openedRevision);
+                    saved = ApplyFieldLooks(saved, fieldLooks);
                     input = ApplyNewFields(ApplyLayerDefaults(ApplyTextEdits(realText ? ApplyPlacedText(saved) : saved)));
-                }
-                else if (replacesDocument && ChangedDiskFingerprint(document.FilePath) is not null)
-                {
-                    input = await document.SaveToBytesAsync(_operation.Token);
                 }
                 else
                 {
-                    input = await File.ReadAllBytesAsync(document.FilePath);
+                    input = openedRevision = await ReadOriginalDiskBytesAsync(document.FilePath, _operation.Token)
+                        ?? await document.SaveToBytesAsync(_operation.Token);
                 }
 
                 var output = await transform(document, input, _operation.Token);
@@ -101,36 +99,37 @@ public sealed partial class MainViewModel
                 }
 
                 await PdfTemporaryFiles.WriteDurableAsync(tempPath, output);
-                if (await ConfirmStagedDocumentWriteAsync(target, tempPath) is not { } staged)
+                if (await ConfirmStagedDocumentWriteAsync(target, tempPath, cancellationToken: _operation.Token) is not { } staged)
                 {
                     _password = originalPassword;
                     return null;
                 }
-                (targetPath, tempPath) = staged;
+                (target, tempPath) = staged;
+
+                reopening = true;
+                BeginDocumentReopen(); // Each overlapping operation releases only its own reopen scope.
+                if (await ReleaseAndConfirmDocumentWriteAsync(target, tempPath, readingMarksPath, openedRevision,
+                    restore, originalPassword, _operation.Token) is not { } confirmed) return null;
+                (target, tempPath) = confirmed;
             }
             catch (OperationCanceledException)
             {
-                TryDelete(tempPath);
+                _password = originalPassword;
                 StatusMessage = "Cancelled";
+                DeleteCancelledDocumentWrite(tempPath);
                 return null;
             }
             catch (Exception ex) when (ex is PdfException or IOException or UnauthorizedAccessException or CryptographicException or HttpRequestException)
             {
                 TryDelete(tempPath);
+                _password = originalPassword;
                 App.LogMessage("Document transform failed: " + ex);
                 error = TransformError(ex);
                 failure = ex;
                 StatusMessage = string.Empty;
                 return null;
             }
-            finally
-            {
-                TryDelete(editsPath);
-            }
-
-            reopening = true;
-            BeginDocumentReopen(); // Each overlapping operation releases only its own reopen scope.
-            await ReleaseDocumentAsync();
+            targetPath = target.Path;
             var savedPath = targetPath;
             try
             {
@@ -167,6 +166,7 @@ public sealed partial class MainViewModel
         }
         finally
         {
+            TryDelete(editsPath);
             if (reopening) EndDocumentReopen();
             _operation.Dispose();
             _operation = null;

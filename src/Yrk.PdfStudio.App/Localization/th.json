@@ -244,6 +244,7 @@
   "Overwrite": "บันทึกทับ",
   "\"{0}\" has changed outside YRK PDF since it was opened. Reload the latest version from disk?": "ไฟล์ \"{0}\" ถูกเปลี่ยนจากที่อื่นหลังจากเปิดไว้ โหลดฉบับล่าสุดจากดิสก์หรือไม่?",
   "\"{0}\" has changed outside YRK PDF since it was opened. Overwriting it will lose those changes.": "ไฟล์ \"{0}\" ถูกเปลี่ยนจากที่อื่นหลังจากเปิดไว้ ถ้าบันทึกทับ การเปลี่ยนแปลงนั้นจะหาย",
+  "Could not delete the temporary file: {0}": "ลบไฟล์ชั่วคราวไม่สำเร็จ: {0}",
   "The file on disk has changed. You will be asked before saving over it.": "ไฟล์บนดิสก์ถูกเปลี่ยน โปรแกรมจะถามก่อนบันทึกทับ",
   "Save a copy": "บันทึกสำเนา",
   "Save a copy (Ctrl+Shift+S)": "บันทึกสำเนา (Ctrl+Shift+S)",

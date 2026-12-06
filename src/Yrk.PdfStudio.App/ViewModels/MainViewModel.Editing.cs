@@ -891,6 +891,7 @@ public sealed partial class MainViewModel
             return false;
         }
 
+        CommitEditsRequested?.Invoke(this, EventArgs.Empty);
         if (IsDirty && !await EnsureAllowedAsync(SavePermission, "save changes to it"))
         {
             return false;
@@ -901,14 +902,7 @@ public sealed partial class MainViewModel
             return false;
         }
 
-        var confirmOpenedRevision = IsDirty && document.IsEncrypted && ChangedDiskFingerprint(document.FilePath) is not null;
-        if (IsDirty && !confirmOpenedRevision && !ConfirmPassword(SavePermission, "save changes to it").Confirmed)
-        {
-            return false;
-        }
-
         targetPath = target.Path;
-        CommitEditsRequested?.Invoke(this, EventArgs.Empty);
         EndPlacement();
         IsBusy = true;
         StatusMessage = "Saving…";
@@ -922,16 +916,22 @@ public sealed partial class MainViewModel
         {
             try
             {
-                if (confirmOpenedRevision)
+                if (IsDirty && document.IsEncrypted)
                 {
                     // The replacement may have a different password. Verify the version being saved.
                     var openedRevision = await document.SaveToBytesAsync();
                     if (!ConfirmPassword(SavePermission, "save changes to it", openedRevision: openedRevision).Confirmed)
                         return false;
                 }
-                await WriteChangesAsync(document, tempPath);
+                var openedRevisionForRetry = await WriteChangesAsync(document, tempPath);
                 if (await ConfirmStagedDocumentWriteAsync(target, tempPath) is not { } staged) return false;
-                (targetPath, tempPath) = staged;
+                (target, tempPath) = staged;
+
+                reopening = true;
+                BeginDocumentReopen();
+                if (await ReleaseAndConfirmDocumentWriteAsync(target, tempPath, readingMarksPath, openedRevisionForRetry,
+                    restore, _password) is not { } confirmed) return false;
+                (target, tempPath) = confirmed;
             }
             catch (Exception ex)
             {
@@ -941,10 +941,7 @@ public sealed partial class MainViewModel
                 return false;
             }
 
-            // From here the complete new file exists, so the user's work can no longer be lost.
-            reopening = true;
-            BeginDocumentReopen();
-            await ReleaseDocumentAsync();
+            targetPath = target.Path;
             var savedPath = targetPath;
             try
             {
@@ -988,12 +985,14 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>Writes the document with every change not saved yet to <paramref name="path"/>.</summary>
-    private async Task WriteChangesAsync(IPdfDocument document, string path)
+    /// <returns>The native revision to reopen if publication is cancelled after releasing the source.</returns>
+    private async Task<byte[]> WriteChangesAsync(IPdfDocument document, string path)
     {
         if (document.IsEncrypted)
         {
-            await PdfTemporaryFiles.WriteDurableAsync(path, await WriteChangesToBytesAsync(document));
-            return;
+            var (output, openedRevision) = await WriteProtectedChangesAsync(document);
+            await PdfTemporaryFiles.WriteDurableAsync(path, output);
+            return openedRevision;
         }
 
         var realText = CanWriteRealText;
@@ -1004,7 +1003,8 @@ public sealed partial class MainViewModel
 
         // PDFium writes every object it has loaded, changed or not (about 1 MB more per save of a filled
         // form); only the objects that really changed are kept.
-        var saved = await TrimSaveAsync(document.FilePath, await File.ReadAllBytesAsync(path));
+        var openedRevisionForRetry = await File.ReadAllBytesAsync(path);
+        var saved = await TrimSaveAsync(document.FilePath, openedRevisionForRetry);
         if (HasTextEdits || _layerDefaultsChanged || _newFields.Count > 0 || _fieldChanges.Count > 0 || (realText && HasPlacedText) || fieldLooks.Count > 0)
         {
             // Text edits, added text, field looks and layer defaults work on the file itself (PDFium cannot shape Thai).
@@ -1013,19 +1013,24 @@ public sealed partial class MainViewModel
         }
 
         await PdfTemporaryFiles.WriteDurableAsync(path, saved);
+        return openedRevisionForRetry;
     }
 
+    private async Task<byte[]> WriteChangesToBytesAsync(IPdfDocument document) =>
+        (await WriteProtectedChangesAsync(document)).Output;
+
     // The same pipeline as the file path, with no intermediate writes for protected documents.
-    private async Task<byte[]> WriteChangesToBytesAsync(IPdfDocument document)
+    private async Task<(byte[] Output, byte[] OpenedRevision)> WriteProtectedChangesAsync(IPdfDocument document)
     {
         var realText = CanWriteRealText;
         var fieldLooks = BuildFieldLooks(document);
         await CommitOverlaysAsync(document, keepText: realText);
         fieldLooks = await PurgeDeletedCommentsAsync(document, fieldLooks);
-        var saved = await TrimSaveAsync(document.FilePath, await document.SaveToBytesAsync());
+        var openedRevision = await document.SaveToBytesAsync();
+        var saved = openedRevision; // The incremental trimmer leaves encrypted revisions intact.
         if (HasTextEdits || _layerDefaultsChanged || _newFields.Count > 0 || _fieldChanges.Count > 0 || (realText && HasPlacedText) || fieldLooks.Count > 0)
             saved = ApplyNewFields(ApplyLayerDefaults(ApplyTextEdits(ApplyPlacedText(ApplyFieldLooks(saved, fieldLooks)))));
-        return saved;
+        return (saved, openedRevision);
     }
 
     /// <summary>Makes the new form fields real now, so they can be filled before saving (see <see cref="ApplyNowAsync"/>).</summary>
@@ -1042,14 +1047,15 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>The saved bytes with PDFium's unchanged objects left out; the bytes as they are if that is not possible.</summary>
-    private static async Task<byte[]> TrimSaveAsync(string originalPath, byte[] saved)
+    private async Task<byte[]> TrimSaveAsync(string originalPath, byte[] saved)
     {
         try
         {
-            var original = await File.ReadAllBytesAsync(originalPath);
-            return await Task.Run(() => PdfFiles.TrimIncrementalSave(original, saved));
+            return await ReadOriginalDiskBytesAsync(originalPath) is { } original
+                ? await Task.Run(() => PdfFiles.TrimIncrementalSave(original, saved))
+                : saved;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or PdfException)
+        catch (PdfException)
         {
             return saved;
         }

@@ -1,5 +1,7 @@
 using System.IO;
+using System.Windows;
 using Yrk.PdfStudio.App.Services;
+using Yrk.PdfStudio.Core.Pdf.Pdfium;
 
 namespace Yrk.PdfStudio.App.ViewModels;
 
@@ -32,10 +34,47 @@ public sealed partial class MainViewModel
     private bool IsDocumentPath(string path) => _convertedFrom is null
         && _document is { } document && RecentFiles.SameFile(document.FilePath, path);
 
-    private DiskFingerprint? ChangedDiskFingerprint(string path, DiskFingerprint? approved = null) =>
+    private DiskFingerprint? ChangedDiskFingerprint(string path) =>
         IsDocumentPath(path) && _diskFingerprint is { } opened
-        && DiskFingerprint.Read(path) is { } current && current != opened && current != approved
+        && DiskFingerprint.Read(path) is { } current && current != opened
             ? current : null;
+
+    private async Task<byte[]?> ReadOriginalDiskBytesAsync(string path, CancellationToken cancellationToken = default)
+    {
+        if (_diskFingerprint is not { } opened)
+        {
+            // No disk version was recorded when it was opened: read the file as it is, as before B-040.
+            try
+            {
+                return await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return null;
+            }
+        }
+        if (DiskFingerprint.Read(path) != opened) return null;
+
+        try
+        {
+            var bytes = await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false);
+            return DiskFingerprint.Read(path) == opened ? bytes : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    private bool AnyOpenTabHasOlderVersion(string path, DiskFingerprint current)
+    {
+        bool HasOlderVersion(MainViewModel tab) =>
+            tab.IsDocumentPath(path) && tab._diskFingerprint is { } opened && current != opened;
+
+        return HasOlderVersion(this)
+            || (Application.Current is { } app && app.Dispatcher.CheckAccess()
+                && app.Windows.OfType<MainWindow>().Any(window => window.Tabs.Any(HasOlderVersion)));
+    }
 
     internal async Task RefreshOpenFileAsync(string path, bool fromRecent, bool reportError)
     {
@@ -54,61 +93,136 @@ public sealed partial class MainViewModel
         }
     }
 
-    private readonly record struct DocumentWriteTarget(string Path, DiskFingerprint? Approved = null);
+    private readonly record struct DocumentWriteTarget(string Path, DiskFingerprint? Version = null);
 
     /// <summary>Checks a proposed overwrite and returns the selected destination, or null when cancelled.</summary>
-    private DocumentWriteTarget? ConfirmDocumentWrite(DocumentWriteTarget target)
+    private DocumentWriteTarget? ConfirmDocumentWrite(DocumentWriteTarget target, bool recheck = false,
+        string? releasedSourcePath = null)
     {
-        var path = target.Path;
-        if (ChangedDiskFingerprint(path, target.Approved) is not { } current) return target;
-
-        switch (_dialogs.AskExternalFileSave(Path.GetFileName(path)))
+        while (true)
         {
-            case ExternalFileSaveChoice.Overwrite:
+            var path = target.Path;
+            if (DiskFingerprint.Read(path) is not { } current) return new(path);
+            if (recheck ? current == target.Version : !AnyOpenTabHasOlderVersion(path, current))
                 return new(path, current);
-            case ExternalFileSaveChoice.SaveAs:
-                while (_dialogs.PickSavePdfFile(path) is { } copy)
-                {
-                    if (!IsDocumentPath(copy)) return new(copy);
-                    _dialogs.ShowError(ErrorCatalog.PageOutputName);
-                }
-                break;
+
+            var choice = _dialogs.AskExternalFileSave(Path.GetFileName(path));
+            if (choice == ExternalFileSaveChoice.Overwrite)
+            {
+                target = new(path, current);
+                recheck = true;
+                continue;
+            }
+            if (choice != ExternalFileSaveChoice.SaveAs) return null;
+
+            string? copy;
+            while ((copy = _dialogs.PickSavePdfFile(path)) is not null)
+            {
+                if (!RecentFiles.SameFile(path, copy) && !IsDocumentPath(copy)
+                    && (releasedSourcePath is null || !RecentFiles.SameFile(releasedSourcePath, copy)))
+                    break;
+
+                _dialogs.ShowError(ErrorCatalog.PageOutputName);
+            }
+            if (copy is null) return null;
+            target = new(copy);
+            recheck = false;
         }
+    }
+
+    // Recheck after staging and again after releasing the source, carrying the last observed version.
+    private async Task<(DocumentWriteTarget Target, string TempPath)?> ConfirmStagedDocumentWriteAsync(
+        DocumentWriteTarget target, string tempPath, string? releasedSourcePath = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            while (!cancellationToken.IsCancellationRequested
+                && ConfirmDocumentWrite(target, recheck: true, releasedSourcePath) is { } confirmed
+                && !cancellationToken.IsCancellationRequested)
+            {
+                var folder = Path.GetDirectoryName(Path.GetFullPath(confirmed.Path))!;
+                if (RecentFiles.SameFile(folder, Path.GetDirectoryName(tempPath)!)) return (confirmed, tempPath);
+
+                tempPath = await RelocateStagedDocumentAsync(tempPath, folder);
+                target = confirmed;
+            }
+        }
+        catch
+        {
+            TryDelete(tempPath);
+            throw;
+        }
+        if (cancellationToken.IsCancellationRequested) StatusMessage = "Cancelled";
+        DeleteCancelledDocumentWrite(tempPath);
         return null;
     }
 
-    // Recheck after writing the temp file. The same approved version needs no second prompt.
-    private async Task<(string TargetPath, string TempPath)?> ConfirmStagedDocumentWriteAsync(
-        DocumentWriteTarget target, string tempPath)
+    private static async Task<string> RelocateStagedDocumentAsync(string tempPath, string folder)
     {
-        if (ConfirmDocumentWrite(target) is not { } confirmed)
-        {
-            TryDelete(tempPath);
-            return null;
-        }
-        if (confirmed.Path == target.Path) return (target.Path, tempPath);
-
-        var folder = Path.GetDirectoryName(Path.GetFullPath(confirmed.Path))!;
-        if (RecentFiles.SameFile(folder, Path.GetDirectoryName(tempPath)!)) return (confirmed.Path, tempPath);
-
         // A different volume still needs a complete temporary file beside the new destination.
         var relocated = Path.Combine(folder, $"~{Guid.NewGuid():N}{Path.GetExtension(tempPath)}");
         var ownsRelocated = false;
         try
         {
-            await using var source = File.OpenRead(tempPath);
-            await using var output = new FileStream(relocated, FileMode.CreateNew, FileAccess.Write, FileShare.None, 64 * 1024, useAsync: true);
-            ownsRelocated = true;
-            await source.CopyToAsync(output);
-            output.Flush(flushToDisk: true);
+            await using (var source = File.OpenRead(tempPath))
+            await using (var output = new FileStream(relocated, FileMode.CreateNew, FileAccess.Write, FileShare.None, 64 * 1024, useAsync: true))
+            {
+                ownsRelocated = true;
+                await source.CopyToAsync(output);
+                output.Flush(flushToDisk: true);
+            }
+            File.Delete(tempPath);
         }
         catch
         {
             if (ownsRelocated) TryDelete(relocated);
             throw;
         }
-        TryDelete(tempPath);
-        return (confirmed.Path, relocated);
+        return relocated;
+    }
+
+    private async Task<(DocumentWriteTarget Target, string TempPath)?> ReleaseAndConfirmDocumentWriteAsync(
+        DocumentWriteTarget target, string tempPath, string sourcePath, byte[] openedRevision,
+        ViewState restore, string? originalPassword, CancellationToken cancellationToken = default)
+    {
+        var fingerprint = _diskFingerprint;
+        var convertedFrom = _convertedFrom;
+        var keepVersions = _keepVersions;
+        (DocumentWriteTarget Target, string TempPath)? confirmed = null;
+        try
+        {
+            _keepVersions = true;
+            await ReleaseDocumentAsync();
+            confirmed = await ConfirmStagedDocumentWriteAsync(target, tempPath,
+                convertedFrom is null ? sourcePath : null, cancellationToken);
+            return confirmed;
+        }
+        finally
+        {
+            _keepVersions = keepVersions;
+            if (confirmed is null && _document is null)
+            {
+                // A late cancellation must keep the open revision and its unsaved edits in the tab.
+                _password = originalPassword;
+                var reopened = await _engine.OpenBytesAsync(openedRevision, sourcePath, originalPassword, CancellationToken.None); // Restoring the work must finish.
+                _diskFingerprint = fingerprint;
+                _convertedFrom = convertedFrom;
+                LoadDocument(reopened, restore);
+            }
+        }
+    }
+
+    private void DeleteCancelledDocumentWrite(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            StatusMessage = Loc.F("Could not delete the temporary file: {0}", path);
+        }
     }
 
     // Save and transforms reopen their output. Writers that leave the document open refresh it here.

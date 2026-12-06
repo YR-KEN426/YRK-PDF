@@ -1,6 +1,7 @@
 using Yrk.PdfStudio.App;
 using Yrk.PdfStudio.App.Localization;
 using Yrk.PdfStudio.App.Services;
+using Yrk.PdfStudio.App.ViewModels;
 using Yrk.PdfStudio.Core.Pdf;
 using Yrk.PdfStudio.Core.Pdf.Security;
 using Yrk.PdfStudio.Testing;
@@ -140,6 +141,237 @@ public sealed class AppDiskVersionTests
         Assert.Equal(842, Assert.Single(saved.PageSizes).Width);
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task A_conflicting_restricted_save_requires_the_original_owner_password(bool replaceBeforeEdit, bool unlock)
+    {
+        await using var app = new AppTestHarness();
+        var path = app.CreatePdf();
+        const PdfPermissions permissions = PdfPermissions.Assemble | PdfPermissions.Copy;
+        File.WriteAllBytes(path, PdfSecurity.Protect(File.ReadAllBytes(path), new("user", "owner", permissions)));
+        app.Dialogs.Answer(nameof(IDialogService.PromptPassword), "user");
+        Assert.True(await app.OpenAsync(path));
+        var external = replaceBeforeEdit ? ReplaceFromOutside(app, path) : null;
+        app.Dialogs.Answer(nameof(IDialogService.ConfirmPassword), "user");
+        await app.RotateAsync();
+        external ??= ReplaceFromOutside(app, path);
+        app.Dialogs.Answer(ConflictPrompt, ExternalFileSaveChoice.Overwrite);
+        app.Dialogs.Answer(nameof(IDialogService.AskOwnerPassword), "user", unlock ? "owner" : null);
+
+        await app.Model.SaveCommand.ExecuteAsync(null);
+
+        Assert.Single(app.Dialogs.Named(ConflictPrompt));
+        Assert.Single(app.Dialogs.Named(nameof(IDialogService.ConfirmPassword)));
+        var prompts = app.Dialogs.Named(nameof(IDialogService.AskOwnerPassword));
+        Assert.Equal(2, prompts.Length);
+        Assert.Equal(false, prompts[0].Arguments[2]);
+        Assert.Equal(true, prompts[1].Arguments[2]);
+        Assert.Empty(app.Dialogs.Named(nameof(IDialogService.ShowError)));
+        if (!unlock)
+        {
+            Assert.True(app.Model.IsDirty);
+            Assert.Equal(external, File.ReadAllBytes(path));
+            return;
+        }
+
+        Assert.False(app.Model.IsDirty);
+        await Assert.ThrowsAsync<PdfPasswordRequiredException>(() => app.Engine.OpenAsync(path));
+        await using var user = await app.Engine.OpenAsync(path, "user");
+        Assert.True(user.IsEncrypted);
+        Assert.Equal(permissions, user.Permissions);
+        Assert.Equal(842, Assert.Single(user.PageSizes).Width);
+        await using var owner = await app.Engine.OpenAsync(path, "owner");
+        Assert.Equal(PdfPermissions.All, owner.Permissions);
+    }
+
+    [Theory]
+    [InlineData("save", ExternalFileSaveChoice.Cancel)]
+    [InlineData("save", ExternalFileSaveChoice.SaveAs)]
+    [InlineData("save", ExternalFileSaveChoice.Overwrite)]
+    [InlineData("combine", ExternalFileSaveChoice.Cancel)]
+    [InlineData("combine", ExternalFileSaveChoice.SaveAs)]
+    [InlineData("combine", ExternalFileSaveChoice.Overwrite)]
+    [InlineData("archive", ExternalFileSaveChoice.Cancel)]
+    [InlineData("archive", ExternalFileSaveChoice.SaveAs)]
+    [InlineData("archive", ExternalFileSaveChoice.Overwrite)]
+    public void Writes_from_another_tab_respect_the_conflict_choice(string writer, ExternalFileSaveChoice choice)
+    {
+        Sta.Run(() =>
+        {
+            using var wpf = new WpfTestApp(Loc.English);
+            var first = new AppTestHarness();
+            var second = new AppTestHarness();
+            MainWindow? window = null;
+            try
+            {
+                var target = first.CreatePdf();
+                var source = second.CreatePdf();
+                // Load the pages before attaching WPF bindings in the unshown window.
+                WpfTestApp.Await(first.OpenAsync(target));
+                WpfTestApp.Await(second.OpenAsync(source));
+                Assert.True(first.Model.HasDocument);
+                Assert.True(second.Model.HasDocument);
+                window = new MainWindow(first.Model, () => second.Model);
+                window.Tabs.Add(second.Model);
+                WpfTestApp.Await(window.OpenInTabAsync(source));
+                Assert.Equal(2, window.Tabs.Count);
+                Assert.Same(second.Model, window.DataContext);
+                var external = ReplaceFromOutside(first, target);
+                var copy = second.PathFor("copy.pdf");
+                second.Dialogs.Answer(ConflictPrompt, choice);
+                second.Dialogs.Answer(nameof(IDialogService.PickSavePdfFile),
+                    Path.Combine(first.Folder, ".", Path.GetFileName(target)));
+                if (choice == ExternalFileSaveChoice.SaveAs)
+                    second.Dialogs.Answer(nameof(IDialogService.PickSavePdfFile), copy);
+
+                switch (writer)
+                {
+                    case "save":
+                        WpfTestApp.Await(second.Model.SaveAsCommand.ExecuteAsync(null));
+                        break;
+                    case "combine":
+                        var input = TestPdfFactory.CreateReportPdf(second.PathFor("input.pdf"));
+                        second.Dialogs.Answer(nameof(IDialogService.AskCombine), (object)new[] { input });
+                        first.Dialogs.Answer(nameof(IDialogService.AskYesNo), false);
+                        WpfTestApp.Await(second.Model.CombineFilesCommand.ExecuteAsync(null));
+                        break;
+                    case "archive":
+                        WpfTestApp.Await(second.Model.SaveAsPdfACommand.ExecuteAsync(null));
+                        break;
+                }
+
+                Assert.Equal(Path.GetFileName(target), Assert.Single(second.Dialogs.Named(ConflictPrompt)).Arguments[0]);
+                Assert.Empty(second.Dialogs.Named(nameof(IDialogService.ShowError)));
+                if (choice != ExternalFileSaveChoice.Overwrite) Assert.Equal(external, File.ReadAllBytes(target));
+                Assert.Equal(choice == ExternalFileSaveChoice.SaveAs, File.Exists(copy));
+                if (choice != ExternalFileSaveChoice.Cancel)
+                {
+                    var saved = choice == ExternalFileSaveChoice.SaveAs ? copy : target;
+                    WpfTestApp.Await(AssertReportAsync(second, saved));
+                }
+            }
+            finally
+            {
+                window?.Close();
+                WpfTestApp.Await(second.DisposeAsync().AsTask());
+                WpfTestApp.Await(first.DisposeAsync().AsTask());
+            }
+            return true;
+        });
+    }
+
+    [Theory]
+    [InlineData(false, ExternalFileSaveChoice.Cancel)]
+    [InlineData(true, ExternalFileSaveChoice.Cancel)]
+    [InlineData(false, ExternalFileSaveChoice.Overwrite)]
+    [InlineData(true, ExternalFileSaveChoice.Overwrite)]
+    [InlineData(false, ExternalFileSaveChoice.SaveAs)]
+    [InlineData(true, ExternalFileSaveChoice.SaveAs)]
+    public async Task A_second_external_version_during_release_requires_a_new_choice(bool transform, ExternalFileSaveChoice choice)
+    {
+        await using var app = new AppTestHarness();
+        var path = app.CreatePdf();
+        Assert.True(await app.OpenAsync(path));
+        await app.RotateAsync();
+        ReplaceFromOutside(app, path);
+        byte[]? lateVersion = null;
+        void ChangeWhileReleasing(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+        {
+            if (args.PropertyName != nameof(MainViewModel.HasDocument) || app.Model.HasDocument) return;
+            app.Model.PropertyChanged -= ChangeWhileReleasing;
+            lateVersion = ReplaceFromOutside(app, path);
+        }
+        app.Model.PropertyChanged += ChangeWhileReleasing;
+        var copy = Path.Combine(Directory.CreateDirectory(app.PathFor("copies")).FullName, "late.pdf");
+        app.Dialogs.Answer(ConflictPrompt, ExternalFileSaveChoice.Overwrite, choice);
+        if (choice == ExternalFileSaveChoice.SaveAs)
+            app.Dialogs.Answer(nameof(IDialogService.PickSavePdfFile), copy);
+
+        if (transform) await app.TransformToAsync(path);
+        else await app.Model.SaveCommand.ExecuteAsync(null);
+
+        Assert.NotNull(lateVersion);
+        Assert.Equal(2, app.Dialogs.Named(ConflictPrompt).Length);
+        Assert.True(app.Model.HasDocument);
+        Assert.Equal(choice == ExternalFileSaveChoice.Cancel, app.Model.IsDirty);
+        Assert.Equal(842, Assert.Single(app.Model.Pages).WidthPoints);
+        Assert.Empty(app.Dialogs.Named(nameof(IDialogService.ShowError)));
+        Assert.Empty(Directory.GetFiles(app.Folder, "*.yrk-*", SearchOption.AllDirectories));
+        if (choice != ExternalFileSaveChoice.Overwrite) Assert.Equal(lateVersion, File.ReadAllBytes(path));
+        if (choice != ExternalFileSaveChoice.Cancel)
+            await AssertSavedEditsAsync(app, choice == ExternalFileSaveChoice.SaveAs ? copy : path);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void Cancelling_a_staged_write_reports_a_locked_temporary_file_in_Thai(bool transform, bool cancelOperation)
+    {
+        Sta.Run(() =>
+        {
+            using var wpf = new WpfTestApp(Loc.Thai);
+            var app = new AppTestHarness();
+            FileStream? locked = null;
+            try
+            {
+                var path = app.CreatePdf();
+                WpfTestApp.Await(app.OpenAsync(path));
+                Assert.True(app.Model.HasDocument);
+                WpfTestApp.Await(app.RotateAsync());
+                byte[]? external = null;
+                void LockTemporaryFile()
+                {
+                    var pattern = transform ? "*.yrk-writing" : "*.yrk-saving";
+                    var tempPath = Assert.Single(Directory.GetFiles(app.Folder, pattern));
+                    locked = File.Open(tempPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+                }
+
+                app.Model.PropertyChanged += (_, args) =>
+                {
+                    if (args.PropertyName != nameof(MainViewModel.HasDocument) || app.Model.HasDocument || external is not null)
+                        return;
+
+                    external = ReplaceFromOutside(app, path);
+                    if (cancelOperation)
+                    {
+                        LockTemporaryFile();
+                        app.Model.CancelOperationCommand.Execute(null);
+                    }
+                };
+                if (!cancelOperation)
+                {
+                    app.Dialogs.Answer(ConflictPrompt, new Func<object?[], object?>(_ =>
+                    {
+                        LockTemporaryFile();
+                        return ExternalFileSaveChoice.Cancel;
+                    }));
+                }
+
+                if (transform) WpfTestApp.Await(app.TransformToAsync(path));
+                else WpfTestApp.Await(app.Model.SaveCommand.ExecuteAsync(null));
+
+                Assert.NotNull(locked);
+                Assert.Equal($"ลบไฟล์ชั่วคราวไม่สำเร็จ: {locked.Name}", app.Model.StatusMessage);
+                Assert.True(File.Exists(locked.Name));
+                Assert.Equal(external, File.ReadAllBytes(path));
+                Assert.Equal(path, app.Model.DocumentPath);
+                Assert.True(app.Model.IsDirty);
+                Assert.Equal(cancelOperation ? 0 : 1, app.Dialogs.Named(ConflictPrompt).Length);
+                Assert.Empty(app.Dialogs.Named(nameof(IDialogService.ShowError)));
+            }
+            finally
+            {
+                locked?.Dispose();
+                WpfTestApp.Await(app.DisposeAsync().AsTask());
+            }
+            return true;
+        });
+    }
+
     [Fact]
     public async Task A_transform_rechecks_before_replacement_and_can_save_to_a_different_folder()
     {
@@ -266,7 +498,7 @@ public sealed class AppDiskVersionTests
         var external = encoding.GetBytes(File.ReadAllText(externalPath, encoding)
             .Replace("/MediaBox [0 0 595 842]", "/MediaBox [0 0 600 800]", StringComparison.Ordinal));
         // PDFium shares deletion but holds a read handle on the original bytes.
-        File.Move(path, app.PathFor("previous.pdf"));
+        File.Move(path, app.PathFor($"previous-{Guid.NewGuid():N}.pdf"));
         File.WriteAllBytes(path, external);
         File.SetLastWriteTimeUtc(path, lastWrite.AddMinutes(1));
         return external;
@@ -276,6 +508,12 @@ public sealed class AppDiskVersionTests
     {
         await using var saved = await app.Engine.OpenAsync(path);
         Assert.Equal(842, Assert.Single(saved.PageSizes).Width);
+        Assert.Contains("Monthly report", await saved.GetPageTextAsync(0));
+    }
+
+    private static async Task AssertReportAsync(AppTestHarness app, string path)
+    {
+        await using var saved = await app.Engine.OpenAsync(path);
         Assert.Contains("Monthly report", await saved.GetPageTextAsync(0));
     }
 }

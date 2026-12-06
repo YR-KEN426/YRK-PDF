@@ -146,9 +146,12 @@ public sealed partial class MainViewModel
         byte[] bytes;
         try
         {
-            bytes = openedRevision ?? File.ReadAllBytes(document.FilePath);
+            // These edit prompts are synchronous. Both reads complete independently of the UI dispatcher.
+            bytes = openedRevision
+                ?? ReadOriginalDiskBytesAsync(document.FilePath).GetAwaiter().GetResult()
+                ?? document.SaveToBytesAsync().GetAwaiter().GetResult();
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or PdfException)
         {
             _dialogs.ShowError(ErrorCatalog.SecurityRead, ex);
             return (false, null);
@@ -205,41 +208,28 @@ public sealed partial class MainViewModel
         {
             try
             {
-                if (!reopenAsOwner)
+                // The backing stream belongs to the open revision even if its path was replaced.
+                if (!await document.CheckSnapshotOwnerAsync(password))
                 {
-                    // A Snapshot authorizes just this output and keeps the current pages and their redaction marks.
-                    if (await document.CheckSnapshotOwnerAsync(password)) return ReferenceEquals(_document, document);
                     failed = true;
                     continue;
                 }
 
-                await using (var check = await _engine.OpenAsync(document.FilePath, password))
-                {
-                    if (check.Permissions != PdfPermissions.All)
-                    {
-                        failed = true; // It opens the file, but it is not the owner password.
-                        continue;
-                    }
-                }
+                if (!ReferenceEquals(_document, document)) return false;
+                if (!reopenAsOwner) return true;
 
-                // Page changes made in memory (turned, moved or deleted pages) exist only in the open document:
-                // a copy carries them into the document reopened with the owner password.
-                var copy = _workingCopy;
-                byte[]? copyBytes = null;
-                if (_documentModified)
-                {
-                    copyBytes = await document.SaveToBytesAsync();
-                    copy = null;
-                }
-
+                var openedRevision = await document.SaveToBytesAsync();
+                if (!ReferenceEquals(_document, document)) return false;
+                var modified = _documentModified;
                 var keepVersions = _keepVersions;
                 _keepVersions = true;
                 try
                 {
-                    if (!await OpenDocumentAsync(document.FilePath, password, CaptureViewState(), keepEdits: true, copyPath: copy, copyBytes: copyBytes) && copy is not null && copy != _workingCopy)
-                    {
-                        TryDelete(copy);
-                    }
+                    if (!await OpenDocumentAsync(document.FilePath, password, CaptureViewState(), keepEdits: true, copyBytes: openedRevision))
+                        return false;
+
+                    _documentModified = modified;
+                    OnEditsChanged();
                 }
                 finally { _keepVersions = keepVersions; }
 
