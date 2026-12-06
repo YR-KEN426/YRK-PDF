@@ -1,5 +1,4 @@
 using System.Reflection;
-using System.Runtime.Loader;
 using System.Security.Principal;
 using Yrk.PdfStudio.App.Services;
 using Yrk.PdfStudio.App.Views;
@@ -36,18 +35,11 @@ public sealed class UserDataLocationTests
         static string InstanceId(string? root)
         {
             Environment.SetEnvironmentVariable(UserDataLocation.EnvironmentVariable, root);
-            // Simulate fresh startup without launching the app or acquiring the live app's mutex.
-            var context = new AssemblyLoadContext("Single-instance name test", isCollectible: true);
-            try
-            {
-                var app = context.LoadFromAssemblyPath(typeof(SingleInstance).Assembly.Location);
-                var type = app.GetType(typeof(SingleInstance).FullName!, throwOnError: true)!;
-                return Assert.IsType<string>(type.GetField("Id", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null));
-            }
-            finally
-            {
-                context.Unload();
-            }
+            // The name the app computes at startup, without launching it or acquiring the live app's mutex.
+            // Never load a second copy of the app assembly here: WPF caches "YrkEasyPdf" by name, and a copy
+            // seen by a UI test running in parallel breaks every later XAML load in the test host.
+            var method = typeof(SingleInstance).GetMethod("InstanceId", BindingFlags.NonPublic | BindingFlags.Static)!;
+            return Assert.IsType<string>(method.Invoke(null, null));
         }
     }
 

@@ -117,12 +117,12 @@
 - [x] ขั้น 0 บันทึกแผน
 - [x] ขั้น 1 Snapshot (เทสต์ 4127+ ผ่าน, analyzers 0, คำแปล 57; ภาพแถบลอยดูตอน UiDriver ขั้น 5, วางใน LINE/Word/Paint จริงให้ Ken ลองขั้น 6)
 - [ ] ขั้น 2 บั๊กที่รู้แล้ว
-  - [x] 2a B-047 ฟอนต์/ขนาดแก้ข้อความ (เทสต์ 4140 ผ่าน, analyzers 0; Ken ยืนยันไฟล์ Word จริงขั้น 6; หมายเหตุ: รอบแรก ImportRestartTests ล้ม — สาเหตุคือ build อื่นเขียน YrkEasyPdf.dll ทับใน OutDir เดียวกันระหว่างรันเทสต์ (ข้อความ "does not have a resource identified by the URI mainwindow.xaml") ไม่ใช่เทสต์ไม่เสถียร; ห้ามรันเทสต์กับ OutDir ที่ Codex กำลัง build)
+  - [x] 2a B-047 ฟอนต์/ขนาดแก้ข้อความ (เทสต์ 4140 ผ่าน, analyzers 0; Ken ยืนยันไฟล์ Word จริงขั้น 6; หมายเหตุ: ImportRestartTests และเทสต์ UI อื่นล้มเป็นครั้งคราวด้วย "does not have a resource identified by the URI" — สาเหตุจริงคือ UserDataLocationTests โหลด YrkEasyPdf.dll สำเนาที่สองใน AssemblyLoadContext แล้ว WPF จำ assembly ผิดตัวตามชื่อ ขึ้นกับลำดับเทสต์ (ยืนยันว่าเกิดที่ HEAD ก่อน 2f ด้วย); แก้แล้วให้เรียก InstanceId ตรงๆ)
   - [x] 2b B-040 ไฟล์ถูกแก้บนดิสก์
   - [x] 2c B-041 hybrid xref (ย้อนกลับ: qpdf+PDFium ใช้ตาราง)
   - [x] 2d B-046 กรอบแก้ข้อความค้าง
   - [x] 2e ข้อความ EN "copies"
-  - [ ] 2f B-048 จุดที่ B-040 ยังหลุด จากการตรวจของ Codex
+  - [x] 2f B-048 จุดที่ B-040 ยังหลุด จากการตรวจของ Codex
 - [ ] ขั้น 3 งานค้าง
   - [x] 3a Schematron
   - [x] 3b ความเสี่ยงที่รับไว้ 2 ข้อ (รับไว้ถาวร เหตุผลใน PROJECT_NOTES "การตัดสินใจเรื่องโครงสร้าง")
@@ -148,8 +148,3 @@
 - ตรวจ interop ซ้ำ: ตั้ง `$env:YRK_CORPUS_KEEP_DIR` (path เต็ม) รันเทสต์ `CorpusFunctionRoundTripTests|ETaxTests` แล้ว `check-interop.ps1 -PdfDir <โฟลเดอร์>`; สคีมา ETDA อยู่ `C:\Users\Public\etda-etax-schema`
 - worktree `keen-ellis` (เอกสาร Web Lite) ยังไม่ merge ห้ามลบ
 
-## ส่งต่อ (2026-12-06 เช้า, Ken ปิดเครื่อง)
-- ทำแล้ว: ขั้น 0, 1, 2a–2e, 3a–3e (2c ย้อนกลับเพราะ qpdf+PDFium ใช้ตาราง, B-041 ไม่ใช่บั๊ก)
-- ค้าง: **2f B-048** — Codex (gpt-6.2-sol · high) ถูกหยุดกลางงาน งานบางส่วนยังไม่ commit อยู่ใน working tree (DiskVersion, Editing, Security, Transforms, th.json, AppDiskVersionTests) สำเนาไว้ที่ `.tmp/step2f-partial.patch`, คำสั่งงานที่ `.tmp/step2f-prompt.md`
-- คำสั่งถัดไป: ส่ง `.tmp/step2f-prompt.md` ให้ Codex อีกครั้ง โดยบอกว่ามีงานบางส่วนอยู่แล้วใน working tree ให้ตรวจและทำต่อให้ครบ 4 ข้อ; จากนั้น Claude อ่าน diff ทุกบรรทัด (เขียนทับไฟล์ผู้ใช้/การเข้ารหัส) รันเทสต์ทั้งชุด + analyzers แล้ว commit
-- ข้อควรระวัง: Codex ใช้ OutDir `.tmp/codexA` เท่านั้น อย่ารันเทสต์ใน OutDir เดียวกันพร้อมกัน
