@@ -11,12 +11,14 @@ namespace Yrk.PdfStudio.Core.Pdf.Cos;
 internal sealed partial class CosDocument
 {
     private const int MaxXrefSections = 1000;
+    private const int PdfiumMaxXrefStreamSize = 24 * 1024 * 1024 + 1;
     private const int MaxPageTreeDepth = 64;
 
     private readonly Dictionary<int, XrefEntry> _xref = [];
     private readonly Dictionary<CosObjectId, CosObject> _cache = [];
     private readonly Dictionary<int, IReadOnlyList<(int Number, CosObject Value)>> _objectStreams = [];
     private Dictionary<int, int>? _scannedOffsets;
+    private bool _skippedIncompleteXrefRange;
     private bool _rejectCustomStreamEncryption;
 
     private CosDocument(byte[] data) => Data = data;
@@ -65,7 +67,12 @@ internal sealed partial class CosDocument
         try
         {
             document.ReadXref();
-            _ = document.Catalog;
+            var catalog = document.Catalog;
+            // PDFium also recovers if the surviving entries cannot resolve the page tree root.
+            if (document._skippedIncompleteXrefRange && document.Resolve(catalog["Pages"]) is not CosDictionary)
+            {
+                throw new PdfException("The cross-reference data could not resolve the page tree.");
+            }
         }
         catch (PdfException ex) when (ex is not PdfCompressionUnsupportedException)
         {
@@ -244,8 +251,9 @@ internal sealed partial class CosDocument
         var offset = StartXref;
         var seen = new HashSet<long>();
         var first = true;
-        while (offset > 0 && seen.Add(offset) && seen.Count <= MaxXrefSections)
+        while (offset > 0 && seen.Count < MaxXrefSections)
         {
+            seen.Add(offset);
             var (trailer, isStream) = ReadXrefSection(offset);
             if (first)
             {
@@ -258,6 +266,11 @@ internal sealed partial class CosDocument
             if (offset < 0 || offset >= Data.Length)
             {
                 throw new PdfException("Invalid /Prev offset.");
+            }
+
+            if (seen.Contains(offset))
+            {
+                throw new PdfException("Circular /Prev chain.");
             }
         }
 
@@ -355,10 +368,12 @@ internal sealed partial class CosDocument
             }
 
             var streamParser = new CosParser(Data) { Position = (int)hidden.Value };
-            if (streamParser.ParseIndirectObject().Value is CosStream xrefStream)
+            if (streamParser.ParseIndirectObject().Value is not CosStream xrefStream)
             {
-                AddXrefStreamEntries(xrefStream, hybridPlaceholders);
+                throw new PdfException("Invalid /XRefStm target.");
             }
+
+            AddXrefStreamEntries(xrefStream, hybridPlaceholders);
         }
 
         return (trailer, false);
@@ -419,7 +434,18 @@ internal sealed partial class CosDocument
                 throw new PdfException("Invalid cross-reference stream entry count.");
             }
 
-            count = Math.Min(count, available);
+            if (count > available)
+            {
+                if (size > PdfiumMaxXrefStreamSize)
+                {
+                    throw new PdfException("Oversized cross-reference stream.");
+                }
+
+                // Like PDFium, skip the entire incomplete range without consuming any rows.
+                _skippedIncompleteXrefRange = true;
+                continue;
+            }
+
             for (long i = 0; i < count; i++)
             {
                 var type = widths[0] == 0 ? 1 : Field(widths[0]);
@@ -611,6 +637,7 @@ internal sealed partial class CosDocument
         WasReconstructed = true;
         _xref.Clear();
         _cache.Clear();
+        _objectStreams.Clear();
         _scannedOffsets = ScanObjects();
         foreach (var (number, offset) in _scannedOffsets)
         {

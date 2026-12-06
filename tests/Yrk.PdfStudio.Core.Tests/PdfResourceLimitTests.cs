@@ -247,7 +247,8 @@ public sealed class PdfResourceLimitTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Short_xref_stream_keeps_its_real_xref_without_reconstruction(bool useIndex)
+    // B-049: PDFium rejects the oversized /Size and rebuilds; COS follows it and still finds the same objects.
+    public void Short_oversized_xref_stream_rebuilds_like_Pdfium(bool useIndex)
     {
         var source = Pdf();
         var original = CosDocument.Load(source);
@@ -274,8 +275,7 @@ public sealed class PdfResourceLimitTests
 
         var timer = Stopwatch.StartNew();
         var document = CosDocument.Load(output.ToArray());
-        Assert.False(document.WasReconstructed);
-        Assert.True(document.UsesXrefStream);
+        Assert.True(document.WasReconstructed);
         Assert.Single(document.GetPages());
         Assert.Equal(42, Assert.IsType<CosInteger>(document.GetObject(new CosObjectId(4, 7))).Value);
         AssertFast(timer);
