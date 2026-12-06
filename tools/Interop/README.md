@@ -27,3 +27,24 @@
 
 veraPDF ตรวจข้อกำหนด PDF/A ไม่ตรวจความถูกต้องของ XML ที่แนบมา การตรวจ XML ใช้ `System.Xml.Schema` ของ .NET โดยห้าม DTD และปิด XML resolver ขณะอ่านอินพุต หากไม่มีไฟล์ XML ให้ตรวจ ผลจะแสดง `SKIPPED` พร้อมเหตุผล
 
+## ตรวจ XSD และ Schematron ของ e-Tax
+
+ใช้ `validate-etax-xsd.ps1` ใน Windows PowerShell 5.1 กับโฟลเดอร์ที่มีไฟล์ XML โดยระบุ `-SchemaDir` เป็นโฟลเดอร์ `ETDA/data/standard` ที่มีทั้ง XSD และไฟล์ `*_Schematron_2p0.sch`
+
+```powershell
+$kit = 'D:/Software Project/YRK-tools'
+.\tools\Interop\validate-etax-xsd.ps1 -XmlDir .tmp/etax-xml `
+    -SchemaDir "$kit/rd-schema/x/XMLSchemaV2/ETDA/data/standard" `
+    -SaxonDir "$kit/saxon" -SchXsltDir "$kit/schxslt/x"
+```
+
+หากต้องการตรวจ XSD อย่างเดียว ให้ละ `-SaxonDir` และ `-SchXsltDir` ทั้งคู่ เมื่อระบุทั้งสองพารามิเตอร์ สคริปต์ใช้ Java 21 จาก PATH โดย `-SaxonDir` ต้องมีไฟล์ JAR สองไฟล์ตามรายการด้านล่าง และ `-SchXsltDir` ต้องมี `xslt/2.0/pipeline-for-svrl.xsl`
+
+- Saxon-HE 13.1 (`Saxon-HE-13.1.jar`) ใช้สัญญาอนุญาต MPL-2.0
+- XML Resolver 6.1.0 (`xmlresolver-6.1.0.jar`) ใช้สัญญาอนุญาต Apache-2.0
+- SchXslt 1.10.1 ใช้สัญญาอนุญาต MIT [ข้อมูลรุ่นบน Maven Central](https://central.sonatype.com/artifact/name.dmaus.schxslt/schxslt/1.10.1)
+
+เครื่องมือเหล่านี้และชุดสคีมาอยู่ภายนอก repository และไม่ฝังในโปรแกรม สคริปต์คอมไพล์กฎหนึ่งครั้งต่อ root element ที่พบและลบไฟล์ชั่วคราวเมื่อจบรอบตรวจ ผลสรุปนับไฟล์ที่ผ่านและไม่ผ่านแยกตาม XSD และ Schematron โดยนับทั้ง `failed-assert` และ `successful-report` ใน SVRL เป็นข้อผิดและแสดงข้อความกฎสูงสุด 5 ข้อต่อไฟล์
+
+ตั้ง `YRK_ETAX_XML_OUT` เป็นพาธเต็มของโฟลเดอร์ปลายทางก่อนรันเทสต์ `ETaxXmlExportTests` เพื่อสร้าง XML ข้อมูลจำลอง 24 ไฟล์สำหรับตรวจซ้ำ
+

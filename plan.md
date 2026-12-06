@@ -124,7 +124,7 @@
   - [x] 2e ข้อความ EN "copies"
   - [ ] 2f B-048 จุดที่ B-040 ยังหลุด จากการตรวจของ Codex
 - [ ] ขั้น 3 งานค้าง
-  - [ ] 3a Schematron
+  - [x] 3a Schematron
   - [x] 3b ความเสี่ยงที่รับไว้ 2 ข้อ (รับไว้ถาวร เหตุผลใน PROJECT_NOTES "การตัดสินใจเรื่องโครงสร้าง")
   - [x] 3c .ps1 ข้อความไทย (มีไฟล์เดียวที่มีภาษาไทยและไม่มี BOM: `tools/Interop/check-interop.ps1` → ใส่ UTF-8 BOM แล้ว PowerShell 5.1 อ่านถูก; .ps1 อื่นเป็น ASCII หรือมี BOM อยู่แล้ว)
   - [x] 3d license PDFium/CSUtilities (CSUtilities+CSMath MIT ยืนยันแล้ว; PDFium ไม่มีไลบรารีใหม่ ยืนยันจากแพ็กจริงในขั้น 10 ต้องให้ Ken อนุญาตดาวน์โหลด — ดู notices-check.md)
