@@ -147,3 +147,9 @@
 - เทสต์ build รุ่น Store ต้องตั้ง `YRK_RUN_STORE_BUILD_TEST=1`; build เปิด analyzers ~15–25 นาที อย่ารันซ้อนกัน
 - ตรวจ interop ซ้ำ: ตั้ง `$env:YRK_CORPUS_KEEP_DIR` (path เต็ม) รันเทสต์ `CorpusFunctionRoundTripTests|ETaxTests` แล้ว `check-interop.ps1 -PdfDir <โฟลเดอร์>`; สคีมา ETDA อยู่ `C:\Users\Public\etda-etax-schema`
 - worktree `keen-ellis` (เอกสาร Web Lite) ยังไม่ merge ห้ามลบ
+
+## ส่งต่อ (2026-12-06 เช้า, Ken ปิดเครื่อง)
+- ทำแล้ว: ขั้น 0, 1, 2a–2e, 3a–3e (2c ย้อนกลับเพราะ qpdf+PDFium ใช้ตาราง, B-041 ไม่ใช่บั๊ก)
+- ค้าง: **2f B-048** — Codex (gpt-6.2-sol · high) ถูกหยุดกลางงาน งานบางส่วนยังไม่ commit อยู่ใน working tree (DiskVersion, Editing, Security, Transforms, th.json, AppDiskVersionTests) สำเนาไว้ที่ `.tmp/step2f-partial.patch`, คำสั่งงานที่ `.tmp/step2f-prompt.md`
+- คำสั่งถัดไป: ส่ง `.tmp/step2f-prompt.md` ให้ Codex อีกครั้ง โดยบอกว่ามีงานบางส่วนอยู่แล้วใน working tree ให้ตรวจและทำต่อให้ครบ 4 ข้อ; จากนั้น Claude อ่าน diff ทุกบรรทัด (เขียนทับไฟล์ผู้ใช้/การเข้ารหัส) รันเทสต์ทั้งชุด + analyzers แล้ว commit
+- ข้อควรระวัง: Codex ใช้ OutDir `.tmp/codexA` เท่านั้น อย่ารันเทสต์ใน OutDir เดียวกันพร้อมกัน
