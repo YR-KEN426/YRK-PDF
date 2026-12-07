@@ -21,7 +21,11 @@ public static class Program
                 .SetAutoApplyOnStartup(false)
                 .OnAfterInstallFastCallback(_ => FileAssociation.Register())
                 .OnAfterUpdateFastCallback(_ => FileAssociation.Register())
-                .OnBeforeUninstallFastCallback(_ => FileAssociation.Unregister())
+                .OnBeforeUninstallFastCallback(_ =>
+                {
+                    FileAssociation.Unregister();
+                    UninstallData.AskAndDelete();
+                })
                 .Run();
         }
 #endif
