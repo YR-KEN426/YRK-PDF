@@ -116,14 +116,14 @@
 ## สถานะ
 - [x] ขั้น 0 บันทึกแผน
 - [x] ขั้น 1 Snapshot (เทสต์ 4127+ ผ่าน, analyzers 0, คำแปล 57; ภาพแถบลอยดูตอน UiDriver ขั้น 5, วางใน LINE/Word/Paint จริงให้ Ken ลองขั้น 6)
-- [ ] ขั้น 2 บั๊กที่รู้แล้ว
+- [x] ขั้น 2 บั๊กที่รู้แล้ว
   - [x] 2a B-047 ฟอนต์/ขนาดแก้ข้อความ (เทสต์ 4140 ผ่าน, analyzers 0; Ken ยืนยันไฟล์ Word จริงขั้น 6; หมายเหตุ: ImportRestartTests และเทสต์ UI อื่นล้มเป็นครั้งคราวด้วย "does not have a resource identified by the URI" — สาเหตุจริงคือ UserDataLocationTests โหลด YrkEasyPdf.dll สำเนาที่สองใน AssemblyLoadContext แล้ว WPF จำ assembly ผิดตัวตามชื่อ ขึ้นกับลำดับเทสต์ (ยืนยันว่าเกิดที่ HEAD ก่อน 2f ด้วย); แก้แล้วให้เรียก InstanceId ตรงๆ)
   - [x] 2b B-040 ไฟล์ถูกแก้บนดิสก์
   - [x] 2c B-041 hybrid xref (ย้อนกลับ: qpdf+PDFium ใช้ตาราง)
   - [x] 2d B-046 กรอบแก้ข้อความค้าง
   - [x] 2e ข้อความ EN "copies"
   - [x] 2f B-048 จุดที่ B-040 ยังหลุด จากการตรวจของ Codex
-- [ ] ขั้น 3 งานค้าง
+- [x] ขั้น 3 งานค้าง
   - [x] 3a Schematron
   - [x] 3b ความเสี่ยงที่รับไว้ 2 ข้อ (รับไว้ถาวร เหตุผลใน PROJECT_NOTES "การตัดสินใจเรื่องโครงสร้าง")
   - [x] 3c .ps1 ข้อความไทย (มีไฟล์เดียวที่มีภาษาไทยและไม่มี BOM: `tools/Interop/check-interop.ps1` → ใส่ UTF-8 BOM แล้ว PowerShell 5.1 อ่านถูก; .ps1 อื่นเป็น ASCII หรือมี BOM อยู่แล้ว)
