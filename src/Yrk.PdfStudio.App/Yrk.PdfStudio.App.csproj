@@ -26,6 +26,35 @@
     <RemoveDir Condition="'$(RuntimeIdentifier)' == 'win-x86'" Directories="$(PublishDir)x64" />
   </Target>
 
+  <!-- B-052: Tesseract needs the Visual C++ runtime (MSVCP140, VCRUNTIME140, VCRUNTIME140_1). Ship it next to the
+       exe (app-local, which Windows searches before System32) so Setup no longer installs vcredist with admin rights
+       and the Store package works on PCs without it. The files come from Visual Studio's redistributable folder
+       (Microsoft "Distributable Code"); set YrkVcRedistDir to a Microsoft.VC143.CRT folder to skip vswhere. -->
+  <Target Name="CopyVcRuntime" AfterTargets="Publish" Condition="$(RuntimeIdentifier.StartsWith('win-'))">
+    <PropertyGroup>
+      <_YrkVcArch>$(RuntimeIdentifier.Substring(4))</_YrkVcArch>
+      <_YrkVsWhere>$(MSBuildProgramFiles32)\Microsoft Visual Studio\Installer\vswhere.exe</_YrkVsWhere>
+    </PropertyGroup>
+    <Exec Condition="'$(YrkVcRedistDir)' == '' And Exists('$(_YrkVsWhere)')" ConsoleToMSBuild="true" StandardOutputImportance="low"
+          Command="&quot;$(_YrkVsWhere)&quot; -latest -products * -requires Microsoft.VisualStudio.Component.VC.Redist.14.Latest -property installationPath">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_YrkVsPath" />
+    </Exec>
+    <ReadLinesFromFile Condition="'$(YrkVcRedistDir)' == '' And '$(_YrkVsPath)' != '' And Exists('$(_YrkVsPath)\VC\Auxiliary\Build\Microsoft.VCRedistVersion.default.txt')"
+                       File="$(_YrkVsPath)\VC\Auxiliary\Build\Microsoft.VCRedistVersion.default.txt">
+      <Output TaskParameter="Lines" PropertyName="_YrkVcVersion" />
+    </ReadLinesFromFile>
+    <PropertyGroup Condition="'$(YrkVcRedistDir)' == '' And '$(_YrkVcVersion)' != ''">
+      <YrkVcRedistDir>$(_YrkVsPath)\VC\Redist\MSVC\$(_YrkVcVersion.Trim())\$(_YrkVcArch)\Microsoft.VC143.CRT</YrkVcRedistDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <_YrkVcRuntime Include="$(YrkVcRedistDir)\msvcp140.dll;$(YrkVcRedistDir)\vcruntime140.dll" />
+      <_YrkVcRuntime Include="$(YrkVcRedistDir)\vcruntime140_1.dll" Condition="'$(_YrkVcArch)' == 'x64'" />
+    </ItemGroup>
+    <Error Condition="'$(YrkVcRedistDir)' == '' Or !Exists('%(_YrkVcRuntime.FullPath)')"
+           Text="Visual C++ runtime not found ('$(YrkVcRedistDir)'). Install Visual Studio Build Tools 2022 with 'MSVC v143' and 'C++ 2022 Redistributable Update', or set YrkVcRedistDir to a Microsoft.VC143.CRT folder (B-052)." />
+    <Copy SourceFiles="@(_YrkVcRuntime)" DestinationFolder="$(PublishDir)" />
+  </Target>
+
   <ItemGroup>
     <Using Include="Yrk.PdfStudio.App.Localization" />
   </ItemGroup>

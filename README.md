@@ -276,8 +276,8 @@ the private channel in [SECURITY.md](SECURITY.md).
 ### Installer and updates
 
 - **Setup.exe** installs for the current user without administrator rights (to
-  `%LOCALAPPDATA%\YRK.EasyPdf`), with Desktop and Start menu shortcuts and an uninstall entry. It installs
-  the Visual C++ runtime that OCR needs when it is missing (that one step asks for administrator rights)
+  `%LOCALAPPDATA%\YRK.EasyPdf`), with Desktop and Start menu shortcuts and an uninstall entry. The
+  Visual C++ runtime that OCR needs ships inside the app folder, so nothing is installed system-wide
 - **Portable zip:** unzip and run `YRK PDF.exe`; it changes nothing in Windows and updates itself too
 - **Automatic updates, by choice:** on first start the app asks whether it may check for updates; nothing
   goes out before the answer. When allowed, about 20 seconds after start it checks the update feed,
@@ -422,8 +422,8 @@ powershell -ExecutionPolicy Bypass -File build/release.ps1 -UpdateUrl https://do
 - **Upside-down (180°) pages:** PDFium extracts their text in a different order, so search often misses
   words there (rotations of 90° and 270° work).
 - **OCR:** quality depends on the scan (300 dpi, straight pages work best). Tesseract's native libraries
-  are x64/x86 only (no Windows on ARM yet) and need the Microsoft Visual C++ runtime. Setup installs it;
-  the portable copy needs it installed already (most PCs have it).
+  are x64/x86 only (no Windows on ARM yet) and need the Microsoft Visual C++ runtime, which ships in the
+  app folder of every copy (installer, portable and Store).
 - **Redaction:** pages whose marked text uses Type 3 fonts, vertical writing or fonts without width
   tables are turned into images rather than edited. Bookmarks, document properties (Info and XMP
   metadata), tagged-PDF alternate text and other hidden data (attachments, thumbnails, scripts) are

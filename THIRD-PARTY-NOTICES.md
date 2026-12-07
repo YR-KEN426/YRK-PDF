@@ -20,9 +20,11 @@ shown in **? Help ▸ About YRK PDF**. YRK PDF's own code is under the Apache Li
 | [thailand-geography-json](https://github.com/thailand-geography-data/thailand-geography-json) 1.3.0, commit `021d18e9a481bc141ea87de4ddeebe843cff2f12` | Offline Thai postal code suggestions | MIT | `licenses/thailand-geography-json-MIT.txt` |
 | [Sarabun](https://github.com/cadsondemak/Sarabun) Regular, Light and Bold (`Assets/Fonts/Sarabun-*.ttf`, from [google/fonts](https://github.com/google/fonts/tree/main/ofl/sarabun)) | Thai font put in forms with Thai fields, for viewers that redraw them; used for edited Sarabun text and to name Thai marks in Sarabun PDFs | SIL Open Font License 1.1 | `licenses/sarabun/OFL.txt` |
 
-The installer also asks Windows to install the **Microsoft Visual C++ Redistributable** (needed by the
-OCR libraries) when it is missing. It is Microsoft's own installer under Microsoft's license; it is not
-part of the portable package.
+The program also includes the **Microsoft Visual C++ Redistributable** runtime files `msvcp140.dll`,
+`vcruntime140.dll` and `vcruntime140_1.dll` (needed by the OCR libraries), next to `YrkEasyPdf.exe`.
+They are © Microsoft Corporation, unmodified and signed by Microsoft, and are distributed as
+"Distributable Code" under the Microsoft Visual Studio license terms; they are not open source and are
+not covered by YRK PDF's Apache License.
 
 ## Support service trademarks
 

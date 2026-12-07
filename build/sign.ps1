@@ -9,6 +9,14 @@ if (-not $certificate.HasPrivateKey) { throw "The certificate has no private key
 
 foreach ($file in $Files) {
     $path = $file.Trim('"')
+
+    # Files Microsoft already signed (the app-local Visual C++ runtime) keep their own signature.
+    $existing = Get-AuthenticodeSignature -LiteralPath $path
+    if ($existing.Status -eq "Valid" -and $existing.SignerCertificate.Subject -match '\bO=Microsoft Corporation\b') {
+        Write-Host "Kept Microsoft signature on $(Split-Path $path -Leaf)"
+        continue
+    }
+
     $arguments = @{ FilePath = $path; Certificate = $certificate; HashAlgorithm = "SHA256" }
     if ($env:YRK_SIGN_TIMESTAMP) { $arguments.TimestampServer = $env:YRK_SIGN_TIMESTAMP }
     $result = Set-AuthenticodeSignature @arguments

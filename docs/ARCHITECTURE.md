@@ -397,7 +397,9 @@ Notes:
   banner; "Restart to update" first asks to save unsaved work. A downloaded update that is not applied is
   installed on the next start. Failures are only logged.
 - **Publishing:** self-contained win-x64 with ReadyToRun (faster start), only English and Thai framework
-  resources, and only the matching Tesseract native folder. Setup installs `vcredist143` if needed.
+  resources, and only the matching Tesseract native folder. The Visual C++ runtime (`msvcp140`,
+  `vcruntime140`, `vcruntime140_1`) is copied next to the exe app-local by the `CopyVcRuntime` publish target
+  from Visual Studio's redist folder; Setup no longer installs `vcredist143`, which needed admin rights (B-052).
 - **Signing:** vpk signs the app's own files, Update.exe and Setup.exe. `build\sign.ps1` uses
   `Set-AuthenticodeSignature` with a .pfx, so no Windows SDK is needed. The template goes to vpk through
   `VPK_SIGN_TEMPLATE`, because Windows PowerShell breaks quoted native arguments. Azure Trusted Signing and

@@ -104,6 +104,7 @@ if (Test-Path $layout) { Remove-Item -LiteralPath $layout -Recurse -Force }
 dotnet publish src\Yrk.PdfStudio.App -c Release -r win-x64 --self-contained true --nologo `
     -p:Version=$version -p:YrkStore=true -p:PublishReadyToRun=true -o $layout
 if ($LASTEXITCODE) { throw "Publish failed (exit code $LASTEXITCODE)." }
+& (Join-Path $PSScriptRoot "check-vcruntime.ps1") -Dir $layout
 
 $manifestPath = Join-Path $layout "AppxManifest.xml"
 $template = Get-Content (Join-Path $PSScriptRoot "msix\AppxManifest.store.xml") -Raw

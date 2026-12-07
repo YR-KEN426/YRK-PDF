@@ -119,6 +119,7 @@ try {
     dotnet publish src\Yrk.PdfStudio.App -c Release -r $Runtime --self-contained true --nologo `
         -p:Version=$Version -p:YrkUpdateUrl=$UpdateUrl -p:PublishReadyToRun=true -o $publishDir
     if ($LASTEXITCODE) { throw "Publish failed." }
+    & (Join-Path $PSScriptRoot "check-vcruntime.ps1") -Dir $publishDir
 
     $pack = @(
         "vpk", "pack",
@@ -130,9 +131,9 @@ try {
         "--packAuthors", "YRK LAB",
         "--icon", "src\Yrk.PdfStudio.App\Assets\app.ico",
         "--runtime", $Runtime,
-        "--outputDir", $releaseDir,
-        # Tesseract (OCR) needs the Visual C++ runtime; Setup installs it when it is missing.
-        "--framework", "vcredist143-$($Runtime.Split('-')[1])"
+        "--outputDir", $releaseDir
+        # No "--framework vcredist143": it made Setup ask for admin rights on PCs without it (B-052). The publish
+        # step now copies the Visual C++ runtime next to the exe instead (see CopyVcRuntime in the app's .csproj).
     )
     if ($ReleaseNotes) { $pack += @("--releaseNotes", $ReleaseNotes) }
     if ($NoDelta) { $pack += @("--delta", "None") }
