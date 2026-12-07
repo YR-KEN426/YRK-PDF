@@ -49,7 +49,7 @@ public sealed partial class MainViewModel
         }
 
         var targetPath = _dialogs.PickSavePdfFile(
-            Path.GetFileNameWithoutExtension(document.FilePath) + " (protected).pdf", Path.GetDirectoryName(document.FilePath), "Save the protected document");
+            Path.GetFileNameWithoutExtension(document.FilePath) + Loc.T(" (protected)") + ".pdf", Path.GetDirectoryName(document.FilePath), "Save the protected document");
         if (targetPath is null)
         {
             return;
@@ -89,7 +89,7 @@ public sealed partial class MainViewModel
         }
 
         var targetPath = _dialogs.PickSavePdfFile(
-            Path.GetFileNameWithoutExtension(document.FilePath) + " (unprotected).pdf", Path.GetDirectoryName(document.FilePath), "Save without protection");
+            Path.GetFileNameWithoutExtension(document.FilePath) + Loc.T(" (unprotected)") + ".pdf", Path.GetDirectoryName(document.FilePath), "Save without protection");
         if (targetPath is null)
         {
             return;

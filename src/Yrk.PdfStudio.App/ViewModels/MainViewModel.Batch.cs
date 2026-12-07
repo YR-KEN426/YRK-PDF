@@ -321,7 +321,7 @@ public sealed partial class MainViewModel
         string file, string outputFolder, PdfCompressionOptions options, int approvedSignatureCount, CancellationToken cancellationToken)
     {
         var snapshot = await File.ReadAllBytesAsync(file, cancellationToken);
-        var target = Path.Combine(outputFolder, Path.GetFileNameWithoutExtension(file) + " (compressed).pdf");
+        var target = Path.Combine(outputFolder, Path.GetFileNameWithoutExtension(file) + Loc.T(" (compressed)") + ".pdf");
         var temp = Path.Combine(outputFolder, $"~{Guid.NewGuid():N}.yrk-batch");
         var ownsTemp = false;
         try
@@ -402,7 +402,7 @@ public sealed partial class MainViewModel
                 var pages = Enumerable.Range(0, document.PageCount).ToList();
                 var blocks = Imaging.PageMarks.ToBlocks(marks!, document.PageSizes, pages, Path.GetFileName(file), DateTime.Today); // WPF shaping: this thread.
                 var marked = await Task.Run(() => PdfFiles.Compact(PdfTextWriter.AddText(bytes, blocks)), cancellationToken);
-                var output = Target(" (marked)", ".pdf");
+                var output = Target(Loc.T(" (marked)"), ".pdf");
                 await File.WriteAllBytesAsync(output, marked, cancellationToken);
                 return [output];
             }
@@ -424,7 +424,7 @@ public sealed partial class MainViewModel
                 var bytes = await document.SaveDecryptedAsync(cancellationToken);
                 var blocks = TextShaper.ToBlocks(lines);
                 var stamped = await Task.Run(() => PdfFiles.Compact(PdfTextWriter.AddText(bytes, blocks)), cancellationToken);
-                var output = Target(" (stamped)", ".pdf");
+                var output = Target(Loc.T(" (stamped)"), ".pdf");
                 await File.WriteAllBytesAsync(output, stamped, cancellationToken);
                 return [output];
             }
@@ -433,7 +433,7 @@ public sealed partial class MainViewModel
             {
                 var bytes = await document.SaveDecryptedAsync(cancellationToken);
                 var locked = await Task.Run(() => PdfSecurity.Protect(bytes, protection!), cancellationToken);
-                var output = Target(" (protected)", ".pdf");
+                var output = Target(Loc.T(" (protected)"), ".pdf");
                 await File.WriteAllBytesAsync(output, locked, cancellationToken);
                 return [output];
             }

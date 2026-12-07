@@ -33,7 +33,7 @@ public sealed partial class MainViewModel
         }
 
         var targetPath = _dialogs.PickSavePdfFile(
-            Path.GetFileNameWithoutExtension(document.FilePath) + " (marked).pdf", Path.GetDirectoryName(document.FilePath), "Save the marked document");
+            Path.GetFileNameWithoutExtension(document.FilePath) + Loc.T(" (marked)") + ".pdf", Path.GetDirectoryName(document.FilePath), "Save the marked document");
         if (targetPath is null)
         {
             return;

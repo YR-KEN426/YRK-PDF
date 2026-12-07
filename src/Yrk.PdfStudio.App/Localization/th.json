@@ -1213,9 +1213,17 @@
   "None of the first files could be opened for the preview.": "เปิดไฟล์แรกๆ เพื่อแสดงตัวอย่างไม่ได้เลย",
   "Couldn't use the folder \"{0}\".\n\n{1}": "ใช้โฟลเดอร์ \"{0}\" ไม่ได้\n\n{1}",
   " (PDF-A)": " (PDF-A)",
-  " (compressed)": " (compressed)",
-  " (marked)": " (marked)",
-  " (protected)": " (protected)",
+  // File-name suffixes (B-050). " (signed)" must match SignedFileName.ThaiSignedSuffix in Core.
+  " (compressed)": " (บีบอัด)",
+  " (marked)": " (ลายน้ำ)",
+  " (protected)": " (ใส่รหัสผ่าน)",
+  " (unprotected)": " (ไม่มีรหัสผ่าน)",
+  " (combined)": " (รวมไฟล์)",
+  " (redacted)": " (ปิดทับข้อมูล)",
+  " (searchable)": " (ค้นหาข้อความได้)",
+  " (stamped)": " (ประทับตรา)",
+  " (signed)": " (ลงนามแล้ว)",
+  " (before signing)": " (ก่อนลงนาม)",
 
   // Font and size of edited text
   "Font of the line being edited": "ฟอนต์ของบรรทัดที่กำลังแก้ไข",

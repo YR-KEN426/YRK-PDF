@@ -26,4 +26,23 @@ public sealed class SignedFileNameTests
     {
         Assert.Equal(expected, SignedFileName.SuggestBeforeSigning(path));
     }
+
+    // B-050: the suffix follows the app language, and a suffix from either language is recognised.
+    [Theory]
+    [InlineData("สัญญา.pdf", "สัญญา (ลงนามแล้ว).pdf")]
+    [InlineData("สัญญา (ลงนามแล้ว).pdf", "สัญญา (ลงนามแล้ว).pdf")]
+    [InlineData("สัญญา (signed).pdf", "สัญญา (signed).pdf")]
+    public void SuggestInThaiKeepsAnExistingSuffixOfEitherLanguage(string path, string expected)
+    {
+        Assert.Equal(expected, SignedFileName.Suggest(path, SignedFileName.ThaiSignedSuffix));
+    }
+
+    [Theory]
+    [InlineData("report (ลงนามแล้ว).pdf", " (before signing)", "report (before signing).pdf")]
+    [InlineData("สัญญา (signed).pdf", " (ก่อนลงนาม)", "สัญญา (ก่อนลงนาม).pdf")]
+    [InlineData("สัญญา (ลงนามแล้ว).pdf", " (ก่อนลงนาม)", "สัญญา (ก่อนลงนาม).pdf")]
+    public void SuggestBeforeSigningRemovesASignedSuffixOfEitherLanguage(string path, string beforeSigning, string expected)
+    {
+        Assert.Equal(expected, SignedFileName.SuggestBeforeSigning(path, beforeSigning));
+    }
 }

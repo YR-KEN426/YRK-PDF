@@ -84,6 +84,25 @@ public sealed class LocalizationCoverageTests
     }
 
     [Fact]
+    public void File_name_suffixes_are_valid_and_signed_suffix_matches_core()
+    {
+        // B-050: suggested file names use translated suffixes; the signed one must match what SignedFileName recognises.
+        using var document = ReadThai();
+        var suffixes = document.RootElement.EnumerateObject()
+            .Where(p => p.Name.StartsWith(" (", StringComparison.Ordinal) && p.Name.EndsWith(')'))
+            .ToDictionary(p => p.Name, p => p.Value.GetString()!, StringComparer.Ordinal);
+        foreach (var key in new[] { " (combined)", " (redacted)", " (compressed)", " (protected)", " (unprotected)", " (searchable)", " (marked)", " (stamped)", " (signed)", " (before signing)" })
+        {
+            Assert.True(suffixes.TryGetValue(key, out var thai), $"Missing suffix {key}");
+            Assert.StartsWith(" (", thai);
+            Assert.EndsWith(")", thai);
+            Assert.Equal(-1, thai.IndexOfAny(Path.GetInvalidFileNameChars()));
+        }
+
+        Assert.Equal(Yrk.PdfStudio.Core.Pdf.Signatures.SignedFileName.ThaiSignedSuffix, suffixes[Yrk.PdfStudio.Core.Pdf.Signatures.SignedFileName.SignedSuffix]);
+    }
+
+    [Fact]
     public void All_English_UI_literals_have_Thai_translations()
     {
         using var document = ReadThai();

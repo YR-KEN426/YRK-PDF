@@ -341,7 +341,7 @@ public sealed partial class MainViewModel
             return;
         }
 
-        var suggested = Path.GetFileNameWithoutExtension(files[0]) + " (combined).pdf";
+        var suggested = Path.GetFileNameWithoutExtension(files[0]) + Loc.T(" (combined)") + ".pdf";
         if (_dialogs.PickSavePdfFile(suggested, Path.GetDirectoryName(files[0]), "Save combined PDF") is not { } output)
         {
             return;
@@ -465,7 +465,7 @@ public sealed partial class MainViewModel
             return;
         }
 
-        var suggested = Path.GetFileNameWithoutExtension(source) + " (compressed).pdf";
+        var suggested = Path.GetFileNameWithoutExtension(source) + Loc.T(" (compressed)") + ".pdf";
         if (_dialogs.PickSavePdfFile(suggested, Path.GetDirectoryName(source), "Save compressed copy") is not { } output
             || !CheckNotOpenFile(output))
         {

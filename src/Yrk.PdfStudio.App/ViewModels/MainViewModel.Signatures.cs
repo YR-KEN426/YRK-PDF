@@ -228,7 +228,7 @@ public sealed partial class MainViewModel
         }
 
         var targetPath = _dialogs.PickSavePdfFile(
-            SignedFileName.Suggest(document.FilePath), Path.GetDirectoryName(document.FilePath), "Save the signed document");
+            SignedFileName.Suggest(document.FilePath, Loc.T(SignedFileName.SignedSuffix)), Path.GetDirectoryName(document.FilePath), "Save the signed document");
         if (targetPath is null)
         {
             return;
@@ -436,7 +436,7 @@ public sealed partial class MainViewModel
                 return;
             }
 
-            var suggestedName = SignedFileName.SuggestBeforeSigning(document.FilePath);
+            var suggestedName = SignedFileName.SuggestBeforeSigning(document.FilePath, Loc.T(SignedFileName.BeforeSigningSuffix));
             var sourcePath = Path.GetFullPath(document.FilePath);
             string targetPath;
             while (true)
