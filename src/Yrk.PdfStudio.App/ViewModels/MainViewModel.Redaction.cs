@@ -87,6 +87,7 @@ public sealed partial class MainViewModel
         }
 
         var added = new List<RedactionMarkViewModel>();
+        var matches = 0;
         IsBusy = true;
         StatusMessage = "Finding text to mark…";
         try
@@ -98,6 +99,7 @@ public sealed partial class MainViewModel
                 var options = MatchCase ? PdfSearchOptions.MatchCase : PdfSearchOptions.None;
                 foreach (var match in await document.FindTextAsync(i, query, options, PdfWorkPriority.Interactive))
                 {
+                    matches++;
                     foreach (var rect in MergeByLine(match.Rects))
                     {
                         var padX = MarkPadding / page.WidthPoints;
@@ -123,11 +125,14 @@ public sealed partial class MainViewModel
             _undo.Push(() => added.ForEach(DetachMark), () => added.ForEach(AttachMark));
         }
 
-        StatusMessage = added.Count switch
+        // One match can wrap or split into several boxes (N-007): report matches, and boxes only when they differ.
+        StatusMessage = (matches, added.Count) switch
         {
-            0 => Loc.F("\"{0}\" was not found", query),
-            1 => Loc.F("Marked 1 place with \"{0}\"", query),
-            var n => Loc.F("Marked {0} places with \"{1}\"", n, query),
+            (_, 0) => Loc.F("\"{0}\" was not found", query),
+            (1, 1) => Loc.F("Marked 1 place with \"{0}\"", query),
+            var (m, n) when m == n => Loc.F("Marked {0} places with \"{1}\"", n, query),
+            (1, var n) => Loc.F("Found \"{0}\" in 1 place ({1} boxes marked)", query, n),
+            var (m, n) => Loc.F("Found \"{0}\" in {1} places ({2} boxes marked)", query, m, n),
         };
     }
 
