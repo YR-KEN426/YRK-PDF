@@ -24,7 +24,8 @@ function Fill-FileDialog([string]$text) {
   $d = $w.FindFirst([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ClassNameProperty, "#32770")))
   if (-not $d) { return "no dialog" }
   $dh = [IntPtr]$d.Current.NativeWindowHandle
-  $e = Find-EditDeep $dh
+  $cbx = [U.M]::GetDlgItem($dh, 1148)  # file name ComboBoxEx in the Open dialog
+  $e = if ($cbx -ne [IntPtr]::Zero) { Find-EditDeep $cbx } else { Find-EditDeep $dh }
   [void][U.M]::SendMessage($e, 0x000C, [IntPtr]::Zero, $text)
   $ok = [U.M]::GetDlgItem($dh, 1); [void][U.M]::PostMessage($ok, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero)
   return "filled " + $d.Current.Name
