@@ -68,6 +68,22 @@
 - เครื่องสแกน Toshiba (ถาด/สองหน้า), เครื่องพิมพ์, ใบรับรองจริง, High Contrast, สองจอที่ขยายต่างกัน, OCR ตรวจทานคำกับสแกนคุณภาพต่ำ (N-005), About ภาษาอังกฤษ
 - ไฟล์ Word จริง: ขนาด/ฟอนต์หลังแก้ B-047
 
+### ขั้น 6a: แก้ B-052 ใส่ Visual C++ runtime ไว้ในโปรแกรม (Ken เลือก 2026-12-07) — implementer (Claude เขียนเอง เพราะ Codex หมดโควตาถึง 2026-12-10 14:38), แชตหลักตรวจ diff
+- **ที่มาของไฟล์:** `MSVCP140.dll`, `VCRUNTIME140.dll`, `VCRUNTIME140_1.dll` (x64) จาก `VC\Redist\MSVC\<รุ่น>\x64\Microsoft.VC143.CRT` ของ Visual Studio Build Tools 2022 ซึ่งเป็น "Distributable Code" ที่ Microsoft อนุญาตให้แจกแบบ app-local ห้ามคัดลอกจาก `System32` และไม่ commit ไฟล์ DLL ลง repo
+  - เครื่อง Ken ยังไม่มี Visual Studio → ต้องติดตั้ง Build Tools 2022 (ส่วน MSVC v143) ก่อน **ขออนุญาต Ken ก่อนดาวน์โหลด**
+- **ไฟล์ที่แก้:**
+  - `src/Yrk.PdfStudio.App/Yrk.PdfStudio.App.csproj`: target หลัง Publish คัดลอก 3 ไฟล์ไปไว้ข้าง `YrkEasyPdf.exe` (Windows ค้นโฟลเดอร์แอปก่อน System32) หาโฟลเดอร์ผ่าน `vswhere` หรือ property `YrkVcRedistDir`; ไม่เจอ → publish ล้มพร้อมข้อความชัด (เฉพาะ publish win-x64 ไม่กระทบ `dotnet build`/เทสต์)
+  - `build/release.ps1`: เอา `--framework vcredist143-…` ออก, เช็กว่า publish มี 3 ไฟล์และลายเซ็น Microsoft ถูกต้องก่อน pack; `sign.ps1` ต้องไม่เซ็นทับไฟล์ที่ Microsoft เซ็นไว้แล้ว
+  - `build/make-store-msix.ps1`: เช็กแบบเดียวกันใน layout
+  - `THIRD-PARTY-NOTICES.md` (+ `licenses/` ถ้าต้องมีข้อความ): แถว Microsoft Visual C++ Redistributable 14.x
+  - `docs/ARCHITECTURE.md:400` และ `docs/audit/findings.md` B-052 → แก้แล้ว
+- **ทดสอบ:**
+  - เทสต์ทั้งชุดผ่าน; publish win-x64 แล้วมี 3 ไฟล์ข้าง exe
+  - VM จาก snapshot `Accounts` (ยังไม่มี VC++): Tester2 ไม่ใช่ admin ติดตั้ง Setup ใหม่ได้โดยไม่มี UAC แล้ว OCR ไฟล์สมมติได้ (I-01 ซ้ำ)
+  - VM สะอาด: ติดตั้ง MSIX ทดสอบแล้ว OCR ได้ (S-01)
+  - เครื่องที่มี VC++ รุ่นใหม่กว่าอยู่แล้ว (เครื่อง Ken): OCR ยังได้ตามเดิม
+- **ข้อควรระวัง:** ผู้ใช้เดิมที่อัปเดตจาก 1.2.7 ยังมี VC++ ทั้งเครื่องอยู่ ไม่กระทบ; ไม่ลบ VC++ ออกจากเครื่องผู้ใช้
+
 ## ขั้น 7: ตรวจทุกฟังก์ชันรอบสุดท้าย — Claude + subagent
 - `function-inventory.md` ทุกแถว (รวม Snapshot) มีผลจาก build ปัจจุบัน: เทสต์ / agent / Ken พร้อม commit ที่ตรวจ
 - เดินเส้นทาง UiDriver ใน `docs/audit/ui-routes.md` ซ้ำทั้งหมด + เส้นทาง Snapshot (บอก Ken ก่อนทุกชุด)
@@ -135,6 +151,9 @@
   - [x] แก้ B-051 (8dad308), B-050 (336d49b, คำต่อท้ายชื่อไฟล์เป็นไทยเมื่อ UI ไทย — Ken เลือก), N-007 (cc3fab5); เทสต์ทั้งชุด 4211 ผ่าน/11 ข้าม/0 ล้ม; ยืนยันในแอปจริงด้วย UiDriver 2026-12-07 (Release e6f5995, ไฟล์สมมติจาก `tools/UiDriver/make-contract.ps1`) ผ่านครบ; push แล้ว
   - [ ] คนจริง 1–2 คน (Ken)
 - [ ] ขั้น 6 Ken + VM
+  - [x] VM I-01 (ไม่ผ่าน → B-052), I-02 บางส่วน — 2026-12-07
+  - [ ] 6a แก้ B-052 (VC++ app-local) แล้วทดสอบ I-01/S-01 ซ้ำ
+  - [ ] แถวที่เหลือ: I-02 พิมพ์ไทย, I-03–I-09, S-01–S-11, WACK, จอ 1366×768
 - [ ] ขั้น 7 ตรวจทุกฟังก์ชันรอบสุดท้าย
   - [x] interop ล่วงหน้า (2026-12-07, HEAD dc3ea77): qpdf --check ผ่าน 231/231 ไฟล์ corpus (37 ไฟล์มีรหัสผ่านตรวจด้วยรหัสของเทสต์), veraPDF PDF/A-3U + XSD ผ่าน e-Tax 4 ไฟล์; แก้ check-interop.ps1 ที่ส่ง $null เป็น namespace (XML ไม่ผ่านทุกครั้ง)
   - [x] ดูซ้ำ: หน้าต่าง e-Tax กด "ยกเลิก" แล้วไม่ปิด — **ไม่ใช่บั๊ก** (เทสต์ 2026-12-07 ใน `ControlInteractionTests`: ปุ่มยกเลิกปิดทันทีทั้งค่าที่ถูกและไม่ถูก; Esc ครั้งที่ 1 ยกเลิกการแก้เซลล์ ครั้งที่ 2 ยกเลิกแถวใหม่ ครั้งที่ 3 ปิดหน้าต่าง ตามปกติของ DataGrid; เทสต์ทั้งชุด 4214 ผ่าน) เดิม: หน้าต่าง e-Tax กด "ยกเลิก" แล้วไม่ปิด ขณะช่องในตารางรายการยังอยู่ในโหมดแก้ไข (เห็นตอน UiDriver 2026-12-07 ยังไม่ยืนยันว่าเป็นบั๊ก) — อ่านโค้ด 2026-12-07: ปุ่มยกเลิกเป็น `IsCancel="True"` ไม่มีโค้ดใดกันการปิด (`ETaxInvoiceDialog.xaml.cs` ไม่มี Closing/e.Cancel) น่าจะเป็น Esc ครั้งแรกถูก DataGrid ใช้ยกเลิกการแก้เซลล์ตามปกติของ WPF ต้องกดสองครั้ง; ยังไม่มีเทสต์ยกเลิกของหน้าต่างนี้ → ลองซ้ำด้วย UiDriver ในขั้น 7 ทั้งกด Esc และคลิกปุ่ม
