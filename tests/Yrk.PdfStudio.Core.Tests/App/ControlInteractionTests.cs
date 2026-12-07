@@ -8,6 +8,7 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Media;
+using System.Windows.Threading;
 using Yrk.PdfStudio.App.Imaging;
 using Yrk.PdfStudio.App.Localization;
 using Yrk.PdfStudio.App.Services;
@@ -310,6 +311,102 @@ public sealed class ControlInteractionTests
             Assert.Empty(app.Errors);
             return true;
         });
+    }
+
+    [Theory]
+    [InlineData("2")]
+    [InlineData("abc")] // not a number: the row is invalid
+    public void Etax_cancel_button_closes_dialog_while_an_item_cell_is_being_edited(string typed)
+    {
+        Sta.Run(() =>
+        {
+            using var app = new WpfTestApp("en");
+            var dialog = new ETaxInvoiceDialog(new ETaxSettings());
+            var editing = false;
+            var outcome = RunDialog(dialog, () =>
+            {
+                var grid = EditQuantity(dialog, typed);
+                editing = grid.CurrentCell.Column is { } column && column.GetCellContent(grid.CurrentCell.Item) is TextBox;
+                Invoke(CancelButton(dialog));
+            });
+            Assert.True(editing);
+            Assert.False(outcome.TimedOut);
+            Assert.False(outcome.Result);
+            Assert.Null(dialog.Invoice);
+            Assert.Empty(app.Errors);
+            return true;
+        });
+    }
+
+    [Fact]
+    public void Etax_escape_while_a_new_item_cell_is_being_edited_leaves_cell_then_row_then_closes_dialog()
+    {
+        Sta.Run(() =>
+        {
+            using var app = new WpfTestApp("en");
+            var dialog = new ETaxInvoiceDialog(new ETaxSettings());
+            var presses = new List<bool>();
+            var outcome = RunDialog(dialog, () =>
+            {
+                EditQuantity(dialog, "2");
+                for (var i = 0; i < 4 && dialog.IsVisible; i++)
+                {
+                    PressKey(Keyboard.FocusedElement as UIElement ?? dialog, Key.Escape);
+                    presses.Add(dialog.IsVisible);
+                }
+            });
+            Assert.False(outcome.TimedOut);
+            Assert.False(outcome.Result);
+            Assert.Null(dialog.Invoice);
+            // Standard DataGrid: Esc 1 cancels the cell edit, Esc 2 cancels the new row, Esc 3 closes.
+            // The Cancel button closes at once (test above); this records why Esc seemed not to work.
+            Assert.Equal([true, true, false], presses);
+            Assert.Empty(app.Errors);
+            return true;
+        });
+    }
+
+    private static DataGrid EditQuantity(ETaxInvoiceDialog dialog, string value)
+    {
+        var grid = (DataGrid)dialog.FindName("ItemsGrid");
+        grid.Focus();
+        grid.CurrentCell = new DataGridCellInfo(grid.Items[0], grid.Columns[1]);
+        grid.BeginEdit();
+        WpfTestApp.Pump();
+        var editor = Assert.IsType<TextBox>(grid.Columns[1].GetCellContent(grid.CurrentCell.Item));
+        Type(editor, value);
+        return grid;
+    }
+
+    private static Button CancelButton(Window dialog) =>
+        WpfTestApp.Descendants(dialog).OfType<Button>().Single(b => b.IsCancel);
+
+    private static (bool? Result, bool TimedOut) RunDialog(Window dialog, Action act)
+    {
+        var timedOut = false;
+        dialog.ShowInTaskbar = false;
+        dialog.WindowStartupLocation = WindowStartupLocation.Manual;
+        dialog.Left = dialog.Top = -32000;
+        var timer = new DispatcherTimer(TimeSpan.FromSeconds(10), DispatcherPriority.Normal, (s, _) =>
+        {
+            ((DispatcherTimer)s!).Stop();
+            timedOut = true;
+            dialog.Close();
+        }, dialog.Dispatcher);
+        dialog.Loaded += (_, _) => dialog.Dispatcher.BeginInvoke(act, DispatcherPriority.ContextIdle);
+        var result = dialog.ShowDialog();
+        timer.Stop();
+        return (result, timedOut);
+    }
+
+    /// <summary>Sends the key through the real input pipeline, so access keys such as IsCancel see it.</summary>
+    private static void PressKey(UIElement target, Key key)
+    {
+        target.Focus();
+        var input = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(target), Environment.TickCount, key)
+        { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+        InputManager.Current.ProcessInput(input);
+        WpfTestApp.Pump();
     }
 
     private static void Type(TextBox editor, string value)
