@@ -225,7 +225,7 @@
                     </DataGrid.ColumnHeaderStyle>
                     <DataGrid.RowStyle>
                         <Style TargetType="DataGridRow">
-                            <Setter Property="AutomationProperties.Name" Value="{Binding Description}" />
+                            <!-- AutomationProperties.Name is set in code (B-051): it needs a translated name for the empty last row. -->
                             <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
                             <Style.Triggers>
                                 <Trigger Property="IsSelected" Value="True">
@@ -237,6 +237,8 @@
                     </DataGrid.RowStyle>
                     <DataGrid.CellStyle>
                         <Style TargetType="DataGridCell">
+                            <!-- B-051: name each cell by its column; screen readers read the value separately. -->
+                            <Setter Property="AutomationProperties.Name" Value="{Binding Column.Header, RelativeSource={RelativeSource Self}}" />
                             <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
                             <Style.Triggers>
                                 <Trigger Property="IsSelected" Value="True">

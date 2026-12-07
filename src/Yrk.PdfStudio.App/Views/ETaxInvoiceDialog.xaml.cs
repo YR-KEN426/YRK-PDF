@@ -92,6 +92,11 @@ public partial class ETaxInvoiceDialog : Window
         ItemsGrid.Columns.Add(Column("Unit price", nameof(ItemRow.UnitPrice), new DataGridLength(100), right: true));
         ItemsGrid.Columns.Add(Column("Discount", nameof(ItemRow.Discount), new DataGridLength(85), right: true));
         ItemsGrid.Columns.Add(Column("Amount", nameof(ItemRow.Amount), new DataGridLength(110), right: true, readOnly: true));
+        // B-051: name rows for screen readers. The empty last row has no ItemRow behind it, so the binding falls back.
+        var rowStyle = new Style(typeof(DataGridRow), ItemsGrid.RowStyle);
+        rowStyle.Setters.Add(new Setter(System.Windows.Automation.AutomationProperties.NameProperty,
+            new Binding(nameof(ItemRow.AccessibleName)) { FallbackValue = Loc.T("New item") }));
+        ItemsGrid.RowStyle = rowStyle;
         ItemsGrid.ItemsSource = _items;
         _items.CollectionChanged += (_, _) => Update();
         Loaded += (_, _) => (SellerName.Text.Length == 0 ? SellerName : BuyerName).Focus();
@@ -308,8 +313,12 @@ public partial class ETaxInvoiceDialog : Window
             {
                 _description = value;
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Description)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(AccessibleName)));
             }
         }
+
+        /// <summary>What screen readers call the row (B-051): the description, or a plain label while it is empty.</summary>
+        public string AccessibleName => string.IsNullOrWhiteSpace(Description) ? Loc.T("Item without a description") : Description;
 
         public string Unit { get; set; } = string.Empty;
 

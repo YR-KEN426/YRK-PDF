@@ -160,4 +160,49 @@ public sealed class ETaxPresentationTests
             return true;
         });
     }
+
+    [Theory]
+    [InlineData("th", "รายการที่ยังไม่ได้ตั้งชื่อ", "แถวสำหรับเพิ่มรายการใหม่")]
+    [InlineData("en", "Item without a description", "New item")]
+    public void Item_rows_and_cells_have_readable_screen_reader_names(string language, string unnamed, string placeholder)
+    {
+        // B-051: rows were announced as the ItemRow class name or {NewItemPlaceholder}, cells as "Item: …, Column Display Index: n".
+        Sta.Run(() =>
+        {
+            using var app = new WpfTestApp(language);
+            var dialog = new ETaxInvoiceDialog(new ETaxSettings())
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = -32000,
+            };
+            try
+            {
+                var grid = (DataGrid)dialog.FindName("ItemsGrid");
+                var items = (ObservableCollection<ETaxInvoiceDialog.ItemRow>)grid.ItemsSource;
+                items.Add(new() { Description = "Sample" });
+                items.Add(new());
+                dialog.Show();
+                WpfTestApp.Layout(dialog);
+                WpfTestApp.Pump();
+
+                string RowName(int index) => System.Windows.Automation.AutomationProperties.GetName(
+                    (DataGridRow)grid.ItemContainerGenerator.ContainerFromIndex(index));
+                Assert.Equal(3, grid.Items.Count);
+                Assert.Equal("Sample", RowName(0));
+                Assert.Equal(unnamed, RowName(1));
+                Assert.Equal(placeholder, RowName(2));
+
+                items[1].Description = "Sample B";
+                Assert.Equal("Sample B", RowName(1));
+
+                var peer = System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(grid);
+                var rowPeer = peer.GetChildren().First(p => p.GetName() == "Sample");
+                var cellNames = rowPeer.GetChildren().Select(c => c.GetName()).Where(n => n.Length > 0).ToList();
+                Assert.Contains(grid.Columns[0].Header, cellNames);
+                Assert.DoesNotContain(cellNames, n => n.Contains("Column Display Index", StringComparison.Ordinal));
+                Assert.Empty(app.Errors);
+            }
+            finally { dialog.Close(); }
+            return true;
+        });
+    }
 }
