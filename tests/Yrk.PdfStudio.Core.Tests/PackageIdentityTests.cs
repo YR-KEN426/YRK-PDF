@@ -110,9 +110,36 @@ public sealed class PackageIdentityTests
             Assert.Equal(legacy, path);
             return legacyExists;
         });
-        Assert.Equal(Path.Combine(local, "Packages", FamilyName, "LocalCache", "Local", "YRK", "EasyPdf"), folders[0]);
+        var packaged = Path.Combine(local, "Packages", FamilyName, "LocalCache", "Local", "YRK", "EasyPdf");
         Assert.Equal(legacyExists ? 2 : 1, folders.Count);
-        if (legacyExists) Assert.Equal(legacy, folders[1]);
+        if (legacyExists)
+        {
+            Assert.Equal(legacy, folders[0]); // the real data folder comes first
+            Assert.Equal(packaged, folders[1]);
+        }
+        else Assert.Equal(packaged, folders[0]);
+    }
+
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public void Shared_data_needs_identity_and_an_existing_legacy_folder(bool packaged, bool legacyExists, bool expected)
+    {
+        const string local = @"C:\Test\Local";
+        var legacy = Path.Combine(local, "YRK", "EasyPdf");
+        Assert.Equal(expected, CreateIdentity(packaged).SharesDataWithWebsiteVersionIn(local, p => p == legacy && legacyExists));
+    }
+
+    [Fact]
+    public void Open_folder_choice_prefers_folders_with_files()
+    {
+        string[] both = [@"C:\L\YRK\EasyPdf", @"C:\P\EasyPdf"];
+        Assert.Equal(both, PackageIdentity.ChooseFoldersToOpen(both, _ => true, _ => true));
+        Assert.Equal([both[0]], PackageIdentity.ChooseFoldersToOpen(both, _ => true, f => f == both[0]));
+        Assert.Equal([both[1]], PackageIdentity.ChooseFoldersToOpen(both, f => f == both[1], _ => true));
+        Assert.Equal([both[0]], PackageIdentity.ChooseFoldersToOpen(both, _ => false, _ => false));
+        Assert.Equal([both[0]], PackageIdentity.ChooseFoldersToOpen(both, _ => true, _ => false));
     }
 
     [Fact]

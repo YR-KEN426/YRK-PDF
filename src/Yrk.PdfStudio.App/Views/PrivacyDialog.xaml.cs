@@ -19,9 +19,11 @@ public partial class PrivacyDialog : Window
     {
         _about = about;
         InitializeComponent();
-        UninstallNoteText.Text = PackageIdentity.Current.UsesStoreUpdates
-            ? Loc.T("Uninstalling the Microsoft Store version deletes the data it created, such as stamps, signatures and Digital IDs. Back up your data before you uninstall.")
-            : Loc.T("Uninstalling the app does not delete its data folder. Open the data folder to delete files you no longer need.");
+        UninstallNoteText.Text = !PackageIdentity.Current.HasIdentity
+            ? Loc.T("Uninstalling the app does not delete its data folder. Open the data folder to delete files you no longer need.")
+            : PackageIdentity.Current.SharesDataWithWebsiteVersion
+            ? Loc.T("This copy keeps its data in the same folder as the version installed from the YRK PDF website, so uninstalling the Microsoft Store version does not delete it. Open the data folder to delete files you no longer need.")
+            : Loc.T("Uninstalling the Microsoft Store version deletes the data it created, such as stamps, signatures and Digital IDs. Back up your data before you uninstall.");
         AutoUpdateBox.IsChecked = about?.CheckAutomatically ?? false;
         AutoUpdateBox.Visibility = about?.CanUpdate == true ? Visibility.Visible : Visibility.Collapsed;
         ShowRecentBox.IsChecked = about?.ShowRecentOnHome ?? true;
@@ -89,7 +91,8 @@ public partial class PrivacyDialog : Window
 
     private void OnOpenFolder(object sender, RoutedEventArgs e)
     {
-        foreach (var folder in PackageIdentity.Current.GetDataFolders())
+        foreach (var folder in PackageIdentity.ChooseFoldersToOpen(
+            PackageIdentity.Current.GetDataFolders(), Directory.Exists, PackageIdentity.HasAnyFile))
         {
             Directory.CreateDirectory(folder);
             Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = false });

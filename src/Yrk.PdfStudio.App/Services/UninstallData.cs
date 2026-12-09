@@ -22,7 +22,7 @@ internal static class UninstallData
             var root = UserDataLocation.Root;
             if (!Directory.Exists(root) || !Directory.EnumerateFileSystemEntries(root).Any()) return;
 
-            var ask = Task.Run(() => MessageBoxW(IntPtr.Zero, Question(root), "YRK PDF",
+            var ask = Task.Run(() => MessageBoxW(IntPtr.Zero, Question(root, PackageIdentity.StoreCopyInstalled()), "YRK PDF",
                 MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2 | MB_TOPMOST | MB_SETFOREGROUND));
             if (ask.Wait(AnswerTime) && ask.Result == IDYES) Delete(root);
         }
@@ -32,17 +32,24 @@ internal static class UninstallData
         }
     }
 
-    internal static string Question(string root) =>
+    internal static string Question(string root, bool storeCopyInstalled = false) =>
         "ลบข้อมูลของคุณใน YRK PDF ด้วยไหม?\n\n"
         + "ตรายาง รูปลายเซ็น Digital ID ใบรับรองที่เชื่อถือ ข้อมูล e-Tax การตั้งค่า และไฟล์ภาษา OCR ในโฟลเดอร์\n"
         + root + "\n\n"
         + "ใช่ = ลบถาวร กู้คืนไม่ได้\n"
         + "ไม่ = เก็บไว้ (ค่าเริ่มต้น) ติดตั้งใหม่แล้วใช้ต่อได้\n"
-        + "ไฟล์ PDF และไฟล์อื่นในโฟลเดอร์ของคุณจะไม่ถูกลบ\n\n"
+        + "ไฟล์ PDF และไฟล์อื่นในโฟลเดอร์ของคุณจะไม่ถูกลบ\n"
+        + (storeCopyInstalled
+            ? "รุ่น Microsoft Store ในเครื่องนี้ใช้ข้อมูลชุดเดียวกัน ถ้าลบ รุ่น Store จะไม่เห็นข้อมูลนี้ด้วย\n"
+            : "")
+        + "\n"
         + "Also delete your YRK PDF data?\n\n"
         + "Stamps, signature images, Digital IDs, trusted certificates, e-Tax data, settings and OCR language files in the folder above.\n"
         + "Yes = delete permanently (cannot be undone). No = keep (default); reinstalling uses it again.\n"
-        + "Your PDFs and other files in your own folders are never deleted.";
+        + "Your PDFs and other files in your own folders are never deleted."
+        + (storeCopyInstalled
+            ? "\nThe Microsoft Store version on this PC uses the same data. If you delete it, the Store version will not see this data either."
+            : "");
 
     /// <summary>Deletes <paramref name="root"/> and, if then empty, its "YRK" parent. Returns false if anything was left.</summary>
     internal static bool Delete(string root)

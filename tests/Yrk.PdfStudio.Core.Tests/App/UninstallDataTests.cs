@@ -84,5 +84,17 @@ public sealed class UninstallDataTests : IDisposable
         Assert.Contains("ไม่ = เก็บไว้ (ค่าเริ่มต้น)", text);
         Assert.Contains("No = keep (default)", text);
         Assert.Contains("never deleted", text);
+        Assert.DoesNotContain("Microsoft Store", text);
+    }
+
+    [Fact]
+    public void Question_mentions_the_store_copy_only_when_installed_and_still_keeps_by_default()
+    {
+        var text = UninstallData.Question(@"C:\Users\A\AppData\Local\YRK\EasyPdf", true);
+
+        Assert.Contains("รุ่น Microsoft Store ในเครื่องนี้ใช้ข้อมูลชุดเดียวกัน", text);
+        Assert.Contains("The Microsoft Store version on this PC uses the same data", text);
+        Assert.Contains("ไม่ = เก็บไว้ (ค่าเริ่มต้น)", text);
+        Assert.Contains("No = keep (default)", text);
     }
 }

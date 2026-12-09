@@ -96,7 +96,46 @@ public sealed class PackageIdentity
         if (!HasIdentity) return [legacy];
         var family = _familyName.Value ?? throw new InvalidOperationException("Windows returned no package family name.");
         var packaged = Path.Combine(localAppData, "Packages", family, "LocalCache", "Local", "YRK", "EasyPdf");
-        return directoryExists(legacy) ? [packaged, legacy] : [packaged];
+        // B-054: when the legacy folder exists, the Store copy writes there directly, so it is the real data folder.
+        return directoryExists(legacy) ? [legacy, packaged] : [packaged];
+    }
+
+    /// <summary>True when this packaged copy keeps its data in the same folder as the website (GitHub) version.</summary>
+    public bool SharesDataWithWebsiteVersion =>
+        !UserDataLocation.TryGetOverride(out _) && SharesDataWithWebsiteVersionIn(
+            HasIdentity ? UnredirectedLocalAppData() : Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            Directory.Exists);
+
+    internal bool SharesDataWithWebsiteVersionIn(string localAppData, Func<string, bool> directoryExists) =>
+        HasIdentity && directoryExists(Path.Combine(localAppData, "YRK", "EasyPdf"));
+
+    /// <summary>Folders worth opening: those that exist and hold a file. If none, only the first (to be created).</summary>
+    internal static IReadOnlyList<string> ChooseFoldersToOpen(
+        IReadOnlyList<string> folders, Func<string, bool> directoryExists, Func<string, bool> hasAnyFile)
+    {
+        var withData = folders.Where(f => directoryExists(f) && hasAnyFile(f)).ToArray();
+        return withData.Length > 0 ? withData : folders.Take(1).ToArray();
+    }
+
+    /// <summary>True when the Microsoft Store copy has been installed or run for this user (its package folder exists).</summary>
+    internal static bool StoreCopyInstalled()
+    {
+        try
+        {
+            var packages = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Packages");
+            return Directory.Exists(packages)
+                && Directory.EnumerateDirectories(packages, "YannakornRujikornsupavit.YRKPDF_*").Any();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    internal static bool HasAnyFile(string folder)
+    {
+        try { return Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Any(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
     }
 
     private static string UnredirectedLocalAppData()
