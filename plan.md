@@ -89,6 +89,17 @@
 - ลบเฉพาะ `%LOCALAPPDATA%\YRK\EasyPdf` (และ `YRK` ถ้าว่าง) ไม่ลบเมื่อตั้ง `YRK_EASYPDF_DATA_DIR`; ไม่ตาม junction/symlink; ไม่แตะไฟล์ในโฟลเดอร์ของผู้ใช้
 - ทดสอบ: `UninstallDataTests` (6 ข้อ) + เทสต์ทั้งชุด; VM: ถอนแล้วกด ไม่ → ข้อมูลอยู่ (I-06), กด ใช่ → โฟลเดอร์หาย (I-08), ไม่ตอบ → เก็บ
 
+### ขั้น 6d: แก้ B-054 รุ่น Store ↔ GitHub ใช้โฟลเดอร์ข้อมูลร่วมกัน (Ken เลือก ก. 2026-12-09 "แก้ข้อความ+ปุ่ม ไม่ย้ายข้อมูล") — implementer (Claude เขียนเอง เพราะ Codex หมดโควตาถึง 2026-12-10 14:38), แชตหลักตรวจ diff, ส่ง Codex ตรวจพร้อม 6a/6b
+ข้อเท็จจริงจาก VM: เมื่อ `%LOCALAPPDATA%\YRK\EasyPdf` มีอยู่ก่อน รุ่น Store (MSIX) เขียนข้อมูลลงโฟลเดอร์นั้นตรงๆ ไม่ไปที่ `Packages\<family>\LocalCache\Local\YRK\EasyPdf` และถอนรุ่น Store แล้วข้อมูลไม่หาย; เครื่องที่ไม่มีโฟลเดอร์เดิม ข้อมูลอยู่ใน LocalCache และหายตอนถอน
+- `Services/PackageIdentity.cs`: เพิ่ม `SharesDataWithWebsiteVersion` (หรือชื่อใกล้เคียง) = มี identity และโฟลเดอร์ legacy มีอยู่; แบบ internal รับ `localAppData` + `directoryExists` ให้เทสต์ได้เหมือน `GetDataFolders`; เปลี่ยนลำดับ `GetDataFolders` เมื่อมี legacy ให้ legacy มาก่อน (เป็นที่เก็บจริง)
+- `Views/PrivacyDialog.xaml.cs`:
+  - คำเตือนการถอน 3 แบบ: ไม่มี identity = ข้อความเดิม; มี identity + ใช้โฟลเดอร์ร่วม = ข้อความใหม่ "This copy keeps its data in the same folder as the version installed from the YRK PDF website, so uninstalling the Microsoft Store version does not delete it. Open the data folder to delete files you no longer need."; มี identity ไม่ร่วม = ข้อความ Store เดิม; (รุ่น build Store ที่ไม่มี identity ถือเป็นแบบไม่มี identity เพราะข้อมูลไม่ถูกลบตอนถอน)
+  - ปุ่มเปิดโฟลเดอร์: เปิดเฉพาะโฟลเดอร์ที่มีอยู่และมีไฟล์อย่างน้อยหนึ่งไฟล์ (ค้นลึก); ถ้าไม่มีเลยให้สร้างและเปิดโฟลเดอร์แรกเท่านั้น; แยกตรรกะเลือกโฟลเดอร์ไปไว้ใน `PackageIdentity` (internal, รับ delegate ตรวจว่ามีไฟล์) ให้เทสต์ได้
+- `Services/UninstallData.cs` (ความปลอดภัย: ลบไฟล์ผู้ใช้ — แชตหลักตรวจละเอียด): ถ้าพบโฟลเดอร์ `%LOCALAPPDATA%\Packages\YannakornRujikornsupavit.YRKPDF_*` (รุ่น Store ติดตั้ง/เคยรัน) เพิ่มบรรทัดในคำถามทั้งไทยและอังกฤษว่ารุ่น Microsoft Store ในเครื่องนี้ใช้ข้อมูลชุดเดียวกัน ถ้าลบ รุ่น Store จะไม่เห็นข้อมูลนี้ด้วย; ไม่เปลี่ยนค่าเริ่มต้น (ไม่ = เก็บ) และไม่เปลี่ยนสิ่งที่ลบ; `Question` รับพารามิเตอร์ bool ให้เทสต์ได้
+- `Localization/th.json`: แปลข้อความใหม่ (ห้ามแก้ข้อความอื่น)
+- ทดสอบ: เทสต์ใน `PackageIdentityTests` (ลำดับโฟลเดอร์, ตรวจโฟลเดอร์ร่วม, เลือกโฟลเดอร์ที่จะเปิด 3 กรณี) + `UninstallDataTests` (คำถามมี/ไม่มีบรรทัดรุ่น Store) + เทสต์ทั้งชุด + เทสต์คีย์แปลครบ; VM (ภายหลัง, เมื่อ Ken พร้อม): S-03/S-09/S-10 บนเครื่องที่มีรุ่น GitHub ก่อน
+- ไม่ทำ: ย้าย/คัดลอกข้อมูล, เปลี่ยนที่เก็บข้อมูลของรุ่นใด, แก้คู่มือ (ขั้น 10 ใช้ข้อมูลนี้)
+
 ## ขั้น 7: ตรวจทุกฟังก์ชันรอบสุดท้าย — Claude + subagent
 - `function-inventory.md` ทุกแถว (รวม Snapshot) มีผลจาก build ปัจจุบัน: เทสต์ / agent / Ken พร้อม commit ที่ตรวจ
 - เดินเส้นทาง UiDriver ใน `docs/audit/ui-routes.md` ซ้ำทั้งหมด + เส้นทาง Snapshot (บอก Ken ก่อนทุกชุด)
@@ -161,6 +172,7 @@
   - [x] I-03 ผ่าน, I-06 บางส่วน (B-053 ตัวถอนไม่ถาม), I-07 ผ่าน, I-08 ทำไม่ได้ (B-053), S-01 ผ่าน — 2026-12-07
   - [x] 6b แก้ B-053 ตัวถอนถาม (d42e45f; เทสต์ใหม่ 6 ตัวผ่าน; VM: ไม่ → เก็บ, ไม่ตอบ → เก็บ, ใช่ → ลบหมด = I-06/I-08 ผ่าน) — 2026-12-07; รอ Codex ตรวจโค้ดหลัง 2026-12-10
   - [x] 6c รัน VM แถว I-02, I-04, I-09, S-03–S-11, D-01 (1366×768) ผ่าน — 2026-12-08; พบ B-054 (Store↔GitHub ใช้โฟลเดอร์ข้อมูลร่วมกัน) รอ Ken เลือกทางแก้
+  - [ ] 6d แก้ B-054 ข้อความ+ปุ่มโฟลเดอร์+คำถามตัวถอน (Ken เลือก ก. 2026-12-09)
   - [ ] S-02 WACK: ใน VM ยังสรุปไม่ได้ (ขาด UnionMetadata, ตัวทดสอบ DPI error) — รันใหม่บนเครื่องที่มี SDK ครบ หรือดูผลตอนส่ง Partner Center
   - [x] I-05 อัปเกรดจาก 1.1.9 ด้วย Setup 1.2.8-vmtest.3: ข้อมูลครบ เซ็นด้วย ID เดิมได้ — 2026-12-08
 - [ ] ขั้น 7 ตรวจทุกฟังก์ชันรอบสุดท้าย
