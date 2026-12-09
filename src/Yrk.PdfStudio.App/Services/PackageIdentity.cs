@@ -101,10 +101,25 @@ public sealed class PackageIdentity
     }
 
     /// <summary>True when this packaged copy keeps its data in the same folder as the website (GitHub) version.</summary>
-    public bool SharesDataWithWebsiteVersion =>
-        !UserDataLocation.TryGetOverride(out _) && SharesDataWithWebsiteVersionIn(
-            HasIdentity ? UnredirectedLocalAppData() : Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            Directory.Exists);
+    public bool SharesDataWithWebsiteVersion
+    {
+        get
+        {
+            if (UserDataLocation.TryGetOverride(out _)) return false;
+            try
+            {
+                return SharesDataWithWebsiteVersionIn(
+                    HasIdentity ? UnredirectedLocalAppData() : Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    Directory.Exists);
+            }
+            // Read while the Privacy dialog opens: an odd Windows answer must not stop it. False keeps the
+            // "back up before you uninstall" warning, the safer message.
+            catch (Exception ex) when (ex is ExternalException or InvalidOperationException or ArgumentException)
+            {
+                return false;
+            }
+        }
+    }
 
     internal bool SharesDataWithWebsiteVersionIn(string localAppData, Func<string, bool> directoryExists) =>
         HasIdentity && directoryExists(Path.Combine(localAppData, "YRK", "EasyPdf"));
