@@ -1,4 +1,5 @@
 #if !YRK_STORE
+using System.IO;
 using Velopack;
 #endif
 using Yrk.PdfStudio.App.Services;
@@ -23,7 +24,8 @@ public static class Program
                 .OnAfterUpdateFastCallback(_ => FileAssociation.Register())
                 .OnBeforeUninstallFastCallback(_ =>
                 {
-                    FileAssociation.Unregister();
+                    // Codex review 2026-12-10: a registry error must not skip the data question.
+                    try { FileAssociation.Unregister(); } catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException) { }
                     UninstallData.AskAndDelete();
                 })
                 .Run();

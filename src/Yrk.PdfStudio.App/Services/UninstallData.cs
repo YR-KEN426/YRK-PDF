@@ -20,6 +20,8 @@ internal static class UninstallData
             // A test or custom data folder (YRK_EASYPDF_DATA_DIR) is never deleted by the uninstaller.
             if (UserDataLocation.TryGetOverride(out _)) return;
             var root = UserDataLocation.Root;
+            // Codex review 2026-12-10: an empty LocalAppData would give a relative path under the working folder.
+            if (!Path.IsPathFullyQualified(root)) return;
             if (!Directory.Exists(root) || !Directory.EnumerateFileSystemEntries(root).Any()) return;
 
             var ask = Task.Run(() => MessageBoxW(IntPtr.Zero, Question(root, PackageIdentity.StoreCopyInstalled()), "YRK PDF",
@@ -60,6 +62,8 @@ internal static class UninstallData
             return false; // never a drive root
         }
 
+        // Codex review 2026-12-10: if the data folder or its YRK parent is itself a link, its target is not ours; keep it all.
+        if (IsLink(full) || IsLink(Path.GetDirectoryName(full))) return false;
         if (Directory.Exists(full)) DeleteTree(full);
 
         var parent = Path.GetDirectoryName(full);
@@ -93,7 +97,6 @@ internal static class UninstallData
                 }
                 else
                 {
-                    entry.Attributes = FileAttributes.Normal;
                     entry.Delete();
                 }
             }
@@ -103,6 +106,9 @@ internal static class UninstallData
         try { Directory.Delete(folder); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
+
+    private static bool IsLink(string? path) =>
+        path is not null && Directory.Exists(path) && new DirectoryInfo(path).Attributes.HasFlag(FileAttributes.ReparsePoint);
 
     private const uint MB_YESNO = 0x4, MB_ICONWARNING = 0x30, MB_DEFBUTTON2 = 0x100, MB_SETFOREGROUND = 0x10000, MB_TOPMOST = 0x40000;
     private const int IDYES = 6;

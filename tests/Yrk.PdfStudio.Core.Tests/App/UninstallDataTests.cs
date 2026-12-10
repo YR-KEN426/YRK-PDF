@@ -76,6 +76,27 @@ public sealed class UninstallDataTests : IDisposable
     }
 
     [Fact]
+    public void Delete_keeps_everything_when_the_data_folder_itself_is_a_junction()
+    {
+        var outside = Directory.CreateDirectory(Path.Combine(_base, "MyDocuments")).FullName;
+        var userFile = Path.Combine(outside, "contract.pdf");
+        File.WriteAllText(userFile, "user file");
+        Directory.CreateDirectory(Path.Combine(_base, "YRK"));
+        var root = Path.Combine(_base, "YRK", "EasyPdf");
+        using (var mklink = Process.Start(new ProcessStartInfo("cmd.exe", $"/c mklink /J \"{root}\" \"{outside}\"")
+               { CreateNoWindow = true, UseShellExecute = false })!)
+        {
+            mklink.WaitForExit();
+        }
+        Assert.True(Directory.Exists(root));
+
+        Assert.False(UninstallData.Delete(root));
+        Assert.True(File.Exists(userFile));
+        Assert.True(Directory.Exists(root));
+        Directory.Delete(root); // removes only the link, so Dispose can clean up
+    }
+
+    [Fact]
     public void Question_names_the_folder_and_keeps_by_default_in_both_languages()
     {
         var text = UninstallData.Question(@"C:\Users\A\AppData\Local\YRK\EasyPdf");
