@@ -135,6 +135,7 @@
 - เริ่มเมื่อขั้น 11 ติดตั้งจาก Store จริงได้แล้ว
 - release notes th/en (`gpt-6-luna` · low), Codex read-only ตรวจส่วนที่เปลี่ยนหลังด่านขั้น 8, ทดสอบ feed 1.2.7 → 1.2.8 ตาม `docs/release-checklist.md`, ปล่อยไฟล์ชุดที่ทดสอบแล้วด้วย `release-draft.ps1` (Snapshot → Upload → VerifyDraft → Open)
 - หลังปล่อย: build-site, push, PROJECT_NOTES หัวข้อ `### 1.2.8`, รอความเห็น 1–2 สัปดาห์ → 2.0.0
+- หลังปล่อย (Ken สั่ง 2026-12-10): commit บรีฟใน `docs/design/` (เช่น `post-2.0-measure-guides-brief.md`, `post-2.0-workspace-and-snapshot-brief.md`) แล้ว push พร้อมกันทีเดียว โฟลเดอร์นี้อยู่ใน `.gitignore` จึงต้องใช้ `git add -f` หรือถาม Ken ว่าจะเอาบรรทัดนั้นออกไหม และตรวจก่อนว่าไม่มีข้อมูลส่วนตัว
 
 ## ด่านของ 2.0.0 (จดไว้ ไม่ทำในรุ่นนี้)
 - โค้ดเดียวกับ 1.2.8 เปลี่ยนแค่เลขรุ่น; แก้ได้เฉพาะบั๊กร้ายแรงจริงพร้อมเทสต์เฉพาะจุด ข้ออื่นไป 2.0.1
