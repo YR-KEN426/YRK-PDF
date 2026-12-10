@@ -205,11 +205,14 @@ internal sealed partial class PdfiumDocument
                 }
             }
 
-            if (mayBeGlyph && matrix is { } glyphMatrix && subpaths.Count > 0 && subpaths.All(s => s.Closed)
-                && !(subpaths is [(var corners, false, _)] && Box(corners) is not null)
-                && runs.Exists(run => run.Matches(glyphMatrix, new PdfRect(leftLocal, bottomLocal, rightLocal, topLocal), (fr, fg, fb, fa))))
+            if (mayBeGlyph && matrix is { } glyphMatrix && subpaths.Count > 0 && subpaths.All(s => s.Closed))
             {
-                return;
+                var glyph = new PdfRect(leftLocal, bottomLocal, rightLocal, topLocal);
+                var isBox = subpaths is [(var corners, false, _)] && Box(corners) is not null;
+                if (runs.Exists(run => run.Matches(glyphMatrix, glyph, (fr, fg, fb, fa), isBox)))
+                {
+                    return;
+                }
             }
 
             var drawing = new List<(double X, double Y)>();
@@ -358,7 +361,7 @@ internal sealed partial class PdfiumDocument
             return new(m, toRun, bounds, size, (r, g, b, a));
         }
 
-        public bool Matches(PdfiumNative.FsMatrix path, PdfRect glyph, (uint R, uint G, uint B, uint A) fill)
+        public bool Matches(PdfiumNative.FsMatrix path, PdfRect glyph, (uint R, uint G, uint B, uint A) fill, bool isBox)
         {
             // The writer uses the same axes for the text and its paths, with a separate origin at each glyph.
             const double MatrixTolerance = 0.001;
@@ -369,11 +372,20 @@ internal sealed partial class PdfiumDocument
             }
 
             var (x, y) = ToRun.Transform(path.E, path.F);
+            // Some Sarabun marks are narrow rectangles above the letters, drawn entirely
+            // to the left of the glyph origin. Keep ordinary filled boxes and rules.
+            if (isBox && (glyph.X1 >= 0 || glyph.Y0 < Size * 0.65 || glyph.Width > Size * 0.1
+                || glyph.Height > Size * 0.25 || y + glyph.Y1 > Bounds.Y1 + 0.01))
+            {
+                return false;
+            }
+
             // Allow the outline of a raised mark or a glyph omitted from the invisible text (such as part of sara am).
+            // Stacked marks can rise past one em when the text itself has ink that high.
             var margin = Size * 0.25;
             var center = x + ((glyph.X0 + glyph.X1) / 2);
             return glyph.Width <= Size * 1.2 && glyph.Height <= Size * 1.2
-                && glyph.X0 >= -Size && glyph.X1 <= Size && glyph.Y0 >= -Size && glyph.Y1 <= Size
+                && glyph.X0 >= -Size && glyph.X1 <= Size && glyph.Y0 >= -Size && glyph.Y1 <= Math.Max(Size, Bounds.Y1)
                 && Math.Abs(y) <= Size * 0.5
                 && center >= Bounds.X0 && center <= Bounds.X1
                 && x + glyph.X0 >= Bounds.X0 - margin && x + glyph.X1 <= Bounds.X1 + margin

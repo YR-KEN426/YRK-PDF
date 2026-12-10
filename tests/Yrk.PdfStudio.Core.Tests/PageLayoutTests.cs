@@ -115,6 +115,69 @@ public sealed class PageLayoutTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Word_and_Excel_keep_the_full_Sarabun_line_with_raised_marks_as_text(bool withRule)
+    {
+        // The UI test PDF was generated with PdfTextWriter and Sarabun at 16 pt. Its
+        // outlined line contains rectangular marks and marks that rise above one em.
+        const string phrase = "ผู้ใหญ่ลี ให้น้ำผึ้ง ปู่ที่ปรึกษา ก๋วยเตี๋ยว เจ้าหน้าที่ สิ่งที่ต้องทำ";
+        var fontFolder = Path.Combine(AppContext.BaseDirectory, "Assets", "Fonts") + Path.DirectorySeparatorChar;
+        var family = new Uri(fontFolder).AbsoluteUri + "#Sarabun";
+        var line = Sta.Run(() => TextShaper.ToBlocks([(0, new NormalizedPoint(.1, .21), new PdfColor(0, 0, 0),
+            TextShaper.Shape(phrase, family, false, false, 16))]));
+        Assert.All(Assert.Single(line).Runs, run => Assert.Equal("Sarabun", run.Font.PostScriptName));
+        using var blank = new PdfSharp.Pdf.PdfDocument();
+        var page = blank.AddPage();
+        page.Width = PdfSharp.Drawing.XUnit.FromPoint(595);
+        page.Height = PdfSharp.Drawing.XUnit.FromPoint(842);
+        using var stream = new MemoryStream();
+        blank.Save(stream, closeStream: false);
+        var bytes = PdfTextWriter.AddText(stream.ToArray(), line);
+        var pdf = CosDocument.Load(bytes);
+        var edit = new CosPageEdit(pdf, Assert.Single(pdf.GetPages()));
+        Assert.Contains("3 Tr", System.Text.Encoding.Latin1.GetString(edit.ReadContent()), StringComparison.Ordinal);
+        if (withRule)
+        {
+            // Same color, axes, size and height as a raised mark, with an ordinary rectangle origin.
+            var update = new CosIncrementalUpdate(pdf);
+            edit.Append("q 0 g 1 0 0 1 70 648 cm 0 11.5 1.25 3.25 re f Q");
+            edit.Commit(update);
+            bytes = update.Build().Bytes;
+        }
+
+        var input = Path.Combine(_folder.FullName, "sarabun.pdf");
+        File.WriteAllBytes(input, bytes);
+        await using var document = await _engine.OpenAsync(input);
+        var graphics = await document.GetPageGraphicsAsync(0);
+        Assert.Empty(graphics.Graphics);
+        if (withRule)
+        {
+            var rule = Assert.Single(graphics.Rules);
+            Assert.False(rule.IsHorizontal);
+            Assert.Equal(70.625, rule.X1, 3);
+        }
+        else
+        {
+            Assert.Empty(graphics.Rules);
+        }
+
+        var word = Path.Combine(_folder.FullName, "sarabun.docx");
+        await PdfExporter.ExportAsync(document, new(ExportFormat.Word, [0]), word, new Progress<int>(), default);
+        using var docx = ZipFile.OpenRead(word);
+        var paragraphs = Xml(docx, "word/document.xml").Descendants(W + "p")
+            .Select(p => string.Concat(p.Descendants(W + "t").Select(t => t.Value)));
+        Assert.Contains(paragraphs, p => p.Contains(phrase, StringComparison.Ordinal));
+        Assert.DoesNotContain(docx.Entries, e => e.FullName.StartsWith("word/media/", StringComparison.Ordinal));
+
+        var excel = Path.Combine(_folder.FullName, "sarabun.xlsx");
+        await PdfExporter.ExportAsync(document, new(ExportFormat.Excel, [0]), excel, new Progress<int>(), default);
+        using var xlsx = ZipFile.OpenRead(excel);
+        Assert.Contains(Xml(xlsx, "xl/worksheets/sheet1.xml").Descendants(S + "t"),
+            cell => cell.Value.Contains(phrase, StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task A_ruled_table_keeps_its_merged_heading_and_colour()
     {
