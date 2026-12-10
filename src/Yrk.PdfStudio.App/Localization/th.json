@@ -2024,6 +2024,7 @@
   "Rename": "เปลี่ยนชื่อ",
   "Change colour": "เปลี่ยนสี",
   "You can keep up to {0} reading marks per file.": "เก็บที่คั่นได้สูงสุด {0} อันต่อไฟล์",
+  "This file is in a temporary folder (for example, opened from inside a ZIP file), so reading marks cannot be kept. Save a copy in another folder first.": "ไฟล์นี้อยู่ในโฟลเดอร์ชั่วคราว (เช่น เปิดจากในไฟล์ ZIP) จึงเก็บที่คั่นไม่ได้ ให้บันทึกสำเนาไว้ที่โฟลเดอร์อื่นก่อน",
   "What would you like to do with your files today?": "วันนี้จะทำอะไรกับไฟล์",
   "Search tools, for example: merge, Word, sign": "ค้นหาเครื่องมือ เช่น รวม, Word, เซ็น",
   "Search tools": "ค้นหาเครื่องมือ",

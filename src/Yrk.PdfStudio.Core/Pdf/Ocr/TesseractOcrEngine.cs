@@ -52,7 +52,7 @@ public sealed class TesseractOcrEngine : IDisposable
         do
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var line = iterator.GetText(PageIteratorLevel.TextLine) ?? string.Empty;
+            var line = ThaiSaraAm(iterator.GetText(PageIteratorLevel.TextLine) ?? string.Empty);
             var lineConfidence = iterator.GetConfidence(PageIteratorLevel.TextLine);
             NormalizedRect? lineBounds = iterator.TryGetBoundingBox(PageIteratorLevel.TextLine, out var lineBox)
                 ? new NormalizedRect((double)lineBox.X1 / bitmap.Width, (double)lineBox.Y1 / bitmap.Height,
@@ -61,7 +61,7 @@ public sealed class TesseractOcrEngine : IDisposable
             var fragments = new List<OcrWord>();
             do
             {
-                var text = iterator.GetText(PageIteratorLevel.Word)?.Trim();
+                var text = ThaiSaraAm(iterator.GetText(PageIteratorLevel.Word) ?? string.Empty).Trim();
                 if (string.IsNullOrEmpty(text)) continue;
                 var bounds = iterator.TryGetBoundingBox(PageIteratorLevel.Word, out var box)
                     ? new NormalizedRect((double)box.X1 / bitmap.Width, (double)box.Y1 / bitmap.Height,
@@ -78,6 +78,12 @@ public sealed class TesseractOcrEngine : IDisposable
 
         return words;
     }
+
+    // Tesseract's Thai model writes sara am as nikhahit + sara aa (ํ + า), which looks the same but is not
+    // found when searching for the usual ำ (B-061). A tone mark may sit between them: น + ํ + ้ + า → น้ำ.
+    internal static string ThaiSaraAm(string text) =>
+        text.IndexOf('ํ') < 0 ? text
+            : System.Text.RegularExpressions.Regex.Replace(text, "ํ([่-๋]?)า", "$1ำ");
 
     // Join Thai pieces up to real whitespace. Confidence is metadata for review, never a deletion rule.
     internal static IReadOnlyList<OcrWord> MergeLinePieces(IReadOnlyList<OcrWord> fragments, string line,

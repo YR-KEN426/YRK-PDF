@@ -18,6 +18,9 @@ internal static class ReaderBookmarks
     private static readonly object Gate = new();
     private sealed record Document(IReadOnlyList<ReaderBookmark> Bookmarks, DateTimeOffset LastUsed);
 
+    /// <summary>False for files in the Temp folder (e.g. opened from inside a ZIP): their marks are not kept.</summary>
+    public static bool CanKeep(string path) => Normalize(path) is not null;
+
     public static IReadOnlyList<ReaderBookmark> Get(string path)
     {
         lock (Gate)

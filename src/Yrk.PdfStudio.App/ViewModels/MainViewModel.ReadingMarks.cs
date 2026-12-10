@@ -112,6 +112,12 @@ public sealed partial class MainViewModel
     public void EditReadingMark(int pageIndex, bool focusColour = false)
     {
         if (IsBusy || _document is not { } document || pageIndex < 0 || pageIndex >= Pages.Count) return;
+        if (!ReaderBookmarks.CanKeep(document.FilePath))
+        {
+            // B-055: Temp files are never remembered; say so instead of the "100 marks" limit message.
+            _dialogs.ShowInfo(Loc.T("This file is in a temporary folder (for example, opened from inside a ZIP file), so reading marks cannot be kept. Save a copy in another folder first."));
+            return;
+        }
         var marks = _workingReadingMarks ?? ReaderBookmarks.Get(document.FilePath);
         var existing = marks.FirstOrDefault(b => b.PageIndex == pageIndex);
         if (_dialogs.AskReaderBookmark(existing?.Name ?? Loc.F("Page {0}", pageIndex + 1),

@@ -18,6 +18,17 @@ public sealed class TesseractOcrEngineTests
         Assert.Equal(0, BitConverter.ToInt32(estimated, 42));
     }
 
+    [Theory]
+    [InlineData("จํานวน", "จำนวน")] // จ + ํ + า
+    [InlineData("น้ํา", "น้ำ")] // tone mark first: น + ้ + ํ + า
+    [InlineData("นํ้า", "น้ำ")] // tone mark between: น + ํ + ้ + า
+    [InlineData("จำกัด Invoice 1,070", "จำกัด Invoice 1,070")]
+    [InlineData("สังํ", "สังํ")] // lone nikhahit (Pali) stays
+    public void Sara_am_from_Tesseract_becomes_the_searchable_single_character(string ocr, string expected)
+    {
+        Assert.Equal(expected, TesseractOcrEngine.ThaiSaraAm(ocr), StringComparer.Ordinal);
+    }
+
     [Fact]
     public void Joining_keeps_low_confidence_English_and_Thai_runs_and_their_boxes()
     {

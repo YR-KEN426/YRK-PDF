@@ -126,6 +126,20 @@ public sealed class AppReadingMarksTests : IDisposable
     }
 
     [Fact]
+    public async Task Temp_file_says_marks_cannot_be_kept_instead_of_the_limit_message()
+    {
+        await using var app = new AppTestHarness();
+        var path = Path.Combine(Path.GetTempPath(), "from-zip-" + Guid.NewGuid().ToString("N") + ".pdf");
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "Assets", "sample.pdf"), path);
+        Assert.True(await app.OpenAsync(path));
+        app.Model.ReadingMarkCommand.Execute(null);
+        Assert.Empty(app.Dialogs.Named("AskReaderBookmark"));
+        var info = (string)Assert.Single(app.Dialogs.Named("ShowInfo")).Arguments[0]!;
+        Assert.Contains("temporary folder", info);
+        Assert.Empty(ReaderBookmarks.Get(path));
+    }
+
+    [Fact]
     public async Task Pending_structure_defers_user_add_edit_and_both_remove_paths_until_save()
     {
         await using var app = new AppTestHarness();
