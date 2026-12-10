@@ -141,6 +141,7 @@ internal static class PdfiumNative
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern int FPDFPageObjMark_GetParamStringValue(IntPtr mark, byte[] key, [Out] byte[]? buffer, uint bufferLength, out uint outBufferLength);
 
+    public const int FPDF_PAGEOBJ_TEXT = 1;
     public const int FPDF_PAGEOBJ_PATH = 2;
     public const int FPDF_PAGEOBJ_IMAGE = 3;
     public const int FPDF_PAGEOBJ_SHADING = 4;
@@ -148,6 +149,7 @@ internal static class PdfiumNative
     public const int FPDF_SEGMENT_LINETO = 0;
     public const int FPDF_SEGMENT_BEZIERTO = 1;
     public const int FPDF_SEGMENT_MOVETO = 2;
+    public const int FPDF_TEXTRENDERMODE_INVISIBLE = 3;
 
     [StructLayout(LayoutKind.Sequential)]
     public struct FsMatrix
@@ -237,6 +239,18 @@ internal static class PdfiumNative
     [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern int FPDFPageObj_GetBounds(IntPtr pageObject, out float left, out float bottom, out float right, out float top);
+
+    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int FPDFPageObj_GetRotatedBounds(IntPtr pageObject, out FS_QUADPOINTSF bounds);
+
+    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int FPDFTextObj_GetTextRenderMode(IntPtr textObject);
+
+    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int FPDFTextObj_GetFontSize(IntPtr textObject, out float size);
 
     [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]

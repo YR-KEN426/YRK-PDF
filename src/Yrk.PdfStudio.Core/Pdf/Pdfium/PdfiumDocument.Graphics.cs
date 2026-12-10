@@ -1,3 +1,4 @@
+using Yrk.PdfStudio.Core.Pdf.Cos;
 using Yrk.PdfStudio.Core.Pdf.Export;
 
 namespace Yrk.PdfStudio.Core.Pdf.Pdfium;
@@ -28,11 +29,7 @@ internal sealed partial class PdfiumDocument
             ((cx + (x * ax) + (y * bx)) * size.Width, (cy + (x * ay) + (y * by)) * size.Height);
 
         var reader = new GraphicsReader(ToDisplay);
-        var count = PdfiumNative.FPDFPage_CountObjects(page);
-        for (var i = 0; i < count && reader.Count < MaxGraphicsObjects; i++)
-        {
-            reader.Read(PdfiumNative.FPDFPage_GetObject(page, i), Identity, 0);
-        }
+        reader.ReadObjects(PdfiumNative.FPDFPage_CountObjects(page), i => PdfiumNative.FPDFPage_GetObject(page, i), Identity, 0);
 
         return new PdfPageGraphics(size.Width, size.Height, reader.Rules, reader.Graphics);
     }
@@ -59,17 +56,58 @@ internal sealed partial class PdfiumDocument
 
         public List<PdfGraphic> Graphics { get; } = [];
 
-        public int Count => Rules.Count + Graphics.Count;
+        private int Count => Rules.Count + Graphics.Count;
 
-        public void Read(IntPtr pageObject, double[] parent, int depth)
+        public void ReadObjects(int count, Func<int, IntPtr> getObject, double[] parent, int depth)
         {
-            if (pageObject == IntPtr.Zero || depth > MaxFormDepth)
+            if (depth > MaxFormDepth)
             {
                 return;
             }
 
-            var type = PdfiumNative.FPDFPageObj_GetType(pageObject);
-            var own = PdfiumNative.FPDFPageObj_GetMatrix(pageObject, out var m) != 0
+            // PdfTextWriter paints the outlines immediately after the text objects, in the same page or form.
+            var runs = new List<InvisibleRun>();
+            var previousWasText = false;
+            for (var i = 0; i < count && Count < MaxGraphicsObjects; i++)
+            {
+                var pageObject = getObject(i);
+                if (pageObject == IntPtr.Zero)
+                {
+                    continue;
+                }
+
+                var type = PdfiumNative.FPDFPageObj_GetType(pageObject);
+                if (type == PdfiumNative.FPDF_PAGEOBJ_TEXT)
+                {
+                    if (!previousWasText)
+                    {
+                        runs.Clear();
+                    }
+
+                    if (InvisibleRun.Read(pageObject) is { } run)
+                    {
+                        runs.Add(run);
+                    }
+
+                    previousWasText = true;
+                    continue;
+                }
+
+                previousWasText = false;
+                var before = Count;
+                Read(pageObject, type, parent, depth, runs);
+                // Once real artwork intervenes, later paths are no longer part of this outline sequence.
+                if (type != PdfiumNative.FPDF_PAGEOBJ_PATH || Count != before)
+                {
+                    runs.Clear();
+                }
+            }
+        }
+
+        private void Read(IntPtr pageObject, int type, double[] parent, int depth, List<InvisibleRun> runs)
+        {
+            var hasMatrix = PdfiumNative.FPDFPageObj_GetMatrix(pageObject, out var m) != 0;
+            var own = hasMatrix
                 ? new double[] { m.A, m.B, m.C, m.D, m.E, m.F }
                 : Identity;
             var matrix = Multiply(own, parent);
@@ -79,12 +117,8 @@ internal sealed partial class PdfiumDocument
             switch (type)
             {
                 case PdfiumNative.FPDF_PAGEOBJ_FORM:
-                    var children = PdfiumNative.FPDFFormObj_CountObjects(pageObject);
-                    for (var i = 0; i < children; i++)
-                    {
-                        Read(PdfiumNative.FPDFFormObj_GetObject(pageObject, (uint)i), matrix, depth + 1);
-                    }
-
+                    ReadObjects(PdfiumNative.FPDFFormObj_CountObjects(pageObject),
+                        i => PdfiumNative.FPDFFormObj_GetObject(pageObject, (uint)i), matrix, depth + 1);
                     break;
 
                 case PdfiumNative.FPDF_PAGEOBJ_IMAGE:
@@ -104,12 +138,13 @@ internal sealed partial class PdfiumDocument
                     break;
 
                 case PdfiumNative.FPDF_PAGEOBJ_PATH:
-                    ReadPath(pageObject, Map);
+                    ReadPath(pageObject, Map, hasMatrix ? m : null, runs);
                     break;
             }
         }
 
-        private void ReadPath(IntPtr path, Func<double, double, (double X, double Y)> map)
+        private void ReadPath(IntPtr path, Func<double, double, (double X, double Y)> map,
+            PdfiumNative.FsMatrix? matrix, List<InvisibleRun> runs)
         {
             if (PdfiumNative.FPDFPath_GetDrawMode(path, out var fillMode, out var strokeFlag) == 0)
             {
@@ -117,7 +152,8 @@ internal sealed partial class PdfiumDocument
             }
 
             var stroked = strokeFlag != 0 && Visible(PdfiumNative.FPDFPageObj_GetStrokeColor(path, out var sr, out var sg, out var sb, out var sa), sr, sg, sb, sa);
-            var filledColor = fillMode != 0 && PdfiumNative.FPDFPageObj_GetFillColor(path, out var fr, out var fg, out var fb, out var fa) != 0 && fa > 0
+            uint fr = 0, fg = 0, fb = 0, fa = 0;
+            var filledColor = fillMode != 0 && PdfiumNative.FPDFPageObj_GetFillColor(path, out fr, out fg, out fb, out fa) != 0 && fa > 0
                 ? new PdfColor((byte)fr, (byte)fg, (byte)fb)
                 : (PdfColor?)null;
             var filled = filledColor is not null && !IsWhite(filledColor.Value);
@@ -128,6 +164,9 @@ internal sealed partial class PdfiumDocument
 
             // The path as subpaths of display points; curves only make the drawing's box.
             var subpaths = new List<(List<(double X, double Y)> Points, bool Curved, bool Closed)>();
+            var mayBeGlyph = runs.Count > 0 && matrix.HasValue && filled && strokeFlag == 0;
+            double leftLocal = double.PositiveInfinity, bottomLocal = double.PositiveInfinity;
+            double rightLocal = double.NegativeInfinity, topLocal = double.NegativeInfinity;
             var segments = PdfiumNative.FPDFPath_CountSegments(path);
             for (var i = 0; i < segments; i++)
             {
@@ -135,6 +174,14 @@ internal sealed partial class PdfiumDocument
                 if (segment == IntPtr.Zero || PdfiumNative.FPDFPathSegment_GetPoint(segment, out var x, out var y) == 0)
                 {
                     continue;
+                }
+
+                if (mayBeGlyph)
+                {
+                    leftLocal = Math.Min(leftLocal, x);
+                    bottomLocal = Math.Min(bottomLocal, y);
+                    rightLocal = Math.Max(rightLocal, x);
+                    topLocal = Math.Max(topLocal, y);
                 }
 
                 var point = map(x, y);
@@ -156,6 +203,13 @@ internal sealed partial class PdfiumDocument
                 {
                     subpaths[^1] = subpaths[^1] with { Closed = true };
                 }
+            }
+
+            if (mayBeGlyph && matrix is { } glyphMatrix && subpaths.Count > 0 && subpaths.All(s => s.Closed)
+                && !(subpaths is [(var corners, false, _)] && Box(corners) is not null)
+                && runs.Exists(run => run.Matches(glyphMatrix, new PdfRect(leftLocal, bottomLocal, rightLocal, topLocal), (fr, fg, fb, fa))))
+            {
+                return;
             }
 
             var drawing = new List<(double X, double Y)>();
@@ -276,5 +330,54 @@ internal sealed partial class PdfiumDocument
         private static bool Visible(int ok, uint r, uint g, uint b, uint a) => ok != 0 && a > 0 && !IsWhite(new PdfColor((byte)r, (byte)g, (byte)b));
 
         private static bool IsWhite(PdfColor color) => color.R > 245 && color.G > 245 && color.B > 245;
+    }
+
+    private readonly record struct InvisibleRun(PdfiumNative.FsMatrix Matrix, PdfMatrix ToRun, PdfRect Bounds,
+        double Size, (uint R, uint G, uint B, uint A) Fill)
+    {
+        public static InvisibleRun? Read(IntPtr text)
+        {
+            if (PdfiumNative.FPDFTextObj_GetTextRenderMode(text) != PdfiumNative.FPDF_TEXTRENDERMODE_INVISIBLE
+                || PdfiumNative.FPDFTextObj_GetFontSize(text, out var size) == 0 || size <= 0
+                || PdfiumNative.FPDFPageObj_GetMatrix(text, out var m) == 0
+                || PdfiumNative.FPDFPageObj_GetRotatedBounds(text, out var quad) == 0
+                || PdfiumNative.FPDFPageObj_GetFillColor(text, out var r, out var g, out var b, out var a) == 0)
+            {
+                return null;
+            }
+
+            double det = (m.A * (double)m.D) - (m.B * (double)m.C);
+            if (Math.Abs(det) < 1e-8)
+            {
+                return null;
+            }
+
+            var toRun = new PdfMatrix(m.D / det, -m.B / det, -m.C / det, m.A / det,
+                ((m.C * (double)m.F) - (m.D * (double)m.E)) / det, ((m.B * (double)m.E) - (m.A * (double)m.F)) / det);
+            var bounds = PdfRect.Bounds([toRun.Transform(quad.X1, quad.Y1), toRun.Transform(quad.X3, quad.Y3)]);
+            return new(m, toRun, bounds, size, (r, g, b, a));
+        }
+
+        public bool Matches(PdfiumNative.FsMatrix path, PdfRect glyph, (uint R, uint G, uint B, uint A) fill)
+        {
+            // The writer uses the same axes for the text and its paths, with a separate origin at each glyph.
+            const double MatrixTolerance = 0.001;
+            if (Fill != fill || Math.Abs(path.A - Matrix.A) > MatrixTolerance || Math.Abs(path.B - Matrix.B) > MatrixTolerance
+                || Math.Abs(path.C - Matrix.C) > MatrixTolerance || Math.Abs(path.D - Matrix.D) > MatrixTolerance)
+            {
+                return false;
+            }
+
+            var (x, y) = ToRun.Transform(path.E, path.F);
+            // Allow the outline of a raised mark or a glyph omitted from the invisible text (such as part of sara am).
+            var margin = Size * 0.25;
+            var center = x + ((glyph.X0 + glyph.X1) / 2);
+            return glyph.Width <= Size * 1.2 && glyph.Height <= Size * 1.2
+                && glyph.X0 >= -Size && glyph.X1 <= Size && glyph.Y0 >= -Size && glyph.Y1 <= Size
+                && Math.Abs(y) <= Size * 0.5
+                && center >= Bounds.X0 && center <= Bounds.X1
+                && x + glyph.X0 >= Bounds.X0 - margin && x + glyph.X1 <= Bounds.X1 + margin
+                && y + glyph.Y0 >= Bounds.Y0 - margin && y + glyph.Y1 <= Bounds.Y1 + (Size * 0.5);
+        }
     }
 }

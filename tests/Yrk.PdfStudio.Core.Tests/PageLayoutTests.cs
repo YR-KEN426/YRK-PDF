@@ -1,8 +1,12 @@
 using System.IO.Compression;
 using System.Xml.Linq;
+using Yrk.PdfStudio.App.Imaging;
+using Yrk.PdfStudio.App.Services;
 using Yrk.PdfStudio.Core.Pdf;
+using Yrk.PdfStudio.Core.Pdf.Cos;
 using Yrk.PdfStudio.Core.Pdf.Export;
 using Yrk.PdfStudio.Core.Pdf.Pdfium;
+using Yrk.PdfStudio.Core.Pdf.Text;
 
 namespace Yrk.PdfStudio.Core.Tests;
 
@@ -37,6 +41,78 @@ public sealed class PageLayoutTests : IDisposable
         Assert.Contains(graphics.Rules, r => !r.IsHorizontal && Math.Abs(r.X1 - 250) < 1 && Math.Abs(r.Y1 - 162) < 1 && Math.Abs(r.Y2 - 202) < 1);
         Assert.Contains(graphics.Graphics, g => g.Fill == new PdfColor(255, 255, 0) && Math.Abs(g.Width - 300) < 1);
         Assert.Contains(graphics.Graphics, g => g.Fill == new PdfColor(0, 0, 255));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Word_and_Excel_keep_outlined_Thai_as_text(bool withArtwork)
+    {
+        string[] words = ["ให้น้ำผึ้ง", "ก๋วยเตี๋ยว", "ลำดับ", "จำนวน"];
+        var phrase = string.Join(' ', words);
+        var blocks = Sta.Run(() => TextShaper.ToBlocks([(0, new NormalizedPoint(.1, .12), new PdfColor(0, 0, 0),
+            TextShaper.Shape(phrase, "Leelawadee UI", false, false, 18))]));
+        using var blank = new PdfSharp.Pdf.PdfDocument();
+        var page = blank.AddPage();
+        page.Width = PdfSharp.Drawing.XUnit.FromPoint(595);
+        page.Height = PdfSharp.Drawing.XUnit.FromPoint(842);
+        using var stream = new MemoryStream();
+        blank.Save(stream, closeStream: false);
+        var bytes = PdfTextWriter.AddText(stream.ToArray(), blocks);
+        var pdf = CosDocument.Load(bytes);
+        var edit = new CosPageEdit(pdf, Assert.Single(pdf.GetPages()));
+        Assert.Contains("3 Tr", System.Text.Encoding.Latin1.GetString(edit.ReadContent()), StringComparison.Ordinal);
+        if (withArtwork)
+        {
+            // A small logo, filled box and touching rule, just to the left of the Thai line.
+            var update = new CosIncrementalUpdate(pdf);
+            edit.Append("0 g q 1 0 0 1 56 725 cm 0 0 m 3 0 3 8 0 8 c h f Q\n"
+                + "48 725 8 8 re f 0 G 35 729 m 48 729 l S");
+            edit.Commit(update);
+            bytes = update.Build().Bytes;
+        }
+
+        var input = Path.Combine(_folder.FullName, "outlined-thai.pdf");
+        File.WriteAllBytes(input, bytes);
+        await using var document = await _engine.OpenAsync(input);
+        var text = await document.GetPageTextSpansAsync(0);
+        Assert.Contains(phrase, TextLayout.PlainText(text), StringComparison.Ordinal);
+
+        var word = Path.Combine(_folder.FullName, "outlined-thai.docx");
+        await PdfExporter.ExportAsync(document, new(ExportFormat.Word, [0]), word, new Progress<int>(), default);
+        using var docx = ZipFile.OpenRead(word);
+        var wordText = string.Concat(Xml(docx, "word/document.xml").Descendants(W + "t").Select(t => t.Value));
+        Assert.Contains(phrase, wordText, StringComparison.Ordinal);
+        var media = docx.Entries.Where(e => e.FullName.StartsWith("word/media/", StringComparison.Ordinal)).ToList();
+        Assert.Equal(withArtwork ? 1 : 0, media.Count);
+
+        var excel = Path.Combine(_folder.FullName, "outlined-thai.xlsx");
+        await PdfExporter.ExportAsync(document, new(ExportFormat.Excel, [0]), excel, new Progress<int>(), default);
+        using var xlsx = ZipFile.OpenRead(excel);
+        var sheet = Xml(xlsx, "xl/worksheets/sheet1.xml");
+        Assert.Contains(sheet.Descendants(S + "t"), cell => cell.Value.Contains(phrase, StringComparison.Ordinal));
+
+        var graphics = await document.GetPageGraphicsAsync(0);
+        if (withArtwork)
+        {
+            Assert.Equal(2, graphics.Graphics.Count);
+            Assert.Contains(graphics.Graphics, g => g.Fill is null && Math.Abs(g.X - 56) < 0.01);
+            var box = Assert.Single(graphics.Graphics, g => g.Fill == new PdfColor(0, 0, 0));
+            Assert.Equal(48, box.X, 2);
+            Assert.Equal(8, box.Width, 2);
+            var rule = Assert.Single(graphics.Rules);
+            Assert.True(rule.IsHorizontal);
+            Assert.Equal(35, rule.X1, 2);
+            Assert.Equal(48, rule.X2, 2);
+            XNamespace wp = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing";
+            var anchor = Assert.Single(Xml(docx, "word/document.xml").Descendants(wp + "anchor"));
+            Assert.Equal("444500", anchor.Element(wp + "positionH")!.Value); // The drawing includes the rule.
+        }
+        else
+        {
+            Assert.Empty(graphics.Graphics);
+            Assert.Empty(graphics.Rules);
+        }
     }
 
     [Fact]
