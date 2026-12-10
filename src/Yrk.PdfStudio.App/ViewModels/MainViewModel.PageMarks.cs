@@ -26,14 +26,15 @@ public sealed partial class MainViewModel
             return;
         }
 
-        var name = Path.GetFileName(_convertedFrom ?? document.FilePath);
+        var source = GetSaveSourcePath(document);
+        var name = Path.GetFileName(source);
         if (_dialogs.AskPageMarks(new PageMarksViewModel(document, name, _currentPageIndex)) is not { } settings)
         {
             return;
         }
 
         var targetPath = _dialogs.PickSavePdfFile(
-            Path.GetFileNameWithoutExtension(document.FilePath) + Loc.T(" (marked)") + ".pdf", Path.GetDirectoryName(document.FilePath), "Save the marked document");
+            Path.GetFileNameWithoutExtension(source) + Loc.T(" (marked)") + ".pdf", Path.GetDirectoryName(source), "Save the marked document");
         if (targetPath is null)
         {
             return;

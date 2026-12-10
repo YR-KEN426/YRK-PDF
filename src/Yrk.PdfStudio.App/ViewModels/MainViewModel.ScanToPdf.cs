@@ -44,7 +44,7 @@ public sealed partial class MainViewModel
                 while (true)
                 {
                     output = _dialogs.PickSavePdfFile($"Scan {DateTime.Now:yyyy-MM-dd HHmm}.pdf",
-                        ScanPreferences.SaveFolder(AppSettings.Load().ScanSaveFolder, _document?.FilePath, Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)), "Save PDF");
+                        ScanPreferences.SaveFolder(AppSettings.Load().ScanSaveFolder, DocumentPath, Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)), "Save PDF");
                     if (output is null) break;
                     if (!CheckNotOpenFile(output)) continue;
                     outputStamp = ScanOutputStamp.Read(output);
@@ -130,7 +130,7 @@ public sealed partial class MainViewModel
         while (true)
         {
             var chosen = _dialogs.PickSaveFile($"Scan {DateTime.Now:yyyy-MM-dd HHmm}{extension}",
-                ScanPreferences.SaveFolder(AppSettings.Load().ScanSaveFolder, _document?.FilePath, Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)),
+                ScanPreferences.SaveFolder(AppSettings.Load().ScanSaveFolder, DocumentPath, Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)),
                 "Save images", request.Format == ScanOutputFormat.Jpeg ? "JPEG image|*.jpg" : "PNG image|*.png", extension);
             if (chosen is null) return false;
             outputs = Enumerable.Range(1, pages.Count).Select(n => ScanImagePath(chosen, n, pages.Count, request.Format)).ToArray();

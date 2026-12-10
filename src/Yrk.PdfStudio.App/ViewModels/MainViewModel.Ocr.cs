@@ -35,8 +35,9 @@ public sealed partial class MainViewModel
             return;
         }
 
+        var source = GetSaveSourcePath(document);
         var targetPath = _dialogs.PickSavePdfFile(
-            Path.GetFileNameWithoutExtension(document.FilePath) + Loc.T(" (searchable)") + ".pdf", Path.GetDirectoryName(document.FilePath), "Save the searchable document");
+            Path.GetFileNameWithoutExtension(source) + Loc.T(" (searchable)") + ".pdf", Path.GetDirectoryName(source), "Save the searchable document");
         if (targetPath is null)
         {
             return;

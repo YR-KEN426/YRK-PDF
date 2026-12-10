@@ -254,8 +254,9 @@ public sealed partial class MainViewModel
             return;
         }
 
-        var name = $"{Path.GetFileNameWithoutExtension(document.FilePath)} (pages {FormatPageList(pages)}).pdf";
-        if (_dialogs.PickSavePdfFile(name, Path.GetDirectoryName(document.FilePath), "Extract pages") is not { } path
+        var source = GetSaveSourcePath(document);
+        var name = $"{Path.GetFileNameWithoutExtension(source)} (pages {FormatPageList(pages)}).pdf";
+        if (_dialogs.PickSavePdfFile(name, Path.GetDirectoryName(source), "Extract pages") is not { } path
             || !CheckNotOpenFile(path))
         {
             return;
@@ -290,14 +291,19 @@ public sealed partial class MainViewModel
             return;
         }
 
-        if (_document is not { } document
-            || _dialogs.AskSplit(document.PageCount, Path.GetDirectoryName(document.FilePath)!, await document.GetBookmarksAsync()) is not { } plan)
+        if (_document is not { } document)
+        {
+            return;
+        }
+
+        var source = GetSaveSourcePath(document);
+        if (_dialogs.AskSplit(document.PageCount, Path.GetDirectoryName(source)!, await document.GetBookmarksAsync()) is not { } plan)
         {
             return;
         }
 
         // Split at bookmarks: "01 - Chapter title.pdf", numbered so the files sort in the document's order.
-        var baseName = Path.GetFileNameWithoutExtension(document.FilePath);
+        var baseName = Path.GetFileNameWithoutExtension(source);
         var digits = Math.Max(2, plan.Parts.Count.ToString(System.Globalization.CultureInfo.InvariantCulture).Length);
         var outputs = plan.Parts
             .Select((part, i) => Path.Combine(plan.Folder, plan.Titles is { } titles
@@ -435,7 +441,7 @@ public sealed partial class MainViewModel
         }
 
         // Compression reads the file on disk, so unsaved changes must be saved (or left out) first.
-        if (!await ConfirmDiscardOrSaveAsync() || _document is null)
+        if (!await ConfirmDiscardOrSaveAsync() || _document is not { } document)
         {
             return;
         }
@@ -445,7 +451,8 @@ public sealed partial class MainViewModel
             return;
         }
 
-        var source = _document.FilePath;
+        var source = document.FilePath;
+        var saveSource = GetSaveSourcePath(document);
         var password = _password;
         var signatureCount = 0;
         if (!await RunBusyAsync("Checking signatures…", async () =>
@@ -465,8 +472,8 @@ public sealed partial class MainViewModel
             return;
         }
 
-        var suggested = Path.GetFileNameWithoutExtension(source) + Loc.T(" (compressed)") + ".pdf";
-        if (_dialogs.PickSavePdfFile(suggested, Path.GetDirectoryName(source), "Save compressed copy") is not { } output
+        var suggested = Path.GetFileNameWithoutExtension(saveSource) + Loc.T(" (compressed)") + ".pdf";
+        if (_dialogs.PickSavePdfFile(suggested, Path.GetDirectoryName(saveSource), "Save compressed copy") is not { } output
             || !CheckNotOpenFile(output))
         {
             return;

@@ -227,8 +227,9 @@ public sealed partial class MainViewModel
             return;
         }
 
+        var source = GetSaveSourcePath(document);
         var targetPath = _dialogs.PickSavePdfFile(
-            SignedFileName.Suggest(document.FilePath, Loc.T(SignedFileName.SignedSuffix)), Path.GetDirectoryName(document.FilePath), "Save the signed document");
+            SignedFileName.Suggest(source, Loc.T(SignedFileName.SignedSuffix)), Path.GetDirectoryName(source), "Save the signed document");
         if (targetPath is null)
         {
             return;
@@ -383,7 +384,7 @@ public sealed partial class MainViewModel
         {
             var revision = PdfSignatureVerifier.GetSignedRevision(File.ReadAllBytes(document.FilePath), signature.Info);
             var folder = Directory.CreateDirectory(PdfTemporaryFiles.Shared.GetFolder("revisions"));
-            var path = Path.Combine(folder.FullName, $"{Path.GetFileNameWithoutExtension(document.FilePath)} (as signed by {Sanitize(signature.Info.SignerName)}).pdf");
+            var path = Path.Combine(folder.FullName, $"{Path.GetFileNameWithoutExtension(GetSaveSourcePath(document))} (as signed by {Sanitize(signature.Info.SignerName)}).pdf");
             File.WriteAllBytes(path, revision);
             Process.Start(new ProcessStartInfo(Environment.ProcessPath!, $"\"{path}\"") { UseShellExecute = false });
         }
@@ -436,12 +437,13 @@ public sealed partial class MainViewModel
                 return;
             }
 
-            var suggestedName = SignedFileName.SuggestBeforeSigning(document.FilePath, Loc.T(SignedFileName.BeforeSigningSuffix));
+            var saveSource = Path.GetFullPath(GetSaveSourcePath(document));
+            var suggestedName = SignedFileName.SuggestBeforeSigning(saveSource, Loc.T(SignedFileName.BeforeSigningSuffix));
             var sourcePath = Path.GetFullPath(document.FilePath);
             string targetPath;
             while (true)
             {
-                var chosenPath = _dialogs.PickSavePdfFile(suggestedName, Path.GetDirectoryName(sourcePath), Loc.T("Save version before signing…"));
+                var chosenPath = _dialogs.PickSavePdfFile(suggestedName, Path.GetDirectoryName(saveSource), Loc.T("Save version before signing…"));
                 if (chosenPath is null)
                 {
                     return;

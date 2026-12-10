@@ -159,8 +159,9 @@ public sealed partial class MainViewModel
             return;
         }
 
+        var source = GetSaveSourcePath(document);
         var targetPath = _dialogs.PickSavePdfFile(
-            Path.GetFileNameWithoutExtension(document.FilePath) + Loc.T(" (redacted)") + ".pdf", Path.GetDirectoryName(document.FilePath), "Save the redacted document");
+            Path.GetFileNameWithoutExtension(source) + Loc.T(" (redacted)") + ".pdf", Path.GetDirectoryName(source), "Save the redacted document");
         if (targetPath is null)
         {
             return;

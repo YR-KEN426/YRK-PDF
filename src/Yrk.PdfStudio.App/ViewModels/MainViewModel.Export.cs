@@ -46,7 +46,7 @@ public sealed partial class MainViewModel
             return;
         }
 
-        var source = _convertedFrom ?? document.FilePath;
+        var source = GetSaveSourcePath(document);
         var name = Path.GetFileNameWithoutExtension(source) + settings.Extension;
         if (_dialogs.PickSaveFile(name, Path.GetDirectoryName(source), "Export", settings.Filter, settings.Extension) is not { } path)
         {

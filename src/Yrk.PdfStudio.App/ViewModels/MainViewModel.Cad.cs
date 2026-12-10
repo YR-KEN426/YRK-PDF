@@ -19,6 +19,9 @@ public sealed partial class MainViewModel
     /// <summary>The drawing the open document was converted from (null for ordinary PDFs).</summary>
     private string? _convertedFrom;
 
+    /// <summary>The source path for suggested output folders and file names.</summary>
+    private string GetSaveSourcePath(IPdfDocument document) => _convertedFrom ?? document.FilePath;
+
     public static bool CanOpen(string path) => OpenableExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
 
     private static bool IsDrawing(string path) => Path.GetExtension(path) is var e
@@ -80,11 +83,12 @@ public sealed partial class MainViewModel
     /// <summary>Saves a converted drawing as a PDF next to the drawing (by default).</summary>
     private async Task SaveDrawingAsPdfAsync()
     {
-        if (_convertedFrom is not { } source || _document is null)
+        if (_convertedFrom is null || _document is not { } document)
         {
             return;
         }
 
+        var source = GetSaveSourcePath(document);
         var target = _dialogs.PickSavePdfFile(Path.GetFileNameWithoutExtension(source) + ".pdf", Path.GetDirectoryName(source), "Save the drawing as PDF");
         if (target is null)
         {

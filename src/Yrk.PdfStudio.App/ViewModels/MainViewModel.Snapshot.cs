@@ -92,7 +92,7 @@ public sealed partial class MainViewModel
             var overwrite = false;
             if (save)
             {
-                var source = _convertedFrom ?? document.FilePath;
+                var source = GetSaveSourcePath(document);
                 path = _dialogs.PickSaveFile(PdfSnapshot.DefaultFileName(source, selection.Page.Index),
                     Path.GetDirectoryName(source), "Save as PNG…", "PNG image (*.png)|*.png", ".png");
                 if (path is null || !StillSelected()) return;

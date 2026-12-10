@@ -190,7 +190,7 @@ public sealed partial class MainViewModel
             return;
         }
 
-        var source = _convertedFrom ?? document.FilePath;
+        var source = GetSaveSourcePath(document);
         var name = Path.GetFileNameWithoutExtension(source) + " - " + Loc.T("count") + ".xlsx";
         if (_dialogs.PickSaveFile(name, Path.GetDirectoryName(source), "Save count list", "Excel workbook (*.xlsx)|*.xlsx", ".xlsx") is not { } path)
         {

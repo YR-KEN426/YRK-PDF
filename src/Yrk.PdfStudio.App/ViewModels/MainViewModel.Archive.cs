@@ -38,7 +38,7 @@ public sealed partial class MainViewModel
             return;
         }
 
-        var source = _convertedFrom ?? document.FilePath;
+        var source = GetSaveSourcePath(document);
         var name = Path.GetFileNameWithoutExtension(source) + " (PDF-A).pdf";
         if (_dialogs.PickSavePdfFile(name, Path.GetDirectoryName(source), "Save as PDF/A") is not { } path)
         {

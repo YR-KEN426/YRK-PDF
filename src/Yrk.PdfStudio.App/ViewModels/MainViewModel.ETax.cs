@@ -32,7 +32,7 @@ public sealed partial class MainViewModel
         settings.PricesIncludeVat = invoice.PricesIncludeVat;
         settings.Save();
 
-        var folder = _document is { } open ? Path.GetDirectoryName(open.FilePath) : Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        var folder = _document is { } open ? Path.GetDirectoryName(GetSaveSourcePath(open)) : Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
         if (_dialogs.PickSavePdfFile(Sanitize(invoice.Number) + ".pdf", folder, "Save the e-Tax Invoice") is not { } output
             || !CheckNotOpenFile(output))
         {

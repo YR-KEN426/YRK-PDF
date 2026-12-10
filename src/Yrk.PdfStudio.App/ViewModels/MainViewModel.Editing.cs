@@ -871,7 +871,14 @@ public sealed partial class MainViewModel
 
     private async Task SaveAsAsync()
     {
-        if (_document is null || _dialogs.PickSavePdfFile(_document.FilePath) is not { } path)
+        if (_document is not { } document)
+        {
+            return;
+        }
+
+        var source = GetSaveSourcePath(document);
+        var suggestedPath = _convertedFrom is null ? source : Path.ChangeExtension(source, ".pdf");
+        if (_dialogs.PickSavePdfFile(suggestedPath) is not { } path)
         {
             return;
         }
