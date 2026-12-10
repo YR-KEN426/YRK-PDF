@@ -1511,7 +1511,8 @@
                                                     ToolTip="Close tab" AutomationProperties.Name="Close tab">
                                                 <TextBlock Style="{StaticResource IconText}" Text="&#xE711;" FontSize="10" />
                                             </Button>
-                                            <TextBlock Text="{Binding TabTitle}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
+                                            <!-- B-056: keep-text, the view model already localizes TabTitle; translating the Run broke the binding. -->
+                                            <TextBlock Text="{Binding TabTitle}" Tag="keep-text" TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
                                                         <Style.Triggers>
