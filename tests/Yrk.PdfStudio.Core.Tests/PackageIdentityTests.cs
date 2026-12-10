@@ -131,6 +131,12 @@ public sealed class PackageIdentityTests
         Assert.Equal(expected, CreateIdentity(packaged).SharesDataWithWebsiteVersionIn(local, p => p == legacy && legacyExists));
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("Local")]
+    public void Shared_data_is_false_when_LocalAppData_is_not_a_full_path(string local) =>
+        Assert.False(CreateIdentity(true).SharesDataWithWebsiteVersionIn(local, _ => true));
+
     [Fact]
     public void Open_folder_choice_prefers_folders_with_files()
     {

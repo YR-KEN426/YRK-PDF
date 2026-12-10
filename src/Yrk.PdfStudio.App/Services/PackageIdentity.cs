@@ -114,7 +114,7 @@ public sealed class PackageIdentity
             }
             // Read while the Privacy dialog opens: an odd Windows answer must not stop it. False keeps the
             // "back up before you uninstall" warning, the safer message.
-            catch (Exception ex) when (ex is ExternalException or InvalidOperationException or ArgumentException)
+            catch (Exception ex) when (ex is ExternalException or InvalidOperationException or ArgumentException or IOException)
             {
                 return false;
             }
@@ -122,7 +122,7 @@ public sealed class PackageIdentity
     }
 
     internal bool SharesDataWithWebsiteVersionIn(string localAppData, Func<string, bool> directoryExists) =>
-        HasIdentity && directoryExists(Path.Combine(localAppData, "YRK", "EasyPdf"));
+        HasIdentity && Path.IsPathFullyQualified(localAppData) && directoryExists(Path.Combine(localAppData, "YRK", "EasyPdf"));
 
     /// <summary>Folders worth opening: those that exist and hold a file. If none, only the first (to be created).</summary>
     internal static IReadOnlyList<string> ChooseFoldersToOpen(
