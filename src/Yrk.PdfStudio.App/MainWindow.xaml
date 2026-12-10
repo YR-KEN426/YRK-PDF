@@ -855,8 +855,9 @@
                                    Margin="6,0" Foreground="{DynamicResource SecondaryTextBrush}" />
                     </WrapPanel>
 
-                    <!-- Measure tools -->
-                    <WrapPanel Orientation="Horizontal" Visibility="{Binding IsChecked, ElementName=MeasureTab, Converter={StaticResource BoolToVisibility}}">
+                    <!-- Measure tools. B-059: the result has its own row from the start, so the first result does not push the page down. -->
+                    <StackPanel Visibility="{Binding IsChecked, ElementName=MeasureTab, Converter={StaticResource BoolToVisibility}}">
+                    <WrapPanel Orientation="Horizontal">
                         <RadioButton Style="{StaticResource ToolbarToggle}" GroupName="MeasureTools" AutomationProperties.Name="Distance"
                                      ToolTip="Distance: drag from one point to another (hold Shift for 45° steps)"
                                      IsChecked="{Binding CurrentTool, Converter={x:Static conv:EnumEqualsConverter.Instance}, ConverterParameter={x:Static vm:AnnotationTool.MeasureDistance}}">
@@ -976,9 +977,10 @@
                             <TextBlock Text="Clear" />
                         </Button>
                         </WrapPanel>
-                        <TextBlock Text="{Binding MeasureResult}" VerticalAlignment="Center" Margin="10,0,0,0" FontWeight="SemiBold"
-                                   AutomationProperties.Name="Measurement result" />
                     </WrapPanel>
+                        <TextBlock Text="{Binding MeasureResult}" Margin="10,2,0,2" MinHeight="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                   AutomationProperties.Name="Measurement result" />
+                    </StackPanel>
 
                     <!-- Redaction tools -->
                     <WrapPanel Orientation="Horizontal" Visibility="{Binding IsChecked, ElementName=RedactTab, Converter={StaticResource BoolToVisibility}}">

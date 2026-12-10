@@ -1341,7 +1341,13 @@ public partial class MainWindow : Window
             var header = new DockPanel { LastChildFill = true };
             DockPanel.SetDock(remove, Dock.Right);
             header.Children.Add(remove);
-            header.Children.Add(new Image { Source = signature.Image, Height = 36, MaxWidth = 180, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Left });
+            // B-057: ink is drawn for paper, so keep a white card behind it; black ink vanished on the dark menu.
+            header.Children.Add(new Border
+            {
+                Background = (Brush)FindResource("PaperBrush"), CornerRadius = new CornerRadius(3), Padding = new Thickness(4, 2, 4, 2),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Child = new Image { Source = signature.Image, Height = 36, MaxWidth = 180, Stretch = Stretch.Uniform },
+            });
             var item = new MenuItem { Header = header, Command = _viewModel.PlaceSignatureCommand, CommandParameter = signature };
             AutomationProperties.SetName(item, Loc.F("Saved signature {0}", ++number));
             menu.Items.Add(item);
