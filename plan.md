@@ -109,6 +109,7 @@
 - แก้ทุกข้อใน `findings.md` ที่ยังเปิด; ข้อที่ไม่แก้ต้องมีเหตุผลและ Ken เห็นด้วย
 - `Directory.Build.props` → 1.2.8 (แพ็กเกจ Store `1.2.8.0`)
 - ด่าน: เทสต์ทั้งชุด 3 รอบติด, analyzers 0, `check-licenses.ps1`, `check-translations.ps1`, `export-privacy.ps1 -Check`, `test-release-draft.ps1`; เดินเส้นทาง/แถว VM ที่กระทบซ้ำ; Codex read-only (`gpt-6.2-sol` · high) ตรวจ diff ตั้งแต่ tag 1.2.7 เทียบแผนนี้ + Claude อ่านส่วนความปลอดภัยเอง; ไม่มีเหตุหยุดปล่อยค้าง
+- R24 รุ่น Store บน VM (เปิดไฟล์ → ข้อความไทย → ลงนาม Digital ID ทดสอบ → บันทึก → เปิดใหม่): Ken เดินด้วยมือพร้อมแถว install-matrix ของ build โค้ดล็อก (Ken เลือก 2026-12-10; สั่งคลิกบนหน้าเอกสารใน VM อัตโนมัติไม่ได้) ต้องให้ Ken กด UAC ตอนติดตั้งใบรับรองทดสอบ
 - จด **commit โค้ดล็อก** ใน PROJECT_NOTES และสถานะด้านล่าง
 
 ---
