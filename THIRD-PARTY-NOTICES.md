@@ -24,7 +24,10 @@ The program also includes the **Microsoft Visual C++ Redistributable** runtime f
 `vcruntime140.dll` and `vcruntime140_1.dll` (needed by the OCR libraries), next to `YrkEasyPdf.exe`.
 They are © Microsoft Corporation, unmodified and signed by Microsoft, and are distributed as
 "Distributable Code" under the Microsoft Visual Studio license terms; they are not open source and are
-not covered by YRK PDF's Apache License.
+not covered by YRK PDF's Apache License. They are version 14.44, copied from the Visual Studio 2022
+`VC\Redist\MSVC\<version>\x64\Microsoft.VC143.CRT` folder that Microsoft lists as redistributable in
+[Distributable Code for Visual Studio 2022](https://learn.microsoft.com/en-us/visualstudio/releases/2022/redistribution).
+If the build machine or Visual Studio edition changes, recheck that its license still allows this.
 
 ## Support service trademarks
 
