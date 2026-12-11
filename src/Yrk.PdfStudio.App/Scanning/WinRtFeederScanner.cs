@@ -254,6 +254,10 @@ internal static class WinRtFeederScanner
                     progress.Report(new(bitmap, actual.DpiX, actual.DpiY, notices.ToArray()));
                     delivered.Add(path);
                 }
+                // The Toshiba e-STUDIO (WSD) answers an empty tray after ~30 s with HTTP 503 (0x801901F7) instead of
+                // "feeder empty"; with no page delivered, say what the user can fix (2026-12-11).
+                if (delivered.Count == 0 && scanError is not null && unchecked((uint)scanError.HResult) == 0x801901F7)
+                    throw WiaScannerService.MapError(unchecked((int)0x80210003));
                 if (scanError is not null && !(delivered.Count > 0 && unchecked((uint)scanError.HResult) == 0x80210003))
                     ExceptionDispatchInfo.Capture(scanError).Throw();
                 ct.ThrowIfCancellationRequested();

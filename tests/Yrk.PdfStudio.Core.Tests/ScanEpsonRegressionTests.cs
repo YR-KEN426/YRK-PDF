@@ -27,7 +27,7 @@ public sealed class ScanEpsonRegressionTests
     [InlineData(ScanAdjustmentScope.ThisPage)]
     [InlineData(ScanAdjustmentScope.Selected)]
     [InlineData(ScanAdjustmentScope.AllPages)]
-    public void Enabling_rotates_only_scope_preserves_crop_and_supports_undo_without_rotating_twice(ScanAdjustmentScope scope) => Run(async () =>
+    public void Enabling_rotates_every_page_whatever_the_scope_preserves_crop_and_supports_undo_without_rotating_twice(ScanAdjustmentScope scope) => Run(async () =>
     {
         using var session = new ScanSession();
         var data = Data(session);
@@ -42,7 +42,7 @@ public sealed class ScanEpsonRegressionTests
         var crop = new NormalizedRect(.1, .2, .3, .4);
         model.Pages[0].Page.Crop = crop;
         await model.SetAutoOrientationAsync(true, data, () => throw new Exception("Must not download"));
-        var count = scope == ScanAdjustmentScope.AllPages ? 3 : scope == ScanAdjustmentScope.Selected ? 2 : 1;
+        const int count = 3; // every page, even when "Apply to" is this page or the selection
         Assert.Equal(count, detector.Calls);
         Assert.Equal(count, model.Pages.Count(p => p.Page.Rotation == 180));
         Assert.Equal(.6, model.Pages[0].Page.Crop!.Value.X, 10);

@@ -100,12 +100,9 @@ public sealed class ScanViewModel(ScanSession session, IScannerService scanner, 
         }, ct);
         if (AutoOrientationEnabled)
         {
-            var targets = AdjustmentScope switch
-            {
-                ScanAdjustmentScope.AllPages => Pages.ToArray(),
-                ScanAdjustmentScope.Selected => SelectedPages.ToArray(),
-                _ => Current is { } current ? new[] { current } : [],
-            };
+            // Auto rotation is a mode for the whole batch, like rotating each new page on scan,
+            // so ticking it checks every page whatever "Apply to" says.
+            var targets = Pages.ToArray();
             var remembered = false;
             foreach (var entry in targets)
             {
