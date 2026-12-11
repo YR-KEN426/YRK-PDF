@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Net.Http;
 using System.Windows.Threading;
 using Yrk.PdfStudio.App.Imaging;
+using Yrk.PdfStudio.App.Localization;
 using Yrk.PdfStudio.App.Scanning;
 using Yrk.PdfStudio.App.ViewModels;
 using Yrk.PdfStudio.Core.Pdf;
@@ -89,6 +90,36 @@ public sealed class ScanEpsonRegressionTests
     });
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Blank_pages_are_listed_after_scanning_or_enabling_auto_rotation(bool enableBeforeScan) => Run(async () =>
+    {
+        using var session = new ScanSession();
+        var data = Data(session);
+        var detector = new Detector(bitmap => bitmap.Pixels[0] switch { 0 => 180, 128 => 0, _ => null });
+        var model = new ScanViewModel(session, new MixedPagesScanner(), Dispatcher.CurrentDispatcher)
+        {
+            Settings = new(Dpi: 150, AutoCrop: false, AutoStraighten: false),
+            Processor = new(new WpfImageCodec(), detector, data.Folder),
+        };
+        Task EnableAsync() => model.SetAutoOrientationAsync(true, data, () => throw new InvalidOperationException("Installed"));
+        if (enableBeforeScan) await EnableAsync();
+        await model.ScanAsync(FakeScannerService.Device, () => { });
+        if (!enableBeforeScan) await EnableAsync();
+
+        const string message = "Couldn't read text direction on page {0} - rotate by hand";
+        Assert.Equal(Loc.F(message, "2, 4"), model.OrientationNotice);
+        Assert.Equal("อ่านทิศทางตัวหนังสือไม่ชัด หน้า {0} — หมุนเองได้", Loc.InThai(message));
+        Assert.Equal(new[] { 180, 0, 0, 0 }, model.Pages.Select(p => p.Page.Rotation));
+
+        model.Select(1);
+        await model.RotateSelectedAsync(90);
+        Assert.Equal(Loc.F(message, "4"), model.OrientationNotice);
+        await model.UndoAsync();
+        Assert.Equal(Loc.F(message, "2, 4"), model.OrientationNotice);
+    });
+
+    [Theory]
     [InlineData(false, false)]
     [InlineData(false, true)]
     [InlineData(true, false)]
@@ -120,25 +151,63 @@ public sealed class ScanEpsonRegressionTests
         Assert.Null(model.CardFront); Assert.Null(model.CardBack);
     });
 
-    [Fact]
-    public void Osd_uses_original_resolution_without_preview_whitening()
+    [Theory]
+    [InlineData(2480, 3508)]
+    [InlineData(120, 4200)]
+    public void Osd_at_300_dpi_uses_the_original_bitmap_without_resampling(int width, int height)
     {
         using var session = new ScanSession();
         var data = Data(session);
         var detector = new Detector();
-        var page = ScanSessionTests.Page(2480, 3508) with { DpiX = 300, DpiY = 300 };
+        var page = ScanSessionTests.Page(width, height);
         page.Bitmap.Pixels[0] = 211;
         new ScanPageProcessor(new WpfImageCodec(), detector, data.Folder).DetectOrientation(page);
-        Assert.Equal(3508, detector.Bitmap!.Height);
-        Assert.Equal(211, detector.Bitmap.Pixels[0]);
+        Assert.Same(page.Bitmap, detector.Bitmap);
     }
 
-    private sealed class Detector : IScanOrientationDetector
+    [Theory]
+    [InlineData(150, 4, 8)]
+    [InlineData(1, 16, 3508)]
+    public void Osd_upscaling_is_capped_and_leaves_the_source_untouched(int dpi, int width, int expectedSide)
+    {
+        using var session = new ScanSession();
+        var data = Data(session);
+        var detector = new Detector();
+        var page = ScanSessionTests.Page(width, 2) with { DpiX = dpi, DpiY = dpi };
+        page.Bitmap.Pixels[0] = 0;
+        var original = page.Bitmap.Pixels.ToArray();
+        new ScanPageProcessor(new WpfImageCodec(), detector, data.Folder).DetectOrientation(page);
+
+        Assert.Equal(expectedSide, detector.Bitmap!.Width);
+        Assert.Equal((int)Math.Round(2.0 * expectedSide / width), detector.Bitmap.Height);
+        Assert.InRange(detector.Bitmap.Pixels[4 * (expectedSide / width)], 1, 254);
+        Assert.Equal(original, page.Bitmap.Pixels);
+    }
+
+    private sealed class Detector(Func<PdfBitmap, int?>? detect = null) : IScanOrientationDetector
     {
         public int Calls { get; private set; }
         public PdfBitmap? Bitmap { get; private set; }
         public int? Detect(PdfBitmap bitmap, string tessdataFolder, CancellationToken cancellationToken)
-        { Calls++; Bitmap = bitmap; return 180; }
+        { Calls++; Bitmap = bitmap; return detect is null ? 180 : detect(bitmap); }
+    }
+
+    private sealed class MixedPagesScanner : IScannerService
+    {
+        public Task<IReadOnlyList<ScanDevice>> ListDevicesAsync(CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
+        public Task<ScanCapabilities> GetCapabilitiesAsync(ScanDevice device, CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
+        public Task ScanAsync(ScanDevice device, ScanSettings settings, IProgress<ScannedPage> progress, CancellationToken cancellationToken = default)
+        {
+            for (var i = 0; i < 4; i++)
+            {
+                var page = ScanSessionTests.Page(40, 60) with { DpiX = settings.Dpi, DpiY = settings.Dpi };
+                if (i % 2 == 0) page.Bitmap.Pixels[0] = (byte)(i * 64);
+                progress.Report(page);
+            }
+            return Task.CompletedTask;
+        }
     }
 
     [Fact]

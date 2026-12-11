@@ -21,6 +21,16 @@ public sealed class ScanViewModel(ScanSession session, IScannerService scanner, 
     public ScanSession Session { get; } = session;
     public ObservableCollection<ScanPageEntry> Pages { get; } = [];
     public HashSet<string> Notices { get; } = [];
+    public string OrientationNotice
+    {
+        get
+        {
+            if (!AutoOrientationEnabled) return string.Empty;
+            var pages = string.Join(", ", Pages.Where(p => p.OrientationCheck is { Unclear: true }).Select(p => p.Number));
+            return pages.Length == 0 ? string.Empty
+                : Loc.F("Couldn't read text direction on page {0} - rotate by hand", pages);
+        }
+    }
     public ScanSettings Settings { get; set; } = new();
     public string PaperSize { get; set; } = "Original";
     public ScanPaperSize? CustomPaperSize { get; set; }
@@ -30,10 +40,10 @@ public sealed class ScanViewModel(ScanSession session, IScannerService scanner, 
     private int PendingPageCount => Pages.Count + (CardFront is null ? 0 : 1) + (CardBack is null ? 0 : 1);
     public int UnsavedPageCount => HasUnsavedPages ? PendingPageCount : 0;
     public bool HasUnsavedPages => PendingPageCount > 0 && (CardFront is not null || CardBack is not null ||
-        _savedSettings != Settings || !_savedPages.SequenceEqual(Snapshot().Pages.Select(p => p with { Selected = false, OrientationCheckedRotation = null })));
+        _savedSettings != Settings || !_savedPages.SequenceEqual(Snapshot().Pages.Select(p => p with { Selected = false, OrientationCheck = null })));
     public void MarkSaved()
     {
-        _savedPages = Snapshot().Pages.Select(p => p with { Selected = false, OrientationCheckedRotation = null }).ToArray();
+        _savedPages = Snapshot().Pages.Select(p => p with { Selected = false, OrientationCheck = null }).ToArray();
         _savedSettings = Settings;
     }
     public ScanPreset Preset { get; private set; } = ScanPreset.ColorDocument;
@@ -232,9 +242,10 @@ public sealed class ScanViewModel(ScanSession session, IScannerService scanner, 
     }
 
     public void Navigate(int delta, bool extend = false) => Select(Math.Clamp(Pages.IndexOf(Current!) + delta, 0, Math.Max(0, Pages.Count - 1)), shift: extend);
-    private sealed record PageState(ScanPageEntry Entry, int Rotation, NormalizedRect? Crop, bool Selected, ScanPageAdjustments Adjustments, int? OrientationCheckedRotation);
+    private sealed record PageState(ScanPageEntry Entry, int Rotation, NormalizedRect? Crop, bool Selected, ScanPageAdjustments Adjustments,
+        (int Rotation, bool Unclear)? OrientationCheck);
     private sealed record EditorState(PageState[] Pages, ScanPageAdjustments? AllPageAdjustments);
-    private EditorState Snapshot() => new(Pages.Select(p => new PageState(p, p.Page.Rotation, p.Page.Crop, p.IsSelected, p.Page.Adjustments, p.OrientationCheckedRotation)).ToArray(), _allPageAdjustments);
+    private EditorState Snapshot() => new(Pages.Select(p => new PageState(p, p.Page.Rotation, p.Page.Crop, p.IsSelected, p.Page.Adjustments, p.OrientationCheck)).ToArray(), _allPageAdjustments);
     private void Remember() { _undo.Push(Snapshot()); _redo.Clear(); }
     private async Task RestoreAsync(EditorState state)
     {
@@ -245,7 +256,7 @@ public sealed class ScanViewModel(ScanSession session, IScannerService scanner, 
         {
             s.Entry.Page.Rotation = s.Rotation; s.Entry.Page.Crop = s.Crop; s.Entry.IsSelected = s.Selected;
             s.Entry.Page.Adjustments = s.Adjustments;
-            s.Entry.OrientationCheckedRotation = s.OrientationCheckedRotation;
+            s.Entry.OrientationCheck = s.OrientationCheck;
             Pages.Add(s.Entry);
             await RefreshAsync(s.Entry);
         }
@@ -264,6 +275,7 @@ public sealed class ScanViewModel(ScanSession session, IScannerService scanner, 
         foreach (var entry in SelectedPages)
         {
             RotateEntry(entry, degrees);
+            entry.OrientationCheck = null;
             await RefreshAsync(entry);
         }
     }
@@ -392,16 +404,16 @@ public sealed class ScanViewModel(ScanSession session, IScannerService scanner, 
     private async Task AutoOrientAsync(ScanPageEntry entry, Action remember, CancellationToken ct = default)
     {
         var rotation = entry.Page.Rotation;
-        if (entry.OrientationCheckedRotation == rotation) return;
-        var correction = await Task.Run(() => Processor.DetectOrientation(Session.Read(entry.Page), rotation, ct), ct);
+        if (entry.OrientationCheck?.Rotation == rotation) return;
+        var correction = await Task.Run(() => Processor.DetectReliableOrientation(Session.Read(entry.Page), rotation, ct), ct);
         ct.ThrowIfCancellationRequested();
-        if (correction != 0)
+        if (correction is { } degrees && degrees != 0)
         {
             remember();
-            RotateEntry(entry, correction);
-            AdjustmentMessage = Loc.F("Automatically rotated page {0} by {1}°", entry.Number, correction);
+            RotateEntry(entry, degrees);
+            AdjustmentMessage = Loc.F("Automatically rotated page {0} by {1}°", entry.Number, degrees);
         }
-        entry.OrientationCheckedRotation = entry.Page.Rotation;
+        entry.OrientationCheck = (entry.Page.Rotation, correction is null);
     }
 
     public async Task RefreshAsync(ScanPageEntry entry)
@@ -625,7 +637,7 @@ public sealed record ScanPreviewFrame(BitmapSource Image, System.Windows.Size Im
 
 public sealed class ScanPageEntry(ScanSessionPage page) : ObservableObject
 {
-    internal int? OrientationCheckedRotation { get; set; }
+    internal (int Rotation, bool Unclear)? OrientationCheck { get; set; }
     public ScanSessionPage Page { get; } = page;
     internal ScannedPage? PreviewPage { get; set; }
     public long EncodedBytes { get; set; }

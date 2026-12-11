@@ -38,6 +38,9 @@ public sealed class TesseractScanOrientationDetector(Action<string>? log = null)
 public sealed class ScanPageProcessor(IPdfImageCodec codec, IScanOrientationDetector? orientationDetector = null, string? tessdataFolder = null,
     Action<string>? log = null)
 {
+    private const double OrientationDpi = 300;
+    private const int OrientationMaxSide = 3508;
+
     public static bool CanComposeCardSide(ScannedPage side, NormalizedRect? crop, int dpi)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(dpi);
@@ -83,21 +86,69 @@ public sealed class ScanPageProcessor(IPdfImageCodec codec, IScanOrientationDete
         return new(new(width, height, width * 4, pixels), dpi, dpi, Adjustments: new(Straighten: false));
     }
 
-    /// <summary>Inspect original pixels at up to 300 dpi, independently of the 100 dpi cleanup preview.</summary>
     public int DetectOrientation(ScannedPage page, int rotation = 0, CancellationToken ct = default)
+        => DetectReliableOrientation(page, rotation, ct) ?? 0;
+
+    /// <summary>Returns the clockwise correction, or null when OSD could not read a reliable direction.</summary>
+    public int? DetectReliableOrientation(ScannedPage page, int rotation = 0, CancellationToken ct = default)
     {
         ct.ThrowIfCancellationRequested();
         var folder = tessdataFolder ?? new OcrLanguageData().Folder;
         if (!File.Exists(Path.Combine(folder, "osd.traineddata")))
-        { log?.Invoke("[INFO] Scan OSD skipped: osd.traineddata is missing."); return 0; }
+        { log?.Invoke("[INFO] Scan OSD skipped: osd.traineddata is missing."); return null; }
         Validate(page);
-        var scale = Math.Min(1, 300 / Math.Max(page.DpiX, page.DpiY));
-        var maxSide = Math.Min(3508, Math.Max(1, (int)Math.Round(Math.Max(page.Bitmap.Width, page.Bitmap.Height) * scale)));
-        var small = Preview(page.Bitmap, ScanCleanup.Dpi, ScanCleanup.Dpi, ct, maxSide);
-        var image = Rotate(small, rotation, ct);
+        var image = page.Bitmap;
+        var sourceSide = Math.Max(image.Width, image.Height);
+        var dpi = Math.Max(page.DpiX, page.DpiY);
+        var targetSide = dpi == OrientationDpi ? sourceSide
+            : Math.Max(1, (int)Math.Round(Math.Min(sourceSide * (OrientationDpi / dpi), OrientationMaxSide)));
+        if (targetSide > sourceSide)
+            image = UpscaleForOrientation(image, (double)targetSide / sourceSide, ct);
+        else if (targetSide < sourceSide)
+            image = Preview(image, ScanCleanup.Dpi, ScanCleanup.Dpi, ct, targetSide);
+        if (rotation % 360 != 0) image = Rotate(image, rotation, ct);
         // The detector converts to Gray8 without whitening or changing the source pixels.
         var correction = (orientationDetector ?? new TesseractScanOrientationDetector(log)).Detect(image, folder, ct);
-        return correction is 0 or 90 or 180 or 270 ? correction.Value : 0;
+        return correction is 0 or 90 or 180 or 270 ? correction : null;
+    }
+
+    private static PdfBitmap UpscaleForOrientation(PdfBitmap source, double scale, CancellationToken ct)
+    {
+        var width = (int)Math.Round(source.Width * scale);
+        var height = (int)Math.Round(source.Height * scale);
+        var stride = width * 4;
+        var pixels = new byte[checked(stride * height)];
+        // Bilinear interpolation at pixel centers keeps the edges of small glyphs smooth.
+        var columns = new (int Left, int Right, double Weight)[width];
+        for (var x = 0; x < width; x++)
+        {
+            var center = Math.Clamp((x + .5) / scale - .5, 0, source.Width - 1);
+            var left = (int)center;
+            columns[x] = (left * 4, Math.Min(left + 1, source.Width - 1) * 4, center - left);
+        }
+        for (var y = 0; y < height; y++)
+        {
+            ct.ThrowIfCancellationRequested();
+            var center = Math.Clamp((y + .5) / scale - .5, 0, source.Height - 1);
+            var row = (int)center;
+            var top = row * source.Stride;
+            var bottom = Math.Min(row + 1, source.Height - 1) * source.Stride;
+            var weightY = center - row;
+            for (var x = 0; x < width; x++)
+            {
+                var (left, right, weightX) = columns[x];
+                var target = y * stride + x * 4;
+                for (var channel = 0; channel < 4; channel++)
+                {
+                    var topLeft = source.Pixels[top + left + channel];
+                    var bottomLeft = source.Pixels[bottom + left + channel];
+                    var upper = topLeft + (source.Pixels[top + right + channel] - topLeft) * weightX;
+                    var lower = bottomLeft + (source.Pixels[bottom + right + channel] - bottomLeft) * weightX;
+                    pixels[target + channel] = (byte)(upper + (lower - upper) * weightY + .5);
+                }
+            }
+        }
+        return new(width, height, stride, pixels);
     }
 
     public ProcessedScanPage Process(ScannedPage page, ScanSettings settings, int rotation = 0,

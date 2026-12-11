@@ -53,6 +53,7 @@
   "Couldn't display the review page.\n\n{0}": "แสดงหน้าตรวจทานไม่ได้\n\n{0}",
   "This file was cancelled by the user.": "ยกเลิกไฟล์นี้โดยผู้ใช้",
   "Automatically rotated page {0} by {1}°": "หมุนหน้า {0} อัตโนมัติ {1}°",
+  "Couldn't read text direction on page {0} - rotate by hand": "อ่านทิศทางตัวหนังสือไม่ชัด หน้า {0} — หมุนเองได้",
   "Front card edges were not found. Adjust the crop to fit the card, then press Continue.": "ไม่พบขอบบัตรด้านหน้า กรุณาปรับกรอบครอบให้พอดีกับบัตรแล้วกดต่อ",
   "Back card edges were not found. Adjust the crop to fit the card, then press Continue.": "ไม่พบขอบบัตรด้านหลัง กรุณาปรับกรอบครอบให้พอดีกับบัตรแล้วกดต่อ",
   "Width": "กว้าง",

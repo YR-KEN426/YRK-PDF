@@ -132,6 +132,7 @@ public partial class ScanDialog : Window
         ShowPaperSizes();
         UpdateCropNumbers();
         UpdateEmptyHint();
+        UpdateNotices();
         foreach (var page in _model.Pages) page.RefreshPageLabel();
     }
 
@@ -493,9 +494,16 @@ public partial class ScanDialog : Window
         UpdateCropButtons();
         ProgressArea.Visibility = _working ? Visibility.Visible : Visibility.Collapsed;
         if (!_working) ScanCancelButton.IsEnabled = true;
-        NoticeText.Text = string.Join(Environment.NewLine, _model.Notices);
-        NoticeBand.Visibility = _model.Notices.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        UpdateNotices();
         ShowAdjustments();
+    }
+
+    private void UpdateNotices()
+    {
+        var orientationNotice = _model.OrientationNotice;
+        var notices = orientationNotice.Length == 0 ? _model.Notices : _model.Notices.Prepend(orientationNotice);
+        NoticeText.Text = string.Join(Environment.NewLine, notices);
+        NoticeBand.Visibility = NoticeText.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
     // Show at once that the press was taken: a jammed scanner can take up to 30 seconds to stop.
     private void OnCancel(object sender, RoutedEventArgs e)
