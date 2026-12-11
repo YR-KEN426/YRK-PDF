@@ -8,7 +8,7 @@
 
 | ชื่อ | รุ่น | ตรง/transitive | รุ่นที่ส่ง | License จาก nuspec | ต้องแสดง notice ไหม | อยู่ใน notices ไหม |
 |---|---|---|---|---|---|---|
-| ACadSharp | 3.8.35 | Core ตรง · App transitive | ทั้งสอง | MIT | ใช่ | รุ่นเก่า 3.8.0 |
+| ACadSharp | 3.8.67 | Core ตรง · App transitive | ทั้งสอง | MIT | ใช่ | รุ่นเก่า 3.8.0 |
 | bblanchon.PDFium.Win32 | 159.0.8152 | Core ตรง · App transitive | ทั้งสอง | Apache-2.0 | ใช่ | รุ่นเก่า 157.0.8100 / chromium/8100 |
 | CommunityToolkit.Mvvm | 8.4.2 | App ตรง | ทั้งสอง | MIT | ใช่ | รุ่นเก่า 8.4.0 |
 | Microsoft.Extensions.DependencyInjection.Abstractions | 8.0.2 | Core และ App transitive | ทั้งสอง | MIT | ใช่ | มี 8.0.2 |
@@ -23,7 +23,7 @@
 
 รวม **12 แพ็กเกจต้นทางของไฟล์ที่ส่ง** (GitHub 12, Store 10) ไม่มีแพ็กเกจเฉพาะ Store ทั้งสองสายใช้ Windows SDK pack ที่นำ `Microsoft.Windows.SDK.NET.dll` และ `WinRT.Runtime.dll` ไปด้วย ชื่อ `LicenseRef-Microsoft-Windows-SDK` ใช้แทน URL จาก nuspec เฉพาะแพ็กเกจนี้ใน allow-list เพราะไม่มี SPDX มาตรฐาน การผ่านสคริปต์ยืนยันว่า ID รุ่น และค่าที่บันทึกตรงกัน ส่วนเงื่อนไขการแจกสอง DLL ยังต้องยืนยันจาก Microsoft
 
-กราฟ Core ยังมี **`System.Security.Cryptography.Pkcs` 10.0.15** (ตรง, MIT จาก nuspec, ต้องเก็บ notice หากแจกตัวแพ็กเกจ) ทั้งสองสาย ส่วน App ตัดแพ็กเกจนี้ออกและรายการ publish ระบุ DLL ชื่อเดียวกันจาก WPF runtime pack **10.0.13** ตาราง notices ระบุ 10.0.13 ตรงกับที่มาของ DLL ใน App แต่เก่ากว่ารุ่น PackageReference ของ Core สคริปต์ตรวจทั้งสองระดับ จึงตรวจ **13 ID/รุ่นที่ไม่ซ้ำ** (GitHub 13, Store 11)
+กราฟ Core ยังมี **`System.Security.Cryptography.Pkcs` 10.0.16** (ตรง, MIT จาก nuspec, ต้องเก็บ notice หากแจกตัวแพ็กเกจ) ทั้งสองสาย ส่วน App ตัดแพ็กเกจนี้ออกและรายการ publish ระบุ DLL ชื่อเดียวกันจาก WPF runtime pack **10.0.13** ตาราง notices ระบุ 10.0.13 ตรงกับที่มาของ DLL ใน App แต่เก่ากว่ารุ่น PackageReference ของ Core สคริปต์ตรวจทั้งสองระดับ จึงตรวจ **13 ID/รุ่นที่ไม่ซ้ำ** (GitHub 13, Store 11)
 
 ### เครื่องมือ build และ analyzer
 

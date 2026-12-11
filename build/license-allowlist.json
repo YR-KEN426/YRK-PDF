@@ -1,5 +1,5 @@
 {
-  "ACadSharp": { "3.8.35": "MIT" },
+  "ACadSharp": { "3.8.67": "MIT" },
   "bblanchon.PDFium.Win32": { "159.0.8152": "Apache-2.0" },
   "CommunityToolkit.Mvvm": { "8.4.2": "MIT" },
   "Microsoft.Extensions.DependencyInjection.Abstractions": { "8.0.2": "MIT" },
@@ -8,7 +8,7 @@
   "Microsoft.Windows.SDK.NET.Ref": { "10.0.19041.57": "LicenseRef-Microsoft-Windows-SDK" },
   "Microsoft.WindowsDesktop.App.Runtime.win-x64": { "10.0.13": "MIT" },
   "PDFsharp": { "6.2.4": "MIT" },
-  "System.Security.Cryptography.Pkcs": { "10.0.15": "MIT" },
+  "System.Security.Cryptography.Pkcs": { "10.0.16": "MIT" },
   "Tesseract": { "5.2.0": "Apache-2.0" },
   "Velopack": { "1.2.161": "MIT" },
   "vpk": { "1.2.161": "MIT" }
