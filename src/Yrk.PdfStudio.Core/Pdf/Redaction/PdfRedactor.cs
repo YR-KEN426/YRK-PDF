@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Yrk.PdfStudio.Core.Pdf.Cos;
 using Yrk.PdfStudio.Core.Pdf.Pdfium;
+using Yrk.PdfStudio.Core.Pdf.Signatures;
 
 namespace Yrk.PdfStudio.Core.Pdf.Redaction;
 
@@ -53,6 +54,9 @@ public static class PdfRedactor
         }
 
         var source = CosDocument.Load(pdf);
+        // A rewrite invalidates every signature. Detach widgets before PDFium can render
+        // their appearances into the replacement images on rasterized pages.
+        PdfSignatureValues.RemoveFieldsAndAppearances(source);
         MaterializePageAttributes(source);
         pdf = CosCompactWriter.Write(source);
         var (removed, imagePages) = RemoveContent(pdf, byPage);

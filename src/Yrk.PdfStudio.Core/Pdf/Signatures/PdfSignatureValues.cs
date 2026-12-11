@@ -2,7 +2,7 @@ using Yrk.PdfStudio.Core.Pdf.Cos;
 
 namespace Yrk.PdfStudio.Core.Pdf.Signatures;
 
-/// <summary>Reads or removes signature values without changing the fields or their appearances.</summary>
+/// <summary>Finds signatures and removes them for whole-file rewrites.</summary>
 internal static class PdfSignatureValues
 {
     public static int Count(CosDocument document) =>
@@ -36,6 +36,62 @@ internal static class PdfSignatureValues
         }
 
         return removed;
+    }
+
+    /// <summary>Detaches signature fields and their widgets before rewriting or rendering a document.</summary>
+    public static void RemoveFieldsAndAppearances(CosDocument document)
+    {
+        var catalog = document.Catalog;
+        if (document.Resolve(catalog["Perms"]) is CosDictionary permissions)
+        {
+            permissions["DocMDP"] = null;
+            permissions["UR"] = null;
+            permissions["UR3"] = null;
+            if (permissions.Entries.Count == 0) catalog["Perms"] = null;
+        }
+        catalog["DSS"] = null;
+
+        bool IsSignatureField(CosObject? node) =>
+            document.Resolve(node) is CosDictionary field && document.Resolve(field["FT"]) is CosName { Value: "Sig" };
+
+        if (document.Resolve(catalog["AcroForm"]) is CosDictionary form)
+        {
+            form["SigFlags"] = null;
+            var seen = new HashSet<CosArray>(ReferenceEqualityComparer.Instance);
+            var pending = new Stack<CosArray>();
+            if (document.Resolve(form["Fields"]) is CosArray fields) pending.Push(fields);
+            while (pending.TryPop(out var nodes))
+            {
+                if (!seen.Add(nodes)) continue;
+                nodes.Items.RemoveAll(IsSignatureField);
+                foreach (var node in nodes.Items)
+                {
+                    if (document.Resolve(node) is CosDictionary field && document.Resolve(field["Kids"]) is CosArray kids)
+                        pending.Push(kids);
+                }
+            }
+        }
+
+        bool IsSignatureWidget(CosObject node)
+        {
+            if (document.Resolve(node) is not CosDictionary widget
+                || document.Resolve(widget["Subtype"]) is not CosName { Value: "Widget" })
+                return false;
+
+            // A separate widget inherits its field type through /Parent.
+            var seen = new HashSet<CosDictionary>(ReferenceEqualityComparer.Instance);
+            for (var field = widget; field is not null && seen.Add(field); field = document.Resolve(field["Parent"]) as CosDictionary)
+            {
+                if (IsSignatureField(field)) return true;
+            }
+            return false;
+        }
+
+        foreach (var page in document.GetPages())
+        {
+            if (document.Resolve(page.Dictionary["Annots"]) is CosArray annotations)
+                annotations.Items.RemoveAll(IsSignatureWidget);
+        }
     }
 
     private static IEnumerable<CosDictionary> PermissionSignatures(CosDocument document)

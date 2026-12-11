@@ -6,6 +6,7 @@ using Yrk.PdfStudio.App.Services;
 using Yrk.PdfStudio.App.ViewModels;
 using Yrk.PdfStudio.Core.Pdf;
 using Yrk.PdfStudio.Core.Pdf.Cos;
+using Yrk.PdfStudio.Core.Pdf.Security;
 using Yrk.PdfStudio.Core.Pdf.Signatures;
 
 namespace Yrk.PdfStudio.Core.Tests;
@@ -15,6 +16,105 @@ public sealed class AppSignRedactTests
     private const string Secret = "REDACTION-PRIVATE-73921";
     private const string PublicText = "Public text outside the marked area";
     private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Redaction_removes_both_signature_fields_and_appearances(bool scan)
+    {
+        await using var app = new AppTestHarness();
+        var source = app.PathFor("source.pdf");
+        if (scan)
+        {
+            var white = Enumerable.Repeat((byte)255, 200 * 100 * 4).ToArray();
+            await app.Engine.CreateFromImagesAsync([new PdfBitmapInput(new PdfImage(200, 100, white))], new ImagesToPdfOptions(), source);
+        }
+        else
+        {
+            File.WriteAllBytes(source, CreateSecretPdf());
+        }
+
+        using var certificate = NewSigner();
+        var red = new PdfImage(1, 1, [0, 0, 255, 255]);
+        var signed = await File.ReadAllBytesAsync(source);
+        foreach (var x in new[] { .1, .5 })
+        {
+            var appearance = new PdfSignatureAppearance(0, new NormalizedRect(x, .05, .25, .1), red);
+            signed = await PdfSigner.SignAsync(signed, new PdfSignRequest(certificate, appearance));
+        }
+
+        var signatures = PdfSignatureVerifier.Verify(signed, new(CheckRevocation: false));
+        Assert.Equal(2, signatures.Count);
+        Assert.All(signatures, signature => Assert.True(signature.IsIntact));
+        var signedPath = app.PathFor("signed.pdf");
+        File.WriteAllBytes(signedPath, signed);
+        await using (var original = await app.Engine.OpenAsync(signedPath))
+        {
+            await AssertSignatureAppearanceAsync(original, visible: true);
+        }
+        Assert.True(await app.OpenAsync(signedPath));
+        await WaitForSignaturesAsync(app);
+        var mark = new RedactionMarkViewModel(Assert.Single(app.Model.Pages), new NormalizedRect(.08, .3, .75, .16));
+        typeof(MainViewModel).GetMethod("AttachMark", PrivateInstance, [typeof(RedactionMarkViewModel)])!
+            .Invoke(app.Model, [mark]);
+        var target = app.PathFor("redacted.pdf");
+        app.Dialogs.Answer("Confirm", true);
+        app.Dialogs.Answer("PickSavePdfFile", target);
+
+        await app.Model.ApplyRedactionsCommand.ExecuteAsync(null);
+
+        Assert.Empty(app.Dialogs.Named("ShowError"));
+        Assert.Equal(scan ? 1 : 0, app.Dialogs.Named("ShowInfo").Length);
+        Assert.Equal(signed, File.ReadAllBytes(signedPath));
+        var bytes = File.ReadAllBytes(target);
+        var pdf = CosDocument.Load(bytes);
+        Assert.DoesNotContain(pdf.ObjectIds.Select(pdf.GetObject).OfType<CosDictionary>(), dictionary =>
+            pdf.Resolve(dictionary["FT"]) is CosName { Value: "Sig" } || dictionary["ByteRange"] is not null);
+        Assert.Empty(PdfSignatureVerifier.Verify(bytes, new(CheckRevocation: false)));
+        await using var output = await app.Engine.OpenAsync(target);
+        await AssertSignatureAppearanceAsync(output, visible: false);
+    }
+
+    private static async Task AssertSignatureAppearanceAsync(IPdfDocument document, bool visible)
+    {
+        var bitmap = await document.RenderPageAsync(0, 400, 200, PdfWorkPriority.Background);
+        foreach (var x in new[] { 90, 250 })
+        {
+            var pixel = 20 * bitmap.Stride + x * 4;
+            Assert.InRange(bitmap.Pixels[pixel], visible ? 0 : 240, visible ? 15 : 255);
+            Assert.InRange(bitmap.Pixels[pixel + 1], visible ? 0 : 240, visible ? 15 : 255);
+            Assert.InRange(bitmap.Pixels[pixel + 2], 240, 255);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Saving_a_clean_signature_in_place_and_as_a_copy_keeps_it_intact(bool encrypted)
+    {
+        await using var app = new AppTestHarness();
+        var source = await File.ReadAllBytesAsync(app.CreatePdf());
+        if (encrypted)
+            source = PdfSecurity.Protect(source, new PdfProtection("", "test-owner", PdfPermissions.All));
+        using var certificate = NewSigner();
+        var signed = await PdfSigner.SignAsync(source, new PdfSignRequest(certificate));
+        var signedPath = app.PathFor("signed.pdf");
+        File.WriteAllBytes(signedPath, signed);
+        Assert.True(await app.OpenAsync(signedPath));
+        Assert.False(app.Model.IsDirty);
+
+        await app.Model.SaveCommand.ExecuteAsync(null);
+        Assert.Equal(signed, File.ReadAllBytes(signedPath));
+        var copy = app.PathFor("copy.pdf");
+        app.Dialogs.Answer("PickSavePdfFile", copy);
+        await app.Model.SaveAsCommand.ExecuteAsync(null);
+
+        Assert.Empty(app.Dialogs.Named("ShowError"));
+        var saved = File.ReadAllBytes(copy);
+        // Save As may add a revision, but the signed range must stay intact (B-064).
+        Assert.True(Assert.Single(PdfSignatureVerifier.Verify(saved, new(CheckRevocation: false))).IsIntact);
+        Assert.Equal(signed, saved.AsSpan(0, signed.Length).ToArray());
+    }
 
     [Fact]
     public async Task Self_signed_digital_id_becomes_trusted_and_unknown_again_when_certificate_is_removed()
