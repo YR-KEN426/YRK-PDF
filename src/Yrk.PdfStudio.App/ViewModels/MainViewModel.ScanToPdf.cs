@@ -229,7 +229,7 @@ public sealed partial class MainViewModel
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new IOException("The file could not be saved. The result is kept at: " + temp, ex);
+            throw new IOException(Loc.F("The file could not be saved. The result is kept at: {0}", temp), ex);
         }
     }
 }

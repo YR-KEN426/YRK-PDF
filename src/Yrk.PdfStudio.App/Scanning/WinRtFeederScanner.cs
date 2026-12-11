@@ -60,7 +60,7 @@ internal static class WinRtFeederScanner
     {
         if (source != ScanSource.Duplex) return false;
         if (canScanDuplex) return true;
-        notices.Add("Paper source adjusted from Duplex to Feeder.");
+        notices.Add(Loc.F("Paper source adjusted from {0} to {1}.", Loc.T("Duplex"), Loc.T("Feeder")));
         return false;
     }
 

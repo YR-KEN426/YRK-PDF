@@ -394,7 +394,8 @@ public sealed class WinRtFeederScannerTests
         var notices = new List<string>();
         Assert.Equal(expected, WinRtFeederScanner.SelectDuplex(source, supported, notices));
         Assert.Equal(hasNotice, notices.Count > 0);
-        if (hasNotice) Assert.Equal("Paper source adjusted from Duplex to Feeder.", Assert.Single(notices));
+        if (hasNotice)
+            Assert.Equal(Loc.F("Paper source adjusted from {0} to {1}.", Loc.T("Duplex"), Loc.T("Feeder")), Assert.Single(notices));
     }
 
     [Theory]

@@ -255,7 +255,7 @@ public sealed partial class MainViewModel
         }
 
         var source = GetSaveSourcePath(document);
-        var name = $"{Path.GetFileNameWithoutExtension(source)} (pages {FormatPageList(pages)}).pdf";
+        var name = $"{Path.GetFileNameWithoutExtension(source)} ({Loc.F("pages {0}", FormatPageList(pages))}).pdf";
         if (_dialogs.PickSavePdfFile(name, Path.GetDirectoryName(source), "Extract pages") is not { } path
             || !CheckNotOpenFile(path))
         {

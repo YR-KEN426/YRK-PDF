@@ -33,7 +33,7 @@ public sealed class TrustedCertificateStore
         // Do not follow junctions or symlinks to files outside this store.
         for (var dir = new DirectoryInfo(Folder); dir is not null; dir = dir.Parent)
             if (dir.Exists && (dir.Attributes & FileAttributes.ReparsePoint) != 0)
-                throw new IOException("The certificate folder must not be a link.");
+                throw new IOException(Loc.T("The certificate folder must not be a link."));
     }
 
     public IReadOnlyList<X509Certificate2> LoadAll()
@@ -68,7 +68,7 @@ public sealed class TrustedCertificateStore
         {
             if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0
                 || !File.ReadAllBytes(path).AsSpan().SequenceEqual(bytes))
-                throw new IOException("An existing file prevents this certificate from being added.");
+                throw new IOException(Loc.T("An existing file prevents this certificate from being added."));
             return;
         }
         using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
@@ -85,14 +85,14 @@ public sealed class TrustedCertificateStore
     public static X509Certificate2 ReadImport(string path)
     {
         if (!new[] { ".cer", ".crt" }.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase))
-            throw new CryptographicException("Only .cer and .crt certificate files are accepted.");
+            throw new CryptographicException(Loc.T("Only .cer and .crt certificate files are accepted."));
         var bytes = File.ReadAllBytes(path);
         if (System.Text.Encoding.ASCII.GetString(bytes).Contains("PRIVATE KEY", StringComparison.Ordinal))
-            throw new CryptographicException("Only public certificates are accepted.");
+            throw new CryptographicException(Loc.T("Only public certificates are accepted."));
         if (X509Certificate2.GetCertContentType(bytes) != X509ContentType.Cert)
-            throw new CryptographicException("Only public certificates are accepted.");
+            throw new CryptographicException(Loc.T("Only public certificates are accepted."));
         var certificate = X509CertificateLoader.LoadCertificate(bytes);
-        if (certificate.HasPrivateKey) { certificate.Dispose(); throw new CryptographicException("Only public certificates are accepted."); }
+        if (certificate.HasPrivateKey) { certificate.Dispose(); throw new CryptographicException(Loc.T("Only public certificates are accepted.")); }
         return certificate;
     }
 
@@ -101,7 +101,7 @@ public sealed class TrustedCertificateStore
         CheckFolder();
         var path = Path.Combine(Folder, Fingerprint(certificate) + ".cer");
         if (!File.Exists(path)) return;
-        if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) throw new IOException("The certificate file must not be a link.");
+        if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) throw new IOException(Loc.T("The certificate file must not be a link."));
         _remove(path);
         Changed?.Invoke(this, EventArgs.Empty);
     }

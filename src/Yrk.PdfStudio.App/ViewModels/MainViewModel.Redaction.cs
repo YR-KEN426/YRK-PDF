@@ -162,6 +162,14 @@ public sealed partial class MainViewModel
         var source = GetSaveSourcePath(document);
         var targetPath = _dialogs.PickSavePdfFile(
             Path.GetFileNameWithoutExtension(source) + Loc.T(" (redacted)") + ".pdf", Path.GetDirectoryName(source), "Save the redacted document");
+        // The warning promises the original stays as it is, so never let the redacted copy replace it.
+        while (targetPath is not null && (RecentFiles.SameFile(targetPath, source) || RecentFiles.SameFile(targetPath, document.FilePath)
+            || (File.Exists(targetPath) && (FileIdentity.AreSameFile(source, targetPath) || FileIdentity.AreSameFile(document.FilePath, targetPath)))))
+        {
+            _dialogs.ShowInfo("Save the redacted document under a new name. The original file is kept as it is.");
+            targetPath = _dialogs.PickSavePdfFile(
+                Path.GetFileNameWithoutExtension(source) + Loc.T(" (redacted)") + ".pdf", Path.GetDirectoryName(source), "Save the redacted document");
+        }
         if (targetPath is null)
         {
             return;

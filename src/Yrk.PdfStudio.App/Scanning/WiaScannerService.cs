@@ -165,7 +165,8 @@ public sealed class WiaScannerService : IScannerService
             var notices = new List<string>(initialNotices ?? []);
             var sources = Sources(connected, objects);
             var source = sources.Contains(settings.Source) ? settings.Source : sources[0];
-            if (source != settings.Source) notices.Add($"Paper source adjusted from {settings.Source} to {source}.");
+            if (source != settings.Source)
+                notices.Add(Loc.F("Paper source adjusted from {0} to {1}.", Loc.T(settings.Source.ToString()), Loc.T(source.ToString())));
             // WIA 1.x compatibility context must be set before reading item properties.
             var rootHandling = FindProperty(connected, Handling, objects);
             var handling = source switch { ScanSource.Flatbed => 2, ScanSource.Feeder => 1, _ => 1 | 4 };
@@ -175,7 +176,8 @@ public sealed class WiaScannerService : IScannerService
                 var actualHandling = Number(Get(rootHandling, "Value"));
                 var actualSource = (actualHandling & 4) != 0 ? ScanSource.Duplex
                     : (actualHandling & 1) != 0 ? ScanSource.Feeder : ScanSource.Flatbed;
-                if (actualSource != source) notices.Add($"Paper source adjusted from {source} to {actualSource}.");
+                if (actualSource != source)
+                    notices.Add(Loc.F("Paper source adjusted from {0} to {1}.", Loc.T(source.ToString()), Loc.T(actualSource.ToString())));
                 source = actualSource;
             }
             var item = ScanItem(connected, source, objects);

@@ -58,7 +58,14 @@ public sealed partial class MainViewModel
                 return;
             }
             var target = destination.Path;
-            await File.WriteAllBytesAsync(target, result.Pdf);
+            // Write beside the target first: a full disk must not leave a cut-off copy of the file being replaced.
+            var temp = Path.Combine(Path.GetDirectoryName(target)!, "." + Guid.NewGuid().ToString("N") + ".yrk-pdfa.tmp");
+            try
+            {
+                await Core.Pdf.Pdfium.PdfTemporaryFiles.WriteDurableAsync(temp, result.Pdf);
+                File.Move(temp, target, overwrite: true);
+            }
+            finally { TryDelete(temp); }
             RecordDocumentWrite(target);
             StatusMessage = Loc.F("Saved as PDF/A: {0}", Path.GetFileName(target));
             _dialogs.ShowInfo(Loc.F("Saved as PDF/A-2b: {0}", Path.GetFileName(target))

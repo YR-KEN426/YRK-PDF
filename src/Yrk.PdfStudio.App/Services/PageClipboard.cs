@@ -82,9 +82,9 @@ public sealed class PageClipboard : IDisposable
 
     public string Allocate()
     {
-        if (!HasSafeAncestors(Folder)) throw new IOException("Unsafe page clipboard folder.");
+        if (!HasSafeAncestors(Folder)) throw new IOException(Loc.T("Unsafe page clipboard folder."));
         Directory.CreateDirectory(Folder);
-        if (!HasSafeAncestors(Folder)) throw new IOException("Unsafe page clipboard folder.");
+        if (!HasSafeAncestors(Folder)) throw new IOException(Loc.T("Unsafe page clipboard folder."));
         var path = Path.Combine(Folder, FilePrefix + Guid.NewGuid().ToString("N") + ".pdf");
         using (new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None)) { }
         _owned.Add(path);
@@ -94,7 +94,7 @@ public sealed class PageClipboard : IDisposable
     public void Publish(string path, int pageCount, bool cut)
     {
         if (!_owned.Contains(path) || !IsSafePagePath(path) || !IsExistingPdf(path) || pageCount < 1)
-            throw new IOException("Invalid page clipboard file.");
+            throw new IOException(Loc.T("Invalid page clipboard file."));
         EventWaitHandle? acknowledgement = cut ? new(false, EventResetMode.ManualReset, EventName(path)) : null;
         try { _clipboard.WritePages(JsonSerializer.Serialize(new Payload(path, pageCount))); }
         catch { acknowledgement?.Dispose(); throw; }
