@@ -587,20 +587,24 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    private void LoadDocument(IPdfDocument document, ViewState? restore)
+    private void LoadDocument(IPdfDocument document, ViewState? restore, bool keepPages = false)
     {
         _document = document;
-        var pages = document.PageSizes.Select((size, index) => new PageViewModel(index, size)).ToList();
-        _maxPageWidthPoints = pages.Count == 0 ? 0 : pages.Max(page => page.WidthPoints);
-        foreach (var item in _placedItems.Where(item => item.PageIndex < pages.Count))
+        if (!keepPages)
         {
-            pages[item.PageIndex].Items.Add(item);
+            var pages = document.PageSizes.Select((size, index) => new PageViewModel(index, size)).ToList();
+            _maxPageWidthPoints = pages.Count == 0 ? 0 : pages.Max(page => page.WidthPoints);
+            foreach (var item in _placedItems.Where(item => item.PageIndex < pages.Count))
+            {
+                pages[item.PageIndex].Items.Add(item);
+            }
+
+            Pages = new ObservableCollection<PageViewModel>(pages);
         }
 
-        Pages = new ObservableCollection<PageViewModel>(pages);
         RefreshReadingMarks();
         Bookmarks = []; // The replacement is ready; do not keep its predecessor's outline if loading fails.
-        _currentPageIndex = restore is null ? 0 : Math.Clamp(restore.PageIndex, 0, Math.Max(0, pages.Count - 1));
+        _currentPageIndex = restore is null ? 0 : Math.Clamp(restore.PageIndex, 0, Math.Max(0, Pages.Count - 1));
         _zoomMode = restore?.ZoomMode ?? ZoomMode.FitWidth;
         ApplyZoom(_zoomMode == ZoomMode.Custom ? restore!.Zoom : ComputeFitZoom(_zoomMode), keepAnchor: false);
         if (restore is null)

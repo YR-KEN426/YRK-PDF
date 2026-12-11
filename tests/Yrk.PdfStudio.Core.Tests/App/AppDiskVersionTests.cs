@@ -118,6 +118,66 @@ public sealed class AppDiskVersionTests
     }
 
     [Fact]
+    public async Task Combine_rechecks_destination_after_preparing_to_write()
+    {
+        await using var app = new AppTestHarness();
+        var path = app.CreatePdf();
+        Assert.True(await app.OpenAsync(path));
+        var input = TestPdfFactory.CreateReportPdf(app.PathFor("input.pdf"));
+        app.Dialogs.Answer(nameof(IDialogService.AskCombine), (object)new[] { input });
+        app.Dialogs.Answer(nameof(IDialogService.PickSavePdfFile), path);
+        app.Dialogs.Answer(ConflictPrompt, ExternalFileSaveChoice.Cancel);
+        byte[]? external = null;
+        app.Model.PropertyChanged += (_, args) =>
+        {
+            // Combine has confirmed the destination when it enters its busy scope.
+            if (args.PropertyName == nameof(MainViewModel.IsBusy) && app.Model.IsBusy && external is null)
+                external = ReplaceFromOutside(app, path);
+        };
+
+        await app.Model.CombineFilesCommand.ExecuteAsync(null);
+
+        Assert.NotNull(external);
+        Assert.Equal(external, File.ReadAllBytes(path));
+        Assert.Single(app.Dialogs.Named(ConflictPrompt));
+        Assert.Equal(595, Assert.Single(app.Model.Pages).WidthPoints);
+        Assert.Empty(app.Dialogs.Named(nameof(IDialogService.ShowError)));
+        Assert.Empty(Directory.GetFiles(app.Folder, "*.yrk-*"));
+    }
+
+    [Fact]
+    public async Task Combine_keeps_the_old_tab_version_when_opening_the_result_is_cancelled()
+    {
+        await using var app = new AppTestHarness();
+        var path = app.CreatePdf();
+        Assert.True(await app.OpenAsync(path));
+        await app.RotateAsync();
+        var input = TestPdfFactory.CreateReportPdf(app.PathFor("input.pdf"));
+        var secondInput = TestPdfFactory.CreateTablePdf(app.PathFor("input2.pdf"));
+        ReplaceFromOutside(app, path);
+        app.Dialogs.Answer(nameof(IDialogService.AskCombine), (object)new[] { input, secondInput });
+        app.Dialogs.Answer(nameof(IDialogService.PickSavePdfFile), path);
+        app.Dialogs.Answer(nameof(IDialogService.AskSaveChanges), SaveChangesChoice.Cancel);
+        app.Dialogs.Answer(ConflictPrompt, ExternalFileSaveChoice.Overwrite, ExternalFileSaveChoice.Cancel);
+
+        await app.Model.CombineFilesCommand.ExecuteAsync(null);
+
+        Assert.Single(app.Dialogs.Named(nameof(IDialogService.AskSaveChanges)));
+        Assert.Equal(842, Assert.Single(app.Model.Pages).WidthPoints);
+        Assert.True(app.Model.IsDirty);
+        await using (var merged = await app.Engine.OpenAsync(path))
+            Assert.Equal(2, merged.PageCount);
+        var combinedBytes = File.ReadAllBytes(path);
+
+        await app.Model.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal(combinedBytes, File.ReadAllBytes(path));
+        Assert.Equal(2, app.Dialogs.Named(ConflictPrompt).Length);
+        Assert.True(app.Model.IsDirty);
+        Assert.Empty(app.Dialogs.Named(nameof(IDialogService.ShowError)));
+    }
+
+    [Fact]
     public async Task A_conflicting_protected_save_checks_the_password_of_the_open_version()
     {
         await using var app = new AppTestHarness();
@@ -303,6 +363,76 @@ public sealed class AppDiskVersionTests
         if (choice != ExternalFileSaveChoice.Overwrite) Assert.Equal(lateVersion, File.ReadAllBytes(path));
         if (choice != ExternalFileSaveChoice.Cancel)
             await AssertSavedEditsAsync(app, choice == ExternalFileSaveChoice.SaveAs ? copy : path);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Cancelling_after_document_release_keeps_pending_edits_and_undo(bool editText)
+    {
+        await using var app = new AppTestHarness();
+        var path = editText ? TextEditAlignmentTests.CreateSource(app) : app.CreatePdf();
+        Assert.True(await app.OpenAsync(path));
+        var page = Assert.Single(app.Model.Pages);
+        app.Model.IsActiveTab = true;
+
+        app.Model.CurrentTool = AnnotationTool.Redact;
+        Assert.True(app.Model.BeginPageGesture(page, new(.2, .3)));
+        await app.Model.EndPageGesture(new(.4, .4));
+        var mark = Assert.Single(page.RedactionMarks);
+
+        Func<PageViewModel, IEnumerable<object>> pending;
+        if (editText)
+        {
+            app.Model.CurrentTool = AnnotationTool.EditText;
+            var document = AppTextEditTests.Document(app);
+            var text = (await document.GetPageTextAsync(0)).Trim();
+            var rect = Assert.Single(await document.FindTextAsync(0, text, PdfSearchOptions.None)).Rects[0];
+            var line = new NormalizedPoint(rect.X + rect.Width / 2, rect.Y + rect.Height / 2);
+            Assert.True(app.Model.BeginPageGesture(page, line));
+            await app.Model.EndPageGesture(line);
+            var edit = Assert.IsType<TextEditViewModel>(app.Model.ActiveTextEdit);
+            app.Model.EndTextEdit(edit, string.Empty, cancel: false);
+            pending = p => p.TextEdits;
+        }
+        else
+        {
+            app.Model.CurrentTool = AnnotationTool.FieldText;
+            app.Dialogs.Answer(nameof(IDialogService.AskFormField), new FormFieldAnswer("Draft", null, false));
+            Assert.True(app.Model.BeginPageGesture(page, new(.2, .6)));
+            await app.Model.EndPageGesture(new(.5, .65));
+            pending = p => p.NewFields;
+        }
+        var editOrField = Assert.Single(pending(page));
+        Assert.True(app.Model.UndoCommand.CanExecute(null));
+
+        byte[]? external = null;
+        app.Model.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(MainViewModel.HasDocument) && !app.Model.HasDocument && external is null)
+                external = ReplaceFromOutside(app, path);
+        };
+        app.Dialogs.Answer(ConflictPrompt, ExternalFileSaveChoice.Cancel);
+
+        await app.Model.SaveCommand.ExecuteAsync(null);
+
+        Assert.Empty(app.Dialogs.Named(nameof(IDialogService.ShowError)));
+        Assert.NotNull(external);
+        Assert.Equal(external, File.ReadAllBytes(path));
+        Assert.Single(app.Dialogs.Named(ConflictPrompt));
+        Assert.True(app.Model.IsDirty);
+        var restoredPage = Assert.Single(app.Model.Pages);
+        Assert.Same(editOrField, Assert.Single(pending(restoredPage)));
+        Assert.Same(mark, Assert.Single(restoredPage.RedactionMarks));
+
+        app.Model.UndoCommand.Execute(null);
+        Assert.Empty(pending(restoredPage));
+        app.Model.UndoCommand.Execute(null);
+        Assert.Empty(restoredPage.RedactionMarks);
+        app.Model.RedoCommand.Execute(null);
+        app.Model.RedoCommand.Execute(null);
+        Assert.Same(editOrField, Assert.Single(pending(restoredPage)));
+        Assert.Same(mark, Assert.Single(restoredPage.RedactionMarks));
     }
 
     [Theory]

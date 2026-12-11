@@ -11,7 +11,9 @@ internal sealed class AppendedStream(Stream file, byte[] tail) : Stream
 
     public override bool CanWrite => false;
 
-    public override long Length => file.Length + tail.Length;
+    public long SourceLength => file.Length;
+
+    public override long Length => SourceLength + tail.Length;
 
     public override long Position
     {

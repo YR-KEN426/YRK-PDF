@@ -208,7 +208,8 @@ public sealed partial class MainViewModel
                 var reopened = await _engine.OpenBytesAsync(openedRevision, sourcePath, originalPassword, CancellationToken.None); // Restoring the work must finish.
                 _diskFingerprint = fingerprint;
                 _convertedFrom = convertedFrom;
-                LoadDocument(reopened, restore);
+                // The native revision still matches these pages. Pending edits and undo steps refer to them.
+                LoadDocument(reopened, restore, keepPages: true);
             }
         }
     }
@@ -225,7 +226,7 @@ public sealed partial class MainViewModel
         }
     }
 
-    // Save and transforms reopen their output. Writers that leave the document open refresh it here.
+    // PDF/A export leaves the open document in place.
     private void RecordDocumentWrite(string path)
     {
         if (IsDocumentPath(path)) _diskFingerprint = DiskFingerprint.Read(path);

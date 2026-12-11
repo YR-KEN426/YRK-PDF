@@ -53,7 +53,7 @@ public sealed partial class MainViewModel
     private Task _signatureFirstPassTask = Task.CompletedTask;
     private IAsyncRelayCommand? _digitalSignCommand;
     private IRelayCommand<SignatureInfoViewModel>? _showCertificateCommand;
-    private IRelayCommand<SignatureInfoViewModel>? _viewSignedVersionCommand;
+    private IAsyncRelayCommand<SignatureInfoViewModel>? _viewSignedVersionCommand;
     private IAsyncRelayCommand<SignatureInfoViewModel>? _saveVersionBeforeSigningCommand;
     private IRelayCommand<SignatureInfoViewModel>? _goToSignatureCommand;
 
@@ -70,7 +70,9 @@ public sealed partial class MainViewModel
         }
     });
 
-    public IRelayCommand<SignatureInfoViewModel> ViewSignedVersionCommand => _viewSignedVersionCommand ??= new RelayCommand<SignatureInfoViewModel>(ViewSignedVersion);
+    public IAsyncRelayCommand<SignatureInfoViewModel> ViewSignedVersionCommand => _viewSignedVersionCommand ??= new AsyncRelayCommand<SignatureInfoViewModel>(
+        signature => ViewSignedVersionAsync(signature,
+            path => Process.Start(new ProcessStartInfo(Environment.ProcessPath!, $"\"{path}\"") { UseShellExecute = false })));
 
     public IAsyncRelayCommand<SignatureInfoViewModel> SaveVersionBeforeSigningCommand => _saveVersionBeforeSigningCommand ??= new AsyncRelayCommand<SignatureInfoViewModel>(SaveVersionBeforeSigningAsync);
 
@@ -304,6 +306,7 @@ public sealed partial class MainViewModel
         var generation = ++_signaturesGeneration;
         var password = _password;
         IReadOnlyList<PdfSignatureInfo> results;
+        byte[] bytes;
         try
         {
             try
@@ -311,7 +314,9 @@ public sealed partial class MainViewModel
                 Signatures = [];
                 trusted = _trustedCertificateStore.LoadAll();
                 // A quick pass without network access; it already tells most users what they need.
-                results = await PdfSignatureVerifier.VerifyFileAsync(document.FilePath, new PdfVerifyOptions(CheckRevocation: false) { UserTrustedCertificates = trusted }, password: password);
+                bytes = await document.ReadSourceBytesAsync();
+                results = await Task.Run(() => PdfSignatureVerifier.Verify(bytes,
+                    new PdfVerifyOptions(CheckRevocation: false) { UserTrustedCertificates = trusted }, password: password));
                 if (generation != _signaturesGeneration || results.Count == 0)
                 {
                     return;
@@ -329,14 +334,15 @@ public sealed partial class MainViewModel
             if (results.Any(r => r.Identity == PdfSignerIdentity.Trusted))
             {
                 SetChecking(true);
-                results = await PdfSignatureVerifier.VerifyFileAsync(document.FilePath, new PdfVerifyOptions(CheckRevocation: true) { UserTrustedCertificates = trusted }, password: password);
+                results = await Task.Run(() => PdfSignatureVerifier.Verify(bytes,
+                    new PdfVerifyOptions(CheckRevocation: true) { UserTrustedCertificates = trusted }, password: password));
                 if (generation == _signaturesGeneration)
                 {
                     Signatures = results.Select(r => new SignatureInfoViewModel(r)).ToList();
                 }
             }
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or PdfException or CryptographicException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or PdfException or CryptographicException or ObjectDisposedException)
         {
             // Signatures can't be read; the document still opens.
         }
@@ -373,7 +379,7 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>Opens the bytes this signature covers in a second window, as they were when signed.</summary>
-    private void ViewSignedVersion(SignatureInfoViewModel? signature)
+    internal async Task ViewSignedVersionAsync(SignatureInfoViewModel? signature, Action<string> openRevision)
     {
         if (signature is null || _document is not { } document)
         {
@@ -382,11 +388,17 @@ public sealed partial class MainViewModel
 
         try
         {
-            var revision = PdfSignatureVerifier.GetSignedRevision(File.ReadAllBytes(document.FilePath), signature.Info);
+            var source = await document.ReadSourceBytesAsync();
+            if (document != _document) return;
+            var revision = PdfSignatureVerifier.GetSignedRevision(source, signature.Info);
             var folder = Directory.CreateDirectory(PdfTemporaryFiles.Shared.GetFolder("revisions"));
             var path = Path.Combine(folder.FullName, $"{Path.GetFileNameWithoutExtension(GetSaveSourcePath(document))} (as signed by {Sanitize(signature.Info.SignerName)}).pdf");
-            File.WriteAllBytes(path, revision);
-            Process.Start(new ProcessStartInfo(Environment.ProcessPath!, $"\"{path}\"") { UseShellExecute = false });
+            await File.WriteAllBytesAsync(path, revision);
+            openRevision(path);
+        }
+        catch (ObjectDisposedException) when (document != _document)
+        {
+            // The tab closed while its source was being read.
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {
@@ -408,7 +420,7 @@ public sealed partial class MainViewModel
         StatusMessage = "Saving…";
         try
         {
-            var source = await File.ReadAllBytesAsync(document.FilePath);
+            var source = await document.ReadSourceBytesAsync();
             var result = await Task.Run(() => PdfSignatureVerifier.GetRevisionBeforeSignature(source, signature.Info, password));
             if (result.FailureReason == PdfRevisionFailureReason.NoEarlierRevision)
             {

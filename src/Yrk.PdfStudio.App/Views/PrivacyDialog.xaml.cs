@@ -20,7 +20,7 @@ public partial class PrivacyDialog : Window
         _about = about;
         InitializeComponent();
         UninstallNoteText.Text = !PackageIdentity.Current.HasIdentity
-            ? Loc.T("Uninstalling the app does not delete its data folder. Open the data folder to delete files you no longer need.")
+            ? Loc.T("The uninstaller asks whether to delete the app's data and keeps it by default. Open the data folder to delete files you no longer need.")
             : PackageIdentity.Current.SharesDataWithWebsiteVersion
             ? Loc.T("This copy keeps its data in the same folder as the version installed from the YRK PDF website, so uninstalling the Microsoft Store version does not delete it. Open the data folder to delete files you no longer need.")
             : Loc.T("Uninstalling the Microsoft Store version deletes the data it created, such as stamps, signatures and Digital IDs. Back up your data before you uninstall.");

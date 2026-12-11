@@ -229,6 +229,61 @@ public sealed class AppSignRedactTests
         AssertFiles(app, source, signedPath, target);
     }
 
+    [Theory]
+    [InlineData("verify")]
+    [InlineData("save")]
+    [InlineData("view")]
+    public async Task Signature_actions_use_the_open_version_after_the_file_is_replaced(string action)
+    {
+        await using var app = new AppTestHarness();
+        var source = app.CreatePdf();
+        var before = File.ReadAllBytes(source);
+        var signedPath = await CreateSignedCopyAsync(app, source);
+        var signedBytes = File.ReadAllBytes(signedPath);
+        Assert.True(await app.OpenAsync(signedPath));
+        await WaitForSignaturesAsync(app);
+        var signature = Assert.Single(app.Model.Signatures);
+        Assert.True(signature.CanSaveVersionBeforeSigning);
+        Assert.True(signature.CanTrustCertificate);
+
+        var external = File.ReadAllBytes(TestPdfFactory.CreateTablePdf(app.PathFor("external.pdf")));
+        File.Move(signedPath, app.PathFor("held-by-the-tab.pdf"));
+        File.WriteAllBytes(signedPath, external);
+
+        if (action == "verify")
+        {
+            app.Dialogs.Answer(nameof(IDialogService.ConfirmTrustCertificate), true);
+            await app.Model.TrustCertificateCommand.ExecuteAsync(signature);
+            await WaitForSignaturesAsync(app);
+
+            var trusted = Assert.Single(app.Model.Signatures);
+            Assert.Equal(PdfSignerIdentity.TrustedByUser, trusted.Info.Identity);
+            Assert.True(trusted.Info.IsIntact);
+        }
+        else if (action == "save")
+        {
+            var target = app.PathFor("before signing.pdf");
+            app.Dialogs.Answer(nameof(IDialogService.Confirm), true);
+            app.Dialogs.Answer(nameof(IDialogService.PickSavePdfFile), target);
+            app.Dialogs.Answer(nameof(IDialogService.AskYesNo), false);
+
+            await app.Model.SaveVersionBeforeSigningCommand.ExecuteAsync(signature);
+
+            Assert.Equal(before, File.ReadAllBytes(target));
+        }
+        else
+        {
+            string? opened = null;
+            await app.Model.ViewSignedVersionAsync(signature, path => opened = path);
+            Assert.NotNull(opened);
+            try { Assert.Equal(signedBytes, File.ReadAllBytes(opened)); }
+            finally { File.Delete(opened); }
+        }
+
+        Assert.Empty(app.Dialogs.Named(nameof(IDialogService.ShowError)));
+        Assert.Equal(external, File.ReadAllBytes(signedPath));
+    }
+
     [Fact]
     public async Task Cancelling_sign_again_writes_nothing_and_does_not_ask_for_a_digital_id()
     {

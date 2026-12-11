@@ -57,7 +57,7 @@ Temporary files: While running, the program may store temporary copies in the Wi
 
 Deleting data: Open the data folder from Settings → Privacy and safety → "Open data folder", then delete any files you do not want.
 
-- Uninstalling the program does not delete this folder. To delete everything, delete %LOCALAPPDATA%\YRK\EasyPdf yourself.
+- When you uninstall the version downloaded from the YRK PDF website, the uninstaller asks whether to delete the app's data. It keeps the data by default.
 
 ## This website
 

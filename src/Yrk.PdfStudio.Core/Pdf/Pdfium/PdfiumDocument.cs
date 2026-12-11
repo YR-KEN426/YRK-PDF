@@ -88,6 +88,20 @@ internal sealed partial class PdfiumDocument : IPdfDocument
         }
     }
 
+    public Task<byte[]> ReadSourceBytesAsync(CancellationToken cancellationToken = default) =>
+        _engine.InvokeAsync(() =>
+        {
+            ThrowIfClosed();
+            // Use the held stream and exclude any repair appended for PDFium's display.
+            var length = _stream is AppendedStream repaired ? repaired.SourceLength : _stream.Length;
+            if (length > Array.MaxLength) throw new IOException("The PDF is too large to read into memory.");
+
+            var bytes = GC.AllocateUninitializedArray<byte>((int)length);
+            _stream.Position = 0;
+            _stream.ReadExactly(bytes);
+            return bytes;
+        }, PdfWorkPriority.Background, cancellationToken);
+
     public Task<PdfBitmap> RenderPageAsync(
         int pageIndex,
         int pixelWidth,

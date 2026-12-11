@@ -361,6 +361,7 @@ public sealed partial class MainViewModel
         }
 
         var sources = new List<IPdfDocument>();
+        string? savedPath = null;
         try
         {
             foreach (var file in files)
@@ -373,22 +374,32 @@ public sealed partial class MainViewModel
                 sources.Add(source);
             }
 
-            if (ConfirmDocumentWrite(new(output)) is not { Path: var target }) return;
-            if (IsInput(target))
+            if (ConfirmDocumentWrite(new(output)) is not { } target) return;
+            if (IsInput(target.Path))
             {
                 _dialogs.ShowError(ErrorCatalog.PageCombineName);
                 return;
             }
-            output = target;
-            var done = await RunBusyAsync("Combining…", async () =>
+            await RunBusyAsync("Combining…", async () =>
             {
-                await _engine.CombineAsync(sources, output);
-                RecordDocumentWrite(output);
+                var folder = Path.GetDirectoryName(Path.GetFullPath(target.Path))!;
+                var tempPath = Path.Combine(folder, $"~{Guid.NewGuid():N}.yrk-combining");
+                try
+                {
+                    await _engine.CombineAsync(sources, tempPath);
+                    if (await ConfirmStagedDocumentWriteAsync(target, tempPath) is not { } staged) return;
+                    tempPath = staged.TempPath;
+                    if (IsInput(staged.Target.Path))
+                    {
+                        _dialogs.ShowError(ErrorCatalog.PageCombineName);
+                        return;
+                    }
+
+                    File.Move(tempPath, staged.Target.Path, overwrite: true);
+                    savedPath = staged.Target.Path;
+                }
+                finally { TryDelete(tempPath); }
             });
-            if (!done)
-            {
-                return;
-            }
         }
         finally
         {
@@ -398,7 +409,7 @@ public sealed partial class MainViewModel
             }
         }
 
-        await OpenFileAsync(output);
+        if (savedPath is not null) await OpenFileAsync(savedPath);
     }
 
     private async Task ImagesToPdfAsync()

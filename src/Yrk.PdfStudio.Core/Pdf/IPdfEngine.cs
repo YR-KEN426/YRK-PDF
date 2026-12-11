@@ -33,6 +33,9 @@ public interface IPdfDocument : IAsyncDisposable
 {
     string FilePath { get; }
 
+    /// <summary>The exact bytes this document was opened from.</summary>
+    Task<byte[]> ReadSourceBytesAsync(CancellationToken cancellationToken = default);
+
     /// <summary>The /Title from the document information dictionary, if any.</summary>
     string? Title { get; }
 
