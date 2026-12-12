@@ -136,7 +136,12 @@ public partial class DigitalSignDialog : Window
                 var picker = new SaveFileDialog { Filter = Loc.T("Certificates (*.cer)|*.cer"), DefaultExt = ".cer", AddExtension = true,
                     FileName = CertificateExportFileName(certificate), OverwritePrompt = true };
                 if (picker.ShowDialog(details) != true) return;
-                try { File.WriteAllBytes(picker.FileName, certificate.Export(X509ContentType.Cert)); }
+                try
+                {
+                    var bytes = certificate.Export(X509ContentType.Cert);
+                    // Off this thread, so waiting for the small file cannot block its own continuation.
+                    Task.Run(() => AtomicFileWriter.WriteAsync(picker.FileName, bytes, overwrite: true)).GetAwaiter().GetResult();
+                }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException)
                 {
                     ShowError(ErrorCatalog.SignatureCertificateExport, ex, details);

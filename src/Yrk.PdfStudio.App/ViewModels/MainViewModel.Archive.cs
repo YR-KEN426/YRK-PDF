@@ -28,9 +28,10 @@ public sealed partial class MainViewModel
 
         CommitEditsRequested?.Invoke(this, EventArgs.Empty);
         if (HasUnsavedOverlays
-            && _dialogs.AskYesNo("Signatures, added text, form entries and text edits go into the PDF/A copy once they are saved.\n\nSave the document first?"))
+            && _dialogs.AskYesNo("Signatures, added text, form entries and text edits go into the PDF/A copy once they are saved.\n\nSave the document first?")
+            && !await SaveCurrentAsync())
         {
-            await SaveCommand.ExecuteAsync(null);
+            return;
         }
 
         if (_document is not { } document)

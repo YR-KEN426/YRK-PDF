@@ -217,11 +217,7 @@ public sealed partial class MainViewModel
 
         try
         {
-            await Task.Run(() =>
-            {
-                using var stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
-                XlsxWriter.Write(stream, sheets);
-            });
+            await AtomicFileWriter.WriteAsync(path, stream => XlsxWriter.Write(stream, sheets), overwrite: true);
             StatusMessage = Loc.F("Saved the count list to {0}", Path.GetFileName(path));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

@@ -81,26 +81,25 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>Saves a converted drawing as a PDF next to the drawing (by default).</summary>
-    private async Task SaveDrawingAsPdfAsync()
+    private async Task<bool> SaveDrawingAsPdfAsync()
     {
         if (_convertedFrom is null || _document is not { } document)
         {
-            return;
+            return false;
         }
 
         var source = GetSaveSourcePath(document);
         var target = _dialogs.PickSavePdfFile(Path.GetFileNameWithoutExtension(source) + ".pdf", Path.GetDirectoryName(source), "Save the drawing as PDF");
         if (target is null)
         {
-            return;
+            return false;
         }
 
         var restoreSource = _convertedFrom;
         _convertedFrom = null; // From here on it is an ordinary PDF.
-        if (!await SaveToAsync(target))
-        {
-            _convertedFrom = restoreSource;
-            RaiseDocumentPropertiesChanged();
-        }
+        if (await SaveToAsync(target)) return true;
+        _convertedFrom = restoreSource;
+        RaiseDocumentPropertiesChanged();
+        return false;
     }
 }

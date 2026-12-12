@@ -374,7 +374,12 @@ public sealed partial class MainViewModel
         CancellationToken cancellationToken)
     {
         var name = Path.GetFileNameWithoutExtension(file);
-        string Target(string suffix, string extension) => UniquePath(Path.Combine(request.OutputFolder, name + suffix + extension), file);
+        Task<string> WriteOutputAsync(string suffix, byte[] bytes)
+        {
+            var path = Path.Combine(request.OutputFolder, name + suffix + ".pdf");
+            string PickTarget() => UniquePath(path, file);
+            return AtomicFileWriter.WriteAsync(PickTarget(), bytes, overwrite: false, PickTarget, cancellationToken);
+        }
 
         await using var document = await _engine.OpenAsync(file, cancellationToken: cancellationToken);
         var needed = request.Action == BatchAction.Export
@@ -391,9 +396,7 @@ public sealed partial class MainViewModel
             {
                 var bytes = await document.SaveDecryptedAsync(cancellationToken);
                 var result = await Task.Run(() => PdfA.Convert(bytes, new WpfPdfAFontSource(), name), cancellationToken);
-                var output = Target(" (PDF-A)", ".pdf");
-                await File.WriteAllBytesAsync(output, result.Pdf, cancellationToken);
-                return [output];
+                return [await WriteOutputAsync(" (PDF-A)", result.Pdf)];
             }
 
             case BatchAction.PageMarks:
@@ -402,9 +405,7 @@ public sealed partial class MainViewModel
                 var pages = Enumerable.Range(0, document.PageCount).ToList();
                 var blocks = Imaging.PageMarks.ToBlocks(marks!, document.PageSizes, pages, Path.GetFileName(file), DateTime.Today); // WPF shaping: this thread.
                 var marked = await Task.Run(() => PdfFiles.Compact(PdfTextWriter.AddText(bytes, blocks)), cancellationToken);
-                var output = Target(Loc.T(" (marked)"), ".pdf");
-                await File.WriteAllBytesAsync(output, marked, cancellationToken);
-                return [output];
+                return [await WriteOutputAsync(Loc.T(" (marked)"), marked)];
             }
 
             case BatchAction.Stamp:
@@ -424,38 +425,40 @@ public sealed partial class MainViewModel
                 var bytes = await document.SaveDecryptedAsync(cancellationToken);
                 var blocks = TextShaper.ToBlocks(lines);
                 var stamped = await Task.Run(() => PdfFiles.Compact(PdfTextWriter.AddText(bytes, blocks)), cancellationToken);
-                var output = Target(Loc.T(" (stamped)"), ".pdf");
-                await File.WriteAllBytesAsync(output, stamped, cancellationToken);
-                return [output];
+                return [await WriteOutputAsync(Loc.T(" (stamped)"), stamped)];
             }
 
             case BatchAction.Protect:
             {
                 var bytes = await document.SaveDecryptedAsync(cancellationToken);
                 var locked = await Task.Run(() => PdfSecurity.Protect(bytes, protection!), cancellationToken);
-                var output = Target(Loc.T(" (protected)"), ".pdf");
-                await File.WriteAllBytesAsync(output, locked, cancellationToken);
-                return [output];
+                return [await WriteOutputAsync(Loc.T(" (protected)"), locked)];
             }
 
             default:
             {
                 var settings = export! with { Pages = Enumerable.Range(0, document.PageCount).ToList() };
-                var output = Target(string.Empty, settings.Extension);
-                var result = await PdfExporter.ExportAsync(document, settings, output, new Progress<int>(), cancellationToken);
+                var path = Path.Combine(request.OutputFolder, name + settings.Extension);
+                var output = UniquePath(path, file, settings.IsImage
+                    ? candidate => PdfExporter.ImagePaths(candidate, settings.Pages, document.PageCount) : null);
+                var result = await PdfExporter.ExportAsync(document, settings, output, new Progress<int>(), cancellationToken, overwrite: false);
                 return result.Files;
             }
         }
     }
 
     /// <summary>A new file name in the output folder: never the source, never an existing file.</summary>
-    internal static string UniquePath(string path, string source)
+    internal static string UniquePath(string path, string source, Func<string, IReadOnlyList<string>>? outputPaths = null)
     {
         var folder = Path.GetDirectoryName(path)!;
         var name = Path.GetFileNameWithoutExtension(path);
         var extension = Path.GetExtension(path);
+        var sourcePath = Path.GetFullPath(source);
+        bool Occupied(string candidate) => File.Exists(candidate)
+            || string.Equals(Path.GetFullPath(candidate), sourcePath, StringComparison.OrdinalIgnoreCase);
+
         var candidate = path;
-        for (var n = 2; File.Exists(candidate) || string.Equals(Path.GetFullPath(candidate), Path.GetFullPath(source), StringComparison.OrdinalIgnoreCase); n++)
+        for (var n = 2; outputPaths is null ? Occupied(candidate) : outputPaths(candidate).Any(Occupied); n++)
         {
             candidate = Path.Combine(folder, $"{name} ({n}){extension}");
         }

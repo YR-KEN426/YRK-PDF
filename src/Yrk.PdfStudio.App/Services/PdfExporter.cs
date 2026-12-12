@@ -80,7 +80,8 @@ public static class PdfExporter
     }
 
     public static async Task<ExportResult> ExportAsync(
-        IPdfDocument document, ExportSettings settings, string path, IProgress<int> progress, CancellationToken cancellationToken)
+        IPdfDocument document, ExportSettings settings, string path, IProgress<int> progress, CancellationToken cancellationToken,
+        bool overwrite = true)
     {
         switch (settings.Format)
         {
@@ -90,7 +91,7 @@ public static class PdfExporter
                 {
                     progress.Report(i);
                     var bytes = await RenderImageAsync(document, settings.Pages[i], settings.Dpi, settings.Format, settings.JpegQuality, cancellationToken);
-                    await WriteAtomicallyAsync(files[i], stream => stream.Write(bytes), cancellationToken);
+                    await AtomicFileWriter.WriteAsync(files[i], bytes, overwrite, cancellationToken: cancellationToken);
                 }
 
                 return new ExportResult(files, 0);
@@ -130,7 +131,7 @@ public static class PdfExporter
                     docxPages.Add(new DocxPage(text.Width, text.Height, [], new DocxImage(bytes, "jpeg", width, height)));
                 }
 
-                await WriteAtomicallyAsync(path, stream => DocxWriter.Write(stream, docxPages), cancellationToken);
+                await AtomicFileWriter.WriteAsync(path, stream => DocxWriter.Write(stream, docxPages), overwrite, cancellationToken);
                 return new ExportResult([path], pictures);
 
             case ExportFormat.PowerPoint:
@@ -143,7 +144,7 @@ public static class PdfExporter
                     slides.Add(new PptxSlide(jpeg, size.Width, size.Height));
                 }
 
-                await WriteAtomicallyAsync(path, stream => PptxWriter.Write(stream, slides), cancellationToken);
+                await AtomicFileWriter.WriteAsync(path, stream => PptxWriter.Write(stream, slides), overwrite, cancellationToken);
                 return new ExportResult([path], 0);
 
             case ExportFormat.Excel:
@@ -158,7 +159,7 @@ public static class PdfExporter
                 }
 
                 IReadOnlyList<XlsxSheet> sheets = settings.SheetPerPage ? pageSheets : [SpreadsheetLayout.Combine(Loc.T("Pages"), pageSheets)];
-                await WriteAtomicallyAsync(path, stream => XlsxWriter.Write(stream, sheets), cancellationToken);
+                await AtomicFileWriter.WriteAsync(path, stream => XlsxWriter.Write(stream, sheets), overwrite, cancellationToken);
                 return new ExportResult([path], 0);
 
             default:
@@ -179,7 +180,7 @@ public static class PdfExporter
 
                 // UTF-8 with a byte order mark, so every editor shows Thai correctly.
                 var data = new UTF8Encoding(encoderShouldEmitUTF8Identifier: true).GetPreamble().Concat(Encoding.UTF8.GetBytes(all.ToString())).ToArray();
-                await WriteAtomicallyAsync(path, stream => stream.Write(data), cancellationToken);
+                await AtomicFileWriter.WriteAsync(path, data, overwrite, cancellationToken: cancellationToken);
                 return new ExportResult([path], 0);
         }
     }
@@ -272,33 +273,5 @@ public static class PdfExporter
             },
             cancellationToken);
         return (bytes, bitmap.Width, bitmap.Height);
-    }
-
-    /// <summary>Writes next to the target first and moves it into place, so a failure never leaves half a file.</summary>
-    private static async Task WriteAtomicallyAsync(string path, Action<Stream> write, CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        var temporary = path + ".yrk-tmp";
-        try
-        {
-            await Task.Run(
-                () =>
-                {
-                    using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
-                    {
-                        write(stream);
-                    }
-
-                    File.Move(temporary, path, overwrite: true);
-                },
-                cancellationToken);
-        }
-        finally
-        {
-            if (File.Exists(temporary))
-            {
-                File.Delete(temporary);
-            }
-        }
     }
 }

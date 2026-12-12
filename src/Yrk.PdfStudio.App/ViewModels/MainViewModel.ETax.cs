@@ -42,7 +42,7 @@ public sealed partial class MainViewModel
         var done = await RunBusyAsync("Making the e-Tax Invoice…", async () =>
         {
             var pdf = TaxInvoiceRenderer.Render(invoice, DateTimeOffset.Now); // WPF shapes the text: this thread.
-            await File.WriteAllBytesAsync(output, pdf);
+            await AtomicFileWriter.WriteAsync(output, pdf, overwrite: true);
         });
         if (!done)
         {

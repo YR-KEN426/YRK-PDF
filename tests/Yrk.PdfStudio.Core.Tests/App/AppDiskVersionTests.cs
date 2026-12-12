@@ -117,6 +117,85 @@ public sealed class AppDiskVersionTests
         Assert.Empty(app.Dialogs.Named(nameof(IDialogService.ShowError)));
     }
 
+    [Theory]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, false, false)]
+    public async Task Archive_respects_the_result_of_saving_pending_text(bool saveFirst, bool cancelSave, bool failWrite)
+    {
+        await using var app = new AppTestHarness(failWriteMidway: failWrite);
+        var path = app.CreatePdf();
+        Assert.True(await app.OpenAsync(path));
+        app.Model.AddTextCommand.Execute(null);
+        app.Model.OnPageClicked(Assert.Single(app.Model.Pages), .2, .6);
+        app.Model.CommitText(Assert.Single(app.Model.Pages[0].Items), "Pending text");
+        Assert.True(app.Model.IsDirty);
+        if (cancelSave)
+        {
+            ReplaceFromOutside(app, path);
+            app.Dialogs.Answer(ConflictPrompt, ExternalFileSaveChoice.Cancel);
+        }
+        var output = app.PathFor("archive.pdf");
+        app.Dialogs.Answer(nameof(IDialogService.AskYesNo), saveFirst);
+        app.Dialogs.Answer(nameof(IDialogService.PickSavePdfFile), output);
+
+        await app.Model.SaveAsPdfACommand.ExecuteAsync(null);
+
+        Assert.Single(app.Dialogs.Named(nameof(IDialogService.AskYesNo)));
+        Assert.Equal(failWrite ? 1 : 0, app.Dialogs.Named(nameof(IDialogService.ShowError)).Length);
+        var converted = !cancelSave && !failWrite;
+        Assert.Equal(converted, File.Exists(output));
+        Assert.Equal(converted ? 1 : 0, app.Dialogs.Named(nameof(IDialogService.PickSavePdfFile)).Length);
+        Assert.Equal(converted ? 1 : 0, app.Dialogs.Named(nameof(IDialogService.ShowInfo)).Length);
+    }
+
+    [Fact]
+    public async Task Saving_a_count_list_replaces_the_confirmed_name_without_writing_through_its_hard_link()
+    {
+        await using var app = new AppTestHarness();
+        Assert.True(await app.OpenAsync(app.CreatePdf()));
+        var page = Assert.Single(app.Model.Pages);
+        app.Model.CurrentTool = AnnotationTool.Count;
+        Assert.True(app.Model.BeginPageGesture(page, new(.2, .3)));
+        await app.Model.EndPageGesture(new(.2, .3));
+        Assert.True(app.Model.HasCounts);
+        var existing = app.PathFor("existing.xlsx");
+        var output = app.PathFor("count.xlsx");
+        byte[] before = [1, 2, 3];
+        File.WriteAllBytes(existing, before);
+        Assert.True(AppSignRedactTests.CreateHardLink(output, existing, IntPtr.Zero));
+        app.Dialogs.Answer(nameof(IDialogService.PickSaveFile), output);
+
+        await app.Model.SaveCountsCommand.ExecuteAsync(null);
+
+        Assert.Empty(app.Dialogs.Named(nameof(IDialogService.ShowError)));
+        Assert.Equal(before, File.ReadAllBytes(existing));
+        using var workbook = System.IO.Compression.ZipFile.OpenRead(output);
+        Assert.NotNull(workbook.GetEntry("xl/workbook.xml"));
+    }
+
+    [Fact]
+    public async Task Save_as_after_a_disk_conflict_rejects_a_hard_link_to_the_open_document()
+    {
+        await using var app = new AppTestHarness();
+        var path = app.CreatePdf();
+        Assert.True(await app.OpenAsync(path));
+        await app.RotateAsync();
+        var external = ReplaceFromOutside(app, path);
+        var alias = app.PathFor("alias.pdf");
+        Assert.True(AppSignRedactTests.CreateHardLink(alias, path, IntPtr.Zero));
+        app.Dialogs.Answer(ConflictPrompt, ExternalFileSaveChoice.SaveAs);
+        app.Dialogs.Answer(nameof(IDialogService.PickSavePdfFile), alias, null);
+
+        await app.Model.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal(ErrorCatalog.PageOutputName, Assert.Single(app.Dialogs.Named(nameof(IDialogService.ShowError))).Arguments[0]);
+        Assert.Equal(2, app.Dialogs.Named(nameof(IDialogService.PickSavePdfFile)).Length);
+        Assert.Equal(external, File.ReadAllBytes(alias));
+        Assert.True(app.Model.IsDirty);
+    }
+
     [Fact]
     public async Task Archive_over_an_externally_replaced_open_file_still_warns_on_the_next_save()
     {

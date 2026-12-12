@@ -119,7 +119,10 @@ public sealed partial class MainViewModel
             while ((copy = _dialogs.PickSavePdfFile(path)) is not null)
             {
                 if (!RecentFiles.SameFile(path, copy) && !IsDocumentPath(copy)
-                    && (releasedSourcePath is null || !RecentFiles.SameFile(releasedSourcePath, copy)))
+                    && (releasedSourcePath is null || !RecentFiles.SameFile(releasedSourcePath, copy))
+                    && !(File.Exists(copy) && (
+                        (_document is { } document && FileIdentity.AreSameFile(document.FilePath, copy))
+                        || (releasedSourcePath is not null && FileIdentity.AreSameFile(releasedSourcePath, copy)))))
                     break;
 
                 _dialogs.ShowError(ErrorCatalog.PageOutputName);

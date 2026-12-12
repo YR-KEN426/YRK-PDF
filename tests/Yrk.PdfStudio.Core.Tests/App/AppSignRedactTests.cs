@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -384,10 +385,72 @@ public sealed class AppSignRedactTests
         Assert.DoesNotContain(Secret, await output.GetPageTextAsync(0), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Redaction_rejects_an_alias_of_the_original_after_releasing_the_document(bool throughJunction)
+    {
+        await using var app = new AppTestHarness();
+        var folder = Directory.CreateDirectory(app.PathFor("original")).FullName;
+        var source = Path.Combine(folder, "secret.pdf");
+        var before = CreateSecretPdf();
+        File.WriteAllBytes(source, before);
+        var alias = app.PathFor("alias.pdf");
+        var junction = app.PathFor("junction");
+        if (throughJunction)
+        {
+            var start = new ProcessStartInfo("cmd.exe", $"/c mklink /J \"{junction}\" \"{folder}\"")
+                { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+            using var process = Process.Start(start)!;
+            var message = await process.StandardOutput.ReadToEndAsync() + await process.StandardError.ReadToEndAsync();
+            await process.WaitForExitAsync();
+            Assert.True(process.ExitCode == 0, message);
+            alias = Path.Combine(junction, "secret.pdf");
+        }
+        else
+        {
+            Assert.True(CreateHardLink(alias, source, IntPtr.Zero));
+        }
+        try
+        {
+            Assert.True(await app.OpenAsync(source));
+            var mark = new RedactionMarkViewModel(Assert.Single(app.Model.Pages), new NormalizedRect(.08, .3, .75, .16));
+            typeof(MainViewModel).GetMethod("AttachMark", PrivateInstance, [typeof(RedactionMarkViewModel)])!
+                .Invoke(app.Model, [mark]);
+            var target = app.PathFor("redacted.pdf");
+            var safe = app.PathFor("safe.pdf");
+            byte[] other = [1, 2, 3];
+            void CreateTargetWhileReleasing(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+            {
+                if (args.PropertyName != nameof(MainViewModel.HasDocument) || app.Model.HasDocument) return;
+                app.Model.PropertyChanged -= CreateTargetWhileReleasing;
+                File.WriteAllBytes(target, other);
+            }
+            app.Model.PropertyChanged += CreateTargetWhileReleasing;
+            app.Dialogs.Answer(nameof(IDialogService.Confirm), true);
+            app.Dialogs.Answer(nameof(IDialogService.PickSavePdfFile), target, alias, safe);
+            app.Dialogs.Answer(nameof(IDialogService.AskExternalFileSave), ExternalFileSaveChoice.SaveAs);
+
+            await app.Model.ApplyRedactionsCommand.ExecuteAsync(null);
+
+            Assert.Single(app.Dialogs.Named(nameof(IDialogService.AskExternalFileSave)));
+            Assert.Equal(ErrorCatalog.PageOutputName, Assert.Single(app.Dialogs.Named(nameof(IDialogService.ShowError))).Arguments[0]);
+            Assert.Equal(before, File.ReadAllBytes(source));
+            Assert.Equal(before, File.ReadAllBytes(alias));
+            Assert.Equal(other, File.ReadAllBytes(target));
+            await using var output = await app.Engine.OpenAsync(safe);
+            Assert.DoesNotContain(Secret, await output.GetPageTextAsync(0), StringComparison.Ordinal);
+        }
+        finally
+        {
+            if (throughJunction) Directory.Delete(junction);
+        }
+    }
+
     [System.Runtime.InteropServices.DllImport("kernel32.dll", EntryPoint = "CreateHardLinkW", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
     [System.Runtime.InteropServices.DefaultDllImportSearchPaths(System.Runtime.InteropServices.DllImportSearchPath.System32)]
     [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
-    private static extern bool CreateHardLink(string fileName, string existingFileName, IntPtr securityAttributes);
+    internal static extern bool CreateHardLink(string fileName, string existingFileName, IntPtr securityAttributes);
 
     private static X509Certificate2 NewSigner()
     {

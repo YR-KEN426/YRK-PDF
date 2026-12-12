@@ -380,10 +380,7 @@ public sealed partial class MainViewModel
 
     private void InitializeEditing()
     {
-        SaveCommand = new AsyncRelayCommand(() =>
-            _document is null ? Task.CompletedTask
-            : _convertedFrom is not null ? SaveDrawingAsPdfAsync()
-            : IsDirty ? SaveToAsync(_document.FilePath) : Task.CompletedTask);
+        SaveCommand = new AsyncRelayCommand(SaveCurrentAsync);
         SaveAsCommand = new AsyncRelayCommand(SaveAsAsync);
         AddTextCommand = new RelayCommand(() => BeginPlacement(new Placement(
             PlacedItemKind.Text, null, null, "Click where you want to type. Press Esc to cancel.")));
@@ -868,6 +865,11 @@ public sealed partial class MainViewModel
     }
 
     // --- Saving -------------------------------------------------------------------------------
+
+    private Task<bool> SaveCurrentAsync() =>
+        _document is null ? Task.FromResult(false)
+        : _convertedFrom is not null ? SaveDrawingAsPdfAsync()
+        : IsDirty ? SaveToAsync(_document.FilePath) : Task.FromResult(true);
 
     private async Task SaveAsAsync()
     {
