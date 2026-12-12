@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
@@ -18,6 +19,61 @@ namespace Yrk.PdfStudio.Core.Tests;
 [Collection("WPF Application")]
 public sealed class ThemeSwapTests
 {
+    [Fact]
+    public void Disabled_dark_list_box_keeps_its_palette_chrome()
+    {
+        Sta.Run(() =>
+        {
+            using var app = new WpfTestApp("en", "dark");
+            var list = new ListBox();
+            var panel = new Grid { Children = { list } };
+            var window = new Window { Content = panel };
+            try
+            {
+                Show(window);
+                panel.IsEnabled = false;
+                WpfTestApp.Layout(window);
+
+                Assert.False(list.IsEnabled);
+                var chrome = Assert.IsType<Border>(VisualTreeHelper.GetChild(list, 0));
+                Assert.Equal(ColorOf((Brush)Application.Current.Resources["SurfaceBrush"]), ColorOf(chrome.Background));
+                Assert.Equal(ColorOf((Brush)Application.Current.Resources["BorderStrongBrush"]), ColorOf(chrome.BorderBrush));
+            }
+            finally { window.Close(); WpfTestApp.Pump(); }
+            Assert.Empty(app.Errors);
+            return true;
+        });
+    }
+
+    [Fact]
+    public void Dark_tab_strip_buttons_use_the_palette_text_brush()
+    {
+        Sta.Run(() =>
+        {
+            using var app = new WpfTestApp("en", "dark");
+            using var fixture = new WindowFixture();
+            var window = WindowCatalog.Cases.Single(c => c.Name == "MainWindow").Create!(fixture);
+            try
+            {
+                var bar = (Border)window.FindName("TabStripBar");
+                bar.Visibility = Visibility.Visible;
+                Show(window);
+                var buttons = WpfTestApp.Descendants(bar).OfType<Button>().ToArray();
+                var newTab = Assert.Single(buttons, b => AutomationProperties.GetName(b) == "Open in new tab");
+                var closeTab = Assert.Single(buttons, b => AutomationProperties.GetName(b) == "Close tab");
+                var text = Application.Current.Resources["TextBrush"];
+                Assert.All(new[] { newTab, closeTab }, button =>
+                {
+                    Assert.Same(text, Assert.IsType<TextBlock>(button.Content).Foreground);
+                    Assert.Same(text, button.Foreground);
+                });
+            }
+            finally { window.Close(); WpfTestApp.Pump(); }
+            Assert.Empty(app.Errors);
+            return true;
+        });
+    }
+
     [Theory]
     [InlineData("light")]
     [InlineData("dark")]

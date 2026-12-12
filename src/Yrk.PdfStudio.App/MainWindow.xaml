@@ -1471,7 +1471,8 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Button Grid.Column="1" VerticalAlignment="Top" Click="OnNewTabClick" Padding="8,2" Margin="4,2,2,2" Background="Transparent" BorderThickness="0"
+                    <Button Grid.Column="1" Click="OnNewTabClick" Style="{StaticResource ToolbarButton}"
+                            MinWidth="0" MinHeight="0" VerticalAlignment="Top" Padding="8,2" Margin="4,2,2,2"
                             ToolTip="Open in new tab" AutomationProperties.Name="Open in new tab">
                         <TextBlock Style="{StaticResource IconText}" Text="&#xE710;" />
                     </Button>
@@ -1506,8 +1507,9 @@
                                             </Style>
                                         </Border.Style>
                                         <DockPanel>
-                                            <Button DockPanel.Dock="Right" Click="OnTabCloseClick" Padding="4,1" Margin="6,0,0,0"
-                                                    Background="Transparent" BorderThickness="0" Focusable="False"
+                                            <Button DockPanel.Dock="Right" Click="OnTabCloseClick" Style="{StaticResource ToolbarButton}"
+                                                    MinWidth="0" MinHeight="0" VerticalAlignment="Stretch" Padding="4,1" Margin="6,0,0,0"
+                                                    Focusable="False"
                                                     ToolTip="Close tab" AutomationProperties.Name="Close tab">
                                                 <TextBlock Style="{StaticResource IconText}" Text="&#xE711;" FontSize="10" />
                                             </Button>
