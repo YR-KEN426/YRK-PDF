@@ -48,18 +48,14 @@ public partial class AboutDialog : Window
         NoticesText.Text = Notices();
     }
 
-    private void OnOpenLegalNotes(object sender, RoutedEventArgs e)
+    private async void OnOpenLegalNotes(object sender, RoutedEventArgs e)
     {
-        // TODO: Open the legal notes anchor once the guide has that chapter.
-        // Help and F1 open the localized guide in a tab of the main window.
-        var guide = Owner?.InputBindings.OfType<KeyBinding>()
-            .FirstOrDefault(binding => binding.Key == Key.F1 && binding.Modifiers == ModifierKeys.None);
-        if (guide?.Command is not { } command || !command.CanExecute(guide.CommandParameter))
+        // The user guide opens in a tab of the main window, at the chapter with the HTML id "legal".
+        if (Owner is not MainWindow window)
             return;
 
-        var parameter = guide.CommandParameter;
         Close();
-        command.Execute(parameter);
+        await window.OpenUserGuideAsync("legal");
     }
 
     private void ShowRestartButton() =>

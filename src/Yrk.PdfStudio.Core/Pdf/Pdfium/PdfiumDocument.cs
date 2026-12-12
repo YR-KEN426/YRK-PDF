@@ -151,6 +151,12 @@ internal sealed partial class PdfiumDocument : IPdfDocument
     public Task<IReadOnlyList<PdfBookmark>> GetBookmarksAsync(CancellationToken cancellationToken = default) =>
         _engine.InvokeAsync(ReadOutline, PdfWorkPriority.Background, cancellationToken);
 
+    public Task<int?> GetNamedDestinationPageAsync(string name, CancellationToken cancellationToken = default) =>
+        _engine.InvokeAsync(
+            () => DestinationPage(PdfiumNative.FPDF_GetNamedDestByName(_handle, Encoding.UTF8.GetBytes(name + '\0'))),
+            PdfWorkPriority.Interactive,
+            cancellationToken);
+
     public Task<string> GetPageTextAsync(int pageIndex, CancellationToken cancellationToken = default)
     {
         ValidatePageIndex(pageIndex);
@@ -491,6 +497,11 @@ internal sealed partial class PdfiumDocument : IPdfDocument
             }
         }
 
+        return DestinationPage(destination);
+    }
+
+    private int? DestinationPage(IntPtr destination)
+    {
         if (destination == IntPtr.Zero)
         {
             return null;

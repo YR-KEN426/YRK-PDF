@@ -93,7 +93,7 @@ public partial class MainWindow : Window
             InputBindings.Add(new KeyBinding(new CommunityToolkit.Mvvm.Input.RelayCommand(() => open(button, new RoutedEventArgs())), key, ModifierKeys.Alt));
         }
 
-        InputBindings.Add(new KeyBinding(new CommunityToolkit.Mvvm.Input.AsyncRelayCommand(OpenUserGuideAsync), Key.F1, ModifierKeys.None));
+        InputBindings.Add(new KeyBinding(new CommunityToolkit.Mvvm.Input.AsyncRelayCommand(() => OpenUserGuideAsync()), Key.F1, ModifierKeys.None));
         InputBindings.Add(new KeyBinding(new CommunityToolkit.Mvvm.Input.AsyncRelayCommand(ReopenClosedTabAsync), Key.T, ModifierKeys.Control | ModifierKeys.Shift));
 
         Loaded += (_, _) =>
@@ -2077,8 +2077,8 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>The user guide (a PDF next to the program, in the program's language), opened in a tab of its own.</summary>
-    private async Task OpenUserGuideAsync()
+    /// <summary>The user guide (a PDF next to the program, in the program's language), opened in a tab of its own, at a chapter when one is named.</summary>
+    public async Task OpenUserGuideAsync(string? chapter = null)
     {
         var path = Path.Combine(AppContext.BaseDirectory, "Assets", "Guide", Loc.IsThai ? "YRK-PDF-Guide-th.pdf" : "YRK-PDF-Guide-en.pdf");
         if (!File.Exists(path))
@@ -2088,6 +2088,8 @@ public partial class MainWindow : Window
         }
 
         await OpenInTabAsync(path);
+        if (chapter is not null && string.Equals(_viewModel.DocumentPath, path, StringComparison.OrdinalIgnoreCase))
+            await _viewModel.GoToNamedDestinationAsync(chapter);
     }
 
     // Drag a thumbnail to move pages. The data names the dragged page indices.

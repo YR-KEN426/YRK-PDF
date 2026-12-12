@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using Yrk.PdfStudio.Core.Pdf;
 using Yrk.PdfStudio.Core.Pdf.Pdfium;
 
@@ -50,6 +52,43 @@ public sealed class PdfiumEngineTests : IDisposable
 
         Assert.Contains(bookmarks, b => b.Title.StartsWith("Chapter 1", StringComparison.Ordinal) && b.PageIndex == 0);
         Assert.Contains(bookmarks, b => b.Title.StartsWith("Chapter 3", StringComparison.Ordinal) && b.PageIndex == 2);
+    }
+
+    [Theory]
+    [InlineData("legal", 1)]
+    [InlineData("missing", null)]
+    [InlineData("", null)]
+    public async Task Finds_the_page_of_a_named_destination(string name, int? expected)
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"yrk-dest-{Guid.NewGuid():N}.pdf");
+        string[] objects =
+        [
+            "<</Type/Catalog/Pages 2 0 R/Names<</Dests<</Names[(legal)[4 0 R/XYZ 0 800 0]]>>>>>>",
+            "<</Type/Pages/Count 2/Kids[3 0 R 4 0 R]>>",
+            "<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]>>",
+            "<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]>>",
+        ];
+        var pdf = new StringBuilder("%PDF-1.7\n");
+        var table = new StringBuilder($"xref\n0 {objects.Length + 1}\n0000000000 65535 f \n");
+        for (var i = 0; i < objects.Length; i++)
+        {
+            table.Append(CultureInfo.InvariantCulture, $"{pdf.Length:D10} 00000 n \n");
+            pdf.Append(CultureInfo.InvariantCulture, $"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
+        }
+
+        var start = pdf.Length;
+        pdf.Append(table).Append(CultureInfo.InvariantCulture, $"trailer\n<</Size {objects.Length + 1}/Root 1 0 R>>\nstartxref\n{start}\n%%EOF");
+        await File.WriteAllTextAsync(path, pdf.ToString());
+        try
+        {
+            await using var document = await _engine.OpenAsync(path);
+
+            Assert.Equal(expected, await document.GetNamedDestinationPageAsync(name));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     [Fact]

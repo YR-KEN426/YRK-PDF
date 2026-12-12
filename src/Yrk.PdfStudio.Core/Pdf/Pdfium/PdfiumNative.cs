@@ -818,4 +818,8 @@ internal static class PdfiumNative
     [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern int FPDFDest_GetDestPageIndex(IntPtr document, IntPtr destination);
+
+    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr FPDF_GetNamedDestByName(IntPtr document, byte[] name);
 }

@@ -91,6 +91,9 @@ public interface IPdfDocument : IAsyncDisposable
 
     Task<IReadOnlyList<PdfBookmark>> GetBookmarksAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>The page a named destination (a link target inside the file) points to, or null when there is none.</summary>
+    Task<int?> GetNamedDestinationPageAsync(string name, CancellationToken cancellationToken = default);
+
     /// <summary>The page's text in content order, as PDFium extracts it (used for copy and search diagnostics).</summary>
     Task<string> GetPageTextAsync(int pageIndex, CancellationToken cancellationToken = default);
 

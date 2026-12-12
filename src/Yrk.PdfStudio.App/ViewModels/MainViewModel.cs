@@ -506,6 +506,13 @@ public sealed partial class MainViewModel : ObservableObject
         UpdateVisiblePages(moved);
     }
 
+    /// <summary>Goes to a named destination of the open file; stays where it is when the file has no such name.</summary>
+    public async Task GoToNamedDestinationAsync(string name)
+    {
+        if (_document is { } document && await document.GetNamedDestinationPageAsync(name) is { } page && document == _document)
+            GoToPage(page);
+    }
+
     public void GoToPage(int index)
     {
         // A list of pages can select its first page while the new pages are being set, before they have a position.
