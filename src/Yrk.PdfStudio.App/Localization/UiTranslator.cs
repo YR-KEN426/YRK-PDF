@@ -10,7 +10,8 @@ namespace Yrk.PdfStudio.App.Localization;
 
 /// <summary>
 /// Translates the English texts written in XAML as elements load (windows, templates, menus), and again
-/// when the language changes. Bound values are left alone: view models translate their own texts. The
+/// when the language changes. Bound texts keep their binding and are read again
+/// when the language changes, so a text a view model translates itself stays right. The
 /// English original is remembered per element, so switching back and forth works, and a text that code
 /// changed in the meantime is taken as the new original.
 /// </summary>
@@ -35,6 +36,7 @@ public static class UiTranslator
     private static readonly TimeSpan MinInterval = TimeSpan.FromMilliseconds(250);
     private static readonly HashSet<Window> Scheduled = [];
     private static bool _everTranslated;
+    private static bool _languageChanging;
 
     /// <summary>
     /// WPF sends Loaded only to elements with their own handler, so a class handler would miss most of them.
@@ -48,13 +50,24 @@ public static class UiTranslator
         EventManager.RegisterClassHandler(typeof(ContextMenu), ContextMenu.OpenedEvent, new RoutedEventHandler((sender, _) => TranslateNow((DependencyObject)sender)));
         EventManager.RegisterClassHandler(typeof(MenuItem), MenuItem.SubmenuOpenedEvent, new RoutedEventHandler((sender, _) => TranslateNow((DependencyObject)sender)));
         EventManager.RegisterClassHandler(typeof(ToolTip), ToolTip.OpenedEvent, new RoutedEventHandler((sender, _) => TranslateNow((DependencyObject)sender)));
-        Loc.LanguageChanged += (_, _) =>
+        Loc.LanguageChanged += (_, _) => ShowNewLanguage(Application.Current.Windows.Cast<Window>());
+    }
+
+    /// <summary>Reads bound texts again in the new language, then translates the rest.</summary>
+    internal static void ShowNewLanguage(IEnumerable<Window> windows)
+    {
+        _languageChanging = true;
+        try
         {
-            foreach (Window window in Application.Current.Windows)
+            foreach (var window in windows)
             {
                 TranslateNow(window);
             }
-        };
+        }
+        finally
+        {
+            _languageChanging = false;
+        }
     }
 
     private static bool IsNeeded => Loc.IsThai || _everTranslated;
@@ -132,6 +145,11 @@ public static class UiTranslator
                 return;
             }
 
+            if (_languageChanging && element is TextBlock)
+            {
+                BindingOperations.GetBindingExpressionBase(element, TextBlock.TextProperty)?.UpdateTarget();
+            }
+
             foreach (var property in ElementProperties)
             {
                 if (property.OwnerType.IsInstanceOfType(element) || property == FrameworkElement.ToolTipProperty || property == AutomationProperties.NameProperty)
@@ -154,21 +172,29 @@ public static class UiTranslator
                 }
             }
         }
-        else if (node is Run run && run.Parent is not TextBlock { Tag: KeepText })
+        else if (node is Run run && run.Parent is not TextBlock { Tag: KeepText } && !(run.Parent is TextBlock parent && HasLinkedText(parent)))
         {
             TranslateProperty(run, Run.TextProperty);
         }
     }
 
+    /// <summary>
+    /// The text comes from a binding or a template. Writing to its Run instead would replace that link with a fixed
+    /// text (B-080: the signature banner kept an old message after a language switch).
+    /// </summary>
+    private static bool HasLinkedText(TextBlock block) => DependencyPropertyHelper.GetValueSource(block, TextBlock.TextProperty).IsExpression;
+
     private static void TranslateProperty(DependencyObject target, DependencyProperty property)
     {
-        if (BindingOperations.IsDataBound(target, property) || target.GetValue(property) is not string { Length: > 0 } value)
+        // SetCurrentValue below keeps the link, so the next change of the source still shows.
+        var linkedText = property == TextBlock.TextProperty && target is TextBlock block && HasLinkedText(block);
+        if ((!linkedText && BindingOperations.IsDataBound(target, property)) || target.GetValue(property) is not string { Length: > 0 } value)
         {
             return;
         }
 
         var source = DependencyPropertyHelper.GetValueSource(target, property);
-        if (source.IsExpression || source.BaseValueSource is not (BaseValueSource.Local or BaseValueSource.ParentTemplate or BaseValueSource.Style or BaseValueSource.DefaultStyle))
+        if (!linkedText && (source.IsExpression || source.BaseValueSource is not (BaseValueSource.Local or BaseValueSource.ParentTemplate or BaseValueSource.Style or BaseValueSource.DefaultStyle)))
         {
             return;
         }
