@@ -15,9 +15,9 @@ internal sealed partial class PdfiumDocument
     /// a sara am's circle (stored as a raised space) joined to its letter, and Thai marks in the order Thai is
     /// written. Null when nothing needs repairing, so PDFium's own text and search can be used.
     /// </summary>
-    private static List<ReadChar>? RepairedText(IntPtr text, ushort[] chars, int count)
+    private static List<ReadChar>? RepairedText(IntPtr text, TextContent content)
     {
-        var repeated = RepeatedText(text, chars, count);
+        var (chars, count, _, actual, repeated) = content;
         var page = chars.AsSpan(0, count);
         var hasThai = page.ContainsAnyInRange((ushort)0x0E00, (ushort)0x0E7F);
         if (repeated is null && !hasThai)
@@ -36,6 +36,12 @@ internal sealed partial class PdfiumDocument
             }
 
             var c = (char)chars[i];
+            if (actual?.Sources[i] is not null || actual?.KeptSpaces.Contains(i) == true)
+            {
+                result.Add(new ReadChar(c, i));
+                continue;
+            }
+
             if (c == ' ' && hasThai && IsCircleOfSaraAm(text, chars, count, i, brokenSaraAa))
             {
                 // The letter after it reads "ำ" (below); the circle itself is no character.
@@ -51,7 +57,7 @@ internal sealed partial class PdfiumDocument
                 continue;
             }
 
-            if (c is '\r' or '\n' && hasThai && BreakInsideThaiWord(text, chars, count, i))
+            if (c is '\r' or '\n' && actual is null && hasThai && BreakInsideThaiWord(text, chars, count, i))
             {
                 // "ติ้\r\nง": PDFium can start a new line in the middle of a word on one line (after a raised mark).
                 changed = true;
@@ -74,10 +80,10 @@ internal sealed partial class PdfiumDocument
 
         if (hasThai)
         {
-            changed |= MoveMarksToTheirLetters(text, result);
+            changed |= MoveMarksToTheirLetters(text, result, actual);
         }
 
-        changed |= OrderMarks(result);
+        changed |= OrderMarks(result, actual);
         return changed ? result : null;
     }
 
@@ -85,7 +91,7 @@ internal sealed partial class PdfiumDocument
     /// Thai marks stored after a later letter (Excel: "เจ้าหนShopee mallี้" for "เจ้าหนี้Shopee mall") are moved back
     /// to the letter they are drawn on, found by position within the same line. True when one moved.
     /// </summary>
-    private static bool MoveMarksToTheirLetters(IntPtr text, List<ReadChar> letters)
+    private static bool MoveMarksToTheirLetters(IntPtr text, List<ReadChar> letters, ActualTextPage? actual)
     {
         static bool IsMark(char c) => IsThai(c) && IsCombiningMark(c);
         bool Box(int index, out double left, out double right) =>
@@ -94,7 +100,7 @@ internal sealed partial class PdfiumDocument
         var moved = false;
         for (var k = 0; k < letters.Count; k++)
         {
-            if (!IsMark(letters[k].C) || !Box(k, out var markLeft, out var markRight))
+            if (!IsMark(letters[k].C) || actual?.Sources[letters[k].Source] is not null || !Box(k, out var markLeft, out var markRight))
             {
                 continue;
             }
@@ -125,7 +131,8 @@ internal sealed partial class PdfiumDocument
                 }
 
                 seen++;
-                if (IsThaiLetter(c) && Box(j, out var left, out var right) && middle >= left - 1 && middle <= right + 1)
+                if (IsThaiLetter(c) && actual?.Sources[letters[j].Source] is null
+                    && Box(j, out var left, out var right) && middle >= left - 1 && middle <= right + 1)
                 {
                     var mark = letters[k];
                     letters.RemoveAt(k);
@@ -271,10 +278,10 @@ internal sealed partial class PdfiumDocument
     }
 
     /// <summary>Puts each run of Thai marks in written order (see <see cref="OrderThaiMarks"/>); true when one moved.</summary>
-    private static bool OrderMarks(List<ReadChar> letters)
+    private static bool OrderMarks(List<ReadChar> letters, ActualTextPage? actual)
     {
         // The sorter works on positioned letters: each one carries its source index as its "left".
-        var positioned = letters.Select(e => (e.C, Left: (double)e.Source, Right: 0.0, Mark: false)).ToList();
+        var positioned = letters.Select(e => new SpanChar(e.C, e.Source, 0, Mark: false, KeepOrder: actual?.Sources[e.Source] is not null)).ToList();
         OrderThaiMarks(positioned);
         var moved = false;
         for (var k = 0; k < letters.Count; k++)

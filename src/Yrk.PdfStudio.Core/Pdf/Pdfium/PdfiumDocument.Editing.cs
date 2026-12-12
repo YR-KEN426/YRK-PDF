@@ -464,6 +464,7 @@ internal sealed partial class PdfiumDocument
                     PdfiumNative.FPDFPageObj_Destroy(form);
                     throw;
                 }
+                CloseTextPageCache(); // Searching must also read what is added here.
                 PdfiumNative.FPDFPage_InsertObject(page, form);
                 if (PdfiumNative.FPDFPage_GenerateContent(page) == 0)
                 {

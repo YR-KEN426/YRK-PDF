@@ -301,33 +301,14 @@ internal sealed partial class PdfiumDocument : IPdfDocument
 
     private string ReadPageText(int pageIndex)
     {
-        var textPage = PdfiumNative.FPDFText_LoadPage(GetPage(pageIndex));
-        if (textPage == IntPtr.Zero)
+        var page = GetPage(pageIndex);
+        var content = ReadTextContent(page, GetTextPage(pageIndex, page));
+        if (content.Removed is { } removed)
         {
-            return string.Empty;
+            return string.Concat(Enumerable.Range(0, content.Count).Where(i => !removed[i]).Select(i => (char)content.Chars[i]));
         }
 
-        try
-        {
-            var count = PdfiumNative.FPDFText_CountChars(textPage);
-            if (count <= 0)
-            {
-                return string.Empty;
-            }
-
-            var buffer = new ushort[count + 1];
-            var written = PdfiumNative.FPDFText_GetText(textPage, 0, count, buffer);
-            if (RepeatedText(textPage, buffer, count) is { } repeated)
-            {
-                return string.Concat(Enumerable.Range(0, count).Where(i => !repeated[i]).Select(i => (char)buffer[i]));
-            }
-
-            return new string(MemoryMarshal.Cast<ushort, char>(buffer.AsSpan(0, Math.Max(0, written - 1))));
-        }
-        finally
-        {
-            PdfiumNative.FPDFText_ClosePage(textPage);
-        }
+        return new string(MemoryMarshal.Cast<ushort, char>(content.Chars.AsSpan(0, Math.Max(0, content.Written - 1))));
     }
 
     private List<PdfTextMatch> Find(int pageIndex, string query, PdfSearchOptions options)
@@ -338,89 +319,61 @@ internal sealed partial class PdfiumDocument : IPdfDocument
         }
 
         var page = GetPage(pageIndex);
-        var textPage = PdfiumNative.FPDFText_LoadPage(page);
+        var textPage = GetTextPage(pageIndex, page);
         if (textPage == IntPtr.Zero)
+        {
+            return [];
+        }
+
+        // PDFium searches the stored text, so use the repaired text when available.
+        if (RepairedTextOf(page, textPage) is { } repaired)
+        {
+            return FindIn(page, pageIndex, textPage, repaired, query, options, ReadTextContent(page, textPage).Actual);
+        }
+
+        uint flags = 0;
+        if (options.HasFlag(PdfSearchOptions.MatchCase))
+        {
+            flags |= PdfiumNative.FPDF_MATCHCASE;
+        }
+
+        if (options.HasFlag(PdfSearchOptions.WholeWord))
+        {
+            flags |= PdfiumNative.FPDF_MATCHWHOLEWORD;
+        }
+
+        var search = PdfiumNative.FPDFText_FindStart(textPage, query, flags, 0);
+        if (search == IntPtr.Zero)
         {
             return [];
         }
 
         try
         {
-            // PDFium's own search reads the text as stored: pages with repeated /ActualText or Thai stored out of
-            // order are searched here instead, in the repaired text.
-            var charCount = PdfiumNative.FPDFText_CountChars(textPage);
-            if (charCount > 0)
+            var (width, height) = GetDeviceSize(pageIndex);
+            var matches = new List<PdfTextMatch>();
+            while (PdfiumNative.FPDFText_FindNext(search) != 0)
             {
-                var chars = new ushort[charCount + 1];
-                _ = PdfiumNative.FPDFText_GetText(textPage, 0, charCount, chars);
-                if (RepairedText(textPage, chars, charCount) is { } repaired)
-                {
-                    return FindIn(page, pageIndex, textPage, repaired, query, options);
-                }
+                var start = PdfiumNative.FPDFText_GetSchResultIndex(search);
+                var count = PdfiumNative.FPDFText_GetSchCount(search);
+                matches.Add(new PdfTextMatch(pageIndex, start, count, TextRects(page, width, height, textPage, start, count)));
             }
 
-            uint flags = 0;
-            if (options.HasFlag(PdfSearchOptions.MatchCase))
-            {
-                flags |= PdfiumNative.FPDF_MATCHCASE;
-            }
-
-            if (options.HasFlag(PdfSearchOptions.WholeWord))
-            {
-                flags |= PdfiumNative.FPDF_MATCHWHOLEWORD;
-            }
-
-            var search = PdfiumNative.FPDFText_FindStart(textPage, query, flags, 0);
-            if (search == IntPtr.Zero)
-            {
-                return [];
-            }
-
-            try
-            {
-                var size = PageSizes[pageIndex];
-                var deviceWidth = Math.Max(1, (int)Math.Round(size.Width * DeviceUnitsPerPoint));
-                var deviceHeight = Math.Max(1, (int)Math.Round(size.Height * DeviceUnitsPerPoint));
-                var matches = new List<PdfTextMatch>();
-                while (PdfiumNative.FPDFText_FindNext(search) != 0)
-                {
-                    var start = PdfiumNative.FPDFText_GetSchResultIndex(search);
-                    var count = PdfiumNative.FPDFText_GetSchCount(search);
-                    var rectCount = PdfiumNative.FPDFText_CountRects(textPage, start, count);
-                    var rects = new List<NormalizedRect>(Math.Max(0, rectCount));
-                    for (var i = 0; i < rectCount; i++)
-                    {
-                        if (PdfiumNative.FPDFText_GetRect(textPage, i, out var left, out var top, out var right, out var bottom) != 0)
-                        {
-                            rects.Add(ToNormalized(page, deviceWidth, deviceHeight, left, top, right, bottom));
-                        }
-                    }
-
-                    matches.Add(new PdfTextMatch(pageIndex, start, count, rects));
-                }
-
-                return matches;
-            }
-            finally
-            {
-                PdfiumNative.FPDFText_FindClose(search);
-            }
+            return matches;
         }
         finally
         {
-            PdfiumNative.FPDFText_ClosePage(textPage);
+            PdfiumNative.FPDFText_FindClose(search);
         }
     }
 
     /// <summary>Finds <paramref name="query"/> in the repaired page text (see <see cref="RepairedText"/>).</summary>
     private List<PdfTextMatch> FindIn(
-        IntPtr page, int pageIndex, IntPtr textPage, List<ReadChar> repaired, string query, PdfSearchOptions options)
+        IntPtr page, int pageIndex, IntPtr textPage, List<ReadChar> repaired, string query, PdfSearchOptions options, ActualTextPage? actual)
     {
         var text = string.Concat(repaired.Select(e => e.C));
         var comparison = options.HasFlag(PdfSearchOptions.MatchCase) ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
-        var size = PageSizes[pageIndex];
-        var deviceWidth = Math.Max(1, (int)Math.Round(size.Width * DeviceUnitsPerPoint));
-        var deviceHeight = Math.Max(1, (int)Math.Round(size.Height * DeviceUnitsPerPoint));
+        var (width, height) = GetDeviceSize(pageIndex);
         var matches = new List<PdfTextMatch>();
         for (var at = query.Length == 0 ? -1 : text.IndexOf(query, comparison); at >= 0; at = text.IndexOf(query, at + query.Length, comparison))
         {
@@ -433,23 +386,38 @@ internal sealed partial class PdfiumDocument : IPdfDocument
 
             // The match on the page: from its first to its last character (left-out ones in between lie inside;
             // reordered marks may come from either end).
-            var sources = repaired.GetRange(at, end - at).Select(e => e.Source).ToList();
-            var start = sources.Min();
-            var length = sources.Max() - start + 1;
-            var rectCount = PdfiumNative.FPDFText_CountRects(textPage, start, length);
-            var rects = new List<NormalizedRect>(Math.Max(0, rectCount));
-            for (var i = 0; i < rectCount; i++)
+            var hit = CollectionsMarshal.AsSpan(repaired)[at..end];
+            var start = hit[0].Source;
+            var last = start;
+            foreach (var ch in hit)
             {
-                if (PdfiumNative.FPDFText_GetRect(textPage, i, out var left, out var top, out var right, out var bottom) != 0)
-                {
-                    rects.Add(ToNormalized(page, deviceWidth, deviceHeight, left, top, right, bottom));
-                }
+                start = Math.Min(start, ch.Source);
+                last = Math.Max(last, ch.Source);
             }
 
+            var length = last - start + 1;
+            var rects = actual is null || Array.FindIndex(actual.Sources, start, length, cluster => cluster is not null) < 0
+                ? TextRects(page, width, height, textPage, start, length)
+                : ActualTextRects(page, width, height, textPage, hit, actual);
             matches.Add(new PdfTextMatch(pageIndex, start, length, rects));
         }
 
         return matches;
+    }
+
+    private static List<NormalizedRect> TextRects(IntPtr page, int width, int height, IntPtr text, int start, int count)
+    {
+        var rectCount = PdfiumNative.FPDFText_CountRects(text, start, count);
+        var rects = new List<NormalizedRect>(Math.Max(0, rectCount));
+        for (var i = 0; i < rectCount; i++)
+        {
+            if (PdfiumNative.FPDFText_GetRect(text, i, out var left, out var top, out var right, out var bottom) != 0)
+            {
+                rects.Add(ToNormalized(page, width, height, left, top, right, bottom));
+            }
+        }
+
+        return rects;
     }
 
     /// <summary>Converts a rectangle in PDF user space to fractions of the displayed (rotated) page.</summary>

@@ -55,23 +55,17 @@ internal sealed partial class PdfiumDocument
 
     private List<PlacedLine>? ReadPlacedLines(int pageIndex)
     {
-        var text = GetTextPage(pageIndex, GetPage(pageIndex));
-        var count = text == IntPtr.Zero ? 0 : PdfiumNative.FPDFText_CountChars(text);
-        if (count <= 0)
+        var page = GetPage(pageIndex);
+        var text = GetTextPage(pageIndex, page);
+        var content = ReadTextContent(page, text);
+        if (content.Actual is not null || !content.Chars.AsSpan(0, content.Count).ContainsAnyInRange((ushort)0x0E00, (ushort)0x0E7F))
         {
             return null;
         }
 
-        var chars = new ushort[count + 1];
-        _ = PdfiumNative.FPDFText_GetText(text, 0, count, chars);
-        if (!chars.AsSpan(0, count).ContainsAnyInRange((ushort)0x0E00, (ushort)0x0E7F))
-        {
-            return null;
-        }
-
-        var stored = RepairedText(text, chars, count) is { } repaired
+        var stored = RepairedTextOf(page, text) is { } repaired
             ? string.Concat(repaired.Select(e => e.C))
-            : new string(chars.Take(count).Select(u => (char)u).ToArray());
+            : new string(content.Chars.Take(content.Count).Select(u => (char)u).ToArray());
         var storedLetters = WithoutSpaces(stored);
 
         var spans = ReadTextSpans(pageIndex).Spans;

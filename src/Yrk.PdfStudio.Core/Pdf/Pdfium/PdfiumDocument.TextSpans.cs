@@ -9,6 +9,8 @@ internal sealed partial class PdfiumDocument
     /// <summary>How many letters back a Thai mark looks for the letter it sits on (see ReadTextSpans).</summary>
     private const int MarkSearchLetters = 64;
 
+    private readonly record struct SpanChar(char C, double Left, double Right, bool Mark, bool KeepOrder = false);
+
     public Task<PdfPageText> GetPageTextSpansAsync(int pageIndex, CancellationToken cancellationToken = default)
     {
         ValidatePageIndex(pageIndex);
@@ -21,16 +23,13 @@ internal sealed partial class PdfiumDocument
         var spans = new List<PdfTextSpan>();
         var page = GetPage(pageIndex);
         var text = GetTextPage(pageIndex, page);
-        var count = text == IntPtr.Zero ? 0 : PdfiumNative.FPDFText_CountChars(text);
+        var (chars, count, _, actual, removed) = ReadTextContent(page, text);
         if (count <= 0)
         {
             return new PdfPageText(size.Width, size.Height, spans);
         }
 
         var (deviceWidth, deviceHeight) = GetDeviceSize(pageIndex);
-        var chars = new ushort[count + 1];
-        _ = PdfiumNative.FPDFText_GetText(text, 0, count, chars);
-
         // Some PDFs (Excel's, through Windows printing) map the Thai letter "า" (sara aa) to "ำ" (sara am) in some
         // fonts: there they are swapped back (see BrokenSaraAa). A real sara am there is that letter followed by
         // its circle, mapped to a space drawn over the letter before.
@@ -43,13 +42,12 @@ internal sealed partial class PdfiumDocument
             return (box.X * size.Width, box.Y * size.Height, (box.X + box.Width) * size.Width, (box.Y + box.Height) * size.Height);
         }
 
-        var repeated = RepeatedText(text, chars, count);
-        var order = ReadingOrder(text, chars, count, brokenSaraAa, Display, repeated);
+        var order = actual is null ? ReadingOrder(text, chars, count, brokenSaraAa, Display, removed) : null;
 
         // A span grows while the style stays the same and the characters follow each other on the line.
         // Each character keeps where it starts and ends on the page (for splitting at table columns).
         // The span's box is in displayed points (top above bottom).
-        var current = new List<(char C, double Left, double Right, bool Mark)>();
+        var current = new List<SpanChar>();
         Style? style = null;
         double left = 0, top = 0, right = 0, bottom = 0;
         var hasBox = false;
@@ -154,7 +152,7 @@ internal sealed partial class PdfiumDocument
         for (var n = 0; n < (order?.Count ?? count); n++)
         {
             var (i, c) = order is null ? (n, (char)chars[n]) : order[n];
-            if (i >= 0 && repeated?[i] == true)
+            if (i >= 0 && removed?[i] == true)
             {
                 continue; // A second copy of a Thai cluster's /ActualText.
             }
@@ -168,7 +166,7 @@ internal sealed partial class PdfiumDocument
                 }
                 else if (style is not null)
                 {
-                    current.Add((' ', End(), End(), false));
+                    current.Add(new SpanChar(' ', End(), End(), false));
                 }
 
                 continue;
@@ -183,9 +181,11 @@ internal sealed partial class PdfiumDocument
             }
 
             var hasCharBox = PdfiumNative.FPDFText_GetCharBox(text, i, out var l, out var r, out var b, out var t) != 0 && r > l && t > b;
+            var keepOrder = actual?.Sources[i] is not null || actual?.KeptSpaces.Contains(i) == true;
 
             // A space drawn over the letter before a sara am is no space but the circle of that sara am.
-            if (brokenSaraAa(i) && c == ' ' && hasCharBox && NextLetter(i) == (char)0x0E33 && current.FindLastIndex(e => e.C != ' ') is >= 0 and var lastIndex && current[lastIndex] is var last)
+            if (!keepOrder && c == ' ' && hasCharBox && brokenSaraAa(i) && NextLetter(i) == (char)0x0E33
+                && current.FindLastIndex(e => e.C != ' ') is >= 0 and var lastIndex && current[lastIndex] is var last)
             {
                 var (sl, _, sr, _) = Display(l, r, b, t);
                 if ((sl + sr) / 2 >= last.Left - 0.5 && (sl + sr) / 2 <= last.Right + 0.5)
@@ -197,13 +197,13 @@ internal sealed partial class PdfiumDocument
 
             // In other fonts too, a sara am can be drawn as its circle, a raised "space" over the letter before, and
             // "า" ("คำ" read "ค า", "สำ" read "สา "): together they are "ำ".
-            if (!brokenSaraAa(i) && c == ' ' && NextLetter(i) == 'า' && RaisedCircle(i))
+            if (!keepOrder && c == ' ' && !brokenSaraAa(i) && NextLetter(i) == 'า' && RaisedCircle(i))
             {
                 circleBefore = true;
                 continue;
             }
 
-            if (!brokenSaraAa(i) && c == 'า')
+            if (!keepOrder && c == 'า' && !brokenSaraAa(i))
             {
                 var after = i + 1;
                 while (after < count && chars[after] is '\r' or '\n' or 0)
@@ -222,7 +222,7 @@ internal sealed partial class PdfiumDocument
                 }
             }
 
-            if (order is null && brokenSaraAa(i) && c == 'ำ')
+            if (!keepOrder && order is null && c == 'ำ' && brokenSaraAa(i))
             {
                 // The circle may come next, after any line breaks PDFium put in.
                 var after = i + 1;
@@ -252,16 +252,17 @@ internal sealed partial class PdfiumDocument
             {
                 // PDFium adds spaces where letters are far apart, and also where a Thai mark stored late makes the
                 // text jump back: a space it added with no gap after it is left out.
-                if (style is { } spaceStyle && !(PdfiumNative.FPDFText_IsGenerated(text, i) == 1 && GapAfter(i) < spaceStyle.Size * 0.2 && !ScriptChanges(i)))
+                if (style is { } spaceStyle && (keepOrder
+                    || !(PdfiumNative.FPDFText_IsGenerated(text, i) == 1 && GapAfter(i) < spaceStyle.Size * 0.2 && !ScriptChanges(i))))
                 {
-                    current.Add((' ', End(), End(), false));
+                    current.Add(new SpanChar(' ', End(), End(), false, keepOrder));
                 }
 
                 continue;
             }
 
             // A Thai vowel that follows its letter never starts a word: PDFium sometimes puts a space before it.
-            if (TextLayout.FollowsLetter(c) && current.Count > 0 && current[^1].C == ' ')
+            if (!keepOrder && TextLayout.FollowsLetter(c) && current.Count > 0 && current[^1] is { C: ' ', KeepOrder: false })
             {
                 current.RemoveAt(current.Count - 1);
             }
@@ -272,7 +273,7 @@ internal sealed partial class PdfiumDocument
             if (style is not null && IsCombiningMark(c))
             {
                 var at = current.Count;
-                if (hasCharBox)
+                if (!keepOrder && hasCharBox)
                 {
                     var (markLeft, markRight) = Across(l, r, b, t);
                     // The letter it sits on: of the letters before it, the one under it whose middle is nearest. A Thai
@@ -291,7 +292,7 @@ internal sealed partial class PdfiumDocument
                         }
 
                         bases++;
-                        if (IsThai(c) && IsThai(current[j].C) && !CarriesMarks(current[j].C))
+                        if (current[j].KeepOrder || (IsThai(c) && IsThai(current[j].C) && !CarriesMarks(current[j].C)))
                         {
                             continue;
                         }
@@ -313,8 +314,8 @@ internal sealed partial class PdfiumDocument
                     }
                 }
 
-                var host = at > 0 ? current[at - 1] : (C: c, Left: End(), Right: End(), Mark: true);
-                current.Insert(at, (c, host.Left, host.Right, true));
+                var host = at > 0 ? current[at - 1] : new SpanChar(c, End(), End(), true);
+                current.Insert(at, new SpanChar(c, host.Left, host.Right, true, keepOrder));
                 continue;
             }
 
@@ -340,15 +341,15 @@ internal sealed partial class PdfiumDocument
 
             // Where PDFium put a line break between letters on one line, a visible gap is a space. So is one between
             // Thai and Latin letters, which PDFium may join after a Thai mark ("ออมทรัพย์ KBANK" printed from Excel).
-            var scriptChange = current.FindLast(e => !e.Mark && e.C != ' ') is { C: not '\0' } previousLetter
-                && char.IsLetterOrDigit(previousLetter.C) && char.IsLetterOrDigit(c) && IsThai(previousLetter.C) != IsThai(c);
-            if ((skippedBreak || scriptChange) && hasCharBox && current.Count > 0 && current[^1].C != ' ' && dl - End() > charStyle.Size * 0.25)
+            if (!keepOrder && hasCharBox && current.Count > 0 && current[^1] is { C: not ' ', KeepOrder: false } && dl - End() > charStyle.Size * 0.25
+                && (skippedBreak || current.FindLast(e => !e.Mark && e.C != ' ') is { C: not '\0' } previousLetter
+                    && char.IsLetterOrDigit(previousLetter.C) && char.IsLetterOrDigit(c) && IsThai(previousLetter.C) != IsThai(c)))
             {
-                current.Add((' ', End(), End(), false));
+                current.Add(new SpanChar(' ', End(), End(), false));
             }
 
             skippedBreak = false;
-            current.Add((c, hasCharBox ? dl : End(), hasCharBox ? dr : End(), false));
+            current.Add(new SpanChar(c, hasCharBox ? dl : End(), hasCharBox ? dr : End(), false, keepOrder));
             if (hasCharBox)
             {
                 if (!hasBox)
@@ -497,7 +498,7 @@ internal sealed partial class PdfiumDocument
     /// then the thanthakhat. Some PDFs store them the other way ("น้ี" for "นี้", "ด์ิ" for "ดิ์"), which reads
     /// the same on the page but not in search or Word.
     /// </summary>
-    private static void OrderThaiMarks(List<(char C, double Left, double Right, bool Mark)> letters)
+    private static void OrderThaiMarks(List<SpanChar> letters)
     {
         static int Rank(char c) => c switch
         {
@@ -509,7 +510,7 @@ internal sealed partial class PdfiumDocument
         for (var start = 0; start < letters.Count; start++)
         {
             var end = start;
-            while (end < letters.Count && IsThai(letters[end].C) && IsCombiningMark(letters[end].C))
+            while (end < letters.Count && !letters[end].KeepOrder && IsThai(letters[end].C) && IsCombiningMark(letters[end].C))
             {
                 end++;
             }

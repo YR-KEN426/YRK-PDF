@@ -98,6 +98,7 @@ internal sealed partial class PdfiumDocument
                 selection = ReadItems(reference.PageIndex).Single(i => selection.Item.HasYrkMark
                     ? i.Item.Group == selection.Item.Group : i.Item.Reference.Index == reference.Index);
             }
+            CloseTextPageCache(); // It holds the objects about to change; searching must read the page afresh.
             edit(selection);
             if (PdfiumNative.FPDFPage_GenerateContent(GetPage(reference.PageIndex)) == 0)
                 throw new PdfException("The edited page could not be generated.");

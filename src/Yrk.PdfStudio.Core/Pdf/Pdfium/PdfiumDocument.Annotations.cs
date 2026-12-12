@@ -275,24 +275,24 @@ internal sealed partial class PdfiumDocument
             last = first;
         }
 
+        var actual = ReadTextContent(page, text).Actual;
+        if (actual is not null)
+        {
+            first = actual.Sources[first]?.FirstSource ?? first;
+            last = actual.Sources[last]?.FirstSource ?? last;
+        }
+
         if (first > last)
         {
             (first, last) = (last, first);
         }
 
+        last = actual?.Sources[last]?.LastSource ?? last;
         var count = last - first + 1;
-        var rects = new List<NormalizedRect>();
-        var rectCount = PdfiumNative.FPDFText_CountRects(text, first, count);
-        for (var i = 0; i < rectCount; i++)
-        {
-            if (PdfiumNative.FPDFText_GetRect(text, i, out var left, out var top, out var right, out var bottom) != 0)
-            {
-                rects.Add(ToNormalized(page, deviceWidth, deviceHeight, left, top, right, bottom));
-            }
-        }
+        var rects = TextRects(page, deviceWidth, deviceHeight, text, first, count);
 
         string selected;
-        if (RepairedTextOf(text) is { } repaired)
+        if (RepairedTextOf(page, text) is { } repaired)
         {
             // Copied text reads as it does on the page (Thai vowels and marks put right).
             selected = string.Concat(repaired.Where(e => e.Source >= first && e.Source <= last).Select(e => e.C));
@@ -382,26 +382,20 @@ internal sealed partial class PdfiumDocument
         }
 
         _repairedTextCache = null;
+        _textContentCache = null;
     }
 
     // The repaired text of the cached text page, worked out once while the user drags a selection.
     private (IntPtr Text, List<ReadChar>? Chars)? _repairedTextCache;
 
-    private List<ReadChar>? RepairedTextOf(IntPtr text)
+    private List<ReadChar>? RepairedTextOf(IntPtr page, IntPtr text)
     {
         if (_repairedTextCache is { } cached && cached.Text == text)
         {
             return cached.Chars;
         }
 
-        var count = PdfiumNative.FPDFText_CountChars(text);
-        var chars = new ushort[Math.Max(0, count) + 1];
-        if (count > 0)
-        {
-            _ = PdfiumNative.FPDFText_GetText(text, 0, count, chars);
-        }
-
-        var repaired = count > 0 ? RepairedText(text, chars, count) : null;
+        var repaired = RepairedText(text, ReadTextContent(page, text));
         _repairedTextCache = (text, repaired);
         return repaired;
     }

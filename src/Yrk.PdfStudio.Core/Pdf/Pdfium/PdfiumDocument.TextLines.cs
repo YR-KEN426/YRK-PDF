@@ -33,14 +33,13 @@ internal sealed partial class PdfiumDocument
             hit = PdfiumNative.FPDFText_GetCharIndexAtPos(text, x, y, 40, 16);
         }
 
-        var count = PdfiumNative.FPDFText_CountChars(text);
+        var (buffer, count, _, actual, removed) = ReadTextContent(page, text);
         if (hit < 0 || count <= 0)
         {
             return null;
         }
 
-        var buffer = new ushort[count + 1];
-        _ = PdfiumNative.FPDFText_GetText(text, 0, count, buffer);
+        hit = actual?.Sources[hit]?.FirstSource ?? hit;
         static bool IsBreak(ushort c) => c is '\r' or '\n';
         while (hit > 0 && IsBreak(buffer[hit]))
         {
@@ -65,18 +64,19 @@ internal sealed partial class PdfiumDocument
             last++;
         }
 
-        (first, last) = JoinPieces(text, buffer, count, first, last, EffectiveFontSize(text, hit));
-        (first, last) = CellAround(text, first, last, hit, EffectiveFontSize(text, hit));
+        var fontSize = EffectiveFontSize(text, hit);
+        (first, last) = JoinPieces(text, buffer, count, first, last, fontSize, removed);
+        (first, last) = CellAround(text, first, last, hit, fontSize, removed);
         double left = double.MaxValue, bottom = double.MaxValue, right = double.MinValue, top = double.MinValue;
         double inkBottom = double.PositiveInfinity, inkTop = double.NegativeInfinity;
         for (var i = first; i <= last; i++)
         {
-            if (PdfiumNative.FPDFText_GetCharBox(text, i, out var l, out var r, out var b, out var t) != 0 && r > l && t > b)
+            if (removed?[i] != true && (actual?.Sources[i]?.Bounds ?? CharBounds(text, i)) is { HasInk: true } bounds)
             {
-                left = Math.Min(left, l);
-                right = Math.Max(right, r);
-                bottom = Math.Min(bottom, b);
-                top = Math.Max(top, t);
+                left = Math.Min(left, bounds.Left);
+                right = Math.Max(right, bounds.Right);
+                bottom = Math.Min(bottom, bounds.Bottom);
+                top = Math.Max(top, bounds.Top);
 
                 // Even the tight char box can have a fallback size for a space with no outline.
                 // Keep that box for editing and hit-testing, and omit it from the ink height.
@@ -87,8 +87,8 @@ internal sealed partial class PdfiumDocument
                     continue;
                 }
 
-                inkBottom = Math.Min(inkBottom, b);
-                inkTop = Math.Max(inkTop, t);
+                inkBottom = Math.Min(inkBottom, bounds.Bottom);
+                inkTop = Math.Max(inkTop, bounds.Top);
             }
         }
 
@@ -98,12 +98,11 @@ internal sealed partial class PdfiumDocument
         }
 
         // The same Thai repairs as copying (sara am circle, sara aa, mark order), so the editor gets the words as they read.
-        var repaired = RepairedText(text, buffer, count);
+        var repaired = RepairedTextOf(page, text);
         var lineText = new string((repaired is null
             ? buffer.AsSpan(first, last - first + 1).ToArray().Select(u => (char)u)
             : repaired.Where(e => e.Source >= first && e.Source <= last).Select(e => e.C))
             .Where(c => c is not ('\r' or '\n')).ToArray()).Trim();
-        var fontSize = EffectiveFontSize(text, hit);
         _ = PdfiumNative.FPDFText_GetFillColor(text, hit, out var red, out var green, out var blue, out _);
         var (fontName, flags) = FontInfo(text, hit);
         var weight = PdfiumNative.FPDFText_GetFontWeight(text, hit);
@@ -130,7 +129,7 @@ internal sealed partial class PdfiumDocument
     /// PDFium sometimes starts a new line in the middle of one (a raised Thai mark can do it, leaving "ง" of "ติ้ง"
     /// on a line of its own). Pieces on either side that sit on the same line and touch it are joined to it.
     /// </summary>
-    private static (int First, int Last) JoinPieces(IntPtr text, ushort[] buffer, int count, int first, int last, double fontSize)
+    private static (int First, int Last) JoinPieces(IntPtr text, ushort[] buffer, int count, int first, int last, double fontSize, bool[]? removed)
     {
         static bool IsBreak(ushort c) => c is '\r' or '\n';
         var gap = Math.Max(fontSize, 1) * 1.5;
@@ -139,7 +138,7 @@ internal sealed partial class PdfiumDocument
             double left = double.MaxValue, right = double.MinValue, bottom = double.MaxValue, top = double.MinValue;
             for (var i = from; i <= to; i++)
             {
-                if (PdfiumNative.FPDFText_GetCharBox(text, i, out var l, out var r, out var b, out var t) != 0 && r > l && t > b)
+                if (removed?[i] != true && PdfiumNative.FPDFText_GetCharBox(text, i, out var l, out var r, out var b, out var t) != 0 && r > l && t > b)
                 {
                     (left, right, bottom, top) = (Math.Min(left, l), Math.Max(right, r), Math.Min(bottom, b), Math.Max(top, t));
                 }
@@ -211,13 +210,13 @@ internal sealed partial class PdfiumDocument
     /// line, so a gap wider than about one and a half letters (between columns) ends the part: editing a cell
     /// must not move the other cells of its row.
     /// </summary>
-    private static (int First, int Last) CellAround(IntPtr text, int first, int last, int hit, double fontSize)
+    private static (int First, int Last) CellAround(IntPtr text, int first, int last, int hit, double fontSize, bool[]? removed)
     {
         var gap = Math.Max(fontSize, 1) * 1.5;
         bool Box(int i, out double l, out double r)
         {
             l = r = 0;
-            return PdfiumNative.FPDFText_IsGenerated(text, i) != 1
+            return removed?[i] != true && PdfiumNative.FPDFText_IsGenerated(text, i) != 1
                 && PdfiumNative.FPDFText_GetCharBox(text, i, out l, out r, out _, out _) != 0 && r > l;
         }
 
