@@ -19,7 +19,7 @@ unless they prefer not to be.
 ## Supported versions
 
 Only the latest release gets security fixes. Installed copies update themselves when update checks are
-on (? Help ▸ About YRK PDF); otherwise download the latest version from the
+on (? Help ▸ About YRK PDF), and the Microsoft Store version is updated by the Store; otherwise download the latest version from the
 [download page](https://pdf.yrklab.com/).
 
 ## What is in scope

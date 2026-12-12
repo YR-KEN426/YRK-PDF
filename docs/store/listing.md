@@ -1,4 +1,4 @@
-# หน้า Microsoft Store ของ YRK PDF (ร่าง 1.2.7)
+# หน้า Microsoft Store ของ YRK PDF (ร่าง 1.2.8)
 
 ร่างข้อความสำหรับกรอกใน Partner Center ตรวจกับกฎ Store Policies 7.20 แล้ว (ดู `docs/microsoft-store-research.md` หัวข้อ "ตรวจซ้ำ 2026-12-01")
 กฎที่ใช้กับข้อความทั้งหมด: คำอธิบายห้ามมี URL, HTML หรือโค้ด; ห้ามใส่ลิงก์บริจาคในคำอธิบาย; ประกาศภาษาไหนต้องแปลครบภาษานั้น
@@ -40,7 +40,7 @@ YRK PDF เป็นโปรแกรมอ่านและแก้ไข PD
 วาดลายเซ็นด้วยเมาส์หรือปากกา เก็บเป็นเส้นคมชัด และลงนามดิจิทัลแบบ PAdES ด้วยใบรับรองใน Windows บัตรสมาร์ตการ์ด USB token หรือไฟล์ .pfx พร้อมตราประทับเวลาได้ ตรวจลายเซ็นในไฟล์ที่ได้รับได้
 
 จัดการเอกสาร
-รวม แยก หมุน ลบ และเรียงหน้า ใส่ลายน้ำ หัวกระดาษ ท้ายกระดาษ เลขหน้า ปิดทับข้อมูลลับให้หายจริง ใส่และถอดรหัสผ่าน แก้ไฟล์ที่มีรหัสผ่านโดยรหัสเดิมยังใช้ได้ บันทึกเป็น PDF/A สำหรับเก็บถาวร และประมวลผลหลายไฟล์ทีเดียว
+รวม แยก หมุน ลบ และเรียงหน้า ใส่ลายน้ำ หัวกระดาษ ท้ายกระดาษ เลขหน้า ปิดทับข้อมูลลับให้หายจริง ใส่และถอดรหัสผ่าน แก้ไฟล์ที่มีรหัสผ่านโดยรหัสเดิมยังใช้ได้ บันทึกเป็น PDF/A สำหรับเก็บถาวร จับภาพบางส่วนของหน้าไปวางที่อื่น และประมวลผลหลายไฟล์ทีเดียว
 
 สแกนและแบบก่อสร้าง
 สแกนจากเครื่องสแกนเป็น PDF ได้ทั้งแบบแผ่นเดียวและถาดป้อนกระดาษ เปิดไฟล์ AutoCAD (.dwg, .dxf) เปิดปิดเลเยอร์ วัดระยะตามมาตราส่วน และเทียบแบบสองฉบับ
@@ -49,6 +49,9 @@ YRK PDF เป็นโปรแกรมอ่านและแก้ไข PD
 เอกสารไม่ถูกส่งออกจากเครื่อง ไม่ถูกส่งให้ AI หรือบริการคลาวด์ โปรแกรมใช้อินเทอร์เน็ตเฉพาะตอนดาวน์โหลดภาษา OCR ครั้งแรก ตอนขอตราประทับเวลาของลายเซ็น (ถ้าเลือก) และเมื่อ Windows ตรวจสถานะใบรับรองของผู้ลงนาม รุ่นจาก Microsoft Store อัปเดตผ่าน Store
 
 ฟังก์ชันเสริม e-Tax และลายเซ็นดิจิทัลทำงานในเครื่องทั้งหมด ไม่บังคับใช้ และโปรแกรมไม่ส่งเลขผู้เสียภาษีหรือกุญแจส่วนตัวออกจากเครื่อง
+
+โปรดทราบ
+โปรแกรมให้ใช้ฟรีตามสภาพที่เป็นอยู่ โดยไม่มีการรับประกันใด ๆ ตามสัญญาอนุญาต Apache-2.0 โปรดตรวจผลลัพธ์ทุกครั้งก่อนนำไปใช้หรือส่งต่อ OCR อาจอ่านผิดได้ และไฟล์ที่ปิดทับข้อมูลควรตรวจก่อนส่งต่อ ผลทางกฎหมายของลายเซ็นขึ้นกับวิธีเซ็นและใบรับรองที่ใช้ ฟังก์ชัน e-Tax ไม่ได้รับการรับรองจากกรมสรรพากร ผู้ใช้ต้องตรวจไฟล์และรับผิดชอบการส่งเอง คุณต้องมีสิทธิ์ในเอกสาร รูปลายเซ็น และตรายางที่ใช้กับโปรแกรมนี้ ชื่อและไอคอน YRK PDF ไม่อยู่ในสัญญาอนุญาต ดูสัญญาอนุญาตของส่วนประกอบโอเพนซอร์สได้ในโปรแกรมที่ ช่วยเหลือ ▸ เกี่ยวกับ YRK PDF
 
 ### ฟีเจอร์เด่น (≤ 20 ข้อ, ข้อละ ≤ 200 ตัวอักษร)
 
@@ -70,6 +73,7 @@ YRK PDF เป็นโปรแกรมอ่านและแก้ไข PD
 16. เปิดหลายไฟล์เป็นแท็บ โหมดสว่างและมืด
 17. เมนูภาษาไทยและอังกฤษ
 18. ทำงานในเครื่องทั้งหมด ไม่มีโฆษณา ไม่ต้องสมัคร ไม่ติดตามผู้ใช้
+19. จับภาพบางส่วนของหน้า คัดลอกหรือบันทึกเป็นรูปได้
 
 ### คำค้น (≤ 7)
 
@@ -95,7 +99,7 @@ Signing
 Draw a handwritten signature that stays sharp, and sign digitally (PAdES) with Windows certificates, smart cards, USB tokens or .pfx files, with an optional trusted timestamp. Check the signatures in files you receive.
 
 Page and document tools
-Merge, split, rotate, delete and reorder pages. Add watermarks, headers, footers and page numbers. Redact sensitive content so it is really removed. Add or remove passwords, and edit password-protected files while keeping the same passwords. Save as PDF/A for archiving, and process many files in one go.
+Merge, split, rotate, delete and reorder pages. Add watermarks, headers, footers and page numbers. Redact sensitive content so it is really removed. Add or remove passwords, and edit password-protected files while keeping the same passwords. Save as PDF/A for archiving, copy part of a page as a picture, and process many files in one go.
 
 Scanning and drawings
 Scan to PDF from a flatbed or a document feeder, single or double-sided. Open AutoCAD drawings (.dwg, .dxf), switch layers, measure at scale and compare revisions.
@@ -104,6 +108,9 @@ Your documents stay on your computer
 Documents never leave your computer and are never sent to AI or cloud services. The app uses the internet only to download an OCR language the first time it is needed, for an optional signing timestamp, and when Windows checks whether a signer's certificate was revoked. The Microsoft Store version is updated through the Store.
 
 The optional e-Tax and digital signature features run entirely on your computer. They are never required, and the app never sends tax IDs or private keys anywhere.
+
+Please note
+The app is free and provided "as is", without warranty of any kind, under the Apache License 2.0. Check the result before you rely on it or share it: OCR can misread text, and redacted files should be checked before you send them. The legal effect of a signature depends on the signing method and certificate used. The e-Tax feature is not certified by the Thai Revenue Department; you must check the file and are responsible for submitting it yourself. You are responsible for having the rights to the documents, signatures and stamps you use with this program. The YRK PDF name and icon are not covered by the license. The licenses of open-source components are in the app under Help ▸ About YRK PDF.
 
 ### Product features (≤ 20, ≤ 200 characters each)
 
@@ -125,6 +132,7 @@ The optional e-Tax and digital signature features run entirely on your computer.
 16. Tabs for multiple files, light and dark mode
 17. Thai and English interface
 18. Works offline on your computer: no ads, no account, no tracking
+19. Copy or save part of a page as a picture (Snapshot)
 
 ### Search terms (≤ 7)
 

@@ -3,12 +3,13 @@
 (เดิมชื่อ YRK Easy PDF / formerly YRK Easy PDF)
 
 โปรแกรม PDF ฟรีสำหรับ Windows ทำในประเทศไทย อ่าน กรอกฟอร์ม แก้ข้อความ เซ็นชื่อ จัดการหน้า แปลง PDF เป็น Word / Excel / PowerPoint
-อ่านข้อความจากภาพสแกน (OCR ภาษาไทยและอังกฤษ) และเปิดแบบ AutoCAD (DWG/DXF) ได้ในโปรแกรมเดียว
+อ่านข้อความจากภาพสแกน (OCR ภาษาไทยและอังกฤษ) จับภาพบางส่วนของหน้า และเปิดแบบ AutoCAD (DWG/DXF) ได้ในโปรแกรมเดียว
 มีเครื่องมือสำหรับงานบัญชี: ออกใบกำกับภาษีอิเล็กทรอนิกส์ (e-Tax Invoice) จำนวนเงินเป็นตัวหนังสือ ตรายางพร้อมวันที่ พ.ศ. และจัดหน้าสแกน
 ฟรีทุกความสามารถ ใช้ในบริษัทได้ ไม่มีโฆษณา ไม่ต้องสมัครบัญชี เอกสารอยู่ในเครื่องของคุณ ไม่ถูกส่งให้ AI หรือคลาวด์
 
 A free PDF program for Windows, made in Thailand: read, fill in, edit and sign PDFs, organise pages, convert
-PDF to Word, Excel and PowerPoint, recognise scanned text (Thai and English) and open AutoCAD drawings. For
+PDF to Word, Excel and PowerPoint, recognise scanned text (Thai and English), copy part of a page as a picture
+and open AutoCAD drawings. For
 accounting work it makes e-Tax Invoices, writes amounts in words, stamps documents with the Thai date and
 cleans up scans. Every feature is free, also for business use. No ads, no account; documents stay on your computer and are never
 sent to an AI or cloud service.
@@ -39,6 +40,26 @@ key, and the program refuses an update whose signature does not match. The sourc
 - ช่องโหว่ด้านความปลอดภัย แจ้งแบบส่วนตัว / security problems, privately:
   [Report a vulnerability](https://github.com/YR-KEN426/YRK-PDF/security/advisories/new)
   or support@yrklab.com
+
+## ข้อควรรู้ก่อนใช้ / Before you rely on it
+
+- YRK PDF ให้ใช้ฟรีตามสภาพที่เป็นอยู่ (as is) โดยไม่มีการรับประกันใด ๆ ตามสัญญาอนุญาต Apache-2.0 โปรดตรวจผลลัพธ์ทุกครั้งก่อนนำไปใช้หรือส่งต่อ โดยเฉพาะผล OCR และไฟล์ที่ปิดทับข้อมูล
+- ผลทางกฎหมายของลายเซ็นขึ้นกับวิธีเซ็นและใบรับรองที่ใช้ ถามผู้รับก่อนว่ายอมรับลายเซ็นแบบใด
+- e-Tax: ไม่ได้รับการรับรองจากกรมสรรพากร และยังไม่เคยทดสอบส่งจริง ผู้ใช้ต้องตรวจไฟล์และรับผิดชอบการส่งเอง
+- คุณต้องมีสิทธิ์ในเอกสาร รูปลายเซ็น และตรายางที่ใช้กับโปรแกรมนี้
+- ชื่อ YRK, YRK LAB, YRK PDF และไอคอน ไม่อยู่ในสัญญาอนุญาต รุ่นที่ดัดแปลงต้องใช้ชื่อและไอคอนของตัวเอง ดาวน์โหลดรุ่นทางการจาก pdf.yrklab.com หรือ Microsoft Store เท่านั้น
+
+English:
+
+- YRK PDF is free and provided "as is", without warranty of any kind, under the Apache License 2.0. Check the result before you rely on it or share it, above all OCR text and redacted files.
+- The legal effect of a signature depends on the signing method and certificate used. Ask the recipient which signatures they accept.
+- e-Tax: not certified by the Revenue Department and never tested by actually submitting. You must check the file and are responsible for submitting it yourself.
+- You are responsible for having the rights to the documents, signatures and stamps you use with this program.
+- The names YRK, YRK LAB, YRK PDF and the icon are not covered by the license; modified versions must use their own name and icon. Get official releases only from pdf.yrklab.com or the Microsoft Store.
+
+[License](https://github.com/YR-KEN426/YRK-PDF/blob/main/LICENSE) ·
+[Third-party notices](https://github.com/YR-KEN426/YRK-PDF/blob/main/THIRD-PARTY-NOTICES.md) ·
+[นโยบายความเป็นส่วนตัว](https://pdf.yrklab.com/#privacy) / [Privacy policy](https://pdf.yrklab.com/en/#privacy)
 
 ## สนับสนุนผู้พัฒนา / Support
 

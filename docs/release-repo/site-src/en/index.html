@@ -73,7 +73,7 @@
 
     <div class="float-chip card green c7">
       <span class="ico"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M4 12h8V4"/><path d="M12 12v8"/></svg></span>
-      <div class="crop"><img src="{{img:en/dwg-chip.jpg}}" alt=""><span class="badge">Area 16.75 m²</span></div>
+      <div class="crop"><img src="{{img:en/dwg-chip.jpg}}" alt=""></div>
       <b>Check .dwg drawings</b><small>Measure lengths and areas, no AutoCAD needed</small>
     </div>
     <div class="float-chip green c8"><span class="ico"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg></span>
@@ -126,14 +126,14 @@
   </div>
   <details class="more">
     <summary>See everything else it does</summary>
-    <p>Search text · OCR for scans · Highlights and comments · Create forms · Passwords · Edit, sign and redact password-protected files · Permanent redaction · Split by bookmarks · Convert to PowerPoint · Compress · PDF/A · Compare documents · Watermarks · Page numbers · Many files at once · Digital ID signatures · Rubber stamps · Amounts in words · Several pages a sheet and booklets · Recovery of unsaved work</p>
+    <p>Search text · OCR for scans · Copy part of a page as a picture · Highlights and comments · Create forms · Passwords · Edit, sign and redact password-protected files · Permanent redaction · Split by bookmarks · Convert to PowerPoint · Compress · PDF/A · Compare documents · Watermarks · Page numbers · Many files at once · Digital ID signatures · Rubber stamps · Amounts in words · Several pages a sheet and booklets · Recovery of unsaved work</p>
   </details>
 </section>
 
 <section class="wrap bento" aria-label="Highlights">
   <figure class="green-box">
     <figcaption><b>Open a DWG and measure right away</b><span>Layers on and off, lengths and areas at the drawing's real scale</span></figcaption>
-    <img src="{{img:en/dwg-measure.jpg}}" alt="A sample house plan from a DWG file open in the program, with a measured area, a length and counted ceiling lights">
+    <img src="{{img:en/dwg-measure.jpg}}" alt="A sample house plan open in the program, with a measured area, a length and counted doors">
   </figure>
   <figure class="orange-box">
     <figcaption><b>A certified copy in one click</b><span>No more printing, signing and scanning it back in</span></figcaption>
@@ -141,7 +141,7 @@
   </figure>
   <figure class="blue-box">
     <figcaption><b>Rubber stamps with the date</b><span>Approved, paid, received or your company stamp, on every page or many files at once</span></figcaption>
-    <img src="{{img:en/stamp-quote.jpg}}" alt="A green APPROVED stamp with the company name and the date on a quotation">
+    <img src="{{img:en/stamp-quote.jpg}}" alt="A green APPROVED stamp with the company name and the date 12 Dec 2026 on a quotation">
   </figure>
   <figure class="purple-box">
     <figcaption><b>Amounts in words</b><span>Type 230585, click the button under the box or right-click, and get the amount written out for a receipt</span></figcaption>
@@ -227,17 +227,19 @@
   <details><summary>How much text can I edit in a PDF?<span class="chev" aria-hidden="true">+</span></summary>
     <p>You can edit Thai and English text and choose the font and size. It is meant for fixing words or short lines, not for laying out a whole page again.</p></details>
   <details><summary>I converted to Word and got only pictures, no text<span class="chev" aria-hidden="true">+</span></summary>
-    <p>That is usually a scanned file, which holds only images. Run OCR first, then convert to Word or Excel. Converting works best on documents with real text.</p></details>
+    <p>That is usually a scanned file, which holds only images. Run OCR first, then convert to Word or Excel. Converting works best on documents with real text. OCR can misread: always check names, numbers, dates and amounts before you use the result.</p></details>
   <details><summary>Where are saved signatures kept? Are they safe?<span class="chev" aria-hidden="true">+</span></summary>
     <p>If you choose to keep a signature for next time, it is encrypted and stored only on this computer.</p></details>
   <details><summary>What is the difference between a signature and a Digital ID signature?<span class="chev" aria-hidden="true">+</span></summary>
-    <p>A signature is a picture of your handwriting placed on the document. A Digital ID signature proves who signed and shows if anyone changes the document afterwards.</p></details>
+    <p>A signature is a picture of your handwriting placed on the document. A Digital ID signature proves who signed and shows if anyone changes the document afterwards.</p>
+    <p>Its legal effect depends on the signing method and certificate used; for higher assurance, use a certificate from a certificate authority (CA) and ask the recipient which signatures they accept.</p></details>
   <details><summary>Can I send e-Tax Invoices from this program for real?<span class="chev" aria-hidden="true">+</span></summary>
     <p>The program makes a PDF/A-3 with the Revenue Department's XML inside, and a sample XML passed the structure check on etax.rd.go.th. Before real use you must register for the e-Tax system with the Revenue Department, and in this version the XML has no separate XAdES signature. Check your own XML and test before sending. The steps are in the <a href="../guide/YRK-PDF-Guide-en.pdf">guide</a>.</p>
     <p><b>YRK PDF e-Tax status</b></p>
     <ul><li>Follows ETDA standard ขมธอ. 3-2560, version 2.0</li><li>A sample XML file passed the structure check on the Revenue Department's validation page</li><li>It has never been tested by actually submitting to the e-Tax Invoice system</li><li>It is not certified by the Revenue Department</li><li>YRK PDF is not an e-Tax Invoice service provider. You must check the file and are responsible for submitting it yourself</li></ul></details>
   <details class="last"><summary>If I redact something, is my original file lost?<span class="chev" aria-hidden="true">+</span></summary>
-    <p>No. The result is saved as a new file, and the redacted content is really removed from that new file. The original doesn't change.</p></details>
+    <p>No. The result is saved as a new file, and the redacted content is really removed from that new file. The original doesn't change.</p>
+    <p>Text and images under the boxes are removed from the file. Bookmarks, document properties and alternate text are removed from the whole document. Some pages may be turned into images. Check the result before you share it.</p></details>
 
   <h3 id="faq-cad">Drawings</h3>
   <details><summary>Does it really open AutoCAD files? Do I need AutoCAD?<span class="chev" aria-hidden="true">+</span></summary>
@@ -429,7 +431,11 @@
         <a href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases">All versions</a>
       </div>
     </div>
-    <p class="small">Uses several open-source components. See the list and their licences in the program: Help → About YRK PDF.</p>
+    <div class="small">
+      <p>YRK PDF is free and provided "as is", without warranty of any kind, under the Apache License 2.0. Check the result before you rely on it or share it. You are responsible for having the rights to the documents, signatures and stamps you use with this program.</p>
+      <p>The names YRK, YRK LAB, YRK PDF and the icon are not covered by the license; modified versions must use their own name and icon. Get official releases only from pdf.yrklab.com or the Microsoft Store.</p>
+      <p><a href="../guide/YRK-PDF-Guide-en.pdf#nameddest=legal">Legal notes and limitations</a> · <a href="https://github.com/YR-KEN426/YRK-PDF/blob/main/LICENSE">Apache License 2.0</a> · <a href="https://github.com/YR-KEN426/YRK-PDF/blob/main/THIRD-PARTY-NOTICES.md">Open-source components</a> · IBM Plex Sans Thai font under the <a href="https://github.com/YR-KEN426/YRK-PDF/blob/main/licenses/ibm-plex-sans-thai/OFL.txt">SIL Open Font License 1.1</a></p>
+    </div>
   </div>
 </footer>
 </div>

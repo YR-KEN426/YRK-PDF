@@ -25,6 +25,8 @@ with no ads, no account and no tracking. The interface is in Thai and English. (
 - **Signing:** handwritten signatures kept as sharp vector outlines, and PAdES digital signatures with
   Windows certificates, smart cards, USB tokens or .pfx files, with an optional trusted timestamp
 - **Drawings:** open .dwg and .dxf files directly, switch layers, measure at scale and compare revisions
+- **Scanning:** scan to PDF from a flatbed or document feeder, and turn scans into searchable PDF, Word or text
+- **Snapshot:** drag over part of a page to copy it or save it as a picture
 - **Offline:** documents never leave the computer and are never sent to an AI or cloud service. The
   program uses the internet only to check for updates (can be turned off), to download an OCR language
   the first time it is needed, for an optional signing timestamp, and when Windows checks whether a
@@ -47,13 +49,23 @@ the private channel in [SECURITY.md](SECURITY.md).
 
 ### Start page and everyday tools
 
-- **Start page** with a card for each job (organise, convert, edit and sign, drawings, security): click a
-  card, choose a file, and the tool opens. Switch between Thai and English there; the Home button and a
+- **Start page** with a card for each job (organise, convert, edit and sign, accounting, construction
+  drawings, security): click a card, choose a file, and the tool opens. Switch between Thai and English there; the Home button and a
   new tab bring it back
 - **Hand tool:** hold Space, press H, or drag with the middle mouse button to move around a zoomed page
 - **One font bar** for all typed text (added text, form fields, edited lines): font, size, bold, italic
   and colour; watermarks, headers, footers and page numbers can use any installed font too
-- Menus: Tools, ⚙ Settings (language, updates, privacy) and ? Help (common questions, suggestions and problems, About)
+- Menus: File, View, Insert, Tools, ⚙ Settings (language, theme, updates, privacy) and ? Help (user guide, common
+  questions, suggestions and problems, About)
+- **Light and dark theme** (Settings ▸ Theme), following Windows unless you choose one
+- **Back up and import** stamps, signatures, Digital IDs and settings in an encrypted file (Settings ▸ Privacy and safety)
+
+### Scanning
+
+- **Scan to PDF** from a flatbed or a document feeder (WIA, or the Windows scanner API for continuous and two-sided
+  feeding), with presets for documents, receipts and two-sided ID cards; crop, rotate, straighten and reorder pages
+  before saving as PDF, JPEG or PNG
+- **Convert scanned documents** to searchable PDF, Word or text, with a review window for uncertain words
 
 ### Reader
 
@@ -86,6 +98,8 @@ the private channel in [SECURITY.md](SECURITY.md).
 - Continuous scrolling, zoom (fit width, fit page, presets, Ctrl + mouse wheel), sharp on high-DPI screens
 - Page thumbnails and bookmarks (outline) sidebar
 - Find in document with highlighted results (Thai and other Unicode text)
+- **Snapshot** (camera button): drag over part of a page, then copy it or save it as a picture at 150, 200 or 300 dpi
+- **Reading marks** (Ctrl+D) are kept on this computer and do not change the PDF
 
 ### Fill & Sign
 
@@ -142,7 +156,7 @@ the private channel in [SECURITY.md](SECURITY.md).
   and date. Click one to jump to it, edit its text in place, or delete it
 - Annotations are standard PDF annotations with appearance streams, so Acrobat, browsers and phone
   viewers show them; each has a unique id (/NM). Adding annotations can be undone and redone
-- The secondary toolbar is now three tabs: Comment, Fill & Sign and Pages
+- Drag a comment to move it, or a corner to resize it
 
 ### Digital signatures
 
@@ -156,6 +170,9 @@ the private channel in [SECURITY.md](SECURITY.md).
 - **Visible or invisible:** drag a box on the page (or click for the default size). The appearance shows
   your handwritten signature or your name, plus "Digitally signed by", the date and the reason (Thai works)
 - **Trusted timestamp** (RFC 3161) from a server of your choice; DigiCert's free server is the default
+- **Long-term validation data** (PAdES B-LT) can be stored in the file, so a signature can be checked years later
+- **Certify as the author** (DocMDP) on the first signature, to decide which later changes are allowed
+- Password-protected files can be signed too and keep the same passwords
 - **Signing never touches the original bytes:** the signature is appended as an incremental update,
   so earlier signatures stay valid and you can sign a document several times
 - **Signatures panel and status bar:** every signature is checked when a file opens: integrity, the
@@ -179,7 +196,7 @@ the private channel in [SECURITY.md](SECURITY.md).
   real text in an embedded font subset, shaped by Windows (Thai vowels and tone marks placed correctly), in
   the document's own font when it is installed (otherwise Leelawadee UI), with the original size and colour.
   Copy and search read it correctly, also lines with stacked Thai marks such as น้ำ or ที่
-- The secondary toolbar now has five tabs: Comment, Edit, Fill & Sign, Pages and Redact
+- The secondary toolbar has six tabs: Comment, Edit, Fill & Sign, Pages, Measure and Redact
 
 ### Drawings and layers
 
@@ -234,6 +251,7 @@ the private channel in [SECURITY.md](SECURITY.md).
   follows the first page), copies and collate, pages (all, current, or a range like 1-3, 5)
 - **Size:** fit to paper, **actual size** (keeps a drawing's scale on the right paper), shrink oversized
   pages, or a custom percentage; landscape pages are turned to fit portrait paper (and the reverse)
+- **Pages per sheet** (2, 4, 6 or 9) and **booklet**
 - **Output:** black and white, with or without comments, quality Draft 150 / Standard 300 / High 600 dpi
   (very large sheets are capped at 80 MP per page)
 - A preview shows each page on the paper with the printer's margins. What is shown is printed: hidden
@@ -268,7 +286,7 @@ the private channel in [SECURITY.md](SECURITY.md).
 ### Thai and English menus
 
 - The whole interface (menus, toolbars, dialogs, messages, status bar) is in **Thai or English**. The
-  first start follows the Windows display language; **Tools › Language / ภาษา** switches at once,
+  first start follows the Windows display language; **Settings › Language / ภาษา** switches at once,
   without restarting, and the choice is remembered
 - Translations live in `src/Yrk.PdfStudio.App/Localization/th.json` (English text → Thai). After adding
   UI text, `powershell -File build\check-translations.ps1` lists texts that still need Thai
@@ -301,6 +319,9 @@ the private channel in [SECURITY.md](SECURITY.md).
 
 | Keys | Action |
 |---|---|
+| F1 | User guide |
+| F4 | Hide or show the left sidebar |
+| Ctrl+D | Add a reading mark |
 | Ctrl+O / Ctrl+W | Open / close |
 | Ctrl+F, F3, Shift+F3 | Find, next result, previous result |
 | Ctrl+Plus / Ctrl+Minus | Zoom in / out |
@@ -412,12 +433,10 @@ powershell -ExecutionPolicy Bypass -File build/release.ps1 -UpdateUrl https://do
 - **Thai text in form fields:** what the app writes into a field is drawn in an embedded font, and a form
   with Thai fields also gets the whole Sarabun font, named in those fields' /DA, for viewers that redraw a
   field while someone edits it there. Viewers built on PDFium (Chrome, Edge) still use a Windows Thai font
-  of their own for that, and Thai typed elsewhere is not shaped (marks may sit a little off). In Adobe
-  Acrobat a space typed after a Thai word still shows as "•" while editing (cause not found yet).
+  of their own for that, and Thai typed elsewhere is not shaped (marks may sit a little off).
 - **Fill & Sign:** the สำเนาถูกต้อง stamp's words are real text, but its frame and signature are saved as a
   picture (300 dpi). Added text becomes
-  an image instead of real text in password-protected files, and when a page tool (rotate, delete,
-  extract, split) runs before saving. SVG import covers shapes, strokes, colours and transforms, not
+  an image instead of real text when a page tool (rotate, delete, extract, split) runs before saving. SVG import covers shapes, strokes, colours and transforms, not
   text, gradients or masks.
 - **Upside-down (180°) pages:** PDFium extracts their text in a different order, so search often misses
   words there (rotations of 90° and 270° work).
@@ -435,23 +454,20 @@ powershell -ExecutionPolicy Bypass -File build/release.ps1 -UpdateUrl https://do
   exact measurements (see redaction) cannot be edited. Lines with stacked Thai marks are drawn as glyph
   outlines over invisible text (it looks the same and copies correctly, but other editors see shapes).
   Page tools ask you to save pending text changes first.
-- **Digital signatures:** long-term validation data (PAdES B-LT/B-LTA: a DSS with OCSP responses and
-  CRLs) is not embedded yet, so validation years later relies on the timestamp and the CA still
-  answering. Certifying signatures (DocMDP) cannot be created yet. Password-protected PDFs cannot be
-  signed. After a signature, the panel says that later changes exist but does not yet judge whether they
-  were allowed (form filling and comments are). Signatures have not yet been checked in Adobe Acrobat
-  or the EU DSS validator.
+- **Digital signatures:** long-term validation data holds certificates and revocation lists (CRL), not OCSP
+  responses, and there is no archive timestamp (B-LTA). Signatures have not been checked with the EU DSS
+  validator. In password-protected files Microsoft Edge does not draw the picture of a visible signature;
+  Acrobat does, and the signature itself is intact.
 - Checking revocation contacts the certificate authority named in each certificate (as Acrobat does).
 - Electronic signatures (Fill & Sign › Sign) are images; use Digital ID for a cryptographic signature.
 - **Bookmarks of deleted pages stay in the outline** without a target (PDFium cannot edit outlines).
 - **Combining or inserting PDFs with form fields** copies the fields' appearance but not the form
   itself, so those fields are no longer editable in the result.
-- Existing annotations cannot be moved or resized yet, and deleting one cannot be undone (adding can).
 - Colour dots in the Comments panel use a default per type for annotations that already have an
   appearance stream (PDFium does not report their colour).
 - Compression only rewrites 8-bit grey/RGB images; CMYK, 1-bit scans (CCITT/JBIG2) and JPEG 2000 are kept
   as they are. Compressed copies lose existing digital signatures (the file is rewritten).
-- **Installer:** releases are win-x64 only (about 78 MB, as .NET is included). Releases are not yet signed
+- **Installer:** releases are win-x64 only (about 100 MB, as .NET is included). Releases are not yet signed
   with a real code-signing certificate, so SmartScreen will warn until one is set up. There is no
   machine-wide MSI yet (vpk can make one with `--msi`). Uninstalling keeps the user's own data in
   `%LOCALAPPDATA%\YRK\EasyPdf` (saved signatures, digital IDs, OCR language files, settings, logs).
@@ -472,6 +488,18 @@ docs/
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design and roadmap, and
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for open-source licenses.
+
+## Before you rely on it
+
+- YRK PDF is free and provided "as is", without warranty of any kind, under the Apache License 2.0. Check the result before you rely on it or share it.
+- A Digital ID you create yourself proves that the document has not changed since it was signed. It suits internal use or recipients who have agreed to it. Its legal effect depends on the signing method and certificate used; for higher assurance, use a certificate from a certificate authority (CA) and ask the recipient which signatures they accept.
+- An image signature is a picture on the page and does not protect the document from changes; use a Digital ID for a verifiable signature.
+- e-Tax Invoice: not certified by the Thai Revenue Department and never tested by actually submitting. YRK PDF is not an e-Tax Invoice service provider; you must check the file and are responsible for submitting it yourself.
+- OCR can misread text, and some redacted pages may be turned into images: check every result.
+- You are responsible for having the rights to the documents, signatures and stamps you use with this program.
+
+The user guide (F1) has a chapter with all legal notes and limitations.
+The privacy policy is on the [website](https://pdf.yrklab.com/en/#privacy).
 
 ## Support
 
