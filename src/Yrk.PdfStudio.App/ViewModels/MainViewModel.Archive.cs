@@ -34,7 +34,7 @@ public sealed partial class MainViewModel
             return;
         }
 
-        if (_document is not { } document)
+        if (_document is not { } document || !ConfirmUnappliedRedactions())
         {
             return;
         }

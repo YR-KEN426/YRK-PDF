@@ -36,12 +36,13 @@ public sealed partial class MainViewModel
         }
 
         if (HasUnsavedOverlays
-            && _dialogs.AskYesNo("Signatures, added text, form entries and text edits are exported once they are saved.\n\nSave the document before exporting?"))
+            && _dialogs.AskYesNo("Signatures, added text, form entries and text edits are exported once they are saved.\n\nSave the document before exporting?")
+            && !await SaveCurrentAsync())
         {
-            await SaveCommand.ExecuteAsync(null);
+            return;
         }
 
-        if (_document is not { } document)
+        if (_document is not { } document || !ConfirmUnappliedRedactions())
         {
             return;
         }

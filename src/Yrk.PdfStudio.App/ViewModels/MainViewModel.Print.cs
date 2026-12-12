@@ -13,8 +13,9 @@ public sealed partial class MainViewModel
 
     public IAsyncRelayCommand PrintCommand => _printCommand ??= new AsyncRelayCommand(PrintAsync);
 
-    /// <summary>Placed signatures and text, form entries and text edits only become page content when saved.</summary>
-    private bool HasUnsavedOverlays => _placedItems.Count > 0 || _fieldEdits.Count > 0 || HasTextEdits;
+    /// <summary>Placed signatures and text, form entries, new or changed fields and text edits only become page content when saved.</summary>
+    private bool HasUnsavedOverlays => _placedItems.Count > 0 || _fieldEdits.Count > 0 || _fieldLooks.Count > 0 || HasTextEdits
+        || _newFields.Count > 0 || _fieldChanges.Count > 0;
 
     private async Task PrintAsync()
     {
@@ -25,12 +26,14 @@ public sealed partial class MainViewModel
 
         CommitEditsRequested?.Invoke(this, EventArgs.Empty);
         if (HasUnsavedOverlays
-            && _dialogs.AskYesNo("Signatures, added text, form entries and text edits are printed once they are saved.\n\nSave the document before printing?"))
+            && _dialogs.AskYesNo("Signatures, added text, form entries and text edits are printed once they are saved.\n\nSave the document before printing?")
+            && !await SaveCurrentAsync())
         {
-            await SaveCommand.ExecuteAsync(null);
+            return;
         }
 
-        if (_document is not { } document || _dialogs.AskPrint(new PrintViewModel(document, _currentPageIndex)) is not { } settings)
+        if (_document is not { } document || !ConfirmUnappliedRedactions()
+            || _dialogs.AskPrint(new PrintViewModel(document, _currentPageIndex)) is not { } settings)
         {
             return;
         }

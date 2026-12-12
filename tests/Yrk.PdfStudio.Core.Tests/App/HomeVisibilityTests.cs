@@ -92,7 +92,7 @@ public sealed partial class SavedItemEditingTests
                 {
                     Func<IPdfDocument, byte[], CancellationToken, Task<byte[]?>> transform = (_, bytes, _) => Task.FromResult<byte[]?>(bytes);
                     var task = (Task<string?>)typeof(MainViewModel).GetMethod("TransformToFileAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
-                        .Invoke(app.Model, [source, "Testing", transform])!;
+                        .Invoke(app.Model, [source, "Testing", transform, false])!;
                     Assert.Equal(source, Await(task));
                 }
             }

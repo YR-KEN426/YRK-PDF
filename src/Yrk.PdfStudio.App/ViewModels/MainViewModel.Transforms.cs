@@ -37,14 +37,15 @@ public sealed partial class MainViewModel
     private async Task<string?> TransformToFileAsync(
         string targetPath,
         string busyText,
-        Func<IPdfDocument, byte[], CancellationToken, Task<byte[]?>> transform)
+        Func<IPdfDocument, byte[], CancellationToken, Task<byte[]?>> transform,
+        bool appliesRedactions = false)
     {
-        busyText = Loc.T(busyText);
-        if (_document is not { } document || IsBusy)
+        if (_document is not { } document || IsBusy || (!appliesRedactions && !ConfirmUnappliedRedactions()))
         {
             return null;
         }
 
+        busyText = Loc.T(busyText);
         if (ConfirmDocumentWrite(new(targetPath)) is not { } target) return null;
         targetPath = target.Path;
         CommitEditsRequested?.Invoke(this, EventArgs.Empty);

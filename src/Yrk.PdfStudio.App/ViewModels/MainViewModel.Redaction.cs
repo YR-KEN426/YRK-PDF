@@ -48,6 +48,10 @@ public sealed partial class MainViewModel
 
     public bool HasRedactionMarks => _redactionMarks.Count > 0;
 
+    private bool ConfirmUnappliedRedactions() => !HasRedactionMarks || _dialogs.AskYesNoDefaultNo(Loc.F(
+        "Areas marked for redaction: {0}. They have not been applied, so the text and images under them stay in the file. The marks are not kept in the file either.\n\nContinue without redacting?",
+        _redactionMarks.Count));
+
     public string RedactionMarkText => _redactionMarks.Count switch
     {
         0 => Loc.T("Drag over anything you want to remove"),
@@ -181,7 +185,7 @@ public sealed partial class MainViewModel
         {
             result = await PdfRedactor.RedactAsync(input, areas, _engine, new WpfImageCodec(), cancellationToken, password);
             return result.Output;
-        });
+        }, appliesRedactions: true);
 
         if (saved is null || result is null)
         {
@@ -234,6 +238,7 @@ public sealed partial class MainViewModel
     {
         OnPropertyChanged(nameof(HasRedactionMarks));
         OnPropertyChanged(nameof(RedactionMarkText));
+        OnPropertyChanged(nameof(CanSave));
         ApplyRedactionsCommand.NotifyCanExecuteChanged();
     }
 }

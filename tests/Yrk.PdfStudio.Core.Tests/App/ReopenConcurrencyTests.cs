@@ -47,7 +47,7 @@ public sealed partial class SavedItemEditingTests
                 {
                     Func<IPdfDocument, byte[], CancellationToken, Task<byte[]?>> change = (_, bytes, _) => Task.FromResult<byte[]?>(bytes);
                     outer = (Task)typeof(MainViewModel).GetMethod("TransformToFileAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
-                        .Invoke(app.Model, [target, "Testing", change])!;
+                        .Invoke(app.Model, [target, "Testing", change, false])!;
                 }
                 else outer = app.SaveToAsync(target);
                 PumpUntil(() => app.Model.IsReopeningDocument && !app.Model.HasDocument);

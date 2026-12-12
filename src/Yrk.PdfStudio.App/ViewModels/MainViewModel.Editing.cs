@@ -869,7 +869,7 @@ public sealed partial class MainViewModel
     private Task<bool> SaveCurrentAsync() =>
         _document is null ? Task.FromResult(false)
         : _convertedFrom is not null ? SaveDrawingAsPdfAsync()
-        : IsDirty ? SaveToAsync(_document.FilePath) : Task.FromResult(true);
+        : IsDirty ? SaveToAsync(_document.FilePath) : Task.FromResult(ConfirmUnappliedRedactions());
 
     private async Task SaveAsAsync()
     {
@@ -895,7 +895,8 @@ public sealed partial class MainViewModel
     /// </summary>
     private async Task<bool> SaveToAsync(string targetPath)
     {
-        if (_document is null || IsBusy || ConfirmDocumentWrite(new(targetPath)) is not { } target)
+        if (_document is null || IsBusy || !ConfirmUnappliedRedactions()
+            || ConfirmDocumentWrite(new(targetPath)) is not { } target)
         {
             return false;
         }

@@ -325,7 +325,7 @@ public sealed class AppReadingMarksTests : IDisposable
         Func<IPdfDocument, byte[], CancellationToken, Task<byte[]?>> transform = (_, bytes, _) => Task.FromResult<byte[]?>(bytes);
         Assert.Equal(target, await (Task<string?>)typeof(MainViewModel)
             .GetMethod("TransformToFileAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .Invoke(app.Model, [target, "Testing", transform])!);
+            .Invoke(app.Model, [target, "Testing", transform, false])!);
         Assert.Equal(3, Assert.Single(app.Model.ReadingMarks).PageIndex);
         Assert.Equal(3, Assert.Single(ReaderBookmarks.Get(target)).PageIndex);
         Assert.Equal(4, Assert.Single(ReaderBookmarks.Get(path)).PageIndex);

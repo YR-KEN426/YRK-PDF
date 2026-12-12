@@ -498,6 +498,7 @@
   "Drag over anything you want to remove": "ลากทับส่วนที่ต้องการลบ",
   "1 area marked": "ทำเครื่องหมาย 1 พื้นที่",
   "{0} areas marked": "ทำเครื่องหมาย {0} พื้นที่",
+  "Areas marked for redaction: {0}. They have not been applied, so the text and images under them stay in the file. The marks are not kept in the file either.\n\nContinue without redacting?": "มีพื้นที่ที่ทำเครื่องหมายไว้เพื่อลบข้อมูล {0} จุด แต่ยังไม่ได้กด \"ลบข้อมูลถาวร\" ข้อความและรูปใต้พื้นที่นั้นจะยังอยู่ในไฟล์ และเครื่องหมายจะไม่ถูกเก็บไว้ในไฟล์\n\nทำต่อโดยไม่ลบข้อมูลหรือไม่?",
   "Finding text to mark…": "กำลังค้นหาข้อความเพื่อทำเครื่องหมาย…",
   "Type the text to remove in the search box first (for example a name or an ID number), then choose Mark search results.": "พิมพ์ข้อความที่ต้องการลบในช่องค้นหาก่อน (เช่น ชื่อ หรือเลขบัตรประชาชน) แล้วเลือก ทำเครื่องหมายผลค้นหา",
   "Searching failed.\n\n{0}": "ค้นหาไม่สำเร็จ\n\n{0}",

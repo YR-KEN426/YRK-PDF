@@ -391,7 +391,8 @@ public sealed partial class MainViewModel
             var source = await document.ReadSourceBytesAsync();
             if (document != _document) return;
             var revision = PdfSignatureVerifier.GetSignedRevision(source, signature.Info);
-            var folder = Directory.CreateDirectory(PdfTemporaryFiles.Shared.GetFolder("revisions"));
+            // Its own folder: another tab can hold a file with the same name and signer.
+            var folder = Directory.CreateDirectory(Path.Combine(PdfTemporaryFiles.Shared.GetFolder("revisions"), Guid.NewGuid().ToString("N")));
             var path = Path.Combine(folder.FullName, $"{Path.GetFileNameWithoutExtension(GetSaveSourcePath(document))} (as signed by {Sanitize(signature.Info.SignerName)}).pdf");
             await File.WriteAllBytesAsync(path, revision);
             openRevision(path);

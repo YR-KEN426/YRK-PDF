@@ -249,7 +249,8 @@ public sealed partial class MainViewModel
 
     public async Task ExtractPagesAsync(IReadOnlyList<int> pages)
     {
-        if (!await EnsureAllowedAsync(Core.Pdf.Security.PdfPermissions.Assemble, "extract its pages") || _document is not { } document)
+        if (!await EnsureAllowedAsync(Core.Pdf.Security.PdfPermissions.Assemble, "extract its pages")
+            || _document is not { } document || !ConfirmUnappliedRedactions())
         {
             return;
         }
@@ -291,7 +292,7 @@ public sealed partial class MainViewModel
             return;
         }
 
-        if (_document is not { } document)
+        if (_document is not { } document || !ConfirmUnappliedRedactions())
         {
             return;
         }
@@ -452,7 +453,7 @@ public sealed partial class MainViewModel
         }
 
         // Compression reads the file on disk, so unsaved changes must be saved (or left out) first.
-        if (!await ConfirmDiscardOrSaveAsync() || _document is not { } document)
+        if (!await ConfirmDiscardOrSaveAsync() || _document is not { } document || !ConfirmUnappliedRedactions())
         {
             return;
         }

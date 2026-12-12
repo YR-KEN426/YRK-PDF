@@ -101,7 +101,7 @@ internal sealed class AppTestHarness : IAsyncDisposable
             {
                 beforeTransformCompletes?.Invoke();
                 return Task.FromResult<byte[]?>(bytes);
-            }));
+            }), false);
 
     private T Invoke<T>(string name, params object?[] args) =>
         (T)typeof(MainViewModel).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(Model, args)!;

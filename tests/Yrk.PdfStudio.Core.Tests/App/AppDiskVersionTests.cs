@@ -117,6 +117,49 @@ public sealed class AppDiskVersionTests
         Assert.Empty(app.Dialogs.Named(nameof(IDialogService.ShowError)));
     }
 
+    [Fact]
+    public async Task Selecting_a_page_while_a_file_is_opening_does_not_fail()
+    {
+        await using var app = new AppTestHarness();
+        var requests = 0;
+        app.Model.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName != nameof(MainViewModel.Pages) || app.Model.Pages.Count == 0) return;
+            requests++;
+            app.Model.GoToPage(0); // What the thumbnail list does when it selects its first item.
+        };
+
+        Assert.True(await app.OpenAsync(app.CreatePdf()));
+
+        Assert.Equal(1, requests);
+        Assert.Single(app.Model.Pages);
+        app.Model.GoToPage(0);
+    }
+
+    [Fact]
+    public async Task Archive_offers_to_save_a_field_that_is_only_placed()
+    {
+        await using var app = new AppTestHarness();
+        Assert.True(await app.OpenAsync(app.CreatePdf()));
+        var page = Assert.Single(app.Model.Pages);
+        app.Model.IsActiveTab = true;
+        app.Model.CurrentTool = AnnotationTool.FieldText;
+        app.Dialogs.Answer(nameof(IDialogService.AskFormField), new FormFieldAnswer("Draft", null, false));
+        Assert.True(app.Model.BeginPageGesture(page, new(.2, .6)));
+        await app.Model.EndPageGesture(new(.5, .65));
+        Assert.Single(page.NewFields);
+        app.Dialogs.Answer(nameof(IDialogService.AskYesNo), true);
+        app.Dialogs.Answer(nameof(IDialogService.PickSavePdfFile), (string?)null);
+
+        await app.Model.SaveAsPdfACommand.ExecuteAsync(null);
+
+        Assert.Single(app.Dialogs.Named(nameof(IDialogService.AskYesNo)));
+        Assert.Empty(app.Dialogs.Named(nameof(IDialogService.ShowError)));
+        Assert.False(app.Model.IsDirty);
+        var field = Assert.Single(await AppTextEditTests.Document(app).GetFormFieldsAsync(0));
+        Assert.Equal("Draft", field.Name);
+    }
+
     [Theory]
     [InlineData(true, true, false)]
     [InlineData(true, false, true)]
@@ -535,6 +578,7 @@ public sealed class AppDiskVersionTests
             if (args.PropertyName == nameof(MainViewModel.HasDocument) && !app.Model.HasDocument && external is null)
                 external = ReplaceFromOutside(app, path);
         };
+        app.Dialogs.Answer(nameof(IDialogService.AskYesNoDefaultNo), true);
         app.Dialogs.Answer(ConflictPrompt, ExternalFileSaveChoice.Cancel);
 
         await app.Model.SaveCommand.ExecuteAsync(null);

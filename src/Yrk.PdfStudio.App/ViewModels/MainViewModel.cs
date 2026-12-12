@@ -438,7 +438,8 @@ public sealed partial class MainViewModel : ObservableObject
                     }
                 }
                 _diskFingerprint = fingerprint;
-                LoadDocument(document, restore);
+                // An owner unlock reopens the same pages. Keep marks and their undo steps until the output is confirmed.
+                LoadDocument(document, restore, keepPages: keepEdits && HasRedactionMarks);
                 if (copyBytes is not null)
                 {
                     _documentModified = true;
@@ -507,7 +508,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     public void GoToPage(int index)
     {
-        if (_document is null || Pages.Count == 0)
+        // A list of pages can select its first page while the new pages are being set, before they have a position.
+        if (_document is null || Pages.Count == 0 || _pageTops.Length != Pages.Count)
         {
             return;
         }

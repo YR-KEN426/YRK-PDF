@@ -27,8 +27,8 @@ public sealed partial class MainViewModel
     private static bool IsDrawing(string path) => Path.GetExtension(path) is var e
         && (e.Equals(".dwg", StringComparison.OrdinalIgnoreCase) || e.Equals(".dxf", StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>A converted drawing can always be saved (as a PDF); other documents when changed.</summary>
-    public bool CanSave => _document is not null && (IsDirty || _convertedFrom is not null);
+    /// <summary>Save is available for drawings, edited PDFs and PDFs with redaction marks.</summary>
+    public bool CanSave => _document is not null && (IsDirty || _convertedFrom is not null || HasRedactionMarks);
 
     /// <summary>Converts a drawing to a PDF in a temporary folder (the text is shaped here, in the app).</summary>
     private static async Task<(string PdfPath, CadPdfResult Result)> ConvertDrawingAsync(string path)

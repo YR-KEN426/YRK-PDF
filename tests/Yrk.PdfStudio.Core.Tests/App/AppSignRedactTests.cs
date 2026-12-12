@@ -17,6 +17,197 @@ public sealed class AppSignRedactTests
     private const string Secret = "REDACTION-PRIVATE-73921";
     private const string PublicText = "Public text outside the marked area";
     private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+    private const string RedactionQuestion = nameof(IDialogService.AskYesNoDefaultNo);
+
+    [Theory]
+    [InlineData("clean save", false)]
+    [InlineData("save", false)]
+    [InlineData("save as", false)]
+    [InlineData("print", false)]
+    [InlineData("print", true)]
+    [InlineData("export", false)]
+    [InlineData("export", true)]
+    [InlineData("PDF/A", false)]
+    [InlineData("PDF/A", true)]
+    [InlineData("extract", false)]
+    [InlineData("split", false)]
+    [InlineData("compress", false)]
+    [InlineData("compress", true)]
+    [InlineData("protect", false)]
+    public async Task Declining_unapplied_redactions_leaves_the_file_and_tab_unchanged(string action, bool saveFirst)
+    {
+        await using var app = new AppTestHarness();
+        var source = app.CreatePdf();
+        var target = app.PathFor("output.pdf");
+        Assert.True(await app.OpenAsync(source));
+        var page = await MarkAreaAsync(app);
+        var mark = Assert.Single(page.RedactionMarks);
+        var dirty = action != "clean save";
+        if (dirty) AddPendingText(app, page);
+        var items = page.Items.ToArray();
+        var document = AppTextEditTests.Document(app);
+        var files = Directory.GetFiles(app.Folder, "*", SearchOption.AllDirectories)
+            .ToDictionary(path => path, File.ReadAllBytes);
+        Assert.Equal(dirty, app.Model.IsDirty);
+        app.Dialogs.Calls.Clear();
+        app.Dialogs.Answer(RedactionQuestion, false);
+
+        var expectedDialogs = new List<string>();
+        switch (action)
+        {
+            case "clean save":
+            case "save":
+                await app.Model.SaveCommand.ExecuteAsync(null);
+                break;
+            case "save as":
+                expectedDialogs.Add(nameof(IDialogService.PickSavePdfFile));
+                app.Dialogs.Answer(nameof(IDialogService.PickSavePdfFile), target);
+                await app.Model.SaveAsCommand.ExecuteAsync(null);
+                break;
+            case "print":
+                expectedDialogs.Add(nameof(IDialogService.AskYesNo));
+                app.Dialogs.Answer(nameof(IDialogService.AskYesNo), saveFirst);
+                await app.Model.PrintCommand.ExecuteAsync(null);
+                break;
+            case "export":
+                expectedDialogs.Add(nameof(IDialogService.AskExport));
+                expectedDialogs.Add(nameof(IDialogService.AskYesNo));
+                app.Dialogs.Answer(nameof(IDialogService.AskExport), new ExportSettings(ExportFormat.Png, [0]));
+                app.Dialogs.Answer(nameof(IDialogService.AskYesNo), saveFirst);
+                await app.Model.ExportCommand.ExecuteAsync(null);
+                break;
+            case "PDF/A":
+                expectedDialogs.Add(nameof(IDialogService.AskYesNo));
+                app.Dialogs.Answer(nameof(IDialogService.AskYesNo), saveFirst);
+                await app.Model.SaveAsPdfACommand.ExecuteAsync(null);
+                break;
+            case "extract":
+                await app.Model.ExtractPagesAsync([0]);
+                break;
+            case "split":
+                await app.Model.SplitCommand.ExecuteAsync(null);
+                break;
+            case "compress":
+                expectedDialogs.Add(nameof(IDialogService.AskSaveChanges));
+                app.Dialogs.Answer(nameof(IDialogService.AskSaveChanges), saveFirst ? SaveChangesChoice.Save : SaveChangesChoice.Discard);
+                await app.Model.CompressCommand.ExecuteAsync(null);
+                break;
+            default:
+                Assert.Equal("protect", action);
+                expectedDialogs.Add(nameof(IDialogService.AskProtection));
+                expectedDialogs.Add(nameof(IDialogService.PickSavePdfFile));
+                app.Dialogs.Answer(nameof(IDialogService.AskProtection), new PdfProtection("reader", "owner", PdfPermissions.All));
+                app.Dialogs.Answer(nameof(IDialogService.PickSavePdfFile), target);
+                await app.Model.ProtectCommand.ExecuteAsync(null);
+                break;
+        }
+
+        expectedDialogs.Add(RedactionQuestion);
+        Assert.Equal(expectedDialogs, app.Dialogs.Calls.Select(call => call.Name));
+        Assert.True(app.Model.CanSave);
+        Assert.Equal(
+            "Areas marked for redaction: 1. They have not been applied, so the text and images under them stay in the file. The marks are not kept in the file either.\n\nContinue without redacting?",
+            Assert.Single(Assert.Single(app.Dialogs.Named(RedactionQuestion)).Arguments));
+        AssertFiles(app, files.Keys.ToArray());
+        Assert.All(files, file => Assert.Equal(file.Value, File.ReadAllBytes(file.Key)));
+        Assert.True(app.Model.IsActiveTab);
+        Assert.Equal(source, app.Model.DocumentPath);
+        Assert.Same(document, AppTextEditTests.Document(app));
+        Assert.Same(page, Assert.Single(app.Model.Pages));
+        Assert.Same(mark, Assert.Single(page.RedactionMarks));
+        Assert.Equal(dirty, app.Model.IsDirty);
+        Assert.Equal(items, page.Items.ToArray());
+        if (dirty)
+        {
+            Assert.True(app.Model.UndoCommand.CanExecute(null));
+            app.Model.UndoCommand.Execute(null);
+            Assert.Empty(page.Items);
+        }
+        Assert.True(app.Model.UndoCommand.CanExecute(null));
+        app.Model.UndoCommand.Execute(null);
+        Assert.Empty(page.RedactionMarks);
+        Assert.False(app.Model.CanSave);
+    }
+
+    [Fact]
+    public async Task Unlocking_for_extraction_keeps_the_mark_until_the_redaction_warning()
+    {
+        await using var app = new AppTestHarness();
+        var source = app.CreatePdf();
+        var before = PdfSecurity.Protect(File.ReadAllBytes(source), new("reader", "owner", PdfPermissions.Copy));
+        File.WriteAllBytes(source, before);
+        app.Dialogs.Answer(nameof(IDialogService.PromptPassword), "reader");
+        Assert.True(await app.OpenAsync(source));
+        var page = await MarkAreaAsync(app);
+        var mark = Assert.Single(page.RedactionMarks);
+        app.Dialogs.Calls.Clear();
+        app.Dialogs.Answer(nameof(IDialogService.AskOwnerPassword), "owner");
+        app.Dialogs.Answer(RedactionQuestion, false);
+
+        await app.Model.ExtractPagesAsync([0]);
+
+        Assert.Equal([nameof(IDialogService.AskOwnerPassword), RedactionQuestion], app.Dialogs.Calls.Select(call => call.Name));
+        AssertFiles(app, source);
+        Assert.Equal(before, File.ReadAllBytes(source));
+        Assert.Same(page, Assert.Single(app.Model.Pages));
+        Assert.Same(mark, Assert.Single(page.RedactionMarks));
+        Assert.False(app.Model.IsDirty);
+        Assert.True(app.Model.UndoCommand.CanExecute(null));
+        app.Model.UndoCommand.Execute(null);
+        Assert.Empty(page.RedactionMarks);
+    }
+
+    [Theory]
+    [InlineData("clean save", false)]
+    [InlineData("save", false)]
+    [InlineData("PDF/A", false)]
+    [InlineData("PDF/A", true)]
+    public async Task Accepting_unapplied_redactions_warns_once_and_continues(string action, bool saveFirst)
+    {
+        await using var app = new AppTestHarness();
+        var source = app.CreatePdf();
+        var before = File.ReadAllBytes(source);
+        Assert.True(await app.OpenAsync(source));
+        var page = await MarkAreaAsync(app);
+        if (action == "save" || saveFirst) AddPendingText(app, page);
+        app.Dialogs.Answer(RedactionQuestion, true);
+
+        if (action == "PDF/A")
+        {
+            var target = app.PathFor("archive.pdf");
+            if (saveFirst) app.Dialogs.Answer(nameof(IDialogService.AskYesNo), true);
+            app.Dialogs.Answer(nameof(IDialogService.PickSavePdfFile), target);
+            await app.Model.SaveAsPdfACommand.ExecuteAsync(null);
+            Assert.NotEmpty(File.ReadAllBytes(target));
+        }
+        else
+        {
+            await app.Model.SaveCommand.ExecuteAsync(null);
+        }
+
+        Assert.Single(app.Dialogs.Named(RedactionQuestion));
+        Assert.Empty(app.Dialogs.Named(nameof(IDialogService.ShowError)));
+        var saved = action == "save" || saveFirst;
+        Assert.Equal(saved, !before.SequenceEqual(File.ReadAllBytes(source)));
+        Assert.Equal(!saved, app.Model.HasRedactionMarks);
+    }
+
+    private static async Task<PageViewModel> MarkAreaAsync(AppTestHarness app)
+    {
+        var page = Assert.Single(app.Model.Pages);
+        app.Model.IsActiveTab = true;
+        app.Model.CurrentTool = AnnotationTool.Redact;
+        Assert.True(app.Model.BeginPageGesture(page, new(.2, .3)));
+        await app.Model.EndPageGesture(new(.4, .4));
+        return page;
+    }
+
+    private static void AddPendingText(AppTestHarness app, PageViewModel page)
+    {
+        app.Model.AddTextCommand.Execute(null);
+        app.Model.OnPageClicked(page, .2, .6);
+        app.Model.CommitText(Assert.Single(page.Items), "Pending text");
+    }
 
     [Theory]
     [InlineData(false)]
@@ -64,6 +255,7 @@ public sealed class AppSignRedactTests
 
         await app.Model.ApplyRedactionsCommand.ExecuteAsync(null);
 
+        Assert.Empty(app.Dialogs.Named(RedactionQuestion));
         Assert.Empty(app.Dialogs.Named("ShowError"));
         Assert.Equal(scan ? 1 : 0, app.Dialogs.Named("ShowInfo").Length);
         Assert.Equal(signed, File.ReadAllBytes(signedPath));
@@ -110,6 +302,7 @@ public sealed class AppSignRedactTests
         app.Dialogs.Answer("PickSavePdfFile", copy);
         await app.Model.SaveAsCommand.ExecuteAsync(null);
 
+        Assert.Empty(app.Dialogs.Named(RedactionQuestion));
         Assert.Empty(app.Dialogs.Named("ShowError"));
         var saved = File.ReadAllBytes(copy);
         // Save As may add a revision, but the signed range must stay intact (B-064).
@@ -277,8 +470,21 @@ public sealed class AppSignRedactTests
             string? opened = null;
             await app.Model.ViewSignedVersionAsync(signature, path => opened = path);
             Assert.NotNull(opened);
-            try { Assert.Equal(signedBytes, File.ReadAllBytes(opened)); }
-            finally { File.Delete(opened); }
+            string? again = null;
+            try
+            {
+                Assert.Equal(signedBytes, File.ReadAllBytes(opened));
+                await app.Model.ViewSignedVersionAsync(signature, path => again = path);
+                Assert.NotNull(again);
+                // Two tabs can show files with the same name and signer: one must never replace the other's copy.
+                Assert.NotEqual(opened, again);
+                Assert.Equal(Path.GetFileName(opened), Path.GetFileName(again));
+            }
+            finally
+            {
+                File.Delete(opened);
+                if (again is not null) File.Delete(again);
+            }
         }
 
         Assert.Empty(app.Dialogs.Named(nameof(IDialogService.ShowError)));

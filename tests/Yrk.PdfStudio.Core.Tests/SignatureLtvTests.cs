@@ -76,7 +76,7 @@ public sealed partial class SignatureLtvTests
         try
         {
             var method = typeof(MainViewModel).GetMethod("TransformToFileAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
-            var result = await (Task<string?>)method.Invoke(model, [Path.Combine(folder.FullName, "output.pdf"), operationText, transform])!;
+            var result = await (Task<string?>)method.Invoke(model, [Path.Combine(folder.FullName, "output.pdf"), operationText, transform, false])!;
             Assert.Null(result);
             Assert.Equal(1, errors);
         }
