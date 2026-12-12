@@ -121,14 +121,19 @@ public sealed class PackageIdentityTests
     }
 
     [Theory]
-    [InlineData(true, true, true)]
-    [InlineData(true, false, false)]
-    [InlineData(false, true, false)]
-    public void Shared_data_needs_identity_and_an_existing_legacy_folder(bool packaged, bool legacyExists, bool expected)
+    [InlineData(true, true, false, true)]
+    [InlineData(true, true, true, false)] // B-079: Store copy used first, website version installed later
+    [InlineData(true, false, false, false)]
+    [InlineData(true, false, true, false)]
+    [InlineData(false, true, false, false)]
+    public void Shared_data_needs_identity_a_legacy_folder_and_no_package_data_folder(
+        bool packaged, bool legacyExists, bool packageDataExists, bool expected)
     {
         const string local = @"C:\Test\Local";
         var legacy = Path.Combine(local, "YRK", "EasyPdf");
-        Assert.Equal(expected, CreateIdentity(packaged).SharesDataWithWebsiteVersionIn(local, p => p == legacy && legacyExists));
+        var packageData = Path.Combine(local, "Packages", FamilyName, "LocalCache", "Local", "YRK", "EasyPdf");
+        Assert.Equal(expected, CreateIdentity(packaged).SharesDataWithWebsiteVersionIn(
+            local, p => p == legacy ? legacyExists : p == packageData && packageDataExists));
     }
 
     [Theory]

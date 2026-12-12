@@ -94,10 +94,15 @@ public sealed class PackageIdentity
     {
         var legacy = Path.Combine(localAppData, "YRK", "EasyPdf");
         if (!HasIdentity) return [legacy];
-        var family = _familyName.Value ?? throw new InvalidOperationException("Windows returned no package family name.");
-        var packaged = Path.Combine(localAppData, "Packages", family, "LocalCache", "Local", "YRK", "EasyPdf");
-        // B-054: when the legacy folder exists, the Store copy writes there directly, so it is the real data folder.
+        var packaged = PackagedDataFolder(localAppData);
+        // B-054: when the legacy folder came first, the Store copy writes there directly, so it is the real data folder.
         return directoryExists(legacy) ? [legacy, packaged] : [packaged];
+    }
+
+    private string PackagedDataFolder(string localAppData)
+    {
+        var family = _familyName.Value ?? throw new InvalidOperationException("Windows returned no package family name.");
+        return Path.Combine(localAppData, "Packages", family, "LocalCache", "Local", "YRK", "EasyPdf");
     }
 
     /// <summary>True when this packaged copy keeps its data in the same folder as the website (GitHub) version.</summary>
@@ -121,8 +126,12 @@ public sealed class PackageIdentity
         }
     }
 
+    // B-079: once the package has its own data folder, Windows keeps writing there even if the legacy folder appears
+    // later, and uninstalling deletes it.
     internal bool SharesDataWithWebsiteVersionIn(string localAppData, Func<string, bool> directoryExists) =>
-        HasIdentity && Path.IsPathFullyQualified(localAppData) && directoryExists(Path.Combine(localAppData, "YRK", "EasyPdf"));
+        HasIdentity && Path.IsPathFullyQualified(localAppData)
+        && directoryExists(Path.Combine(localAppData, "YRK", "EasyPdf"))
+        && !directoryExists(PackagedDataFolder(localAppData));
 
     /// <summary>Folders worth opening: those that exist and hold a file. If none, only the first (to be created).</summary>
     internal static IReadOnlyList<string> ChooseFoldersToOpen(
