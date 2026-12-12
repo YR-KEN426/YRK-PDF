@@ -79,6 +79,8 @@ public static class GuidePdf
 
 function Get-HeadingKey($text) {
     # Ignore line wrapping, glyph spacing and decorative symbols such as the bookmark emoji.
+    # PDFium may return half of an emoji or a noncharacter, which Normalize refuses.
+    $text = $text -replace '[\uD800-\uDFFF\uFFFE\uFFFF]', ''
     return ($text.Normalize([Text.NormalizationForm]::FormKC) -replace '[^\p{L}\p{M}\p{N}]', '')
 }
 

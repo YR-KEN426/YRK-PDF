@@ -94,3 +94,7 @@ td:first-child { white-space: nowrap; width: 34%; }
 .grid > div { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; break-inside: avoid; }
 .grid h4 { margin: 0 0 2px; font-size: 10.5pt; }
 .grid p { margin: 0; color: var(--muted); font-size: 9.5pt; }
+
+/* The legal chapter fits one page. */
+#legal p { margin-bottom: 5px; }
+#legal h3 { margin-top: 10px; }

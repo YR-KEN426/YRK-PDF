@@ -13,7 +13,7 @@
     <h1>User Guide<br><span>YRK PDF</span></h1>
     <p class="lead">A free PDF program for Windows: read, edit, fill in forms, sign, organize pages, convert files and measure drawings. Everything runs on your own computer.</p>
   </div>
-  <img class="shot" src="../release-repo/site-src/img/en/main.jpg" alt="">
+  <img class="shot" src="../release-repo/site-src/img/en/main.jpg" alt="YRK PDF showing a sample quotation, with the toolbar and page thumbnails">
   <div class="foot">
     <div>Version {{version}} · pdf.yrklab.com</div>
     <img src="../release-repo/site-src/img/yrk-lab.png" alt="YRK LAB">
@@ -25,7 +25,7 @@
   <ol>
     <li><a href="#start">Getting started</a></li>
     <li><a href="#scan">Scan to PDF</a></li>
-    <li><a href="#read">Reading and finding</a><br><a href="#reading-marks">· Reading marks 🔖 and bookmarks</a></li>
+    <li><a href="#read">Reading and finding</a><br><a href="#reading-marks">· Reading marks 🔖 and bookmarks</a><br><a href="#snapshot">· Snapshot</a></li>
     <li><a href="#comment">Highlights and comments</a></li>
     <li><a href="#edit">Editing text</a></li>
     <li><a href="#fill">Forms and signatures</a></li>
@@ -34,8 +34,9 @@
     <li><a href="#etax">e-Tax Invoice</a></li>
     <li><a href="#drawings">Drawings: DWG, measuring, counting</a></li>
     <li><a href="#security">Passwords and redaction</a></li>
-    <li><a href="#save">Saving, printing and updates</a></li>
+    <li><a href="#save">Saving, printing and updates</a><br><a href="#move-to-store">· Moving to the Microsoft Store version</a></li>
     <li><a href="#keys">Keyboard shortcuts</a></li>
+    <li><a href="#legal">Legal notes, limitations and warnings</a></li>
     <li><a href="#help">Common problems and contact</a><br><a href="#problem-report">· Error dialogs and problem reports</a></li>
     <li><a href="#error-codes">Appendix: Error codes</a></li>
   </ol>
@@ -51,12 +52,13 @@
     <li>Or press <kbd>Ctrl</kbd>+<kbd>O</kbd>, or the <span class="path">Open</span> button. The arrow next to it lists recent files.</li>
     <li>Select several files in the <span class="path">Open</span> dialog; each one gets its own tab. If you select or drop more than 20 files, the app asks before opening them. If a file cannot be opened or you cancel its password prompt, the app skips it and continues with the next file.</li>
     <li>Besides PDF, AutoCAD drawings (DWG, DXF) open too. Right-click a file in the start page's recent files panel to open its containing folder or remove it from the list without deleting the file.</li>
-    <li>When you reopen a file, the app returns to your last-read page. The home page's recent files panel shows when each file was last opened; this is stored locally in recent-times.json. Hide the panel in <span class="path">Settings → Privacy and safety…</span>. Clear the list from <span class="path">File → Recent files → Clear the list (also bookmarks and reading positions)</span> or the <span class="path">Clear list</span> button on the start page or in the Privacy window. The confirmation always clears the recent files list and opening times. Choose whether to also clear saved reading positions (checked by default) and reading marks (unchecked by default), including data in open tabs. Choose <span class="path">OK</span> to confirm. <span class="path">Cancel</span> is the default: pressing <kbd>Enter</kbd> or <kbd>Esc</kbd>, or closing with X, clears nothing. After clearing positions, open tabs will not save their position until you navigate yourself or explicitly open a file. The app reports if it cannot clear everything selected.</li>
+    <li>When you reopen a file, the app returns to your last-read page. The <span class="path">Recent files</span> panel shows when each file was opened. Use <span class="path">View all</span> and <span class="path">Show fewer</span> to expand or collapse the list. Hide it in <span class="path">Settings → Privacy and safety…</span>. To clear it, use <span class="path">File → Recent files → Clear the list (also bookmarks and reading positions)</span>, <span class="path">Clear list</span> on the start page or <span class="path">Clear recent files and reading history</span> in the privacy window. Confirm to clear file names and opening times. You can also clear reading positions and reading marks. Clearing from the privacy window also clears recent tool history. Cancel to keep everything. The app reports if it cannot clear everything selected.</li>
   </ul>
 
   <h3>Start page</h3>
-  <p>With no file open, or after the house button, the home page shows the logo, Thai|EN language buttons and a centered tool search (press <kbd>Ctrl</kbd>+<kbd>F</kbd>). Type a query and press <kbd>Enter</kbd> to open the first matching tool, or <kbd>Esc</kbd> to clear it. Drop a PDF, DWG, DXF or AI file in the drop area, or press <span class="path">Open file</span> to choose one. Document buttons are hidden from the top bar while on the home page. Tool cards have two views: <span class="path">Frequently used</span> (8 cards) and <span class="path">All tools</span>, grouped by category with category tabs. Right-click a recent file to open its containing folder or remove it from the list without deleting it. Cards show a short description and a tooltip with the full description; long tool names can use two lines.</p>
-  <figure><img src="../release-repo/site-src/img/en/home.jpg" alt=""><figcaption>The start page: every tool, grouped by task</figcaption></figure>
+  <p>Use the house button or <span class="path">View → Start page</span> to go to the start page. It also appears when no document is open. Drop a PDF, DWG, DXF or AI file, or press <span class="path">Open file</span> to choose one. Press <kbd>Ctrl</kbd>+<kbd>F</kbd> to search for a tool, <kbd>Enter</kbd> to open the first match or <kbd>Esc</kbd> to clear the search.</p>
+  <p>The <span class="path">Recently used</span> row shows the tools you opened most recently and fills any gaps with defaults, for four tools in all. Below it are eight <span class="path">Featured tools</span>. Click <span class="path">All tools →</span> to open the full list. Choose a category chip such as <span class="path">Accounting</span> to see its tools.</p>
+  <figure><img src="../release-repo/site-src/img/en/home.jpg" alt="Start page with a search box, file drop area, Recently used row and Featured tools"><figcaption>The start page shows recent and featured tools. Click All tools to browse by category.</figcaption></figure>
 
   <h3>The main window</h3>
   <ul>
@@ -67,19 +69,22 @@
   <p>Status messages appear at the left of the bottom bar, such as saving or saved. Hover over a shortened message to read it in full.</p>
   <p>Each open file has its own tab. Switch to the next tab with <kbd>Ctrl</kbd>+<kbd>Tab</kbd> or <kbd>Ctrl</kbd>+<kbd>PageDown</kbd>; go back with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd> or <kbd>Ctrl</kbd>+<kbd>PageUp</kbd>.</p>
   <div class="tip"><b>Language and theme:</b> <span class="path">Settings → Language / ภาษา</span> switches between English and Thai. Choose <span class="path">Settings → Theme</span> and <span class="path">Follow system</span>, <span class="path">Light</span> or <span class="path">Dark</span> to change the theme; the choice is saved immediately.</div>
+  <p>Click <b>+</b> for a new tab. Close a tab with X or <kbd>Ctrl</kbd>+<kbd>W</kbd>. The app asks before closing a tab with unsaved changes. Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> to reopen a closed file.</p>
+  <p>The Visual C++ runtime that OCR needs ships with both the website and Microsoft Store versions. There is no separate runtime to install.</p>
+  <p>Press <kbd>Esc</kbd> to cancel the active tool. If a running task offers a cancel button, use it to stop the task.</p>
 </section>
 
 <section id="scan">
   <h2>Scan to PDF</h2>
   <ol>
-    <li>Turn on your scanner and choose <span class="path">Scan to PDF</span> from the start page. Select the scanner and a preset: B&amp;W document, Color document, Receipt, Two-sided card, Photo or Custom.</li>
-    <li>Place the document on the glass or in the feeder, then press <span class="path">Scan</span>. To add another page, press <kbd>Space</kbd> or <span class="path">Scan next page</span>.</li>
-    <li>Preview the pages. Select an area to scan, or use the handles on the image to crop it. Drag thumbnails to reorder pages; rotate or delete them as needed.</li>
-    <li>Adjust brightness, contrast, sharpness and white background, or straighten the page. Choose whether the changes apply to this page, selected pages or all pages. You can also auto-rotate to text orientation; its data (about 10 MB) downloads the first time.</li>
-    <li>Turn on OCR to make Thai and English text searchable in the PDF, then save as PDF or JPEG/PNG.</li>
+    <li>Turn on the scanner and choose <span class="path">Scan to PDF</span> on the start page. If your scanner is missing, use <span class="path">Find scanners again</span>. Select the scanner and choose a preset, such as a color document, receipt or photo. Adjust the paper source, size or resolution and use <span class="path">Apply settings</span>.</li>
+    <li>For the glass, click <span class="path">Preview glass</span> and drag a box to scan only that area. Use <span class="path">Clear scan area</span> to return to the full area.</li>
+    <li>Click <span class="path">Scan</span>. Use <span class="path">Scan next page</span>, <b>+</b> or <kbd>Space</kbd> to add a page. With <span class="path">Two-sided card</span>, turn the card over when prompted, or use <span class="path">Cancel card</span> to stop the card scan.</li>
+    <li>Select thumbnails and drag to reorder, or rotate or remove selected pages. Use <span class="path">Fit</span>, 100%, + and − to zoom. Use <span class="path">Crop</span> to drag the crop handles, or <span class="path">Auto adjust</span> to detect edges. Adjust the box, then use <span class="path">Apply</span> or <kbd>Enter</kbd>. Use <span class="path">Reset</span> to reset the box or <kbd>Esc</kbd> to cancel.</li>
+    <li>Adjust brightness, contrast, sharpness, white background or straightening for this page, selected pages or all pages. <span class="path">Auto rotate to text orientation</span> checks every page when enabled, including pages added later, regardless of that scope. If it cannot tell which way the text faces, it leaves the page as it is and lists its number. Check the image and rotate it by hand if needed. The first time, the app asks before downloading the orientation data (about 10 MB).</li>
+    <li>Choose PDF, JPEG or PNG, then save with <kbd>Ctrl</kbd>+<kbd>S</kbd>. For PDF, choose <span class="path">Searchable text (OCR)</span> to make Thai or English text searchable.</li>
   </ol>
-  <div class="tip"><b>Tips:</b> Pick a preset for the job; press <kbd>Space</kbd> to scan the next page; use the crop handles to fine-tune the edges; apply adjustments to this page, selected pages or all pages; turn on OCR to search the PDF text.</div>
-  <div class="tip warn"><b>Document feeder:</b> Load the pages <b>upright</b> (short edge first). Scanners on the standard Windows driver always scan an A4 portrait area, so a page loaded sideways is cut off. If a Wi-Fi scanner is slow or stops halfway through a page, try 150 dpi, install the scanner maker's scan driver, or connect a USB cable. If the problem stays, please tell us the scanner model.</div>
+  <div class="tip warn">If the feeder cuts off a sideways page, try loading it short edge first. If the app says the feeder is empty, load paper and scan again. If scanning over Wi-Fi is slow or stops partway through a page, try 150 dpi, the scanner maker’s driver or a USB cable.</div>
   <p>Before using OCR text, read <a href="#ocr-limits">OCR limitations</a> and always check the result.</p>
 </section>
 
@@ -91,12 +96,14 @@
     <li>Drag the page with the <span class="path">Hand tool</span> (<kbd>H</kbd>), or hold <kbd>Space</kbd> and drag, or drag with the middle mouse button.</li>
     <li>Go to a page by typing its number in the page box, or click its thumbnail in the sidebar.</li>
   </ul>
+  <p>Press <kbd>Ctrl</kbd>+<kbd>G</kbd> to focus the page number box. Use the previous and next page buttons, or <kbd>Ctrl</kbd>+<kbd>Home</kbd> and <kbd>Ctrl</kbd>+<kbd>End</kbd> for the first and last pages. Type a percentage in the zoom box, and use <kbd>F4</kbd> to show or hide the sidebar.</p>
   <h3>Finding and copying</h3>
   <ul>
     <li>The search box is at the upper right and may collapse to a magnifying-glass icon when the window is narrow. Press <kbd>Ctrl</kbd>+<kbd>F</kbd> to open and focus it. The placeholder “Find (Ctrl+F) · Enter = next” reminds you of the shortcuts. Type, then press <kbd>Enter</kbd> or <kbd>F3</kbd> for the next result; <kbd>Shift</kbd>+<kbd>Enter</kbd> while in the search box or <kbd>Shift</kbd>+<kbd>F3</kbd> goes to the previous result. The result count appears in the box, immediately followed by the previous (↑) and next (↓) result buttons, before <span class="path">Aa</span>. Tick <span class="path">Aa</span> to match case.</li>
     <li>Drag over text with the <span class="path">Select</span> tool and press <kbd>Ctrl</kbd>+<kbd>C</kbd> to copy it.</li>
     <li>Thai stored with its vowels or tone marks out of order is put right when you copy and search. Pages printed from Excel, whose stored text is jumbled, are copied and searched line by line as printed.</li>
   </ul>
+  <p>For PDFs printed by Edge or Chrome, the app uses the page’s Thai text order for copying, search, editing and export. It also uses the text positions when marking search results for redaction.</p>
   <div class="tip"><b>Scanned files:</b> if search and copy find nothing, the pages are pictures. Use <a href="#convert-scan">Convert scanned documents</a> or <span class="path">Recognize text (OCR)</span> first.</div>
   <h3 id="reading-marks">Reading marks 🔖 and bookmarks</h3>
   <p><span class="path">Reading marks</span> help you return to pages you want to read again. The <span class="path">Bookmarks</span> tab shows the document outline supplied by the PDF's author.</p>
@@ -107,15 +114,23 @@
     <li>Open the <span class="path">Reading marks</span> tab in the sidebar and click an entry to go to its page. Right-click an entry to rename it or change its colour. On a marked page, use the toolbar button or <kbd>Ctrl</kbd>+<kbd>D</kbd> to edit its name or colour, or press <span class="path">Remove</span>.</li>
   </ol>
   <p>Reading marks are stored only on this computer, not in the PDF, so they also work with signed or read-only files. You can save up to 100 marks per file for the 200 most recently opened files.</p>
-  <p>When you insert, move or delete pages, reading mark page numbers follow along and are saved with the document. Deleting a marked page also deletes its mark; Undo restores it with that step. If you discard unsaved page changes, marks return to match the original file. When you save as a new name, the marks go with the new file.</p>
+  <p>When you insert, move or delete pages, reading mark page numbers follow along and the app remembers their new positions when you save. Deleting a marked page also deletes its mark; Undo restores it with that step. If you discard unsaved page changes, marks return to match the original file. When you save as a new name, the marks go with the new file.</p>
   <div class="tip warn"><b>Keep your reading marks:</b> they are also included in the app's backup file. When clearing recent files, you can choose whether to also clear reading marks and last-read positions. Leave the reading marks box unchecked to keep your marks.</div>
-  <!-- TODO screenshot: Reading marks tab, ribbons on the page and thumbnail, and add/edit dialog with six colour choices -->
+  <p>If a file is open from a temporary folder, save a copy somewhere else before adding reading marks.</p>
+  <h3 id="snapshot">Snapshot</h3>
+  <ol>
+    <li>Press the camera button, <span class="path">Snapshot</span>, next to Undo. Drag a box around what you want on one page.</li>
+    <li>Release the mouse to copy the image to the clipboard. Paste it into another program with <kbd>Ctrl</kbd>+<kbd>V</kbd>.</li>
+    <li>Choose 150, 200 or 300 dpi on the bar beside the box. The default is 200 dpi. Use <span class="path">Copy again</span> or <span class="path">Save as PNG…</span> to use the selected resolution. Press <kbd>Esc</kbd> to leave the tool.</li>
+  </ol>
+  <p>The document must allow copying. The image leaves out unsaved items placed on the page.</p>
+  <figure><img src="img/en/snapshot.jpg" alt="Snapshot box around the totals on a quotation, with a toolbar below it"><figcaption>After drawing the box, use the bar below it to copy again, save a PNG or choose the resolution.</figcaption></figure>
 </section>
 
 <section id="comment">
   <h2>Highlights and comments</h2>
   <p class="intro">The <span class="path">Comment</span> tab is for reviewing, marking up and leaving notes. Other PDF programs, Adobe Acrobat included, show them too.</p>
-  <figure><img src="img/en/comment.jpg" alt=""><figcaption>Every comment tool has its name under the icon</figcaption></figure>
+  <figure><img src="img/en/comment.jpg" alt="Comment tab open, with a line in the quotation highlighted in yellow"><figcaption>Choose a tool on the Comment tab and drag across the text to highlight it.</figcaption></figure>
   <ul>
     <li><b>Highlight, Underline, Strikeout:</b> choose the tool and drag over text.</li>
     <li><b>Note:</b> click where it belongs, then type in the sidebar.</li>
@@ -129,12 +144,13 @@
     <li><kbd>Delete</kbd> removes it; <kbd>Ctrl</kbd>+<kbd>Z</kbd> brings it back.</li>
     <li>All comments are listed in the sidebar's <span class="path">Comments</span> tab; click one to go there.</li>
   </ul>
+  <p>To set the name used for new comments and drawings, go to <span class="path">Settings → Privacy and safety… → Comment author name</span>. This name is saved in the PDF with your comments and drawings, and anyone who receives the file can see it. Leave it blank to use your Windows account name.</p>
 </section>
 
 <section id="edit">
   <h2>Editing text</h2>
   <p class="intro">Change words in the PDF itself, Thai included. The new words are real text that can be searched and copied.</p>
-  <figure><img src="img/en/edit.jpg" alt=""><figcaption>Click a line, or a cell of a table, and type</figcaption></figure>
+  <figure><img src="img/en/edit.jpg" alt="Text selected in a table cell, with the font bar above the page"><figcaption>Select text in a table cell and edit it on the page.</figcaption></figure>
   <ol>
     <li>On the <span class="path">Edit</span> tab, choose <span class="path">Edit text</span>.</li>
     <li>Click the line to change. In a table only that cell is taken; the rest of the row stays where it is.</li>
@@ -144,15 +160,14 @@
   <h3>Fonts</h3>
   <p>The document's own font is used when it is installed on this PC. Otherwise a similar font is chosen and sized to look as tall. While typing, the bar at the top of the page changes the font, size, bold, italic and colour.</p>
   <div class="tip"><b>The file changes when you save:</b> while you work the changes live in a temporary copy. Your file only changes on <kbd>Ctrl</kbd>+<kbd>S</kbd>.</div>
+  <p>While typing in a form field, added text or a line you are editing, right-click to undo, cut, copy, paste or <a href="#amount-in-words">write an amount in words</a>.</p>
 </section>
 
 <section id="fill">
   <h2>Forms and signatures</h2>
   <h3>Filling in a form</h3>
   <p>If the PDF has form fields, click one and type. Thai shows correctly, and the form can be filled on in Adobe Acrobat as usual.</p>
-  <p><b>Amounts in words:</b> type an amount such as 10000 in a field (or in added text), right-click and choose <span class="path">Amount in Thai words</span> for "หนึ่งหมื่นบาทถ้วน", or <span class="path">Amount in English words</span> for "Ten Thousand Baht Only". Satang are written too (1234.50 is "หนึ่งพันสองร้อยสามสิบสี่บาทห้าสิบสตางค์").</p>
-  <figure class="half"><img src="img/en/amount.jpg" alt=""><figcaption>Right-click the number and choose an amount in words</figcaption></figure>
-  <figure class="half"><img src="img/en/amount-done.jpg" alt=""><figcaption>230585 becomes "Two Hundred Thirty Thousand Five Hundred Eighty-Five Baht Only"</figcaption></figure>
+  <p>In a form field that accepts images, use its picture button to choose an image or the clear button to remove it.</p>
   <h3>Making your own form</h3>
   <ol>
     <li><span class="path">Fill &amp; Sign</span> tab → <span class="path">Create form</span>: choose a field type, such as text, list or check box.</li>
@@ -160,9 +175,13 @@
     <li>Press <kbd>Enter</kbd> or click outside: the field can be filled straight away.</li>
     <li><span class="path">Edit fields</span> changes or deletes fields.</li>
   </ol>
-  <figure><img src="img/en/form.jpg" alt=""><figcaption>A new field, ready to fill before saving</figcaption></figure>
-  <h3>Amount in words</h3>
-  <p>The <span class="path">Amount in words</span> card in the home page's <span class="path">Accounting</span> group, or <span class="path">Insert → Amount in words…</span>, turns an amount into Thai and English words to copy or put on the page. In a form field or added text, a button appears under the box when you type an amount; right-clicking the number works too, also on added text already placed.</p>
+  <figure><img src="img/en/form.jpg" alt="Order confirmation form with contact name and phone fields and the form style bar"><figcaption>The contact name field can be filled in as soon as it is created.</figcaption></figure>
+  <p>After creating a form, use <span class="path">Edit fields</span> to select a field, rename it, change its choices or delete it. Use the font bar to style a text field, or <span class="path">Apply to all fields</span> to use the same style for all text fields.</p>
+  <h3 id="amount-in-words">Amount in words</h3>
+  <p>On the start page, click <span class="path">All tools →</span>, then choose <span class="path">Accounting</span> and <span class="path">Amount in words</span>. You can also use <span class="path">Insert → Amount in words…</span>. The dialog writes the amount in Thai or English for you to copy or place on the page.</p>
+  <p>While typing in a form, an added text box or a line you are editing, type the amount and right-click. Choose <span class="path">Amount in Thai words</span> or <span class="path">Amount in English words</span>. If the box contains only an amount, language buttons also appear below it. You can right-click added text after placing it to get the same choices.</p>
+  <figure class="half"><img src="img/en/amount.jpg" alt="Right-click menu in the amount text box, with Thai and English amount options"><figcaption>Type 230585 in the text box, right-click and choose Amount in Thai words.</figcaption></figure>
+  <figure class="half"><img src="img/en/amount-done.jpg" alt="Text box showing 230585 in Thai words"><figcaption>The box now reads “สองแสนสามหมื่นห้าร้อยแปดสิบห้าบาทถ้วน” (230,585 baht in Thai words).</figcaption></figure>
   <h3>The Insert menu</h3>
   <p>The <span class="path">Insert</span> menu in the top row (<kbd>Alt</kbd>+<kbd>I</kbd>) has everything that can be added to a file in one place: text, pictures, symbols, signatures, stamps, lines, arrows, shapes, the pen, notes, pages from another file, watermarks and page numbers.</p>
   <ul>
@@ -183,26 +202,29 @@
     <li>Click the page to place it, then drag to move or resize it. Use the <span class="path">Rotate</span> handle above the box to rotate freely (hold <kbd>Shift</kbd> to snap to 15° steps), or press <span class="path">Rotate 90° clockwise</span> (the ↻ 90° button), and use the ◐ button to set opacity from 10–100%. Opacity cannot be adjusted for signatures imported from a PDF file.</li>
     <li>If you keep the signature for next time, it is stored encrypted on this PC.</li>
   </ol>
+  <p>In the signature dialog, choose black or blue ink for drawing, or use <span class="path">Choose file…</span> to import an image or PDF. Open the Sign menu to reuse or delete a saved signature.</p>
   <h3>Certified true copy</h3>
-  <p><span class="path">สำเนาถูกต้อง</span> stamps "สำเนาถูกต้อง" (certified true copy) on a copy of an ID card or document, with your signature. Write what the copy is for, such as a job application, so it cannot be reused elsewhere, and add today's date if you like.</p>
-  <figure class="half"><img src="../release-repo/site-src/img/en/certified-copy.jpg" alt=""><figcaption>The certified copy stamp with its purpose and signature</figcaption></figure>
+  <p>Use <span class="path">Certified copy</span> to add a certified copy stamp to a document. Enter the purpose, and choose whether to add the date and a signature.</p>
+  <figure class="half"><img src="../release-repo/site-src/img/en/certified-copy.jpg" alt="Certified copy stamp preview with a purpose and date and no signature selected"><figcaption>Certified copy stamp preview with the purpose and date.</figcaption></figure>
 
   <h3>Rubber stamps</h3>
   <p><span class="path">Rubber stamp</span> has the stamps offices use every day: approved, received, paid, checked, original, copy, urgent, cancelled and confidential, with a date. Choose Thai, English, or both (the Thai word with the English one under it). Pick another date, change the words, colour and shape. The new Ribbon and double-circle Seal shapes center the text in the stamp. Choose ink colour with the colour wheel; the selected stamp has a thick border. New shapes are included in and can be imported from backup files, and stamps saved in older versions still open. In an older version, a new shape appears as a rectangle, but the stamp remains. Then click <span class="path">Save to my stamps</span> to use it again.</p>
   <p>Click on the page to place the stamp; drag to move or resize it. Use the <span class="path">Rotate</span> handle above the box to rotate freely (hold <kbd>Shift</kbd> to snap to 15° steps), or press <span class="path">Rotate 90° clockwise</span> (the ↻ 90° button), and use the ◐ button to set opacity from 10–100%. Its words are saved as real text, so they can be searched and copied.</p>
+  <p>Choose a saved stamp under My stamps to reuse it, or use <span class="path">Delete from my stamps</span> to remove it.</p>
+  <p>To stamp a whole document, choose <span class="path">Same place on every page (click once)</span> and click where the stamp should go across every page (one Undo removes them all). <span class="path">Stamp many files at once…</span> stamps a list of files or a folder, at a corner of the first or every page, and saves the results as new files.</p>
+  <figure class="half"><img src="img/en/stamp.jpg" alt="Rubber stamp dialog with ready-made stamps and a green APPROVED preview"><figcaption>Choose the APPROVED stamp and adjust its wording, colour, shape and date before placing it.</figcaption></figure>
+  <figure><img src="img/en/stamp-page.jpg" alt="Green APPROVED stamp at the top of the quotation"><figcaption>The APPROVED stamp on a quotation, showing the company name and 12 Dec 2026.</figcaption></figure>
   <h3>Edit saved pictures, stamps and signatures</h3>
   <p>Open the <span class="path">Edit</span> tab and click an item placed by YRK and saved in the file to move, rotate, change its opacity or delete it (<kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes the change). Pictures not placed by YRK can only be deleted. Saved items cannot yet be resized.</p>
   <p>Items saved in version 1.2.0 can only be made fainter. Editing a digitally signed file may make the signature report that the document changed after signing.</p>
-  <p>To stamp a whole document, choose <span class="path">Same place on every page</span> and click once: the stamp goes on every page (one Undo removes them all). <span class="path">Stamp many files at once…</span> stamps a list of files or a folder, at a corner of the first or every page, and saves the results as new files.</p>
-  <figure class="half"><img src="img/en/stamp.jpg" alt=""><figcaption>Choose a ready-made stamp, or change its words, colour, shape and date</figcaption></figure>
-  <figure><img src="img/en/stamp-page.jpg" alt=""><figcaption>An "APPROVED" stamp with the company name and date on a quotation</figcaption></figure>
 
   <h3>Digital signatures (Digital ID)</h3>
-  <p>A digital signature (PAdES) proves who signed and shows whether the document changed afterwards. Press <span class="path">Digital ID</span> and choose an ID on a USB token, add a .pfx file from your certificate authority, or create your own. Choose whether the signature shows on the page and whether to add a trusted timestamp (needs internet). Signatures in a file are listed in the sidebar's <span class="path">Signatures</span> tab. To add an image signature and then certify the document with a Digital ID, select the option to lock the document with your Digital ID after placing the image signature.</p>
+  <p>A digital signature (PAdES) lets you check whether the file changed after signing. Verifying the signer depends on the certificate. Open <span class="path">Digital ID</span> and pick an existing certificate, including one on a USB token, or use <span class="path">Create new ID…</span> or <span class="path">Add .pfx file…</span>. Use <span class="path">Refresh</span> to reload the list. Choose a visible signature or one shown only in the Signatures panel. You can add a reason and, with an internet connection, a trusted timestamp. Then click <span class="path">Continue</span>.</p>
+  <p>To place a signature image and sign with a Digital ID, select the option to lock the document with your Digital ID in the signature dialog. After you place the image, the digital signing dialog opens.</p>
+  <p>Open the <span class="path">Signatures</span> tab in the sidebar or use the signature panel button in the status bar. Select an entry to go to the signature, inspect its certificate or open the signed version.</p>
   <p><b>Trusted certificates:</b> In the <span class="path">Signatures</span> panel, you can trust a signer using a self-signed certificate after checking its SHA-256 fingerprint with the owner through another channel. The status becomes <span class="path">Valid: you chose to trust this signer</span>. This trust applies only in YRK on this computer; Acrobat may still show an unknown signer. Manage the list with the <span class="path">My trusted certificates</span> button on the <span class="path">Fill &amp; Sign</span> tab: use <span class="path">Import .cer / .crt…</span>, select a certificate and press <span class="path">Certificate</span> to view it, or <span class="path">Delete</span> to remove it. In your Digital ID details, open <span class="path">Certificate details…</span> to see its fingerprint and use <span class="path">Export certificate (.cer)</span> to export your public certificate.</p>
   <ul>
-    <li><b>Certified copy:</b> the button is named <span class="path">Certified copy</span>; the stamp itself reads “Certified copy”.</li>
-    <li><b>Signature type:</b> <span class="path">Approval</span> for an ordinary signature, or <span class="path">Certify as the author</span> to decide what may still happen afterwards (form filling and signing, comments as well, or no changes at all). Only the first signature of a document can certify it.</li>
+    <li>Under <span class="path">Signature type</span>, choose approval for an ordinary signature, or certify as the author to set what changes are allowed afterwards. You can allow form filling and signing, allow those actions and comments, or allow no changes. Only the first signature can certify the document.</li>
     <li><b>Before signing version:</b> in the sidebar&rsquo;s <span class="path">Signatures</span> tab, press <span class="path">Save version before signing…</span> to save a new file without changing the original. Before saving, the program explains which signatures and post-signing edits will be lost. This is unavailable for files rewritten in full during or after signing; copies already sent to others still have their signatures.</li>
     <li><b>Signing an already signed file:</b> the program warns before appending another signature. Existing signatures remain, and if there are unsaved changes, the earlier signature will show as changed after signing. Already signed files can only receive approval signatures; certification is not offered.</li>
     <li><b>Long-term validation data:</b> stores your certificates and their revocation lists in the file (PAdES B-LT), so the signature can be checked years later, even after the certificate expires. Best together with a trusted timestamp.</li>
@@ -220,11 +242,11 @@
 
 <section id="pages">
   <h2>Pages and files</h2>
-  <figure><img src="img/en/pages.jpg" alt=""><figcaption>The Pages tab: rotate, delete, insert and extract</figcaption></figure>
+  <figure><img src="img/en/pages.jpg" alt="Pages tab open above a quotation, with two page thumbnails on the left"><figcaption>Select a thumbnail on the left, then use a command on the Pages tab.</figcaption></figure>
   <ul>
     <li><b>Rotate, delete, insert, extract:</b> select thumbnails in the sidebar (hold <kbd>Ctrl</kbd> for several), then use the <span class="path">Pages</span> tab.</li>
     <li><b>Move pages:</b> drag a thumbnail to its new place.</li>
-    <li><b>Combine files:</b> <span class="path">Tools → Combine files…</span>; pick the files and put them in order.</li>
+    <li><b>Combine files:</b> <span class="path">Tools → Combine files…</span> lets you add or remove files and move them up or down to set the order before combining.</li>
     <li><b>Split:</b> <span class="path">Tools → Split this PDF…</span> saves chosen pages, or every few pages, as separate files, or <b>splits at the bookmarks</b>: one file per chapter, named after it, such as "01 - Introduction.pdf" (choose how many levels deep).</li>
     <li><b>Images to PDF:</b> <span class="path">Tools → Images to PDF…</span> makes one PDF from photos and scans (JPG, PNG).</li>
     <li><b>Watermark and page numbers:</b> add a watermark, header, footer or page numbers from the <span class="path">Tools</span> menu.</li>
@@ -247,12 +269,11 @@
   <p>Press <kbd>Delete</kbd> on the thumbnail list to remove selected pages. <kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>X</kbd>/<kbd>V</kbd> act on pages only while the thumbnail list has focus; in text fields they continue to copy, cut and paste text.</p>
   <div class="tip warn"><b>Pages waiting to be pasted:</b> the app warns when you close it or copy over cut pages that have not been pasted. Paste and save the destination before closing. To restore cut pages, press <kbd>Ctrl</kbd>+<kbd>Z</kbd> in the <b>source file</b>, because Undo is separate for each file. Undo in the destination removes only the pasted pages.</div>
   <p>PDF permissions apply: the source must allow copying or extracting pages, and the destination must allow page changes. Signatures from the source do not travel with copied pages. If copied pages are no longer available, copy them again from the source.</p>
-  <!-- TODO screenshot: Right-click thumbnail menu with Copy pages, Cut pages and Paste pages, with two PDF tabs open -->
   <h3 id="watermark">Multi-line watermarks</h3>
-  <p>Choose <span class="path">Tools → Watermark, header and page numbers…</span>. Type in <span class="path">Watermark text</span> and press <kbd>Enter</kbd> for a new line, or choose <span class="path">Fit to page</span> to wrap at spaces automatically, up to four lines.</p>
+  <p>Choose <span class="path">Tools → Watermark, header and page numbers…</span>. Type in <span class="path">Watermark text</span> and press <kbd>Enter</kbd> for a new line, or choose <span class="path">Fit the page</span> to wrap at spaces automatically, up to four lines.</p>
   <div class="tip"><b>Thai text:</b> Thai text without spaces cannot be wrapped automatically. Press <kbd>Enter</kbd> to split it into lines yourself.</div>
-  <p>Watermarks appear over the content by default. Adjust <span class="path">Opacity</span> and <span class="path">Angle</span>; to put the watermark behind the content, choose <span class="path">Behind content</span>. The same window can add headers, footers and page numbers.</p>
-  <!-- TODO screenshot: Multi-line watermark dialog with Fit to page and preview on a document -->
+  <p>Watermarks appear over the content by default. Adjust <span class="path">Opacity</span> and <span class="path">Angle</span>; to put the watermark behind the content, choose <span class="path">Behind the page content</span>.</p>
+  <p>Choose <span class="path">Header, footer and page numbers</span> for headers, footers or page numbers. Check the preview on the right and move through the pages before clicking <span class="path">Apply</span>.</p>
 </section>
 
 <section id="convert">
@@ -285,8 +306,6 @@
     <li>Save your review, then check the output files before using them. The results page has <span class="path">Open folder</span> and <span class="path">Copy all text</span> buttons.</li>
   </ol>
   <p>Password-protected PDFs cannot be made searchable yet; save an unprotected copy first. For signed files, convert first and sign the output file afterwards.</p>
-  <!-- TODO screenshot: Convert scanned documents window with output formats and review option -->
-  <!-- TODO screenshot: Review uncertain words page with orange boxes, word editor and confirmed words in blue -->
   <h3 id="ocr-limits">OCR limitations</h3>
   <div class="tip warn"><b>Always check the result:</b> OCR reads text from images and can make mistakes, especially with blurry, skewed or small text and handwriting. Check names, numbers, dates and amounts every time. Words without orange boxes can also be wrong, so read all the text before using it.</div>
   <p>Tip: scan at 300 dpi and keep the page straight. This advice applies when scanning to PDF, recognizing text from images and converting scanned documents.</p>
@@ -295,13 +314,13 @@
   <p>The long-term archive format many offices ask for: <span class="path">Tools → Save as PDF/A (for archiving)…</span></p>
 
   <h3>Many files at once</h3>
-  <p><span class="path">Tools → Process many files…</span> compresses, converts, watermarks, rubber-stamps or password-protects multiple files in one go.</p>
-  <div class="tip warn"><b>Digital signatures:</b> compressing or converting a digitally signed file makes the signature in the copy invalid. Do it before signing.</div>
+  <p>Use <span class="path">Tools → Process many files…</span> or the start page card. Add files or a folder and choose whether to include subfolders. You can remove selected entries or clear the list. Choose the output folder and a task: PDF/A, compression, watermarks, headers, footers or page numbers, password protection, export or rubber stamps. Then click <span class="path">Next…</span>.</p>
+  <div class="tip warn">Compressing or saving as PDF/A removes digital signature values from the copy. Any signature images that remain cannot verify the document. If you need to send the signed document, send the original.</div>
 </section>
 
 <section id="etax">
   <h2>e-Tax Invoice</h2>
-  <p>Makes a Thai tax invoice as PDF/A-3 with the Revenue Department's XML (ETDA standard ขมธอ. 3-2560) inside: the <span class="path">e-Tax Invoice</span> card in the home page's <span class="path">Accounting</span> group, or <span class="path">Tools → e-Tax Invoice…</span></p>
+  <p>Makes a Thai tax invoice as PDF/A-3 with the Revenue Department's XML (ETDA standard ขมธอ. 3-2560) inside: the <span class="path">e-Tax Invoice</span> card in the <span class="path">Accounting</span> category under <span class="path">All tools →</span> on the start page, or <span class="path">Tools → e-Tax Invoice…</span></p>
   <ol>
     <li>Choose the document: tax invoice, invoice/tax invoice, receipt/tax invoice, delivery order/tax invoice, <span class="path">Debit note (80)</span> or <span class="path">Credit note (81)</span>. Document numbers count separately for each document type.</li>
     <li>Fill in the seller (once; it is remembered), for whom the Revenue Department requires the house number, province, district and subdistrict, and the buyer. A buyer is identified by tax ID and branch, Thai ID card or passport; 13-digit numbers are checked.</li>
@@ -318,7 +337,6 @@
     <li>The postcode data is stored in the app and works offline. It is from 2018 (B.E. 2561), so it may not reflect changes made since then.</li>
     <li>For the buyer's address, choose between <span class="path">Thai address (separate fields)</span> and <span class="path">Type the address yourself</span>, for example for a buyer outside Thailand.</li>
   </ul>
-  <figure><img src="img/th/etax-pdf.jpg" alt=""><figcaption>The invoice made (PDF/A-3 with the XML inside); the invoice itself is in Thai</figcaption></figure>
   <p><b>Sending it to the buyer:</b></p>
   <ul>
     <li><b>e-Tax Invoice &amp; e-Receipt:</b> sign the file with your company's digital ID (<span class="path">Digital signature</span>), then send it the way you registered with the Revenue Department.</li>
@@ -345,7 +363,8 @@
   <h2>Drawings: DWG, measuring, counting</h2>
   <h3>Opening AutoCAD drawings</h3>
   <p>DWG and DXF files open without AutoCAD. The drawing is shown like a PDF, at its scale, and layers can be shown or hidden in the sidebar's <span class="path">Layers</span> tab.</p>
-  <figure><img src="../release-repo/site-src/img/en/dwg-measure.jpg" alt=""><figcaption>Areas and lengths on a drawing, at the drawing's scale</figcaption></figure>
+  <figure><img src="../release-repo/site-src/img/en/dwg-measure.jpg" alt="Floor plan with a shaded area, an area measurement label and red count markers"><figcaption>The measured area is shaded orange and labelled on the drawing. Red markers show counted items.</figcaption></figure>
+  <p>In <span class="path">Layers</span>, show or hide layers one by one, or use <span class="path">Show all</span> and <span class="path">Hide all</span>. Use <span class="path">Reset</span> to restore the visibility the file opened with, or <span class="path">Save as default</span> and save the file to reopen with this visibility.</p>
   <h3>Measuring</h3>
   <ul>
     <li>The <span class="path">Measure</span> tab has <span class="path">Distance</span>, <span class="path">Path</span>, <span class="path">Area</span> and <span class="path">Count</span>.</li>
@@ -359,7 +378,8 @@
   <p>Name a type, such as "Door" or "Light", and click each one on the drawing. Numbered marks are added; copy the list into Excel or save it as a file.</p>
   <h3>Comparing versions</h3>
   <p><span class="path">Tools → Compare with another version…</span> has Differences, first-version and second-version views. Use <span class="path">Swap</span> to switch the versions. One colour marks what appears only in the first, another what appears only in the second, and a third what is the same.</p>
-  <div class="tip"><b>Rulers:</b> <kbd>Ctrl</kbd>+<kbd>R</kbd>. They show millimetres on paper, or the drawing's units at its scale.</div>
+  <div class="tip">Press <kbd>Ctrl</kbd>+<kbd>R</kbd> to show the rulers. Click the unit label at the corner to change the unit or scale. The rulers use the same unit and scale as the measuring tools.</div>
+  <p>Use <span class="path">New type</span> to add a count type. Right-click a count mark to manage it. Copy the count list into Excel, use <span class="path">Save list…</span> for an Excel workbook, or <span class="path">Add to document</span> to keep the marks as comments. Use <span class="path">Clear</span> to remove the count marks.</p>
 </section>
 
 <section id="security">
@@ -367,8 +387,9 @@
   <h3>Back up and import data</h3>
   <p>Open <span class="path">Settings → Privacy and safety…</span> and choose <span class="path">Back up data…</span> to save selected stamps, signature images, Digital IDs, trusted certificates, e-Tax settings, reading marks and general settings in an encrypted file. Choose a password of at least 12 characters and keep the file and password safe. The backup password cannot be recovered, and each Digital ID file has its own password.</p>
   <p>Choose <span class="path">Import data…</span>, select the backup, enter its password and press <span class="path">Check contents</span>. Select <span class="path">Replace existing settings (including stamps)</span> to replace settings; otherwise existing settings stay. Duplicate signature images and Digital IDs are kept separately, and stamps are merged only with this option selected. Then press <span class="path">Import data</span>. The app backs up your current data using the same password first; if it cannot verify that backup, import stops. After a successful import, press <span class="path">Restart now</span>.</p>
-  <p><b>Uninstalling:</b> uninstalling the app does not delete your data (stamps, signature images, Digital IDs, settings), which is kept in <span class="path">%LOCALAPPDATA%\YRK\EasyPdf</span>. If you install again, it is used right away. To delete everything, back up first if you wish, press <span class="path">Open the data folder</span> on the same page, close the app, then delete that folder yourself.</p>
+  <p>The website uninstaller asks whether to delete app data. By default it keeps the data. Choosing <b>Yes</b> deletes data such as stamps, signature images, Digital IDs and settings. If you use both versions, see <a href="#move-to-store">Moving to the Microsoft Store version</a>.</p>
   <h3>Adding and removing a password</h3>
+  <p>When you open a password-protected PDF, enter the password in the prompt. Use the eye button to show or hide it. In a certified PDF, the certification settings determine which form, signing and editing actions are allowed.</p>
   <ul>
     <li><span class="path">File → Protect with password…</span> locks the whole file, or only printing and copying.</li>
     <li><span class="path">File → Remove password protection…</span> saves a copy without the password (you need the password to open it).</li>
@@ -378,48 +399,53 @@
   <ol>
     <li>On the <span class="path">Redact</span> tab, drag over what must go, or press <span class="path">Mark search results</span> to mark every place with the word in the search box.</li>
     <li>Check the marks, then press <span class="path">Apply redactions</span>.</li>
-    <li>The text, pictures and lines under the marks are removed, not just covered, and the result is saved as a new file.</li>
+    <li>Choose a new name for the redacted file. The original is kept.</li>
   </ol>
-  <p><b>Redaction also removes from the whole file:</b></p>
-  <ul>
-    <li>Page thumbnails; document information and metadata (XMP); bookmarks; attachments; structure tags; XFA</li>
-    <li>Actions that run programs or send data (JavaScript, launching programs, submitting forms)</li>
-  </ul>
-  <ul>
-    <li>Pages where graphics cross a marked area are converted to an image, so their text can no longer be selected.</li>
-    <li>Annotations and links outside the marked areas are kept.</li>
-  </ul>
+  <p>Use × on a box to remove it, or <span class="path">Clear marks</span> to remove all boxes. The app warns if you try to save, print, export or save as PDF/A with pending marks. If you continue, the content under the boxes stays in the file, and the marks are left out.</p>
+  <p>Applying redactions creates a new file and removes digital signature fields and their visible appearances throughout the result. See <a href="#legal">Legal notes, limitations and warnings</a> for other data removed and when pages are turned into images.</p>
   <h3>Editing, signing and redacting files with a password</h3>
   <ul>
     <li>In password-protected files you can edit and add text, sign digitally and redact. The result keeps the same passwords and restrictions.</li>
-    <li><b>The password is asked twice:</b> when you first start changing the file, and each time before it is saved, signed or redacted, so nobody can change a file left open. With a wrong password nothing changes.</li>
+    <li>For a file that requires a password to open, the app asks for confirmation when you start editing and may ask again before saving, signing or redacting. It may reuse a recently entered password if that password allows the action.</li>
     <li>Files whose author forbids changes need the <b>owner password</b>.</li>
   </ul>
   <div class="tip"><b>Leaving your desk:</b> asking again stops changes, not reading. Press <kbd>Win</kbd>+<kbd>L</kbd> to lock the computer.</div>
+  <p>Microsoft Edge may hide the image of a visible digital signature in a password-protected PDF. The signature is still intact. Open the file in YRK PDF or another reader such as Adobe Acrobat to see the image.</p>
   <h3>Privacy</h3>
-  <p>Everything happens on your computer: no file uploads, no usage statistics, and no AI. The program uses the internet for update checks and, only after asking you first, downloads OCR language data or the data needed to straighten scans automatically from the same designated source. It may also use the internet for digital-signature timestamps, certificate validation and revocation checks. It never sends document contents. The update check can be turned off in <span class="path">Settings → Privacy and safety…</span></p>
+  <p>The app works with files on your computer. It does not send document contents, collect usage statistics or use AI. The website version checks GitHub for updates. You can turn off automatic checks under <span class="path">Settings → Privacy and safety…</span>. The Store version uses Microsoft Store for updates. The app asks before downloading OCR language or text-orientation data. Digital timestamps and certificate checks may use the internet.</p>
   <p>Read the full privacy policy in the program at <span class="path">Help → Privacy policy</span> (no internet needed), and on the <a href="https://pdf.yrklab.com/en/#privacy">YRK PDF website</a>.</p>
 </section>
 
 <section id="save">
   <h2>Saving, printing and updates</h2>
   <ul>
+    <li>If another program changes a file after you open it, YRK PDF warns before replacing it. Cancel to keep your current work in the tab, or choose a new file name.</li>
     <li><b>Save</b> <kbd>Ctrl</kbd>+<kbd>S</kbd>: the new file is written in full first and only then replaces the old one, so a problem halfway cannot damage it.</li>
     <li><b>Save a copy</b> <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>: a new file; the original stays as it was.</li>
     <li><b>Undo</b> <kbd>Ctrl</kbd>+<kbd>Z</kbd> and <b>Redo</b> <kbd>Ctrl</kbd>+<kbd>Y</kbd>: for text edits, comments, form fields, measurements and page changes.</li>
-    <li><b>Print</b> <kbd>Ctrl</kbd>+<kbd>P</kbd>. <span class="path">Pages per sheet</span> fits 2, 4, 6 or 9 pages on one side of paper; <span class="path">Booklet</span> orders the pages so that, printed on both sides (flipped on the short edge) and folded in half, they read as a book.</li>
+    <li><b>Print</b> <kbd>Ctrl</kbd>+<kbd>P</kbd>. <span class="path">Pages per sheet</span> fits 2, 4, 6 or 9 pages on one side of paper; <span class="path">Booklet (print both sides, fold in half)</span> orders the pages so that, printed on both sides (flipped on the short edge) and folded in half, they read as a book.</li>
     <li>A dot • before the file name means there are unsaved changes. Closing always asks first.</li>
-    <li>If the program closes before you save (a power cut, say), the next start offers your changes back as "name (recovered).pdf" next to the original: a copy is kept every minute while there are unsaved changes.</li>
-    <li>When you save a signed file, the suggested file name does not repeat " (signed)" if the name already ends with it.</li>
+    <li>While work is unsaved, the app makes recovery copies about once a minute. If the app closes unexpectedly, the next start offers to open the recovered copy. It goes next to the original, or in Documents if the original folder cannot be written to.</li>
+    <li>Suggested output names use the app language, for example “(signed)” or “(ลงนามแล้ว)”. When signing again, the app recognizes either suffix and avoids repeating it.</li>
   </ul>
-  <figure><img src="img/en/print-2up.jpg" alt=""><figcaption>Two pages per sheet, with a preview before printing</figcaption></figure>
+  <figure><img src="img/en/print-2up.jpg" alt="Print preview with a quotation and a form on one sheet"><figcaption>Set Pages per sheet to 2 and check the layout in the preview.</figcaption></figure>
+  <figure class="half"><img src="img/en/recovery.jpg" alt="Recovery prompt for a quotation, with Yes and No buttons"><figcaption>Choose Yes to open the recovered copy or No to delete it.</figcaption></figure>
+  <p>In the print dialog, choose a printer, copies, page range, paper size and orientation, then check the preview. Choose fit to paper, actual size, shrink oversized pages or custom scale. You can also set rotation, quality, black and white, and whether to print comments. If there are unsaved form fields or edits, the app offers to save before printing, exporting or saving as PDF/A.</p>
   <h3>Updates</h3>
-  <p>If update checks are allowed, a new version is downloaded for you and a button offers to restart into it. Every version is signed by the developer; a file whose signature does not check out is never installed. Updates are downloaded as full files, so they may be a bit larger. Check now in <span class="path">Settings → Updates…</span></p>
+  <p>The website version can check for and download updates automatically. Turn <span class="path">Check for updates automatically</span> on or off under <span class="path">Settings → Privacy and safety…</span> or in About. To check manually, open <span class="path">Help → About YRK PDF…</span> and click <span class="path">Check for updates now</span>. When the download is ready, click <span class="path">Restart to update</span>. The app verifies the update signature before installing.</p>
+  <p>If a download fails, use the retry button when offered. Depending on its state, the update bar lets you cancel the download or dismiss the message. The Microsoft Store version receives updates through the Store and shows this in About.</p>
+  <h3 id="move-to-store">Moving to the Microsoft Store version</h3>
+  <p>When the Microsoft Store version becomes available, back up your data before installing or uninstalling. Go to <span class="path">Settings → Privacy and safety… → Back up data…</span> and include Digital IDs. Keep your .pfx files and their passwords somewhere safe.</p>
+  <ul>
+    <li><b>Website (GitHub) version first.</b> If its data folder still exists, both versions share it. The Store version can use the same settings, stamps and Digital IDs. Uninstalling the Store version keeps the shared data. If you uninstall the website version, answer <b>No</b> when asked to delete data so the Store version can keep using it.</li>
+    <li><b>Store version first.</b> Its data stays in the Store package data folder. Uninstalling the Store version removes it, even if you install the website version later. Back up before uninstalling, then use <span class="path">Import data…</span> in the version you plan to keep.</li>
+  </ul>
+  <p>To see where your data is stored, use <span class="path">Settings → Privacy and safety… → Open the data folder</span> in the version you have open.</p>
 </section>
 
 <section id="keys">
   <h2>Keyboard shortcuts</h2>
-  <p class="intro">The same list is in the program: <span class="path">Help → Keyboard shortcuts</span>.</p>
+  <p class="intro">The same list is in the program: <span class="path">Help → Keyboard shortcuts…</span>.</p>
   <table>
     <tr><th>Keys</th><th>What it does</th></tr>
     <tr><td><kbd>F1</kbd></td><td>Open this guide</td></tr>
@@ -462,29 +488,51 @@
   </table>
 </section>
 
+<section id="legal">
+  <h2>Legal notes, limitations and warnings</h2>
+  <h3>Warranty and licenses</h3>
+  <p>YRK PDF is free and provided &quot;as is&quot;, without warranty of any kind, under the Apache License 2.0. Check the result before you rely on it or share it.</p>
+  <p>Read the Apache-2.0 license, NOTICE and THIRD-PARTY-NOTICES, along with the licenses for other components, under <span class="path">Help → About YRK PDF…</span> in <span class="path">Licenses</span>. The website and this guide use IBM Plex Sans Thai under the SIL Open Font License 1.1.</p>
+  <h3>Trademarks and official downloads</h3>
+  <p>The names YRK, YRK LAB, YRK PDF and the icon are not covered by the license; modified versions must use their own name and icon. Get official releases only from pdf.yrklab.com or the Microsoft Store.</p>
+  <h3>Document, signature and stamp rights</h3>
+  <p>You are responsible for having the rights to the documents, signatures and stamps you use with this program.</p>
+  <p>An image signature is a picture on the page and does not protect the document from changes; use a Digital ID for a verifiable signature. Use only your own signature and stamp images, or ones you are authorised to use.</p>
+  <h3>Electronic signatures and Digital IDs</h3>
+  <p>A Digital ID you create yourself proves that the document has not changed since it was signed. It suits internal use or recipients who have agreed to it. Its legal effect depends on the signing method and certificate used; for higher assurance, use a certificate from a certificate authority (CA) and ask the recipient which signatures they accept.</p>
+  <p>The program supports certifying signatures and can sign password-protected files. Long-term validation data (PAdES B-LT) holds certificates and revocation lists (CRL). It does not include OCSP responses or an archive timestamp (B-LTA). Signed files open in Adobe Acrobat. Signatures have not been checked with the EU DSS validator.</p>
+  <h3>e-Tax Invoice</h3>
+  <p>YRK PDF is not an e-Tax Invoice service provider and is not certified by the Revenue Department. Check the file before you submit it; you are responsible for submitting it yourself.</p>
+  <h3>Redaction</h3>
+  <p>Text and images under the boxes are removed from the file. Bookmarks, document properties and alternate text are removed from the whole document. Some pages may be turned into images. Check the result before you share it.</p>
+  <p>Redaction also removes hidden data such as attachments, thumbnails and scripts from the whole document. A path that only partly lies under a mark, such as a table line, can remain under the black box. Password-protected PDFs can be redacted too. The result keeps the same passwords.</p>
+  <p>If marked text uses Type 3 fonts, vertical writing or fonts without character widths, the page may be turned into an image. Text on that page can no longer be selected or searched. See <a href="#security">Passwords and redaction</a> for the steps.</p>
+  <h3>Optical character recognition (OCR)</h3>
+  <p>OCR can misread text. Check the full result before use, especially names, numbers, dates and amounts. See <a href="#ocr-limits">OCR limitations</a>.</p>
+  <h3>Privacy</h3>
+  <p>Read the full policy under <span class="path">Help → Privacy policy</span> or on the <a href="https://pdf.yrklab.com/en/#privacy">YRK PDF website</a>.</p>
+</section>
+
 <section id="help">
   <h2>Common problems and contact</h2>
   <h3 id="problem-report">Error dialogs and problem reports</h3>
   <p>The <span class="path">Error</span> dialog shows a message, a code such as <span class="path">YRK-PAGE-006</span>, and <span class="path">What you can do:</span>. Try the suggested steps first. Look up the code in the <a href="#error-codes">Error codes appendix</a>.</p>
   <p>If the problem continues, press <span class="path">Copy info for problem report</span> in the error dialog, or choose <span class="path">Help → Copy info for problem report</span>. Review the information, then paste it into a message to the developer yourself. Nothing is sent automatically; error details are logged only on this computer.</p>
-  <!-- TODO screenshot: Error dialog showing code, What you can do, technical details and Copy info for problem report button -->
   <h3>Windows shows a SmartScreen warning when installing</h3>
-  <p>The program does not have a paid developer certificate yet. Press <span class="path">More info</span>, then <span class="path">Run anyway</span>. Only download from the official website.</p>
+  <p>If you downloaded the installer from the official website and Windows shows a SmartScreen warning, choose More info, then Run anyway if Windows offers it.</p>
   <h3>Search and copy find no text</h3>
   <p>The file is a scan. Run <span class="path">Recognize text (OCR)</span> first.</p>
   <h3>Edited text is in a different font</h3>
   <p>The document's font is not installed on this PC, so a similar one is used. Install that font, or choose one in the bar at the top of the page.</p>
   <h3>Saving fails</h3>
-  <p>The file may be open in another program. Your work is then saved under a new name next to it, so nothing is lost.</p>
+  <p>If the app cannot replace a file because another program has it open, it tries to save a copy next to it under a new name. Check the message for the saved location, or close the file in the other program and try saving again.</p>
   <h3>Contact</h3>
-  <ul>
-    <li><span class="path">Help → Suggestions and problems…</span></li>
-    <li><span class="path">Help → Common questions (website)</span></li>
-    <li>Website: pdf.yrklab.com</li>
-  </ul>
+  <p>Use <span class="path">Help → Suggestions and problems…</span> to open the feedback form, send an email or report an issue on GitHub. For the FAQ, use <span class="path">Help → Common questions (website)</span>. Use <span class="path">Copy program information</span> to copy version details, or <span class="path">Open the log folder</span> to open the logs.</p>
+  <p>Email <a href="mailto:support@yrklab.com">support@yrklab.com</a> or visit the <a href="https://pdf.yrklab.com/en/">YRK PDF website</a>.</p>
+  <p>Open the guide with <kbd>F1</kbd> or <span class="path">Help → User guide</span>, or use <span class="path">Help → About YRK PDF…</span> to see the version, program information and update source.</p>
   <h3>Support the developer</h3>
-  <p><span class="path">Help → Support the developer…</span> opens an in-program window with a PromptPay QR code; opening it uses no internet. <span class="path">Ko-fi</span> and <span class="path">GitHub Sponsors</span> open a web browser only when pressed. Ko-fi accepts credit/debit cards and payments in Thai baht. The program is fully usable for free without supporting it.</p>
-  <p style="margin-top:24px;color:var(--muted)">YRK PDF is made by YRK LAB — Your Reliable Kit · Free software under the Apache-2.0 license</p>
+  <p>In the website version, <span class="path">Help → Support the developer…</span> opens a PromptPay QR code in the app without internet access. Ko-fi and GitHub Sponsors open in your browser when clicked. In the Microsoft Store version, the same menu opens the support section of the YRK PDF website.</p>
+  <p style="margin-top:24px;color:var(--muted)">YRK PDF is made by YRK LAB · Your Reliable Kit · Free software under the Apache-2.0 license</p>
 </section>
 
 <section id="error-codes">
