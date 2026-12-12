@@ -225,10 +225,4 @@ public sealed partial class MainViewModel
             StatusMessage = Loc.F("Could not delete the temporary file: {0}", path);
         }
     }
-
-    // PDF/A export leaves the open document in place.
-    private void RecordDocumentWrite(string path)
-    {
-        if (IsDocumentPath(path)) _diskFingerprint = DiskFingerprint.Read(path);
-    }
 }

@@ -118,6 +118,50 @@ public sealed class AppDiskVersionTests
     }
 
     [Fact]
+    public async Task Archive_over_an_externally_replaced_open_file_still_warns_on_the_next_save()
+    {
+        await using var app = new AppTestHarness();
+        var path = app.CreatePdf();
+        Assert.True(await app.OpenAsync(path));
+        ReplaceFromOutside(app, path);
+        app.Dialogs.Answer(ConflictPrompt, ExternalFileSaveChoice.Overwrite, ExternalFileSaveChoice.Cancel);
+        app.Dialogs.Answer(nameof(IDialogService.PickSavePdfFile), path);
+        await app.Model.SaveAsPdfACommand.ExecuteAsync(null);
+        Assert.Empty(app.Dialogs.Named(nameof(IDialogService.ShowError)));
+        Assert.Single(app.Dialogs.Named(ConflictPrompt));
+        var archive = File.ReadAllBytes(path);
+        Assert.Contains("pdfaid:part", System.Text.Encoding.Latin1.GetString(archive), StringComparison.Ordinal);
+        Assert.Empty(Directory.GetFiles(app.Folder, "*.yrk-*"));
+
+        // The tab still holds the document from before the conversion.
+        await app.RotateAsync();
+        await app.Model.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, app.Dialogs.Named(ConflictPrompt).Length);
+        Assert.Equal(archive, File.ReadAllBytes(path));
+        Assert.True(app.Model.IsDirty);
+    }
+
+    [Fact]
+    public async Task Archive_that_cannot_replace_the_target_keeps_it_and_leaves_no_temporary_file()
+    {
+        await using var app = new AppTestHarness();
+        Assert.True(await app.OpenAsync(app.CreatePdf()));
+        var target = app.PathFor("existing.pdf");
+        byte[] before = [1, 2, 3];
+        File.WriteAllBytes(target, before);
+        app.Dialogs.Answer(nameof(IDialogService.PickSavePdfFile), target);
+
+        // Others may write the file but not delete or replace it.
+        using (new FileStream(target, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+            await app.Model.SaveAsPdfACommand.ExecuteAsync(null);
+
+        Assert.Single(app.Dialogs.Named(nameof(IDialogService.ShowError)));
+        Assert.Equal(before, File.ReadAllBytes(target));
+        Assert.Empty(Directory.GetFiles(app.Folder, "*.yrk-*"));
+    }
+
+    [Fact]
     public async Task Combine_rechecks_destination_after_preparing_to_write()
     {
         await using var app = new AppTestHarness();

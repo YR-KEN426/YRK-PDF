@@ -57,16 +57,20 @@ public sealed partial class MainViewModel
                 StatusMessage = string.Empty;
                 return;
             }
-            var target = destination.Path;
             // Write beside the target first: a full disk must not leave a cut-off copy of the file being replaced.
-            var temp = Path.Combine(Path.GetDirectoryName(target)!, "." + Guid.NewGuid().ToString("N") + ".yrk-pdfa.tmp");
+            var temp = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(destination.Path))!, "." + Guid.NewGuid().ToString("N") + ".yrk-pdfa.tmp");
+            string target;
             try
             {
                 await Core.Pdf.Pdfium.PdfTemporaryFiles.WriteDurableAsync(temp, result.Pdf);
+                StatusMessage = string.Empty;
+                if (await ConfirmStagedDocumentWriteAsync(destination, temp) is not { } staged) return;
+                temp = staged.TempPath;
+                target = staged.Target.Path;
+                // The open tab keeps its own version on record, so its next save asks before replacing the PDF/A.
                 File.Move(temp, target, overwrite: true);
             }
             finally { TryDelete(temp); }
-            RecordDocumentWrite(target);
             StatusMessage = Loc.F("Saved as PDF/A: {0}", Path.GetFileName(target));
             _dialogs.ShowInfo(Loc.F("Saved as PDF/A-2b: {0}", Path.GetFileName(target))
                 + (result.Changes.Count > 0 ? "\n\n" + Loc.T("Adjusted for the standard:") + "\n" + Describe(result.Changes) : string.Empty));
