@@ -1,0 +1,8 @@
+# Default gitleaks rules, plus one exact value that is not a secret.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Made-up marker text in RedactionLeftoverTests; the test checks that redaction removes it"
+regexTarget = "secret"
+regexes = ['''^PRIVATE-10B-73921$''']

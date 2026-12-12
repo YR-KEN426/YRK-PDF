@@ -101,7 +101,7 @@ jobs:
       - name: Scan history for secrets
         run: |
           $gitleaks = Join-Path $env:RUNNER_TEMP 'gitleaks/gitleaks.exe'
-          $scanArguments = @('git', '--redact', '--no-banner')
+          $scanArguments = @('git', '--redact', '--verbose', '--no-banner')
           if (Test-Path -LiteralPath '.gitleaks.toml' -PathType Leaf) {
             $scanArguments += @('--config', '.gitleaks.toml')
           }
@@ -146,7 +146,10 @@ jobs:
       - name: Scan application binaries
         id: scan
         run: |
-          $outputDirectory = Join-Path $env:GITHUB_WORKSPACE 'src/Yrk.PdfStudio.App/bin/Release/net10.0-windows'
+          # Ask the project for its output folder, so a new target framework cannot leave this scan behind.
+          $targetFramework = (dotnet msbuild src/Yrk.PdfStudio.App/Yrk.PdfStudio.App.csproj -getProperty:TargetFramework).Trim()
+          if ($LASTEXITCODE -ne 0 -or -not $targetFramework) { throw 'Could not read the target framework.' }
+          $outputDirectory = Join-Path $env:GITHUB_WORKSPACE "src/Yrk.PdfStudio.App/bin/Release/$targetFramework"
           $files = @(Get-ChildItem -LiteralPath $outputDirectory -File |
             Where-Object { $_.Name -like 'Yrk*.dll' -or $_.Name -eq 'YrkEasyPdf.exe' } |
             Sort-Object Name | Select-Object -ExpandProperty FullName)
