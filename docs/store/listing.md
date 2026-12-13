@@ -46,7 +46,7 @@ YRK PDF เป็นโปรแกรมอ่านและแก้ไข PD
 สแกนจากเครื่องสแกนเป็น PDF ได้ทั้งแบบแผ่นเดียวและถาดป้อนกระดาษ เปิดไฟล์ AutoCAD (.dwg, .dxf) เปิดปิดเลเยอร์ วัดระยะตามมาตราส่วน และเทียบแบบสองฉบับ
 
 ข้อมูลอยู่ในเครื่องของคุณ
-เอกสารไม่ถูกส่งออกจากเครื่อง ไม่ถูกส่งให้ AI หรือบริการคลาวด์ โปรแกรมใช้อินเทอร์เน็ตเฉพาะตอนดาวน์โหลดภาษา OCR ครั้งแรก ตอนขอตราประทับเวลาของลายเซ็น (ถ้าเลือก) และเมื่อ Windows ตรวจสถานะใบรับรองของผู้ลงนาม รุ่นจาก Microsoft Store อัปเดตผ่าน Store
+เอกสารไม่ถูกส่งออกจากเครื่อง ไม่ถูกส่งให้ AI หรือบริการคลาวด์ โปรแกรมใช้อินเทอร์เน็ตเฉพาะตอนดาวน์โหลดข้อมูล OCR ครั้งแรก ตอนขอตราประทับเวลาหรือข้อมูลตรวจสอบระยะยาวของลายเซ็น (ถ้าเลือก) และเมื่อ Windows ตรวจสถานะใบรับรองของผู้ลงนาม ลิงก์เว็บเปิดในเบราว์เซอร์เมื่อคุณกดเท่านั้น รุ่นจาก Microsoft Store อัปเดตผ่าน Store
 
 ฟังก์ชันเสริม e-Tax และลายเซ็นดิจิทัลทำงานในเครื่องทั้งหมด ไม่บังคับใช้ และโปรแกรมไม่ส่งเลขผู้เสียภาษีหรือกุญแจส่วนตัวออกจากเครื่อง
 
@@ -105,7 +105,7 @@ Scanning and drawings
 Scan to PDF from a flatbed or a document feeder, single or double-sided. Open AutoCAD drawings (.dwg, .dxf), switch layers, measure at scale and compare revisions.
 
 Your documents stay on your computer
-Documents never leave your computer and are never sent to AI or cloud services. The app uses the internet only to download an OCR language the first time it is needed, for an optional signing timestamp, and when Windows checks whether a signer's certificate was revoked. The Microsoft Store version is updated through the Store.
+Documents never leave your computer and are never sent to AI or cloud services. The app uses the internet only to download OCR data the first time it is needed, for an optional signing timestamp or long-term validation data, and when Windows checks whether a signer's certificate was revoked. Web links open in your browser only when you click them. The Microsoft Store version is updated through the Store.
 
 The optional e-Tax and digital signature features run entirely on your computer. They are never required, and the app never sends tax IDs or private keys anywhere.
 
@@ -153,7 +153,7 @@ PNG, 1920×1080 (ไม่ต่ำกว่า 1366×768), ภาษาละ 6
 
 **ถ่ายแล้ว 2026-12-12** จากโค้ดล็อก `0298d73` (หน้าแรกจาก `40aa299` หน้าตาเหมือนกัน): `docs/store/img/th` (8 ภาพ) และ `docs/store/img/en` (7 ภาพ ไม่มี e-Tax เพราะใบกำกับเป็นภาษาไทย) ขนาด 1600×900 เลขหน้าชื่อไฟล์ตรงกับรายการข้างบน ใบรับรอง ชื่อ และเลขผู้เสียภาษีเป็นข้อมูลสมมติ
 
-ภาพเสริม: ไอคอน 1:1 300×300 (จากไอคอนเดิม), Super hero art 16:9 1920×1080 ไม่มีข้อความ (ไม่บังคับ)
+ภาพเสริม: ไอคอน 1:1 300×300 (`docs/store/img/icon-300.png`), Super hero art 16:9 1920×1080 ไม่มีข้อความ (ไม่บังคับ)
 
 ## Age rating (IARC)
 
@@ -168,26 +168,25 @@ PNG, 1920×1080 (ไม่ต่ำกว่า 1366×768), ภาษาละ 6
 ## Certification notes (ภาษาอังกฤษ ใส่ในช่อง Notes for certification)
 
 ```
-YRK PDF is a free desktop PDF reader and editor (Win32, packaged as MSIX with runFullTrust).
+YRK PDF is a free desktop PDF reader and editor (WPF, packaged as MSIX with runFullTrust).
 
-Full trust: the app uses PDFium, Tesseract OCR and Windows scanner/printer and certificate APIs, which need a full-trust desktop process. It does not install drivers or services and does not run code downloaded at run time. The only download is an OCR language data file (Tesseract traineddata) the first time OCR is used in that language; it is data, not code.
+Full trust: the app uses PDFium, Tesseract OCR and Windows scanner, printer and certificate APIs, which need a full-trust desktop process. It installs no drivers or services and runs no code downloaded at run time. It downloads only Tesseract OCR data (language and page orientation), after the user confirms.
 
-Updates: this Store package contains no self-updater. Updates come only from the Microsoft Store. (A separate installer outside the Store has its own signed updater; it is not part of this package.)
+Updates: this package has no self-updater. Updates come only from the Microsoft Store.
 
-How to test the main features without any account or personal data:
-1. Start the app, choose a card on the start page (for example "Edit & sign"), and open any PDF.
+How to test without an account or personal data:
+1. Start the app and open any PDF with File > Open.
 2. Add text, draw a signature, rotate or delete pages, then save. Reopen the file to see the changes.
-3. Tools > Export > Word converts the PDF to .docx on this computer.
-No sign-in, tax information or certificate is needed for any of these steps.
+3. File > Export > Word converts the PDF to .docx on this computer.
 
-Optional features that are not required for the app's primary functionality:
+Optional features, not needed for the main functions:
 - Thai e-Tax Invoice: the user may type a tax ID to create an invoice PDF on their own computer. Nothing is sent anywhere.
-- Digital signatures: use certificates already in the Windows certificate store, smart cards, USB tokens or a .pfx file the user chooses. Private keys stay in Windows or on the device; the app never sends them anywhere.
-- Revocation checking and an optional trusted timestamp contact the certificate authority's servers only when the user signs or verifies a signature.
+- Digital signatures: use certificates in Windows, smart cards, USB tokens or a .pfx file the user chooses. The app never sends private keys anywhere.
+- If the user selects a timestamp or long-term validation when signing, the app contacts the timestamp server or certificate authority. When a signed PDF is opened, Windows may check whether the certificate was revoked. The document is never sent.
 
-Donations: the app has no in-app purchases and nothing is unlocked by donating. The "Support" button only opens the developer's website (pdf.yrklab.com/#support) in the browser, where voluntary donations go through Ko-fi, GitHub Sponsors or a Thai PromptPay bank QR code.
+Donations: no in-app purchases; donating unlocks nothing. The Support menu item only opens our website (pdf.yrklab.com/#support) in the browser, where voluntary donations go through Ko-fi, GitHub Sponsors or a Thai PromptPay QR code.
 
-Privacy: no account, no analytics, no ads, no tracking. Documents never leave the computer. Privacy policy: https://pdf.yrklab.com/en/#privacy
+Privacy: no account, analytics, ads or tracking. Privacy policy: https://pdf.yrklab.com/en/#privacy
 Support: support@yrklab.com
 ```
 
