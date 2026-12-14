@@ -207,7 +207,7 @@
   - [x] กรอก Partner Center ครบ 6 หัวข้อและส่งตรวจ 2026-12-14 (Ken ยืนยันให้กด Submit; submission 1, สถานะ In certification): private audience กลุ่ม `YRK testers` (บัญชีของ Ken คนเดียว), ฟรี, ทุกประเทศ, Windows Desktop เท่านั้น; ผ่านแล้วเผยแพร่ให้กลุ่มทันที ที่ `https://apps.microsoft.com/detail/restricted/9NSVPM7NG1QW`
     - หน้า Properties ถามเรื่องการซื้อ: เลือก "มีการซื้อแต่ไม่ใช้ระบบของ Microsoft" (การสนับสนุนผ่านเว็บ); ข้อมูลส่วนบุคคล: Yes; สำรองข้อมูลแอปไป OneDrive: ปิด
     - เรตอายุ: 3+ / ทุกวัย (Ken ยอมรับเงื่อนไข IARC เอง); ข้อความที่กรอกเพิ่มจากร่างอยู่ใน `docs/store/listing.md`
-  - [ ] Microsoft ตรวจผ่าน (ปกติไม่กี่ชั่วโมง นานสุด 3 วันทำการ)
+  - [x] Microsoft ตรวจผ่าน 2026-12-14 (วันเดียวกับที่ส่ง); สถานะ In Microsoft Store เผยแพร่ให้ private audience แล้ว
   - [ ] ติดตั้งจาก Store: เครื่องที่มีรุ่น GitHub (ข้อมูลเดิมครบ ไม่มี Velopack ปุ่มสนับสนุนเปิดเว็บ) และ VM สะอาด
     - VM เตรียมแล้ว 2026-12-14: snapshot `StoreReady` (Windows สะอาด ไม่มี YRK PDF ไม่มี VC++ Store เปิดได้)
 - [ ] ขั้น 12 ปล่อย 1.2.8
