@@ -10,7 +10,7 @@ shown in **? Help ▸ About YRK PDF**. YRK PDF's own code is under the Apache Li
 | Code inside `pdfium.dll`: Abseil, Anti-Grain Geometry 2.3, BigInt, Dragonbox, fast_float, FreeType, HarfBuzz, Highway, ICU, Little CMS, libc++, libjpeg-turbo, OpenJPEG, libpng, LLVM libc, simdutf, zlib | Parts of PDFium | Apache-2.0, Apache-2.0 WITH LLVM-exception, BSD, Boost, FreeType (FTL), IJG, Unicode, MIT, zlib and similar permissive licenses | `licenses/pdfium/*.txt` |
 | [PDFsharp](https://github.com/empira/PDFsharp) **6.2.4** (`PdfSharp*.dll`) | Compress PDF | MIT | `licenses/pdfsharp.txt` |
 | [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) 8.4.2 | MVVM helpers | MIT | `licenses/communitytoolkit-mvvm.txt`, `communitytoolkit-mvvm-notices.txt` |
-| [Velopack](https://github.com/velopack/velopack) 1.2.161 (`Velopack.dll`, `Update.exe`, `Setup.exe`) | Installer, portable package and updates of the version from the website and GitHub; not in the Microsoft Store version | MIT | `licenses/velopack.txt` |
+| [Velopack](https://github.com/velopack/velopack) 1.2.161 (`Velopack.dll`, `Update.exe`, `Setup.exe`) | Installer, portable package and updates of the version from the website and GitHub; not in the Microsoft Store version | MIT; the Rust components built into `Update.exe` and `Setup.exe` are under MIT, Apache-2.0, BSD-3-Clause, ISC, Zlib, Unicode-3.0 and CDLA-Permissive-2.0 | `licenses/velopack.txt`, `velopack-rust/*.txt` |
 | [ACadSharp](https://github.com/DomCR/ACadSharp) 3.8.67, with [CSUtilities and CSMath](https://github.com/DomCR/CSUtilities) built in | Reading AutoCAD drawings (.dwg, .dxf) | MIT | `licenses/acadsharp.txt`, `csutilities.txt` |
 | [.NET](https://github.com/dotnet/runtime) 10.0.13 runtime and [WPF](https://github.com/dotnet/wpf) (self-contained) | Application runtime | MIT, with the third-party notices listed by Microsoft | `licenses/dotnet/*.txt` |
 | System.Security.Cryptography.Pkcs 10.0.16, Microsoft.Extensions.DependencyInjection.Abstractions 8.0.2, Microsoft.Extensions.Logging.Abstractions 8.0.3 | Digital signatures and timestamps; used by Velopack | MIT | `licenses/dotnet/LICENSE.txt`, `runtime-notices.txt`, `extensions-8.0-notices.txt` |
@@ -57,10 +57,10 @@ trademarks of Ko-fi Labs Limited. They are used only to link to the developer's 
   (Leelawadee UI is used instead) and "no subsetting" fonts are embedded whole. The program ships one font family,
   Sarabun in three weights (SIL OFL, which allows embedding and redistribution with its license).
   Both the GitHub and Microsoft Store builds exclude `PdfSharp.WPFonts.dll` and its embedded Segoe WP fonts.
-- Velopack's `Update.exe` and `Setup.exe` are written in Rust. Velopack allows only permissive licenses for
-  their crates (MIT, Apache-2.0, BSD, ISC, Zlib, Unicode-3.0, MPL-2.0 and similar, see its `deny.toml`)
-  but does not publish a per-crate notice file; one can be generated from its `Cargo.lock` with
-  `cargo about` if needed.
+- Velopack's `Update.exe` and `Setup.exe` are written in Rust. `licenses/velopack-rust/rust-crates.txt` lists the
+  222 crates that Velopack 1.2.161's `Cargo.lock` resolves for them on Windows, with their license texts;
+  `rust-standard-library.txt` has the notices of the Rust standard library. Regenerate both when Velopack is
+  updated. All of them are permissive; `self_cell` is used under Apache-2.0 and zstd under BSD-3-Clause.
 
 ## Thai area codes
 

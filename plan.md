@@ -210,6 +210,10 @@
   - [ ] Microsoft ตรวจผ่าน (ปกติไม่กี่ชั่วโมง นานสุด 3 วันทำการ)
   - [ ] ติดตั้งจาก Store: เครื่องที่มีรุ่น GitHub (ข้อมูลเดิมครบ ไม่มี Velopack ปุ่มสนับสนุนเปิดเว็บ) และ VM สะอาด
 - [ ] ขั้น 12 ปล่อย 1.2.8
+  - [x] release notes 1.2.8 ร่าง th/en (2026-12-14; Codex ร่าง, Claude ตรวจกับ findings และแก้) — รอ Ken อ่าน
+  - [x] ประกาศไลเซนส์ Rust ของ Velopack 1.2.161 (2026-12-14): `licenses/velopack-rust/` 222 crates + ไลบรารีมาตรฐานของ Rust; ชื่อ crate ที่ฝังใน Update.exe/Setup.exe ของ vpk 1.2.161 อยู่ในรายชื่อครบ; หน้า About โหลดข้อความที่ยาวขึ้นได้ไม่ช้าลง
+    - วิธีทำใหม่เมื่ออัปเดต Velopack: `cargo tree --locked --workspace --exclude velopack_python --features windows --target x86_64-win7-windows-msvc -e normal` (และ i686) จากซอร์สของ tag เดียวกัน เอาเฉพาะใต้ `velopack_bins` แล้วรวมไฟล์ไลเซนส์จากซอร์สของแต่ละ crate
+  - N-018 (PDF/A กับช่องกรอกที่สร้างใน YRK PDF) ไม่แก้ใน 1.2.8 เพราะโค้ดล็อกและส่ง Store แล้ว
 
 ## ข้อควรระวัง (ยกมาจาก 1.2.7)
 - PdfSharp คงที่ 6.2.4 (6.5 เป็น AGPL); แพ็กเกจใหม่ต้องผ่าน `check-licenses.ps1`
