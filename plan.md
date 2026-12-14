@@ -204,7 +204,11 @@
 - [ ] ขั้น 11 Store private audience
   - [x] สร้างแพ็กเกจ 2026-12-13: `msix-store/YrkPdf-Store.msixupload` 1.2.8.0 x64; build ที่ `777700c` (ต่างจาก `21800a9` แค่ `plan.md`) พร้อมคู่มือ PDF ที่ Ken อนุมัติ; msix SHA-256 `22d5e3bb7c6db95e5b2565a6606a1f5d05047295170d7da81744421e298d44c9`; ไม่มีไฟล์ Velopack หรือที่อยู่ feed
   - [x] WACK 2026-12-13 (บัญชี KEN TEST, ไฟล์ที่จะส่งจริง): OVERALL PASS 23 จาก 24 ข้อ; ข้อเดียวที่ FAIL คือ Blocked executables (ไม่บังคับ เหมือนรอบ 2026-11-11); ปิด S-02
-  - [ ] Ken กรอก Partner Center แล้วส่ง private audience
+  - [x] กรอก Partner Center ครบ 6 หัวข้อและส่งตรวจ 2026-12-14 (Ken ยืนยันให้กด Submit; submission 1, สถานะ In certification): private audience กลุ่ม `YRK testers` (บัญชีของ Ken คนเดียว), ฟรี, ทุกประเทศ, Windows Desktop เท่านั้น; ผ่านแล้วเผยแพร่ให้กลุ่มทันที ที่ `https://apps.microsoft.com/detail/restricted/9NSVPM7NG1QW`
+    - หน้า Properties ถามเรื่องการซื้อ: เลือก "มีการซื้อแต่ไม่ใช้ระบบของ Microsoft" (การสนับสนุนผ่านเว็บ); ข้อมูลส่วนบุคคล: Yes; สำรองข้อมูลแอปไป OneDrive: ปิด
+    - เรตอายุ: 3+ / ทุกวัย (Ken ยอมรับเงื่อนไข IARC เอง); ข้อความที่กรอกเพิ่มจากร่างอยู่ใน `docs/store/listing.md`
+  - [ ] Microsoft ตรวจผ่าน (ปกติไม่กี่ชั่วโมง นานสุด 3 วันทำการ)
+  - [ ] ติดตั้งจาก Store: เครื่องที่มีรุ่น GitHub (ข้อมูลเดิมครบ ไม่มี Velopack ปุ่มสนับสนุนเปิดเว็บ) และ VM สะอาด
 - [ ] ขั้น 12 ปล่อย 1.2.8
 
 ## ข้อควรระวัง (ยกมาจาก 1.2.7)

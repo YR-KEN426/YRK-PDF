@@ -190,6 +190,28 @@ Privacy: no account, analytics, ads or tracking. Privacy policy: https://pdf.yrk
 Support: support@yrklab.com
 ```
 
+## ข้อความที่กรอกเพิ่มใน Partner Center (2026-12-14)
+
+ฉบับภาษาไทยของ Copyright และ Additional license terms ใส่ความหมายเดียวกัน; Short title ทั้งสองภาษาคือ `YRK PDF`
+
+**เหตุผลที่ใช้ runFullTrust (≤ 500 ตัวอักษร)**
+
+```
+YRK PDF is a WPF (.NET, x64) desktop app packaged as MSIX, so it must run as a full-trust process. It uses the bundled native PDFium and Tesseract OCR libraries, opens and saves files the user chooses, and uses Windows scanner, printer and certificate/smart card APIs. It runs as a normal user, installs no drivers or services, has no self-updater and runs no downloaded code. It downloads only OCR data files after the user confirms. Documents are never uploaded.
+```
+
+**Copyright**
+
+```
+Copyright 2026 Yannakorn Rujikornsupavit. The YRK, YRK LAB and YRK PDF names and the YRK PDF icon are not covered by the open-source license.
+```
+
+**Additional license terms**
+
+```
+YRK PDF is open-source software licensed under the Apache License, Version 2.0. The full license text and third-party notices are in the app under Help > About YRK PDF.
+```
+
 ## เตรียมคำตอบถ้าผู้ตรวจถาม
 
 - **10.8.3 (ข้อมูลการเงิน, บัญชีบุคคล):** ฟังก์ชันหลักคืออ่าน/แก้ PDF ใช้ได้ครบโดยไม่ต้องใส่เลขผู้เสียภาษีหรือใช้กุญแจส่วนตัว; e-Tax และลายเซ็นดิจิทัลเป็นฟีเจอร์เสริมที่ผู้ใช้เลือกเอง ทำงานในเครื่อง ไม่มีการเก็บหรือส่งข้อมูลออก; ถ้ายังไม่ผ่าน ทางเลือกคือ (1) ปิด e-Tax ในรุ่น Store หรือ (2) เปลี่ยนเป็นบัญชีบริษัท — ต้องให้ Ken ตัดสินใจ
