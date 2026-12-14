@@ -1,8 +1,8 @@
-# หน้า Microsoft Store ของ YRK PDF (ร่าง 1.2.8)
+# หน้า Microsoft Store ของ YRK PDF (ร่าง 2.0.0)
 
 ร่างข้อความสำหรับกรอกใน Partner Center ตรวจกับกฎ Store Policies 7.20 แล้ว (ดู `docs/microsoft-store-research.md` หัวข้อ "ตรวจซ้ำ 2026-12-01")
 กฎที่ใช้กับข้อความทั้งหมด: คำอธิบายห้ามมี URL, HTML หรือโค้ด; ห้ามใส่ลิงก์บริจาคในคำอธิบาย; ประกาศภาษาไหนต้องแปลครบภาษานั้น
-ก่อนส่งจริงให้ตรวจข้อความอีกรอบเทียบกับฟังก์ชันหลังโค้ดนิ่ง (ขั้น 14) และภาพชุดใหม่ (ขั้น 15)
+ก่อนส่งจริงให้ตรวจข้อความอีกรอบเทียบกับฟังก์ชันหลังโค้ดนิ่งและตรวจภาพหน้าจอตาม `plan.md` ของ 2.0.0 ขั้น 4–6
 
 ## ข้อมูลพื้นฐาน
 
@@ -16,7 +16,7 @@
 | ตลาด | ทุกประเทศ (ค่าเริ่มต้น) |
 | Website | https://pdf.yrklab.com/ (อังกฤษ: https://pdf.yrklab.com/en/) |
 | Support contact | support@yrklab.com |
-| Privacy policy URL | https://pdf.yrklab.com/#privacy (อังกฤษ: https://pdf.yrklab.com/en/#privacy) — ต้องเปิดได้โดยไม่ล็อกอิน และเป็นฉบับที่รวมรุ่น Store แล้ว (ขั้น 2) |
+| Privacy policy URL | https://pdf.yrklab.com/#privacy (อังกฤษ: https://pdf.yrklab.com/en/#privacy) — ต้องเปิดได้โดยไม่ล็อกอิน และเป็นฉบับที่รวมรุ่น Store แล้ว |
 | ระบบ | Windows 10/11 x64 |
 | Short title | YRK PDF |
 
@@ -56,7 +56,7 @@ YRK PDF เป็นโปรแกรมอ่านและแก้ไข PD
 ### ฟีเจอร์เด่น (≤ 20 ข้อ, ข้อละ ≤ 200 ตัวอักษร)
 
 1. พิมพ์และแก้ข้อความไทยใน PDF ได้ถูกต้อง สระและวรรณยุกต์ไม่ลอย
-2. แปลง PDF เป็น Word, Excel, PowerPoint และรูปภาพ พร้อมซ่อมข้อความไทย
+2. แปลง PDF เป็น Word, Excel, PowerPoint และรูปภาพ ซ่อมข้อความไทยเมื่อแปลงเป็น Word หรือ Excel
 3. OCR อ่านข้อความไทยและอังกฤษจากเอกสารสแกน
 4. ลายเซ็นมือคมชัดและลายเซ็นดิจิทัล PAdES ด้วยใบรับรอง สมาร์ตการ์ด หรือ USB token
 5. ใบกำกับภาษีอิเล็กทรอนิกส์ (e-Tax) เป็น PDF/A-3 พร้อม XML ตามมาตรฐาน
@@ -78,6 +78,10 @@ YRK PDF เป็นโปรแกรมอ่านและแก้ไข PD
 ### คำค้น (≤ 7)
 
 PDF ไทย · แก้ไข PDF · เซ็น PDF · OCR ภาษาไทย · e-Tax Invoice · PDF เป็น Word · DWG
+
+### What's new / มีอะไรใหม่ (≤ 1,500 ตัวอักษร ห้ามมี URL)
+
+รุ่นแรกที่เปิดให้ดาวน์โหลดสาธารณะบน Microsoft Store ฟังก์ชันเหมือนรุ่น 1.2.8 ที่แจกทางเว็บไซต์ ไม่มีฟีเจอร์ใหม่ ปรับข้อความนโยบายความเป็นส่วนตัว และรุ่นนี้อัปเดตผ่าน Microsoft Store
 
 ## English
 
@@ -115,7 +119,7 @@ The app is free and provided "as is", without warranty of any kind, under the Ap
 ### Product features (≤ 20, ≤ 200 characters each)
 
 1. Type and edit Thai text in PDFs with correctly placed vowels and tone marks
-2. Convert PDF to Word, Excel, PowerPoint and images, with Thai text repair
+2. Convert PDF to Word, Excel, PowerPoint and images. Thai text repair is available for Word and Excel
 3. OCR for Thai and English scanned documents
 4. Sharp handwritten signatures and PAdES digital signatures with certificates, smart cards or USB tokens
 5. Thai e-Tax Invoices as PDF/A-3 with the standard XML inside
@@ -138,7 +142,11 @@ The app is free and provided "as is", without warranty of any kind, under the Ap
 
 PDF editor · Thai PDF · sign PDF · Thai OCR · e-Tax Invoice · PDF to Word · DWG viewer
 
-## ภาพหน้าจอที่ต้องถ่าย (ขั้น 15)
+### What's new / มีอะไรใหม่ (≤ 1,500 ตัวอักษร ห้ามมี URL)
+
+This is the first public release on the Microsoft Store. It has the same functions as version 1.2.8 distributed through our website, with no new features. We updated the privacy policy wording. This version receives updates through the Microsoft Store.
+
+## ภาพหน้าจอที่ต้องถ่าย (ตาม plan.md ของ 2.0.0 ขั้น 4–6)
 
 PNG, 1920×1080 (ไม่ต่ำกว่า 1366×768), ภาษาละ 6–8 ภาพ, ไม่มีโลโก้หรือข้อความโฆษณาบนภาพ, ของสำคัญอยู่ 2/3 บน, ข้อมูลสมมติเท่านั้น, คำบรรยาย ≤ 200 ตัวอักษร
 
@@ -174,10 +182,12 @@ Full trust: the app uses PDFium, Tesseract OCR and Windows scanner, printer and 
 
 Updates: this package has no self-updater. Updates come only from the Microsoft Store.
 
+This is the first public submission. An earlier package, 1.2.8.0, was published to a private audience only. This package (2.0.0.0) has the same functions plus fixes for search and redaction (B-082 to B-086) that 1.2.8.0 does not contain. Please certify this package; there are no new features.
+
 How to test without an account or personal data:
 1. Start the app and open any PDF with File > Open.
 2. Add text, draw a signature, rotate or delete pages, then save. Reopen the file to see the changes.
-3. File > Export > Word converts the PDF to .docx on this computer.
+3. Tools > Export > Word converts the PDF to .docx on this computer.
 
 Optional features, not needed for the main functions:
 - Thai e-Tax Invoice: the user may type a tax ID to create an invoice PDF on their own computer. Nothing is sent anywhere.

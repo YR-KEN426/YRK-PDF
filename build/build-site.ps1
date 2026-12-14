@@ -38,20 +38,6 @@ Copy-Item (Join-Path $root "src\Yrk.PdfStudio.App\Assets\Guide\YRK-PDF-Guide-*.p
 
 foreach ($page in @("index.html", "en\index.html")) {
     $html = [IO.File]::ReadAllText((Join-Path $source $page), [Text.Encoding]::UTF8)
-    # The website's privacy policy can be newer than the one frozen into the released program (export-privacy.ps1
-    # keeps that one equal to site-src). When site-src\privacy-web has the page's section, the website uses it.
-    # Delete privacy-web once site-src has the same text again.
-    $webPolicy = Join-Path $source "privacy-web\$page"
-    if (Test-Path $webPolicy) {
-        $sectionPattern = '(?s)<section\b[^>]*\bid="privacy"[^>]*>.*?</section>'
-        $policy = [IO.File]::ReadAllText($webPolicy, [Text.Encoding]::UTF8).Trim()
-        if ([regex]::Matches($html, $sectionPattern).Count -ne 1 -or [regex]::Match($policy, $sectionPattern).Value -cne $policy) {
-            throw "Expected exactly one privacy section in $page and in $webPolicy."
-        }
-        $html = [regex]::Replace($html, $sectionPattern, { param($m) $policy })
-        if (-not $html.Contains($policy)) { throw "The website privacy policy was not applied to $page." }
-        "Used the website privacy policy from $webPolicy"
-    }
     $html = [regex]::Replace($html, "\{\{include:([^}]+)\}\}", {
         param($m)
         [IO.File]::ReadAllText((Join-Path $source $m.Groups[1].Value), [Text.Encoding]::UTF8)

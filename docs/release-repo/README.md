@@ -24,6 +24,8 @@ newest file under [Releases](https://github.com/YR-KEN426/yrk-easy-pdf-release/r
 
 Windows 10 หรือ 11 แบบ 64 บิต / Windows 10 or 11, 64-bit.
 
+<!-- Add a "Microsoft Store" download line in plan step 8 once the real Store link is available. Do not guess the URL. -->
+
 ## What this repository is
 
 This repository holds the **releases** (installer, portable zip and the signed update feed that

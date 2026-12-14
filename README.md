@@ -9,6 +9,8 @@ with no ads, no account and no tracking. The interface is in Thai and English. (
 (installer or portable zip, Windows 10/11 x64). The current version is in
 [Directory.Build.props](Directory.Build.props); release notes are in [docs/release-notes](docs/release-notes).
 
+<!-- Add a "Microsoft Store" download line in plan step 8 once the real Store link is available. Do not guess the URL. -->
+
 | | |
 |---|---|
 | ![Main window with a Thai quotation](docs/release-repo/site-src/img/en/main.jpg) | ![Drawing a signature](docs/release-repo/site-src/img/en/sign-draw.jpg) |

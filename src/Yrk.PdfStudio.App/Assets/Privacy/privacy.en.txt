@@ -1,6 +1,6 @@
 # YRK PDF Privacy Policy
 
-Last updated: 4 December 2026
+Last updated: 13 December 2026
 
 YRK PDF is a free Windows program that runs on your computer. We wrote this policy to be clear about what the program does with your data.
 
@@ -57,7 +57,8 @@ Temporary files: While running, the program may store temporary copies in the Wi
 
 Deleting data: Open the data folder from Settings → Privacy and safety → "Open data folder", then delete any files you do not want.
 
-- When you uninstall the version downloaded from the YRK PDF website, the uninstaller asks whether to delete the app's data. It keeps the data by default.
+- Version downloaded from this website: up to version 1.2.7, uninstalling does not delete this folder. From version 1.2.8, the uninstaller asks first and keeps the data by default. To delete everything, delete %LOCALAPPDATA%\YRK\EasyPdf yourself.
+- Microsoft Store version: uninstalling may delete the program's data. Back up your data first.
 
 ## This website
 

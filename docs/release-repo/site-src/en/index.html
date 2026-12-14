@@ -311,7 +311,7 @@
 
 <section class="wrap section prose" id="privacy">
   <h2>YRK PDF Privacy Policy</h2>
-  <p>Last updated: 4 December 2026</p>
+  <p>Last updated: 13 December 2026</p>
   <p>YRK PDF is a free Windows program that runs on your computer. We wrote this policy to be clear about what the program does with your data.</p>
   <h3>At a glance</h3>
   <ul>
@@ -381,7 +381,8 @@
   </ul>
   <p><strong>Deleting data:</strong> Open the data folder from Settings → Privacy and safety → &quot;Open data folder&quot;, then delete any files you do not want.</p>
   <ul>
-  <li>When you uninstall the version downloaded from the YRK PDF website, the uninstaller asks whether to delete the app's data. It keeps the data by default.</li>
+  <li>Version downloaded from this website: up to version 1.2.7, uninstalling does not delete this folder. From version 1.2.8, the uninstaller asks first and keeps the data by default. To delete everything, delete <code>%LOCALAPPDATA%\YRK\EasyPdf</code> yourself.</li>
+  <li>Microsoft Store version: uninstalling may delete the program's data. Back up your data first.</li>
   </ul>
   <h3>This website</h3>
   <ul>
@@ -408,6 +409,9 @@
       <h2>Ready to try it?</h2>
       <p>No sign-up. Open a file and start.</p>
       <a class="btn" href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Setup.exe">Download free</a>
+      <!-- Microsoft Store button: enable in plan step 8 once the real Store link is available. Do not guess the URL.
+           <a class="btn" href="TODO_STORE_URL">Microsoft Store</a>
+      -->
       <p class="final-meta">Windows 10 / 11 · {{release:size}} MB · <a href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Portable.zip">No-install version (zip) for USB drives or restricted PCs</a> · <a href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases">All versions</a></p>
     </div>
     <div class="final-photo"><img src="{{img:people-office.jpg}}" alt="Two colleagues looking at YRK PDF together in an office"></div>
