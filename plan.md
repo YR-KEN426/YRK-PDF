@@ -214,7 +214,11 @@
   - [x] release notes 1.2.8 ร่าง th/en (2026-12-14; Codex ร่าง, Claude ตรวจกับ findings และแก้) — Ken อ่านแล้ว ใช้ได้ (2026-12-14)
   - [x] ประกาศไลเซนส์ Rust ของ Velopack 1.2.161 (2026-12-14): `licenses/velopack-rust/` 222 crates + ไลบรารีมาตรฐานของ Rust; ชื่อ crate ที่ฝังใน Update.exe/Setup.exe ของ vpk 1.2.161 อยู่ในรายชื่อครบ; หน้า About โหลดข้อความที่ยาวขึ้นได้ไม่ช้าลง
     - วิธีทำใหม่เมื่ออัปเดต Velopack: `cargo tree --locked --workspace --exclude velopack_python --features windows --target x86_64-win7-windows-msvc -e normal` (และ i686) จากซอร์สของ tag เดียวกัน เอาเฉพาะใต้ `velopack_bins` แล้วรวมไฟล์ไลเซนส์จากซอร์สของแต่ละ crate
-  - [ ] Codex ตรวจช่วงท้าย 2026-12-14: พบ 8 ข้อ (B-082..B-086, N-021, N-022); B-082 และ B-083 ถดถอยจาก 1.2.7 ยืนยันด้วยเทสต์จำลอง — รอ Ken ตัดสินใจเปิดโค้ดล็อกเพื่อแก้ก่อนปล่อยทาง GitHub
+  - [x] Codex ตรวจช่วงท้าย 2026-12-14: พบ 8 ข้อ (B-082..B-086, N-021, N-022); B-082 และ B-083 ถดถอยจาก 1.2.7 ยืนยันด้วยเทสต์จำลอง
+  - [ ] **12a แก้ B-082..B-086** (Ken ตกลงเปิดโค้ดล็อก 2026-12-14; `gpt-6.2-sol` · high, Claude ตรวจ diff ทุกบรรทัด)
+    - ไฟล์: `PdfiumDocument.cs`, `.ActualText.cs`, `.ThaiText.cs`, `.PositionText.cs` (ถ้าจำเป็น), `MainViewModel.Pages.cs`, `.Forms.cs`, `.Redaction.cs` + เทสต์
+    - ผ่านเมื่อ: เทสต์ใหม่ล้มก่อนแก้และผ่านหลังแก้, เทสต์เต็ม 3 รอบติด, analyzers 0, ล็อกโค้ดใหม่
+    - แพ็กเกจที่ส่ง Store ไม่ถอน (private audience เท่านั้น); 2.0.0 รวมการแก้นี้
   - N-018 (PDF/A กับช่องกรอกที่สร้างใน YRK PDF) ไม่แก้ใน 1.2.8 เพราะโค้ดล็อกและส่ง Store แล้ว
 
 ## ข้อควรระวัง (ยกมาจาก 1.2.7)
