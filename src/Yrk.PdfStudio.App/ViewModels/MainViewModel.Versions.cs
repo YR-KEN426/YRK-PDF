@@ -31,7 +31,7 @@ public sealed partial class MainViewModel
     /// <param name="failed">The catalogue entry for this editing operation.</param>
     /// <param name="needed">Whether there is anything to apply, asked after the open editors were finished.</param>
     private async Task ApplyNowAsync(string busy, string done, ErrorInfo failed, Func<bool> needed,
-        Func<IPdfDocument, Task>? changeSavedItem = null)
+        Func<IPdfDocument, Task>? changeSavedItem = null, bool preserveRedactionMarks = false)
     {
         if (_document is not { } document || IsBusy)
         {
@@ -95,6 +95,14 @@ public sealed partial class MainViewModel
                 return;
             }
 
+            // Publish a field version only after the same tab has successfully opened its working copy.
+            if (preserveRedactionMarks && !await OpenVersionAsync(document.FilePath, copy, restore, after?.Bytes, fieldsSource: document))
+            {
+                DeleteVersionFile(before);
+                DeleteVersionFile(after);
+                return;
+            }
+
             if (_versions.Count == 0)
             {
                 _versions.Add((before ?? new DocumentVersion(null, null)) with { PageState = pageState });
@@ -109,7 +117,7 @@ public sealed partial class MainViewModel
 
             if (after is not null) after = after with { TextFrames = textFrames, PageState = pageState };
             _versions.Add(after);
-            if (await OpenVersionAsync(document.FilePath, copy, restore, after?.Bytes))
+            if (preserveRedactionMarks || await OpenVersionAsync(document.FilePath, copy, restore, after?.Bytes))
             {
                 _textEditFrames = textFrames;
                 _version = _versions.Count - 1;
@@ -172,12 +180,12 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>Opens a working copy (or the file itself, for null) without forgetting the versions.</summary>
-    private async Task<bool> OpenVersionAsync(string path, string? copy, ViewState restore, byte[]? bytes = null)
+    private async Task<bool> OpenVersionAsync(string path, string? copy, ViewState restore, byte[]? bytes = null, IPdfDocument? fieldsSource = null)
     {
         _keepVersions = true;
         try
         {
-            if (!await OpenDocumentAsync(path, _password, restore, keepEdits: false, copyPath: copy, copyBytes: bytes))
+            if (!await ReplaceDocumentAsync(path, _password, restore, keepEdits: false, copy, bytes, reportError: true, fieldsSource))
             {
                 if (copy is not null)
                 {

@@ -21,7 +21,7 @@ internal sealed class AppTestHarness : IAsyncDisposable
     public bool PartialFileExistedAtFailure { get; private set; }
 
     public AppTestHarness(bool failWriteMidway = false, Func<IPdfDocument, IPdfDocument>? wrapOpenedDocument = null, bool failReopen = false,
-        ISignatureStore? signatureStore = null)
+        ISignatureStore? signatureStore = null, bool failWorkingCopyOpen = false)
     {
         _recentFiles = RecentFiles.UseStorage(PathFor("recent.json"));
         _homeTools = HomeRecentTools.UseStorage(PathFor("settings.json"));
@@ -29,10 +29,11 @@ internal sealed class AppTestHarness : IAsyncDisposable
         ((SignatureSecurityTests.TestProxy)(object)store).Handle = (method, _) => method.Name == "LoadAll"
             ? Array.Empty<SavedSignature>() : throw new InvalidOperationException(method.Name);
         var opens = 0;
-        var modelEngine = failWriteMidway || wrapOpenedDocument is not null || failReopen
+        var modelEngine = failWriteMidway || wrapOpenedDocument is not null || failReopen || failWorkingCopyOpen
             ? Forward<IPdfEngine>((method, args) =>
             {
-                if (failReopen && method.Name == nameof(IPdfEngine.OpenAsync) && ++opens > 1)
+                if (failReopen && method.Name == nameof(IPdfEngine.OpenAsync) && ++opens > 1
+                    || failWorkingCopyOpen && method.Name == nameof(IPdfEngine.OpenCopyAsync))
                     return Task.FromException<IPdfDocument>(new IOException("Simulated reopen failure."));
                 var result = ForwardCall(Engine, method, args);
                 return result is Task<IPdfDocument> opening && (failWriteMidway || wrapOpenedDocument is not null)

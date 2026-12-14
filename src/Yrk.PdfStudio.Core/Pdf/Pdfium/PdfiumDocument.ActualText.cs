@@ -145,7 +145,8 @@ internal sealed partial class PdfiumDocument
 
             if (!clusters.TryGetValue(mark, out var cluster))
             {
-                if (PdfiumNative.FPDFPageObjMark_GetParamStringValue(mark, ActualTextKey, null, 0, out _) == 0)
+                if (PdfiumNative.FPDFPageObjMark_GetParamStringValue(mark, ActualTextKey, null, 0, out var bytes) == 0
+                    || bytes <= sizeof(char)) // UTF-16LE byte count includes the terminating NUL.
                 {
                     continue;
                 }

@@ -207,29 +207,34 @@ internal sealed partial class PdfiumDocument
         return text.ToString();
     }
 
-    /// <summary>Finds <paramref name="query"/> in the lines read by position (a match stays within a line).</summary>
+    /// <summary>Finds <paramref name="query"/> in the lines read by position, with a box per matched line.</summary>
     private List<PdfTextMatch> FindByPosition(int pageIndex, List<PlacedLine> lines, string query, PdfSearchOptions options)
     {
-        var comparison = options.HasFlag(PdfSearchOptions.MatchCase) ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+        var text = string.Join('\n', lines.Select(line => line.Text));
         var size = PageSizes[pageIndex];
         var matches = new List<PdfTextMatch>();
-        var offset = 0;
-        foreach (var line in lines)
+        var lineIndex = 0;
+        var lineStart = 0;
+        foreach (var (start, end) in FindRanges(text, query, options))
         {
-            var text = line.Text;
-            for (var at = query.Length == 0 ? -1 : text.IndexOf(query, comparison); at >= 0; at = text.IndexOf(query, at + query.Length, comparison))
+            var rects = new List<NormalizedRect>();
+            while (lineIndex < lines.Count && lineStart < end)
             {
-                var end = at + query.Length;
-                if (options.HasFlag(PdfSearchOptions.WholeWord)
-                    && ((at > 0 && char.IsLetterOrDigit(text[at - 1])) || (end < text.Length && char.IsLetterOrDigit(text[end]))))
+                var line = lines[lineIndex];
+                var lineEnd = lineStart + line.Chars.Count;
+                var first = Math.Max(start, lineStart);
+                var last = Math.Min(end, lineEnd);
+                if (first < last)
                 {
-                    continue;
+                    rects.Add(Box(size, line, line.Chars.GetRange(first - lineStart, last - first)));
                 }
 
-                matches.Add(new PdfTextMatch(pageIndex, offset + at, query.Length, [Box(size, line, line.Chars.GetRange(at, query.Length))]));
+                if (end <= lineEnd) break;
+                lineIndex++;
+                lineStart = lineEnd + 1;
             }
 
-            offset += text.Length + 1;
+            if (rects.Count > 0) matches.Add(new PdfTextMatch(pageIndex, start, end - start, rects));
         }
 
         return matches;

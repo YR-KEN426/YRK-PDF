@@ -348,13 +348,18 @@ public sealed partial class MainViewModel
             return;
         }
 
+        bool IsInput(string path) => files.Any(file => RecentFiles.SameFile(file, path));
+        if (HasRedactionMarks && _document is { } document && IsInput(document.FilePath) && !ConfirmUnappliedRedactions())
+        {
+            return;
+        }
+
         var suggested = Path.GetFileNameWithoutExtension(files[0]) + Loc.T(" (combined)") + ".pdf";
         if (_dialogs.PickSavePdfFile(suggested, Path.GetDirectoryName(files[0]), "Save combined PDF") is not { } output)
         {
             return;
         }
 
-        bool IsInput(string path) => files.Any(file => RecentFiles.SameFile(file, path));
         if (IsInput(output))
         {
             _dialogs.ShowError(ErrorCatalog.PageCombineName);

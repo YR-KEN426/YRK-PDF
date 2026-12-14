@@ -1045,7 +1045,8 @@ public sealed partial class MainViewModel
 
     /// <summary>Makes the new form fields real now, so they can be filled before saving (see <see cref="ApplyNowAsync"/>).</summary>
     private Task ApplyNewFieldsAsync() =>
-        ApplyNowAsync("Adding the fields…", "Fields ready to fill", ErrorCatalog.EditFields, () => _newFields.Count > 0);
+        ApplyNowAsync("Adding the fields…", "Fields ready to fill", ErrorCatalog.EditFields, () => _newFields.Count > 0,
+            preserveRedactionMarks: true);
 
     private ViewState CaptureViewState()
     {

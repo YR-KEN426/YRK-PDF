@@ -378,20 +378,12 @@ internal sealed partial class PdfiumDocument : IPdfDocument
         IntPtr page, int pageIndex, IntPtr textPage, List<ReadChar> repaired, string query, PdfSearchOptions options, ActualTextPage? actual)
     {
         var text = string.Concat(repaired.Select(e => e.C));
-        var comparison = options.HasFlag(PdfSearchOptions.MatchCase) ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
         var (width, height) = GetDeviceSize(pageIndex);
         var matches = new List<PdfTextMatch>();
-        for (var at = query.Length == 0 ? -1 : text.IndexOf(query, comparison); at >= 0; at = text.IndexOf(query, at + query.Length, comparison))
+        int[]? repairedIndices = null;
+        foreach (var (at, end) in FindRanges(text, query, options))
         {
-            var end = at + query.Length;
-            if (options.HasFlag(PdfSearchOptions.WholeWord)
-                && ((at > 0 && char.IsLetterOrDigit(text[at - 1])) || (end < text.Length && char.IsLetterOrDigit(text[end]))))
-            {
-                continue;
-            }
-
-            // The match on the page: from its first to its last character (left-out ones in between lie inside;
-            // reordered marks may come from either end).
+            // Reordered marks may come from either end of the source range.
             var hit = CollectionsMarshal.AsSpan(repaired)[at..end];
             var start = hit[0].Source;
             var last = start;
@@ -402,13 +394,88 @@ internal sealed partial class PdfiumDocument : IPdfDocument
             }
 
             var length = last - start + 1;
-            var rects = actual is null || Array.FindIndex(actual.Sources, start, length, cluster => cluster is not null) < 0
-                ? TextRects(page, width, height, textPage, start, length)
-                : ActualTextRects(page, width, height, textPage, hit, actual);
+            List<NormalizedRect> rects;
+            if (actual is not null && Array.FindIndex(actual.Sources, start, length, cluster => cluster is not null) >= 0)
+            {
+                rects = ActualTextRects(page, width, height, textPage, hit, actual);
+            }
+            else if (length == hit.Length)
+            {
+                rects = TextRects(page, width, height, textPage, start, length);
+            }
+            else
+            {
+                if (repairedIndices is null)
+                {
+                    repairedIndices = new int[PdfiumNative.FPDFText_CountChars(textPage)];
+                    Array.Fill(repairedIndices, -1);
+                    for (var i = 0; i < repaired.Count; i++)
+                    {
+                        repairedIndices[repaired[i].Source] = i;
+                    }
+                }
+
+                // Keep left-out characters such as the circle of sara am, but skip unrelated
+                // characters between a reordered mark and the rest of the hit in source order.
+                rects = [];
+                var runStart = start;
+                for (var i = start; i <= last; i++)
+                {
+                    var index = repairedIndices[i];
+                    if (index >= 0 && (index < at || index >= end))
+                    {
+                        if (i > runStart) rects.AddRange(TextRects(page, width, height, textPage, runStart, i - runStart));
+                        runStart = i + 1;
+                    }
+                }
+                if (runStart <= last) rects.AddRange(TextRects(page, width, height, textPage, runStart, last - runStart + 1));
+            }
             matches.Add(new PdfTextMatch(pageIndex, start, length, rects));
         }
 
         return matches;
+    }
+
+    /// <summary>Finds literal matches with PDFium's search whitespace, returning offsets into the original text.</summary>
+    private static IEnumerable<(int Start, int End)> FindRanges(string text, string query, PdfSearchOptions options)
+    {
+        if (query.Length == 0) yield break;
+
+        var offsets = new int[text.Length + 1];
+        var searchable = CollapseSearchWhitespace(text, offsets);
+        var term = CollapseSearchWhitespace(query);
+        var comparison = options.HasFlag(PdfSearchOptions.MatchCase) ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+        var wholeWord = options.HasFlag(PdfSearchOptions.WholeWord);
+        for (var at = searchable.IndexOf(term, comparison); at >= 0; at = searchable.IndexOf(term, at + term.Length, comparison))
+        {
+            var start = offsets[at];
+            var end = offsets[at + term.Length];
+            if (!wholeWord || ((start == 0 || !char.IsLetterOrDigit(text[start - 1]))
+                && (end == text.Length || !char.IsLetterOrDigit(text[end]))))
+            {
+                yield return (start, end);
+            }
+        }
+    }
+
+    private static string CollapseSearchWhitespace(string text, Span<int> offsets = default)
+    {
+        static bool IsSearchSpace(char c) => c is ' ' or '\r' or '\n' or '\t' or '\u00A0';
+
+        var result = new StringBuilder(text.Length);
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (!offsets.IsEmpty) offsets[result.Length] = i;
+            var c = text[i];
+            if (IsSearchSpace(c))
+            {
+                c = ' ';
+                while (i + 1 < text.Length && IsSearchSpace(text[i + 1])) i++;
+            }
+            result.Append(c);
+        }
+        if (!offsets.IsEmpty) offsets[result.Length] = text.Length;
+        return result.ToString();
     }
 
     private static List<NormalizedRect> TextRects(IntPtr page, int width, int height, IntPtr text, int start, int count)

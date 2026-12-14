@@ -215,7 +215,7 @@
   - [x] ประกาศไลเซนส์ Rust ของ Velopack 1.2.161 (2026-12-14): `licenses/velopack-rust/` 222 crates + ไลบรารีมาตรฐานของ Rust; ชื่อ crate ที่ฝังใน Update.exe/Setup.exe ของ vpk 1.2.161 อยู่ในรายชื่อครบ; หน้า About โหลดข้อความที่ยาวขึ้นได้ไม่ช้าลง
     - วิธีทำใหม่เมื่ออัปเดต Velopack: `cargo tree --locked --workspace --exclude velopack_python --features windows --target x86_64-win7-windows-msvc -e normal` (และ i686) จากซอร์สของ tag เดียวกัน เอาเฉพาะใต้ `velopack_bins` แล้วรวมไฟล์ไลเซนส์จากซอร์สของแต่ละ crate
   - [x] Codex ตรวจช่วงท้าย 2026-12-14: พบ 8 ข้อ (B-082..B-086, N-021, N-022); B-082 และ B-083 ถดถอยจาก 1.2.7 ยืนยันด้วยเทสต์จำลอง
-  - [ ] **12a แก้ B-082..B-086** (Ken ตกลงเปิดโค้ดล็อก 2026-12-14; `gpt-6.2-sol` · high, Claude ตรวจ diff ทุกบรรทัด)
+  - [x] **12a แก้ B-082..B-086** (Ken ตกลงเปิดโค้ดล็อก 2026-12-14; `gpt-6.2-sol` · high, Claude ตรวจ diff ทุกบรรทัด) — เสร็จ 2026-12-14: เทสต์เต็ม 3 รอบ 4,338 ผ่าน 0 ล้ม (ข้าม 11), analyzers 0; โค้ดล็อกใหม่ที่ commit นี้; ข้อจำกัด: คำเตือนตอนรวมไฟล์ดูเฉพาะแท็บที่เปิดอยู่
     - ไฟล์: `PdfiumDocument.cs`, `.ActualText.cs`, `.ThaiText.cs`, `.PositionText.cs` (ถ้าจำเป็น), `MainViewModel.Pages.cs`, `.Forms.cs`, `.Redaction.cs` + เทสต์
     - ผ่านเมื่อ: เทสต์ใหม่ล้มก่อนแก้และผ่านหลังแก้, เทสต์เต็ม 3 รอบติด, analyzers 0, ล็อกโค้ดใหม่
     - แพ็กเกจที่ส่ง Store ไม่ถอน (private audience เท่านั้น); 2.0.0 รวมการแก้นี้

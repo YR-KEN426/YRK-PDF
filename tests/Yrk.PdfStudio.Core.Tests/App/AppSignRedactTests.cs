@@ -20,6 +20,35 @@ public sealed class AppSignRedactTests
     private const string RedactionQuestion = nameof(IDialogService.AskYesNoDefaultNo);
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Combine_warns_before_save_when_an_input_is_the_marked_file(bool includeMarkedFile)
+    {
+        await using var app = new AppTestHarness();
+        var source = app.PathFor("marked.pdf");
+        var other = app.PathFor("other.pdf");
+        File.WriteAllBytes(source, CreateSecretPdf());
+        File.WriteAllBytes(other, CreateSecretPdf());
+        var alias = Path.Combine(app.Folder, ".", "marked.pdf");
+        Assert.True(await app.OpenAsync(source));
+        var page = await MarkAreaAsync(app);
+        var mark = Assert.Single(page.RedactionMarks);
+        var output = app.PathFor("combined.pdf");
+        app.Dialogs.Answer(nameof(IDialogService.AskCombine), (object)new[] { other, includeMarkedFile ? alias : other });
+        app.Dialogs.Answer(RedactionQuestion, false);
+        app.Dialogs.Answer(nameof(IDialogService.PickSavePdfFile), includeMarkedFile ? output : (object?)null);
+        app.Dialogs.Calls.Clear();
+
+        await app.Model.CombineFilesCommand.ExecuteAsync(null);
+
+        Assert.Equal([nameof(IDialogService.AskCombine), includeMarkedFile ? RedactionQuestion : nameof(IDialogService.PickSavePdfFile)],
+            app.Dialogs.Calls.Select(call => call.Name));
+        Assert.False(File.Exists(output));
+        Assert.Same(page, Assert.Single(app.Model.Pages));
+        Assert.Same(mark, Assert.Single(page.RedactionMarks));
+    }
+
+    [Theory]
     [InlineData("clean save", false)]
     [InlineData("save", false)]
     [InlineData("save as", false)]

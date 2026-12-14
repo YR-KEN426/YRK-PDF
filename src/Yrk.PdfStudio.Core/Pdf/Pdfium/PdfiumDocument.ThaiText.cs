@@ -57,7 +57,7 @@ internal sealed partial class PdfiumDocument
                 continue;
             }
 
-            if (c is '\r' or '\n' && actual is null && hasThai && BreakInsideThaiWord(text, chars, count, i))
+            if (c is '\r' or '\n' && hasThai && BreakInsideThaiWord(text, chars, count, i, actual))
             {
                 // "ติ้\r\nง": PDFium can start a new line in the middle of a word on one line (after a raised mark).
                 changed = true;
@@ -225,7 +225,7 @@ internal sealed partial class PdfiumDocument
     private static bool IsThaiLetter(ushort c) => c is >= 0x0E01 and <= 0x0E2E;
 
     /// <summary>A line break PDFium added between two Thai characters that sit on one line, side by side.</summary>
-    private static bool BreakInsideThaiWord(IntPtr text, ushort[] chars, int count, int i)
+    private static bool BreakInsideThaiWord(IntPtr text, ushort[] chars, int count, int i, ActualTextPage? actual)
     {
         var before = i - 1;
         while (before >= 0 && chars[before] is '\r' or '\n')
@@ -240,6 +240,7 @@ internal sealed partial class PdfiumDocument
         }
 
         if (before < 0 || after >= count || chars[before] is < 0x0E01 or > 0x0E5B || !IsThaiLetter(chars[after])
+            || actual?.Sources[before] is not null || actual?.Sources[after] is not null
             || PdfiumNative.FPDFText_GetCharBox(text, before, out var l1, out var r1, out var b1, out var t1) == 0
             || PdfiumNative.FPDFText_GetCharBox(text, after, out var l2, out _, out var b2, out var t2) == 0)
         {

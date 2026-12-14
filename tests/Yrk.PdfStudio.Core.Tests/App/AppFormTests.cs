@@ -9,6 +9,159 @@ namespace Yrk.PdfStudio.Core.Tests;
 public sealed class AppFormTests
 {
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Confirming_new_field_keeps_mark_on_replacement_page_and_warns_before_output(bool print)
+    {
+        await using var app = new AppTestHarness();
+        await OpenAndMarkDraftAsync(app);
+        var oldPage = app.Model.Pages[1];
+        var bounds = Assert.Single(oldPage.RedactionMarks).Bounds;
+
+        await ConfirmDraftAsync(app);
+
+        Assert.False(app.Model.HasNewFields);
+        Assert.Single(await AppTextEditTests.Document(app).GetFormFieldsAsync(1));
+        var page = app.Model.Pages[1];
+        Assert.NotSame(oldPage, page);
+        Assert.Empty(oldPage.RedactionMarks);
+        Assert.Empty(app.Model.Pages[0].RedactionMarks);
+        var mark = Assert.Single(page.RedactionMarks);
+        Assert.Same(page, mark.Page);
+        Assert.Equal(bounds, mark.Bounds);
+        Assert.True(app.Model.HasRedactionMarks);
+
+        app.Dialogs.Calls.Clear();
+        app.Dialogs.Answer(nameof(IDialogService.AskYesNo), false);
+        app.Dialogs.Answer(nameof(IDialogService.AskYesNoDefaultNo), false);
+        if (print)
+        {
+            await app.Model.PrintCommand.ExecuteAsync(null);
+        }
+        else
+        {
+            app.Dialogs.Answer(nameof(IDialogService.AskExport), new ExportSettings(ExportFormat.Png, [1]));
+            await app.Model.ExportCommand.ExecuteAsync(null);
+        }
+        Assert.Single(app.Dialogs.Named(nameof(IDialogService.AskYesNoDefaultNo)));
+        Assert.Empty(app.Dialogs.Named(nameof(IDialogService.ShowError)));
+        Assert.Same(mark, Assert.Single(page.RedactionMarks));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Failing_to_confirm_new_field_preserves_the_original_mark_once(bool failWrite)
+    {
+        await using var app = new AppTestHarness(failWriteMidway: failWrite, failWorkingCopyOpen: !failWrite);
+        await OpenAndMarkDraftAsync(app);
+        var page = app.Model.Pages[1];
+        var mark = Assert.Single(page.RedactionMarks);
+
+        await ConfirmDraftAsync(app);
+
+        Assert.Single(app.Dialogs.Named(nameof(IDialogService.ShowError)));
+        Assert.True(app.Model.HasNewFields);
+        Assert.Same(page, app.Model.Pages[1]);
+        Assert.Same(mark, Assert.Single(page.RedactionMarks));
+    }
+
+    [Fact]
+    public async Task Switching_tabs_during_new_field_confirmation_keeps_marks_in_their_own_tab()
+    {
+        await using var app = new AppTestHarness();
+        await using var otherTab = new AppTestHarness();
+        await OpenAndMarkDraftAsync(app);
+        var bounds = Assert.Single(app.Model.Pages[1].RedactionMarks).Bounds;
+        app.Model.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.IsReopeningDocument) && app.Model.IsReopeningDocument)
+            {
+                app.Model.IsActiveTab = false;
+                otherTab.Model.IsActiveTab = true;
+            }
+        };
+        var other = otherTab.PathFor("other.pdf");
+        File.WriteAllBytes(other, ThaiTextSearchTests.BuildPdf(["BT /F 18 Tf 35 350 Td (Other document) Tj ET"]));
+        Assert.True(await otherTab.OpenAsync(other));
+
+        await ConfirmDraftAsync(app);
+
+        Assert.False(app.Model.IsActiveTab);
+        Assert.True(otherTab.Model.IsActiveTab);
+        Assert.False(otherTab.Model.HasRedactionMarks);
+        Assert.Single(await AppTextEditTests.Document(app).GetFormFieldsAsync(1));
+        Assert.Equal(bounds, Assert.Single(app.Model.Pages[1].RedactionMarks).Bounds);
+    }
+
+    [Fact]
+    public async Task Opening_another_file_while_the_form_source_is_released_keeps_the_new_file_unmarked()
+    {
+        var releasing = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var resume = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var pauseRelease = false;
+        await using var app = new AppTestHarness(wrapOpenedDocument: document =>
+        {
+            var proxy = DispatchProxy.Create<IPdfDocument, SignatureSecurityTests.TestProxy>();
+            ((SignatureSecurityTests.TestProxy)(object)proxy).Handle = (method, args) =>
+                method.Name == nameof(IAsyncDisposable.DisposeAsync) && pauseRelease
+                    ? new ValueTask(PauseReleaseAsync(document)) : method.Invoke(document, args);
+            return proxy;
+        });
+        await OpenAndMarkDraftAsync(app);
+        var other = app.PathFor("replacement.pdf");
+        File.WriteAllBytes(other, ThaiTextSearchTests.BuildPdf(["BT /F 18 Tf 35 350 Td (Replacement file) Tj ET"]));
+
+        pauseRelease = true;
+        var confirmation = ConfirmDraftAsync(app);
+        try
+        {
+            await releasing.Task.WaitAsync(TimeSpan.FromSeconds(15));
+            Assert.True(await app.OpenAsync(other));
+        }
+        finally
+        {
+            resume.TrySetResult();
+            await confirmation;
+        }
+
+        Assert.Equal(other, app.Model.DocumentPath);
+        Assert.False(app.Model.HasRedactionMarks);
+        Assert.Empty(Assert.Single(app.Model.Pages).RedactionMarks);
+
+        async Task PauseReleaseAsync(IPdfDocument document)
+        {
+            pauseRelease = false;
+            await document.DisposeAsync();
+            releasing.SetResult();
+            await resume.Task;
+        }
+    }
+
+    private static async Task OpenAndMarkDraftAsync(AppTestHarness app)
+    {
+        var file = app.PathFor("form-source.pdf");
+        File.WriteAllBytes(file, ThaiTextSearchTests.BuildPdf([
+            "BT /F 18 Tf 35 350 Td (First test page) Tj ET",
+            "BT /F 18 Tf 35 350 Td (Second test page) Tj ET"]));
+        Assert.True(await app.OpenAsync(file));
+        var page = app.Model.Pages[1];
+        app.Model.IsActiveTab = true;
+        app.Model.CurrentTool = AnnotationTool.Redact;
+        Assert.True(app.Model.BeginPageGesture(page, new(.2, .3)));
+        await app.Model.EndPageGesture(new(.4, .4));
+        app.Model.CurrentTool = AnnotationTool.FieldText;
+        app.Dialogs.Answer(nameof(IDialogService.AskFormField), new FormFieldAnswer("Example field", null, false));
+        typeof(MainViewModel).GetMethod("EndFieldGesture", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(app.Model, [page, new NormalizedPoint(.1, .5), new NormalizedPoint(.5, .55), false]);
+        Assert.True(app.Model.HasNewFields);
+    }
+
+    private static Task ConfirmDraftAsync(AppTestHarness app) =>
+        (Task)typeof(MainViewModel).GetMethod("ApplyNewFieldsAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(app.Model, null)!;
+
+    [Theory]
     [InlineData("Example form value")]
     [InlineData("ค่าฟอร์มภาษาไทย")]
     public async Task Fill_form_through_viewmodel_save_and_reopen_keeps_value(string value)

@@ -390,13 +390,19 @@ public sealed partial class MainViewModel : ObservableObject
     /// the unsaved overlays and field values are re-attached (used when reloading the same file).
     /// </summary>
     /// <param name="copyPath">A working copy of <paramref name="path"/> to read instead (see <see cref="ApplyNewFieldsAsync"/>).</param>
-    private async Task<bool> OpenDocumentAsync(string path, string? password, ViewState? restore, bool keepEdits, string? copyPath = null, byte[]? copyBytes = null, bool reportError = true)
+    private Task<bool> OpenDocumentAsync(string path, string? password, ViewState? restore, bool keepEdits, string? copyPath = null, byte[]? copyBytes = null, bool reportError = true) =>
+        ReplaceDocumentAsync(path, password, restore, keepEdits, copyPath, copyBytes, reportError);
+
+    private async Task<bool> ReplaceDocumentAsync(string path, string? password, ViewState? restore, bool keepEdits,
+        string? copyPath, byte[]? copyBytes, bool reportError, IPdfDocument? fieldsSource = null)
     {
+        if (fieldsSource is not null && !ReferenceEquals(_document, fieldsSource)) return false;
+
         var reopening = HasDocument || IsReopeningDocument;
         try
         {
             if (reopening) BeginDocumentReopen();
-            return await OpenDocumentCoreAsync(path, password, restore, keepEdits, copyPath, copyBytes, reportError);
+            return await OpenDocumentCoreAsync(path, password, restore, keepEdits, copyPath, copyBytes, reportError, fieldsSource);
         }
         finally
         {
@@ -404,7 +410,8 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    private async Task<bool> OpenDocumentCoreAsync(string path, string? password, ViewState? restore, bool keepEdits, string? copyPath, byte[]? copyBytes, bool reportError)
+    private async Task<bool> OpenDocumentCoreAsync(string path, string? password, ViewState? restore, bool keepEdits,
+        string? copyPath, byte[]? copyBytes, bool reportError, IPdfDocument? fieldsSource)
     {
         while (true)
         {
@@ -415,12 +422,27 @@ public sealed partial class MainViewModel : ObservableObject
                     ? _diskFingerprint : DiskFingerprint.Read(path);
                 var document = copyBytes is not null ? await _engine.OpenBytesAsync(copyBytes, path, password)
                     : copyPath is null ? await _engine.OpenAsync(path, password) : await _engine.OpenCopyAsync(path, copyPath, password);
+                if (fieldsSource is not null && !ReferenceEquals(_document, fieldsSource))
+                {
+                    await document.DisposeAsync();
+                    return false;
+                }
+
+                var oldPages = Pages;
+                var marks = fieldsSource is not null ? _redactionMarks.ToArray() : null;
                 if (copyPath == _workingCopy)
                 {
                     _workingCopy = null; // Read again by the new document: releasing the old one must not delete it.
                 }
 
                 await ReleaseDocumentAsync();
+                // The old document may have been released while another file was opened in this tab.
+                if (fieldsSource is not null && (_document is not null || !ReferenceEquals(Pages, oldPages)))
+                {
+                    await document.DisposeAsync();
+                    return false;
+                }
+
                 _workingCopy = copyPath;
                 if (!keepEdits)
                 {
@@ -440,6 +462,18 @@ public sealed partial class MainViewModel : ObservableObject
                 _diskFingerprint = fingerprint;
                 // An owner unlock reopens the same pages. Keep marks and their undo steps until the output is confirmed.
                 LoadDocument(document, restore, keepPages: keepEdits && HasRedactionMarks);
+                if (marks is not null && ReferenceEquals(_document, document))
+                {
+                    var newPages = Pages;
+                    foreach (var mark in marks)
+                    {
+                        if (mark.Page.Index < newPages.Count)
+                        {
+                            AttachMark(new RedactionMarkViewModel(newPages[mark.Page.Index], mark.Bounds));
+                        }
+                    }
+                }
+
                 if (copyBytes is not null)
                 {
                     _documentModified = true;
