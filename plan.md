@@ -210,7 +210,7 @@
   - [x] Microsoft ตรวจผ่าน 2026-12-14 (วันเดียวกับที่ส่ง); สถานะ In Microsoft Store เผยแพร่ให้ private audience แล้ว
   - [x] ติดตั้งจาก Store: เครื่องที่มีรุ่น GitHub (ข้อมูลเดิมครบ ไม่มี Velopack ปุ่มสนับสนุนเปิดเว็บ) และ VM สะอาด — ผ่านใน VM 2026-12-14 (1.2.8.0, SignatureKind Store): เครื่องสะอาดไม่มี VC++ เปิดได้ OCR ไทย+อังกฤษถูกครบ ไม่มีเมนู/ไฟล์อัปเดตของ Velopack ปุ่มสนับสนุนเปิด `pdf.yrklab.com/en/#support`; เครื่องที่มี 1.2.7: ภาษา ธีม ที่คั่น ตามมาครบ และ 1.2.7 ยังเปิดใช้ข้อมูลเดิมได้ (วาง 1.2.7 จาก nupkg จริง ไม่ได้รัน Setup; ข้อมูลภาษา OCR คัดลอกจากเครื่องหลัก ไม่ได้ทดสอบการดาวน์โหลดในรุ่น Store นี้)
     - VM เตรียมแล้ว 2026-12-14: snapshot `StoreReady` (Windows สะอาด ไม่มี YRK PDF ไม่มี VC++ Store เปิดได้)
-- [ ] ขั้น 12 ปล่อย 1.2.8
+- [x] ขั้น 12 ปล่อย 1.2.8
   - [x] release notes 1.2.8 ร่าง th/en (2026-12-14; Codex ร่าง, Claude ตรวจกับ findings และแก้) — Ken อ่านแล้ว ใช้ได้ (2026-12-14)
   - [x] ประกาศไลเซนส์ Rust ของ Velopack 1.2.161 (2026-12-14): `licenses/velopack-rust/` 222 crates + ไลบรารีมาตรฐานของ Rust; ชื่อ crate ที่ฝังใน Update.exe/Setup.exe ของ vpk 1.2.161 อยู่ในรายชื่อครบ; หน้า About โหลดข้อความที่ยาวขึ้นได้ไม่ช้าลง
     - วิธีทำใหม่เมื่ออัปเดต Velopack: `cargo tree --locked --workspace --exclude velopack_python --features windows --target x86_64-win7-windows-msvc -e normal` (และ i686) จากซอร์สของ tag เดียวกัน เอาเฉพาะใต้ `velopack_bins` แล้วรวมไฟล์ไลเซนส์จากซอร์สของแต่ละ crate
