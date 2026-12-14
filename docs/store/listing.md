@@ -81,7 +81,7 @@ PDF ไทย · แก้ไข PDF · เซ็น PDF · OCR ภาษาไ�
 
 ### What's new / มีอะไรใหม่ (≤ 1,500 ตัวอักษร ห้ามมี URL)
 
-รุ่นแรกที่เปิดให้ดาวน์โหลดสาธารณะบน Microsoft Store ฟังก์ชันเหมือนรุ่น 1.2.8 ที่แจกทางเว็บไซต์ ไม่มีฟีเจอร์ใหม่ ปรับข้อความนโยบายความเป็นส่วนตัว และรุ่นนี้อัปเดตผ่าน Microsoft Store
+รุ่นแรกที่เปิดให้ดาวน์โหลดสาธารณะบน Microsoft Store ฟังก์ชันเหมือนรุ่น 1.2.8 ที่แจกทางเว็บไซต์ ไม่มีฟีเจอร์ใหม่ แก้การปิดทับข้อมูลให้ลบค่าช่องกรอกที่ซ้ำกันและคำอธิบายแทนภาพที่ซ่อนอยู่ให้ครบ เครื่องหมายปิดทับอยู่กับหน้าเดิมเมื่อจัดหน้า ปรับข้อความนโยบายความเป็นส่วนตัว และรุ่นนี้อัปเดตผ่าน Microsoft Store
 
 ## English
 
@@ -144,7 +144,7 @@ PDF editor · Thai PDF · sign PDF · Thai OCR · e-Tax Invoice · PDF to Word �
 
 ### What's new / มีอะไรใหม่ (≤ 1,500 ตัวอักษร ห้ามมี URL)
 
-This is the first public release on the Microsoft Store. It has the same functions as version 1.2.8 distributed through our website, with no new features. We updated the privacy policy wording. This version receives updates through the Microsoft Store.
+This is the first public release on the Microsoft Store. It has the same functions as version 1.2.8 distributed through our website, with no new features. Redaction now also removes repeated form field values and hidden alternate text, and redaction marks stay with their page when you rearrange pages. We updated the privacy policy wording. This version receives updates through the Microsoft Store.
 
 ## ภาพหน้าจอที่ต้องถ่าย (ตาม plan.md ของ 2.0.0 ขั้น 4–6)
 

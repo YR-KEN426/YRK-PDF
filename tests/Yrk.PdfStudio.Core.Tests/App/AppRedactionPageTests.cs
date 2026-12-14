@@ -173,6 +173,41 @@ public sealed class AppRedactionPageTests
     }
 
     [Fact]
+    public async Task Partial_rotation_failure_turns_only_the_marks_on_pages_that_turned()
+    {
+        await using var app = new AppTestHarness(wrapOpenedDocument: document =>
+        {
+            var proxy = DispatchProxy.Create<IPdfDocument, SignatureSecurityTests.TestProxy>();
+            ((SignatureSecurityTests.TestProxy)(object)proxy).Handle = (method, args) =>
+                method.Name == nameof(IPdfDocument.RotatePagesAsync)
+                    ? RotateUntilLastPageAsync(document, (IReadOnlyList<int>)args![0]!, (int)args[1]!) : method.Invoke(document, args);
+            return proxy;
+        });
+        await OpenMarkedDocumentAsync(app);
+        var turned = await MarkAsync(app, 0, Original);
+        var failed = await MarkAsync(app, 2, Original);
+
+        await app.Model.RotatePagesAsync([0, 2], 1);
+
+        Assert.Single(app.Dialogs.Named(nameof(IDialogService.ShowError)));
+        Assert.Same(turned, Assert.Single(app.Model.Pages[0].RedactionMarks));
+        Assert.Equal(Clockwise.X, turned.Bounds.X, 10);
+        Assert.Equal(Clockwise.Height, turned.Bounds.Height, 10);
+        Assert.Same(failed, Assert.Single(app.Model.Pages[2].RedactionMarks));
+        Assert.Equal(Original.X, failed.Bounds.X, 10);
+        Assert.Equal(Original.Height, failed.Bounds.Height, 10);
+
+        static async Task RotateUntilLastPageAsync(IPdfDocument document, IReadOnlyList<int> pages, int turns)
+        {
+            foreach (var page in pages)
+            {
+                if (page == 2) throw new PdfException("Simulated failure on the last page.");
+                await document.RotatePagesAsync([page], turns);
+            }
+        }
+    }
+
+    [Fact]
     public async Task Form_version_undo_and_redo_keep_marks_and_restore_their_rotation()
     {
         await using var app = new AppTestHarness();

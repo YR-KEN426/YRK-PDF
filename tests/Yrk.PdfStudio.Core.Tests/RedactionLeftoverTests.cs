@@ -391,6 +391,22 @@ public sealed class RedactionLeftoverTests : IDisposable
     }
 
     [Fact]
+    public async Task Marked_points_lose_alternate_text_and_keep_their_operator()
+    {
+        var fixture = new Fixture("BT /F1 8 Tf 40 50 Td (X) Tj ET",
+            $"/Point << /Alt ({Secret}) /ActualText ({Secret}) /MCID 3 >> DP\n/Point /Named DP\n0 0 10 10 re f");
+        fixture.Resources["Properties"] = new CosDictionary().Set("Named", new CosDictionary()
+            .Set("E", CosString.FromText(Secret)).Set("ActualText", CosString.FromText(Secret)));
+        var input = fixture.Build();
+        var result = await Redact(input);
+        AssertAbsent(result.Output, Secret);
+        await AssertPageTwoUnchanged(input, result.Output);
+        var points = ContentTokenizer.Parse(PageContent(CosDocument.Load(result.Output))).Where(op => op.Operator == "DP").ToArray();
+        Assert.Equal(2, points.Length);
+        Assert.NotNull(Assert.IsType<CosDictionary>(points[0].Operands[1])["MCID"]);
+    }
+
+    [Fact]
     public async Task Unmarked_page_loses_inline_alt_without_changing_its_render()
     {
         const string suffix = " 0 0 10 10 re  f\n% keep this comment\nEMC\n";

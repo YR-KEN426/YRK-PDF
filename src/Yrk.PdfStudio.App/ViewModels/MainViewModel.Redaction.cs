@@ -330,11 +330,15 @@ public sealed partial class MainViewModel
     private async Task RotatePagesTrackedAsync(IPdfDocument document, IReadOnlyList<int> pages, int quarterTurns)
     {
         var order = ReadingMarkPageOrder(document);
-        var ids = pages.Distinct().Where(i => i >= 0 && i < order.Count).Select(i => order[i]).ToArray();
-        await document.RotatePagesAsync(pages, quarterTurns);
-        foreach (var id in ids)
+        // With marks, turn page by page: if one page fails, the marks on the pages already turned still fit.
+        var steps = _redactionMarks.Count > 0 ? pages.Distinct().Select(i => (IReadOnlyList<int>)[i]).ToArray() : [pages];
+        foreach (var step in steps)
         {
-            _pageTurns[id] = Mod4(PageTurns(id) + quarterTurns);
+            await document.RotatePagesAsync(step, quarterTurns);
+            foreach (var id in step.Distinct().Where(i => i >= 0 && i < order.Count).Select(i => order[i]))
+            {
+                _pageTurns[id] = Mod4(PageTurns(id) + quarterTurns);
+            }
         }
     }
 

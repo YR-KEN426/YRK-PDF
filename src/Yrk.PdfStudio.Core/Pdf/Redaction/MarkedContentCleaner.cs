@@ -150,7 +150,7 @@ internal sealed class MarkedContentCleaner(CosDocument document)
         {
             var data = decode();
             var operations = ContentTokenizer.Parse(data);
-            var hasProperties = operations.Any(op => op.Operator == "BDC");
+            var hasProperties = operations.Any(op => op.Operator is "BDC" or "DP");
             var content = new Content(hasProperties ? data : [], operations, save);
             if (hasProperties) _contents.Add(content);
             return content;
@@ -189,7 +189,7 @@ internal sealed class MarkedContentCleaner(CosDocument document)
         var textCount = 0;
         void EndSpan()
         {
-            if (!spans.TryPop(out var span) || span.Start.Operator != "BDC"
+            if (!spans.TryPop(out var span) || span.Start.Operator is not ("BDC" or "DP")
                 || span.Start.Operands is not [CosName, var operand]) return;
             var property = operand is CosName name ? GetProperty(properties?[name.Value]) : null;
             var withText = span.TextCount != textCount;
@@ -207,6 +207,11 @@ internal sealed class MarkedContentCleaner(CosDocument document)
         {
             if (op.Operator is "BMC" or "BDC") spans.Push((op, textCount));
             else if (op.Operator == "EMC") EndSpan();
+            else if (op.Operator == "DP")
+            {
+                spans.Push((op, textCount)); // A marked point: its alternate text covers no drawing.
+                EndSpan();
+            }
             else if (spans.Count > 0 && (ShowsText(op) || FormShowsText(op, resources, 0) != false))
                 textCount++; // All currently open spans include this drawing.
         }
@@ -281,7 +286,7 @@ internal sealed class MarkedContentCleaner(CosDocument document)
             writer.Write(op.Operands[0]);
             writer.WriteRaw(" ");
             writer.Write(properties);
-            writer.WriteRaw(" BDC");
+            writer.WriteRaw(" " + op.Operator);
             cursor = op.End;
         }
         if (cursor == 0) return;
