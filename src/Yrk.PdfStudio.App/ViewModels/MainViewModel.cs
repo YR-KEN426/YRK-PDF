@@ -198,7 +198,7 @@ public sealed partial class MainViewModel : ObservableObject
             if (SetProperty(ref _pages, value))
             {
                 ClearSnapshot();
-                ClearRedactionMarks(); // Marks and text edits belong to the old pages.
+                if (!_keepRedactionMarks) ClearRedactionMarks(); // Marks and text edits belong to the old pages (page tools move the marks instead).
                 ClearNewFields();
                 ClearTextEdits();
                 ClearMeasurementsOnPagesChange();
@@ -429,7 +429,8 @@ public sealed partial class MainViewModel : ObservableObject
                 }
 
                 var oldPages = Pages;
-                var marks = fieldsSource is not null ? _redactionMarks.ToArray() : null;
+                var outerKeepMarks = _keepRedactionMarks;
+                var keepMarks = fieldsSource is not null || outerKeepMarks; // Form steps and Undo/Redo of them keep the marks.
                 if (copyPath == _workingCopy)
                 {
                     _workingCopy = null; // Read again by the new document: releasing the old one must not delete it.
@@ -461,17 +462,20 @@ public sealed partial class MainViewModel : ObservableObject
                 }
                 _diskFingerprint = fingerprint;
                 // An owner unlock reopens the same pages. Keep marks and their undo steps until the output is confirmed.
-                LoadDocument(document, restore, keepPages: keepEdits && HasRedactionMarks);
-                if (marks is not null && ReferenceEquals(_document, document))
+                _keepRedactionMarks = keepMarks;
+                try
                 {
-                    var newPages = Pages;
-                    foreach (var mark in marks)
-                    {
-                        if (mark.Page.Index < newPages.Count)
-                        {
-                            AttachMark(new RedactionMarkViewModel(newPages[mark.Page.Index], mark.Bounds));
-                        }
-                    }
+                    LoadDocument(document, restore, keepPages: keepEdits && HasRedactionMarks);
+                }
+                finally
+                {
+                    _keepRedactionMarks = outerKeepMarks;
+                }
+
+                // The same marks (not copies: undo steps hold them) follow their pages by page identity.
+                if (keepMarks && ReferenceEquals(_document, document))
+                {
+                    RemapRedactionMarks();
                 }
 
                 if (copyBytes is not null)

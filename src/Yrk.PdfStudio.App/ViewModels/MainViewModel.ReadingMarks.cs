@@ -40,13 +40,14 @@ public sealed partial class MainViewModel
     private int _nextReadingMarkPageId = -1;
 
     private sealed record DocumentPageState(IReadOnlyList<ReaderBookmark> Marks, IReadOnlyList<int> Order,
-        int SavedPageCount, int NextPageId, IReadOnlyList<PastedCut> PastedCuts, long MarksGeneration);
+        int SavedPageCount, int NextPageId, IReadOnlyList<PastedCut> PastedCuts, long MarksGeneration,
+        IReadOnlyDictionary<int, int> PageTurns);
 
     private DocumentPageState CaptureDocumentPageState(IPdfDocument document)
     {
         var order = ReadingMarkPageOrder(document);
         return new((_workingReadingMarks ?? ReaderBookmarks.Get(document.FilePath)).ToArray(), order.ToArray(), _savedReadingMarkPageCount,
-            _nextReadingMarkPageId, _pastedCuts.ToArray(), _readingMarksGeneration);
+            _nextReadingMarkPageId, _pastedCuts.ToArray(), _readingMarksGeneration, new Dictionary<int, int>(_pageTurns));
     }
 
     private void RestoreDocumentPageState(DocumentPageState state)
@@ -55,6 +56,8 @@ public sealed partial class MainViewModel
         _readingMarkPageOrder = state.Order.ToList();
         _savedReadingMarkPageCount = state.SavedPageCount;
         _nextReadingMarkPageId = state.NextPageId;
+        _pageTurns.Clear();
+        foreach (var (id, turns) in state.PageTurns) _pageTurns[id] = turns;
         _pastedCuts.Clear();
         _pastedCuts.AddRange(state.PastedCuts);
         if (_document is { } document) CompleteReadingMarkPageChange(document);
@@ -84,6 +87,7 @@ public sealed partial class MainViewModel
         _workingReadingMarks = null;
         _readingMarkPageOrder = null;
         _nextReadingMarkPageId = -1;
+        _pageTurns.Clear();
     }
 
     // Called only after the complete PDF reaches its final path, before ClearEdits/reopening.

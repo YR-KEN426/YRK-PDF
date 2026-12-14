@@ -67,6 +67,8 @@ public sealed partial class MainViewModel
             return;
         }
 
+        // Straightening and trimming change what a marked area covers, so the marks cannot follow those pages.
+        var keepMarks = turns.Count + crops.Count == 0;
         RemovedReadingMarks removedMarks = new([], _readingMarksGeneration);
         // Edges first (found on the page as scanned), then the turn about the trimmed page's centre, then the deletes.
         async Task Forward(IPdfDocument d)
@@ -115,10 +117,10 @@ public sealed partial class MainViewModel
                     {
                         await u.CropPageAsync(page, new NormalizedRect(-keep.X / keep.Width, -keep.Y / keep.Height, 1 / keep.Width, 1 / keep.Height));
                     }
-                }, 0),
-                () => _ = RunPageToolAsync("Cleaning up…", Forward, 0),
+                }, 0, keepRedactionMarks: keepMarks),
+                () => _ = RunPageToolAsync("Cleaning up…", Forward, 0, keepRedactionMarks: keepMarks),
                 pageStep: true);
-        }, 0, commitFirst: true);
+        }, 0, commitFirst: true, keepRedactionMarks: keepMarks);
 
         var done = new List<string>();
         if (turns.Count > 0)

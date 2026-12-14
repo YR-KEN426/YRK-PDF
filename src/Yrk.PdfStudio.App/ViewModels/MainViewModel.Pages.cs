@@ -95,10 +95,10 @@ public sealed partial class MainViewModel
     public Task RotatePagesAsync(IReadOnlyList<int> pages, int quarterTurns) =>
         RunPageToolAsync("Rotating…", async document =>
         {
-            await document.RotatePagesAsync(pages, quarterTurns);
+            await RotatePagesTrackedAsync(document, pages, quarterTurns);
             _undo.Push(
-                () => _ = RunPageToolAsync("Rotating…", d => d.RotatePagesAsync(pages, -quarterTurns), pages[0]),
-                () => _ = RunPageToolAsync("Rotating…", d => d.RotatePagesAsync(pages, quarterTurns), pages[0]),
+                () => _ = RunPageToolAsync("Rotating…", d => RotatePagesTrackedAsync(d, pages, -quarterTurns), pages[0]),
+                () => _ = RunPageToolAsync("Rotating…", d => RotatePagesTrackedAsync(d, pages, quarterTurns), pages[0]),
                 pageStep: true);
         }, pages[0], commitFirst: true);
 
@@ -534,7 +534,8 @@ public sealed partial class MainViewModel
     /// Runs a page-structure change on the open document, then rebuilds the page list around
     /// <paramref name="focusPage"/>. Overlays are committed first because page numbers change.
     /// </summary>
-    private async Task<bool> RunPageToolAsync(string busyText, Func<IPdfDocument, Task> change, int focusPage, bool commitFirst = false)
+    private async Task<bool> RunPageToolAsync(string busyText, Func<IPdfDocument, Task> change, int focusPage, bool commitFirst = false,
+        bool keepRedactionMarks = true)
     {
         if (!ConfirmFirstEdit() || !await EnsureAllowedAsync(Core.Pdf.Security.PdfPermissions.Assemble, "rearrange its pages") || _document is not { } document)
         {
@@ -577,7 +578,7 @@ public sealed partial class MainViewModel
             {
                 if (document == _document)
                 {
-                    RebuildPages(focusPage); // Also after a failure: PDFium may have changed part of the structure.
+                    RebuildPages(focusPage, keepRedactionMarks); // Also after a failure: PDFium may have changed part of the structure.
                 }
             }
         });
@@ -638,7 +639,7 @@ public sealed partial class MainViewModel
         }
     }
 
-    private void RebuildPages(int focusPage)
+    private void RebuildPages(int focusPage, bool keepRedactionMarks = true)
     {
         ClearSavedItemSelection();
         if (_document is not { } document)
@@ -658,8 +659,18 @@ public sealed partial class MainViewModel
 
         var pages = document.PageSizes.Select((size, index) => new PageViewModel(index, size)).ToList();
         _maxPageWidthPoints = pages.Count == 0 ? 0 : pages.Max(page => page.WidthPoints);
-        Pages = new ObservableCollection<PageViewModel>(pages);
+        _keepRedactionMarks = keepRedactionMarks;
+        try
+        {
+            Pages = new ObservableCollection<PageViewModel>(pages);
+        }
+        finally
+        {
+            _keepRedactionMarks = false;
+        }
+
         CompleteReadingMarkPageChange(document);
+        if (keepRedactionMarks) RemapRedactionMarks(); // Marks follow their pages (by page identity), turned as the pages are.
         RefreshReadingMarks();
         // Page tools discard text editors. Their old page numbers/coordinates must go too.
         _textEditFrames.Clear();

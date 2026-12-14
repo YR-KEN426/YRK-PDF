@@ -18,6 +18,10 @@ public sealed partial class MainViewModel
     private const string RedactPreviewStroke = "ErrorBrush";
 
     private readonly List<RedactionMarkViewModel> _redactionMarks = [];
+    private readonly List<RedactionMarkViewModel> _parkedRedactionMarks = []; // Their page is deleted until Undo brings it back.
+    private readonly Dictionary<int, int> _pageTurns = []; // Page identity -> clockwise quarter turns (0-3) since the identities began.
+    private int _redactionEpoch; // Raised whenever all marks are dropped, so undo steps of dropped marks stay inert.
+    private bool _keepRedactionMarks; // The page list is rebuilt around the same pages: marks follow their pages.
     private IAsyncRelayCommand? _markSearchResultsCommand;
     private IRelayCommand? _clearRedactionMarksCommand;
     private IAsyncRelayCommand? _applyRedactionsCommand;
@@ -31,7 +35,7 @@ public sealed partial class MainViewModel
         if (marks.Count > 0)
         {
             marks.ForEach(DetachMark);
-            _undo.Push(() => marks.ForEach(AttachMark), () => marks.ForEach(DetachMark));
+            _undo.Push(() => marks.ForEach(AttachMark), () => marks.ForEach(DetachMark), pageStep: true);
         }
     });
 
@@ -42,7 +46,7 @@ public sealed partial class MainViewModel
         if (mark is not null && _redactionMarks.Contains(mark))
         {
             DetachMark(mark);
-            _undo.Push(() => AttachMark(mark), () => DetachMark(mark));
+            _undo.Push(() => AttachMark(mark), () => DetachMark(mark), pageStep: true);
         }
     });
 
@@ -72,7 +76,7 @@ public sealed partial class MainViewModel
 
         var mark = new RedactionMarkViewModel(page, bounds);
         AttachMark(mark);
-        _undo.Push(() => DetachMark(mark), () => AttachMark(mark));
+        _undo.Push(() => DetachMark(mark), () => AttachMark(mark), pageStep: true);
     }
 
     /// <summary>Marks every occurrence of the text in the search box, on all pages.</summary>
@@ -126,7 +130,7 @@ public sealed partial class MainViewModel
 
         if (added.Count > 0)
         {
-            _undo.Push(() => added.ForEach(DetachMark), () => added.ForEach(AttachMark));
+            _undo.Push(() => added.ForEach(DetachMark), () => added.ForEach(AttachMark), pageStep: true);
         }
 
         // One match can wrap or split into several boxes (N-007): report matches, and boxes only when they differ.
@@ -206,32 +210,145 @@ public sealed partial class MainViewModel
 
     private void AttachMark(RedactionMarkViewModel mark)
     {
-        if (!Pages.Contains(mark.Page))
+        if (_document is null)
         {
-            return; // The page is gone (the document was reloaded).
+            return;
         }
 
-        _redactionMarks.Add(mark);
-        mark.Page.RedactionMarks.Add(mark);
+        if (mark.PageId is null)
+        {
+            if (!Pages.Contains(mark.Page))
+            {
+                return; // The page is gone (the document was reloaded).
+            }
+
+            // First attach: the area is given as seen, so remember it for the page identity and its turns.
+            var id = PageIdAt(mark.Page.Index);
+            mark.PageId = id;
+            mark.Epoch = _redactionEpoch;
+            mark.BaseBounds = RotateClockwise(mark.Bounds, -PageTurns(id));
+        }
+
+        if (mark.Epoch != _redactionEpoch || _redactionMarks.Contains(mark) || _parkedRedactionMarks.Contains(mark))
+        {
+            return;
+        }
+
+        // Always look the page up again: a mark kept by an undo step may hold a page list that was replaced.
+        if (PlaceMark(mark))
+        {
+            _redactionMarks.Add(mark);
+        }
+        else
+        {
+            _parkedRedactionMarks.Add(mark); // Its page is deleted for now; it comes back with the page.
+        }
+
         RaiseMarksChanged();
     }
 
     private void DetachMark(RedactionMarkViewModel mark)
     {
         _redactionMarks.Remove(mark);
+        _parkedRedactionMarks.Remove(mark);
         mark.Page.RedactionMarks.Remove(mark);
         RaiseMarksChanged();
     }
 
+    /// <summary>Forgets every mark (another document, or the page list is not the one the marks were made on).</summary>
     private void ClearRedactionMarks()
     {
-        foreach (var mark in _redactionMarks)
+        foreach (var mark in _redactionMarks.Concat(_parkedRedactionMarks))
         {
             mark.Page.RedactionMarks.Remove(mark);
         }
 
         _redactionMarks.Clear();
+        _parkedRedactionMarks.Clear();
+        _redactionEpoch++;
         RaiseMarksChanged();
+    }
+
+    /// <summary>
+    /// After the page list was rebuilt: puts every mark on the page it was made on (found by page identity,
+    /// not by number) with the area turned to the page's current orientation. Marks whose page is not in the
+    /// document at the moment wait until the page comes back. Safe to call any number of times.
+    /// </summary>
+    private void RemapRedactionMarks()
+    {
+        var all = _redactionMarks.Concat(_parkedRedactionMarks).ToList();
+        _redactionMarks.Clear();
+        _parkedRedactionMarks.Clear();
+        foreach (var mark in all)
+        {
+            if (PlaceMark(mark))
+            {
+                _redactionMarks.Add(mark);
+            }
+            else
+            {
+                _parkedRedactionMarks.Add(mark);
+            }
+        }
+
+        RaiseMarksChanged();
+    }
+
+    private bool PlaceMark(RedactionMarkViewModel mark)
+    {
+        mark.Page.RedactionMarks.Remove(mark);
+        if (_document is null || mark.PageId is not { } id || PageForIdentity(mark, id) is not { } page)
+        {
+            return false;
+        }
+
+        mark.Place(page, RotateClockwise(mark.BaseBounds, PageTurns(id)));
+        page.RedactionMarks.Add(mark);
+        return true;
+    }
+
+    private PageViewModel? PageForIdentity(RedactionMarkViewModel mark, int id)
+    {
+        var order = _readingMarkPageOrder;
+        if (order is not null && order.Count == Pages.Count)
+        {
+            var index = order.IndexOf(id);
+            return index >= 0 ? Pages[index] : null;
+        }
+
+        // A page job failed part-way and the identities no longer line up with the pages:
+        // keep the mark where it was while that slot still exists.
+        return mark.LastIndex < Pages.Count ? Pages[mark.LastIndex] : null;
+    }
+
+    private int PageIdAt(int index) =>
+        _document is { } document && ReadingMarkPageOrder(document) is var order && index < order.Count ? order[index] : index;
+
+    private int PageTurns(int pageId) => _pageTurns.GetValueOrDefault(pageId);
+
+    /// <summary>Records a clockwise turn of the pages (negative: counter-clockwise) once the document has really turned.</summary>
+    private async Task RotatePagesTrackedAsync(IPdfDocument document, IReadOnlyList<int> pages, int quarterTurns)
+    {
+        var order = ReadingMarkPageOrder(document);
+        var ids = pages.Distinct().Where(i => i >= 0 && i < order.Count).Select(i => order[i]).ToArray();
+        await document.RotatePagesAsync(pages, quarterTurns);
+        foreach (var id in ids)
+        {
+            _pageTurns[id] = Mod4(PageTurns(id) + quarterTurns);
+        }
+    }
+
+    private static int Mod4(int turns) => ((turns % 4) + 4) % 4;
+
+    /// <summary>An area on a page (x right, y down, as a share of the page) after the page turns clockwise by quarter turns.</summary>
+    private static NormalizedRect RotateClockwise(NormalizedRect area, int quarterTurns)
+    {
+        for (var i = Mod4(quarterTurns); i > 0; i--)
+        {
+            area = new NormalizedRect(1 - (area.Y + area.Height), area.X, area.Height, area.Width);
+        }
+
+        return area;
     }
 
     private void RaiseMarksChanged()

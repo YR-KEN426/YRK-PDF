@@ -163,10 +163,23 @@ public sealed partial class MainViewModel
                 }
             }
 
-            if (await OpenVersionAsync(document.FilePath, copy, CaptureViewState(), _versions[index]?.Bytes))
+            // Undo and Redo of a confirmed step reopen the document, but the marked areas stay with their pages.
+            _keepRedactionMarks = true;
+            bool opened;
+            try
+            {
+                opened = await OpenVersionAsync(document.FilePath, copy, CaptureViewState(), _versions[index]?.Bytes);
+            }
+            finally
+            {
+                _keepRedactionMarks = false;
+            }
+
+            if (opened)
             {
                 _textEditFrames = _versions[index]?.TextFrames.ToList() ?? [];
                 if (_versions[index]?.PageState is { } pageState) RestoreDocumentPageState(pageState);
+                RemapRedactionMarks(); // Page identities and turns are those of this step now.
                 _version = index;
                 StatusMessage = string.Empty; // The message of the step no longer fits.
             }
