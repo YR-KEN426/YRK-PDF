@@ -542,15 +542,17 @@ public sealed class RedactionSecurityTests : IDisposable
         var cleaned = InnerProperties(0);
         var secret = (CosDictionary)output.Resolve(cleaned["Secret"])!;
         foreach (var key in new[] { "ActualText", "Alt", "E" }) Assert.Null(secret[key]);
-        Assert.Equal("unrelated replacement", ((CosString)((CosDictionary)output.Resolve(cleaned["Keep"])!)["ActualText"]!).ToText());
+        // Both property lists describe paths. The whole-document pass removes their alternate text.
+        Assert.Null(((CosDictionary)output.Resolve(cleaned["Keep"])!)["ActualText"]);
+        Assert.DoesNotContain(Secret, DecodedObjects(result.Output), StringComparison.Ordinal);
         if (shared)
         {
-            Assert.Equal(Secret, ((CosString)((CosDictionary)output.Resolve(InnerProperties(1)["Secret"])!)["Alt"]!).ToText());
+            var unmarked = (CosDictionary)output.Resolve(InnerProperties(1)["Secret"])!;
+            foreach (var key in new[] { "ActualText", "Alt", "E" }) Assert.Null(unmarked[key]);
             await using var before = await Open(input);
             await using var after = await Open(result.Output);
             Assert.Equal((await before.RenderPageAsync(1, 240, 200)).Pixels, (await after.RenderPageAsync(1, 240, 200)).Pixels);
         }
-        else Assert.DoesNotContain(Secret, DecodedObjects(result.Output), StringComparison.Ordinal);
     }
 
     [Fact]

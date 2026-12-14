@@ -92,6 +92,7 @@ public static class PdfRedactor
             var cleaned = CosDocument.Load(withImages);
             StripHiddenData(cleaned);
             PruneUnusedXObjects(source, cleaned, byPage.Keys.ToHashSet());
+            MarkedContentCleaner.Clean(cleaned);
             // A fresh compact file, never an incremental save: detached objects and old revisions go too.
             var output = CosCompactWriter.Write(cleaned);
             VerifyImages(source, CosDocument.Load(output), imagePages, byPage.Keys.ToHashSet());
@@ -388,25 +389,32 @@ public static class PdfRedactor
     /// <summary>Removes deleted widgets from the form, so their values are not kept in the field tree.</summary>
     private static void RemoveFields(CosDocument document, CosIncrementalUpdate update, HashSet<CosObjectId> removed)
     {
-        if (document.Catalog["AcroForm"] is not { } acroFormValue || document.Resolve(acroFormValue) is not CosDictionary acroForm)
+        // Replace keeps the last write for an object number. Merge Kids, value and
+        // appearance changes in one copy, while reading inheritance from the original objects.
+        var replacements = new Dictionary<CosObjectId, CosDictionary>();
+        CosDictionary Edit(CosObjectId id, CosDictionary field)
         {
-            return;
+            if (!replacements.TryGetValue(id, out var copy))
+                replacements[id] = copy = field.Clone();
+            return copy;
         }
 
-        // Clear the actual Parent chains as well as the field-tree traversal below. A shared
-        // parent may survive, and a deeply nested field must not retain its inherited value.
         var cleared = new HashSet<CosObjectId>();
+        static void ClearValues(CosDictionary field)
+        {
+            field["V"] = null;
+            field["DV"] = null;
+            field["RV"] = null;
+        }
+
+        // Clear the actual Parent chains as well as the field-tree traversal below.
         foreach (var id in removed)
         {
             var widget = document.GetObject(id) as CosDictionary;
             var parent = widget?["Parent"] as CosReference;
             while (parent is not null && cleared.Add(parent.Id) && document.Resolve(parent) is CosDictionary field)
             {
-                var copy = field.Clone();
-                copy["V"] = null;
-                copy["DV"] = null;
-                copy["RV"] = null;
-                update.Replace(parent.Id, copy);
+                ClearValues(Edit(parent.Id, field));
                 parent = field["Parent"] as CosReference;
             }
         }
@@ -426,18 +434,15 @@ public static class PdfRedactor
                 if (depth < 32 && item is CosReference parentRef && document.Resolve(parentRef) is CosDictionary parent
                     && document.Resolve(parent["Kids"]) is CosArray kids && Filter(kids, depth + 1) is { } newKids)
                 {
+                    var copy = Edit(parentRef.Id, parent);
+                    copy["Kids"] = newKids;
+                    cleared.Add(parentRef.Id);
+                    ClearValues(copy);
+                    changed = true;
                     if (newKids.Count == 0)
                     {
-                        changed = true; // A field whose widgets are all gone goes too (its value with it).
-                        continue;
+                        continue; // Drop empty fields from the tree, even if references elsewhere keep them alive.
                     }
-
-                    var cleaned = parent.Clone().Set("Kids", newKids);
-                    cleaned["V"] = null;
-                    cleaned["DV"] = null;
-                    cleaned["RV"] = null;
-                    update.Replace(parentRef.Id, cleaned);
-                    changed = true; // Propagate through every ancestor, including shared field parents.
                 }
 
                 result.Items.Add(item);
@@ -446,18 +451,59 @@ public static class PdfRedactor
             return changed ? result : null;
         }
 
-        if (document.Resolve(acroForm["Fields"]) is CosArray fields && Filter(fields, 0) is { } newFields)
+        var acroFormValue = document.Catalog["AcroForm"];
+        if (document.Resolve(acroFormValue) is CosDictionary acroForm
+            && document.Resolve(acroForm["Fields"]) is CosArray fields && Filter(fields, 0) is { } newFields)
         {
-            var newForm = acroForm.Clone().Set("Fields", newFields);
             if (acroFormValue is CosReference formRef)
             {
-                update.Replace(formRef.Id, newForm);
+                Edit(formRef.Id, acroForm)["Fields"] = newFields;
             }
             else if (document.Trailer["Root"] is CosReference root)
             {
-                update.Replace(root.Id, document.Catalog.Clone().Set("AcroForm", newForm));
+                Edit(root.Id, document.Catalog)["AcroForm"] = acroForm.Clone().Set("Fields", newFields);
             }
         }
+
+        if (cleared.Count > 0)
+        {
+            foreach (var id in document.ObjectIds)
+            {
+                if (removed.Contains(id) || document.GetObject(id) is not CosDictionary widget
+                    || (document.Resolve(widget["Subtype"]) as CosName)?.Value != "Widget")
+                    continue;
+
+                CosObjectId? valueOwner = null;
+                string? fieldType = null;
+                long? fieldFlags = null;
+                var visited = new HashSet<CosObjectId>();
+                var fieldId = id;
+                var field = widget;
+                while (visited.Count < 64 && visited.Add(fieldId))
+                {
+                    if (valueOwner is null && document.Resolve(field["V"]) is not (null or CosNull))
+                        valueOwner = fieldId;
+                    fieldType ??= (document.Resolve(field["FT"]) as CosName)?.Value;
+                    fieldFlags ??= (document.Resolve(field["Ff"]) as CosInteger)?.Value;
+                    if (field["Parent"] is not CosReference parent || document.Resolve(parent) is not CosDictionary ancestor)
+                        break;
+                    fieldId = parent.Id;
+                    field = ancestor;
+                }
+
+                if (valueOwner is not { } owner || !cleared.Contains(owner)) continue;
+                const int Pushbutton = 1 << 16;
+                if (fieldType == "Btn" && ((fieldFlags ?? 0) & Pushbutton) != 0) continue;
+
+                var copy = Edit(id, widget);
+                ClearValues(copy);
+                if (fieldType == "Btn") copy["AS"] = new CosName("Off");
+                else copy["AP"] = null;
+            }
+        }
+
+        foreach (var (id, value) in replacements)
+            update.Replace(id, value);
     }
 
     private static string F(double value) => CosWriter.FormatReal(value);

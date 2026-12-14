@@ -3,6 +3,7 @@ using Yrk.PdfStudio.Core.Pdf;
 using Yrk.PdfStudio.Core.Pdf.Cos;
 using Yrk.PdfStudio.Core.Pdf.Pdfium;
 using Yrk.PdfStudio.Core.Pdf.Redaction;
+using Yrk.PdfStudio.Core.Pdf.Security;
 
 namespace Yrk.PdfStudio.Core.Tests;
 
@@ -389,8 +390,332 @@ public sealed class RedactionLeftoverTests : IDisposable
                 .Set("BitsPerComponent", new CosInteger(8))));
     }
 
-    private Task<PdfRedactionResult> Redact(byte[] bytes) => PdfRedactor.RedactAsync(bytes,
-        [new PdfRedactionArea(0, new NormalizedRect(.35, .3, .6, .4))], _engine);
+    [Fact]
+    public async Task Unmarked_page_loses_inline_alt_without_changing_its_render()
+    {
+        const string suffix = " 0 0 10 10 re  f\n% keep this comment\nEMC\n";
+        var fixture = new Fixture("BT /F1 8 Tf 40 50 Td (X) Tj ET", $"/Figure << /Alt ({Secret}) >> BDC" + suffix);
+        var input = fixture.Build();
+        var result = await Redact(input);
+        AssertAbsent(result.Output, Secret);
+        await AssertPageTwoUnchanged(input, result.Output);
+        var output = CosDocument.Load(result.Output);
+        Assert.EndsWith(suffix, Encoding.ASCII.GetString(PageContent(output)), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(0, true, false, false)]
+    [InlineData(2, true, false, false)]
+    [InlineData(2, false, true, false)]
+    [InlineData(0, true, true, true)]
+    public async Task Kept_widget_loses_appearance_and_values_inherited_from_a_cleared_field(
+        int flags, bool onPage, bool nested, bool filterOnly)
+    {
+        var (fixture, _, _) = WidgetFixture(flags, onPage, nested, filterOnly);
+        var result = await Redact(fixture.Build());
+        AssertAbsent(result.Output, Secret);
+        var output = CosDocument.Load(result.Output);
+        var kept = FindWidget(output, "kept");
+        foreach (var key in new[] { "AP", "V", "DV", "RV" }) Assert.Null(kept[key]);
+
+        var form = Assert.IsType<CosDictionary>(output.Resolve(output.Catalog["AcroForm"]));
+        var root = Assert.IsType<CosDictionary>(output.Resolve(Assert.Single(
+            Assert.IsType<CosArray>(output.Resolve(form["Fields"])).Items)));
+        var child = Assert.IsType<CosDictionary>(output.Resolve(Assert.Single(
+            Assert.IsType<CosArray>(output.Resolve(root["Kids"])).Items)));
+        if (nested)
+            child = Assert.IsType<CosDictionary>(output.Resolve(Assert.Single(
+                Assert.IsType<CosArray>(output.Resolve(child["Kids"])).Items)));
+        Assert.Same(kept, child);
+
+        if (flags == 0 && !nested)
+        {
+            var path = Path.Combine(_folder.FullName, "refilled.pdf");
+            await using (var formDocument = await Open(result.Output))
+            {
+                var field = Assert.Single(await formDocument.GetFormFieldsAsync(1));
+                Assert.Equal(string.Empty, field.Value);
+                await formDocument.ApplyFormEditsAsync([new PdfFormFieldEdit(1, field.AnnotIndex, Text: "Refilled")]);
+                await formDocument.SaveAsync(path);
+            }
+            await using var reopened = await _engine.OpenAsync(path);
+            Assert.Equal("Refilled", Assert.Single(await reopened.GetFormFieldsAsync(1)).Value);
+        }
+    }
+
+    [Fact]
+    public async Task Password_protected_redaction_removes_the_kept_widget_value()
+    {
+        const string password = "widget-test-password";
+        var input = PdfSecurity.Protect(WidgetFixture(0, true, true, false).Fixture.Build(),
+            new PdfProtection(password, "owner", PdfPermissions.All));
+        var result = await Redact(input, password);
+        AssertAbsent(result.Output, Secret, password);
+        await using var opened = await _engine.OpenBytesAsync(result.Output, "protected.pdf", password);
+        Assert.Equal(2, opened.PageSizes.Count);
+    }
+
+    [Theory]
+    [InlineData(0, "Off")]
+    [InlineData(32768, "Off")]
+    [InlineData(65536, "On")]
+    public async Task Kept_button_widget_uses_inherited_flags_and_retains_appearances(int flags, string expectedState)
+    {
+        var (fixture, root, widget) = WidgetFixture(0, true, true, false);
+        root.Set("FT", new CosName("Btn")).Set("Ff", new CosInteger(flags))
+            .Set("V", new CosName(Secret));
+        var off = fixture.Form("0 0 8 8 re S", new CosDictionary());
+        var on = fixture.Form("0 0 8 8 re f", new CosDictionary());
+        widget.Set("AS", new CosName("On")).Set("AP", new CosDictionary()
+            .Set("N", new CosDictionary().Set("Off", off).Set("On", on)));
+        widget["DV"] = null;
+        widget["RV"] = null;
+        var result = await Redact(fixture.Build());
+        AssertAbsent(result.Output, Secret);
+        var output = CosDocument.Load(result.Output);
+        var kept = FindWidget(output, "kept");
+        Assert.Equal(expectedState, Assert.IsType<CosName>(kept["AS"]).Value);
+        AssertAppearance(output, kept, "0 0 8 8 re S", "Off");
+        AssertAppearance(output, kept, "0 0 8 8 re f", "On");
+    }
+
+    [Fact]
+    public async Task Kept_sibling_with_its_own_value_retains_value_and_appearance()
+    {
+        var (fixture, _, widget) = WidgetFixture(0, true, true, false);
+        const string appearance = "BT /F1 8 Tf 0 0 Td (Independent) Tj ET";
+        widget.Set("V", CosString.FromText("Independent"))
+            .Set("DV", CosString.FromText("Independent")).Set("RV", CosString.FromText("Independent"))
+            .Set("AP", new CosDictionary().Set("N", fixture.Form(appearance, fixture.Resources)));
+        var result = await Redact(fixture.Build());
+        AssertAbsent(result.Output, Secret);
+        var output = CosDocument.Load(result.Output);
+        var kept = FindWidget(output, "kept");
+        foreach (var key in new[] { "V", "DV", "RV" })
+            Assert.Equal("Independent", Assert.IsType<CosString>(output.Resolve(kept[key])).ToText());
+        AssertAppearance(output, kept, appearance);
+    }
+
+    [Fact]
+    public async Task Shared_named_marked_properties_keep_actual_text_only_for_text()
+    {
+        var fixture = new Fixture("q Q",
+            "/Figure /Shared BDC 0 0 10 10 re f EMC\nBT /F1 8 Tf 15 25 Td /Span /Shared BDC (ABC) Tj EMC ET");
+        fixture.Resources["Properties"] = new CosDictionary().Set("Shared", new CosDictionary()
+            .Set("Alt", CosString.FromText(Secret)).Set("E", CosString.FromText(Secret + "-EXPANDED"))
+            .Set("ActualText", CosString.FromText("RetainedText")));
+        var result = await Redact(fixture.Build());
+        AssertAbsent(result.Output, Secret);
+        var output = CosDocument.Load(result.Output);
+        var spans = ContentTokenizer.Parse(PageContent(output)).Where(op => op.Operator == "BDC").ToArray();
+        Assert.Null(Assert.IsType<CosDictionary>(spans[0].Operands[1])["ActualText"]);
+        Assert.Equal("Shared", Assert.IsType<CosName>(spans[1].Operands[1]).Value);
+        Assert.Contains("RetainedText", DecodedObjects(result.Output), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Named_properties_used_only_for_shapes_lose_all_alternate_text()
+    {
+        var fixture = new Fixture("q Q", "/Figure /Shape BDC 0 0 10 10 re f EMC");
+        fixture.Resources["Properties"] = new CosDictionary().Set("Shape", fixture.Document.Add(new CosDictionary()
+            .Set("Alt", CosString.FromText(Secret)).Set("E", CosString.FromText(Secret))
+            .Set("ActualText", CosString.FromText(Secret))));
+        var result = await Redact(fixture.Build());
+        AssertAbsent(result.Output, Secret);
+        var output = CosDocument.Load(result.Output);
+        Assert.Equal("/Figure /Shape BDC 0 0 10 10 re f EMC", Encoding.ASCII.GetString(PageContent(output)));
+    }
+
+    [Theory]
+    [InlineData("form")]
+    [InlineData("pattern")]
+    [InlineData("type3")]
+    [InlineData("mask")]
+    [InlineData("appearance")]
+    public async Task Marked_content_metadata_is_removed_from_nested_streams(string kind)
+    {
+        const string shape = "0 0 10 10 re f";
+        var marked = $"/Figure << /Alt ({Secret}) /E ({Secret}-EXPANDED) >> BDC {shape} EMC";
+        var invoking = kind switch
+        {
+            "form" => "/Outer Do",
+            "pattern" => "/Pattern cs /P scn 0 0 20 20 re f",
+            "type3" => "BT /Glyph 10 Tf 10 20 Td (A) Tj ET",
+            "mask" => "q /Mask gs 0 0 20 20 re f Q",
+            _ => shape,
+        };
+        var fixture = new Fixture("q Q", invoking);
+        switch (kind)
+        {
+            case "form":
+                fixture.XObjects["Outer"] = fixture.Form("/Inner Do", new CosDictionary().Set("XObject",
+                    new CosDictionary().Set("Inner", fixture.Form(marked, new CosDictionary()))));
+                break;
+            case "pattern":
+                fixture.Resources["Pattern"] = new CosDictionary().Set("P", fixture.Document.Add(
+                    CosPageEdit.Stream(Encoding.ASCII.GetBytes(marked), new CosDictionary()
+                        .Set("Type", new CosName("Pattern")).Set("PatternType", new CosInteger(1))
+                        .Set("PaintType", new CosInteger(1)).Set("TilingType", new CosInteger(1))
+                        .Set("BBox", CosArray.FromNumbers(0, 0, 10, 10)).Set("XStep", new CosInteger(10))
+                        .Set("YStep", new CosInteger(10)).Set("Resources", new CosDictionary()))));
+                break;
+            case "type3":
+                ((CosDictionary)fixture.Resources["Font"]!)["Glyph"] = new CosDictionary()
+                    .Set("Type", new CosName("Font")).Set("Subtype", new CosName("Type3"))
+                    .Set("FontBBox", CosArray.FromNumbers(0, 0, 10, 10))
+                    .Set("FontMatrix", CosArray.FromNumbers(.1, 0, 0, .1, 0, 0))
+                    .Set("FirstChar", new CosInteger(65)).Set("LastChar", new CosInteger(65))
+                    .Set("Widths", CosArray.FromNumbers(10))
+                    .Set("Encoding", new CosDictionary().Set("Differences", new CosArray([new CosInteger(65), new CosName("A")])))
+                    .Set("CharProcs", new CosDictionary().Set("A", fixture.Document.Add(
+                        CosPageEdit.Stream(Encoding.ASCII.GetBytes("10 0 d0 " + marked)))));
+                break;
+            case "mask":
+                var group = fixture.Form(marked, new CosDictionary(),
+                    new CosDictionary().Set("S", new CosName("Transparency")).Set("CS", new CosName("DeviceGray")));
+                fixture.Resources["ExtGState"] = new CosDictionary().Set("Mask", new CosDictionary()
+                    .Set("SMask", new CosDictionary().Set("S", new CosName("Alpha")).Set("G", group)));
+                break;
+            case "appearance":
+                fixture.Pages[1]["Annots"] = new CosArray([fixture.Document.Add(new CosDictionary()
+                    .Set("Subtype", new CosName("Stamp")).Set("Rect", CosArray.FromNumbers(20, 20, 50, 50))
+                    .Set("AP", new CosDictionary().Set("N", fixture.Form(marked, new CosDictionary()))
+                        .Set("D", fixture.Form(marked, new CosDictionary()))
+                        .Set("R", new CosDictionary().Set("On", fixture.Form(marked, new CosDictionary())))))]);
+                break;
+        }
+        var result = await Redact(fixture.Build());
+        AssertAbsent(result.Output, Secret);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Nested_marked_content_retains_actual_text_for_spans_that_show_text(bool textInInner)
+    {
+        const string drawing = "BT /F1 8 Tf 5 20 Td (ABC) Tj ET";
+        var inner = textInInner ? drawing : "0 0 5 5 re f";
+        var outer = textInInner ? "0 0 5 5 re f" : drawing;
+        var innerValue = textInInner ? "InnerText" : Secret;
+        var fixture = new Fixture("q Q", $"/Span << /ActualText (OuterText) /Alt ({Secret}) >> BDC {outer} " +
+            $"/Span << /ActualText ({innerValue}) >> BDC {inner} EMC EMC");
+        var result = await Redact(fixture.Build());
+        AssertAbsent(result.Output, Secret);
+        var output = CosDocument.Load(result.Output);
+        var spans = ContentTokenizer.Parse(PageContent(output)).Where(op => op.Operator == "BDC").ToArray();
+        Assert.Equal("OuterText", Assert.IsType<CosString>(Assert.IsType<CosDictionary>(spans[0].Operands[1])["ActualText"]).ToText());
+        var innerActual = Assert.IsType<CosDictionary>(spans[1].Operands[1])["ActualText"];
+        if (textInInner) Assert.Equal("InnerText", Assert.IsType<CosString>(innerActual).ToText());
+        else Assert.Null(innerActual);
+    }
+
+    [Fact]
+    public async Task Actual_text_for_Thai_text_stays_searchable_after_redaction()
+    {
+        const string thai = "\u0E01\u0E02";
+        var input = ThaiTextSearchTests.BuildPdf(["q Q",
+            $"BT /F 18 Tf 35 350 Td /Span << /ActualText <FEFF0E010E02> /E ({Secret}) >> BDC (AB) Tj EMC ET"]);
+        var result = await Redact(input);
+        AssertAbsent(result.Output, Secret);
+        await using var before = await Open(input);
+        await using var after = await Open(result.Output);
+        var expected = Assert.Single(await before.FindTextAsync(1, thai, PdfSearchOptions.None));
+        Assert.Equal(expected.Rects, Assert.Single(await after.FindTextAsync(1, thai, PdfSearchOptions.None)).Rects);
+    }
+
+    [Fact]
+    public async Task Actual_text_is_removed_for_shapes_and_images_but_retained_for_form_text()
+    {
+        var fixture = new Fixture("q Q", $"/Figure << /ActualText ({Secret}-IMAGE) >> BDC /Im Do EMC " +
+            $"/Figure << /ActualText ({Secret}-LINE) >> BDC 0 0 m 10 10 l S EMC " +
+            "/Span << /ActualText (FormText) >> BDC /Outer Do EMC");
+        AddImage(fixture, secret: false);
+        fixture.XObjects["Outer"] = fixture.Form("/Inner Do", new CosDictionary().Set("XObject",
+            new CosDictionary().Set("Inner", fixture.Form("BT /F1 8 Tf 10 20 Td (ABC) Tj ET",
+                new CosDictionary().Set("Font", fixture.Resources["Font"]!)))));
+        var result = await Redact(fixture.Build());
+        AssertAbsent(result.Output, Secret);
+        Assert.Contains("FormText", DecodedObjects(result.Output), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Page_content_array_tracks_marked_spans_across_stream_boundaries()
+    {
+        var fixture = new Fixture("q Q", $"/Figure << /ActualText ({Secret}) >> BDC");
+        const string suffix = "0 0 10 10 re f EMC\n% exact suffix\n";
+        fixture.Pages[1]["Contents"] = new CosArray([fixture.Pages[1]["Contents"]!,
+            fixture.Document.Add(CosPageEdit.Stream(Encoding.ASCII.GetBytes(suffix)))]);
+        var result = await Redact(fixture.Build());
+        AssertAbsent(result.Output, Secret);
+        Assert.EndsWith(suffix + "\n", Encoding.ASCII.GetString(PageContent(CosDocument.Load(result.Output))), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Unreadable_stream_on_unmarked_page_survives_redaction(bool unsupportedFilter)
+    {
+        var fixture = new Fixture("q Q", "q Q", $"/Figure << /Alt ({Secret}) >> BDC 0 0 10 10 re f EMC");
+        // BI with a malformed key makes ContentTokenizer throw while scanning the inline image.
+        var original = Encoding.ASCII.GetBytes(unsupportedFilter ? "opaque encoded data" : "q BI /W ]");
+        var dictionary = new CosDictionary();
+        if (unsupportedFilter) dictionary.Set("Filter", new CosName("UnsupportedFilter"));
+        fixture.Pages[1]["Contents"] = fixture.Document.Add(new CosStream(dictionary, original));
+        var result = await Redact(fixture.Build());
+        var output = CosDocument.Load(result.Output);
+        var stream = Assert.IsType<CosStream>(output.Resolve(output.GetPages()[1].Dictionary["Contents"]));
+        Assert.Equal(original, stream.Data.ToArray());
+        Assert.Equal(unsupportedFilter ? "UnsupportedFilter" : null, (stream.Dictionary["Filter"] as CosName)?.Value);
+        AssertAbsent(result.Output, Secret, unreadableStream: unsupportedFilter ? original : null);
+    }
+
+    private static (Fixture Fixture, CosDictionary Root, CosDictionary Kept) WidgetFixture(
+        int flags, bool onPage, bool nested, bool filterOnly)
+    {
+        var fixture = new Fixture("q Q", "q Q");
+        var root = fixture.Document.Reserve();
+        var parent = nested ? fixture.Document.Reserve() : root;
+        CosDictionary Widget(string title, CosArray rect) => new CosDictionary().Set("Subtype", new CosName("Widget"))
+            .Set("T", CosString.FromText(title)).Set("F", new CosInteger(flags)).Set("Rect", rect)
+            .Set("AP", new CosDictionary().Set("N", fixture.Form(
+                $"BT /F1 8 Tf 0 0 Td ({Secret}) Tj ET", fixture.Resources)));
+        var removed = Widget("removed", CosArray.FromNumbers(40, 40, 70, 60));
+        if (!filterOnly) removed.Set("Parent", parent);
+        var kept = Widget("kept", CosArray.FromNumbers(5, 5, 15, 15)).Set("Parent", parent)
+            .Set("DV", CosString.FromText(Secret)).Set("RV", CosString.FromText(Secret));
+        var removedRef = fixture.Document.Add(removed);
+        var keptRef = fixture.Document.Add(kept);
+        var field = new CosDictionary().Set("T", CosString.FromText("shared"))
+            .Set("Kids", new CosArray([removedRef, keptRef]));
+        var top = nested ? new CosDictionary().Set("Kids", new CosArray([parent])) : field;
+        top.Set("FT", new CosName("Tx")).Set("V", CosString.FromText(Secret))
+            .Set("DV", CosString.FromText(Secret)).Set("RV", CosString.FromText(Secret));
+        if (nested) fixture.Document.Set(parent, field.Set("Parent", root));
+        fixture.Document.Set(root, top);
+        fixture.Catalog["AcroForm"] = new CosDictionary().Set("Fields", new CosArray([root]))
+            .Set("DA", CosString.FromText("/F1 8 Tf 0 g"))
+            .Set("DR", new CosDictionary().Set("Font", fixture.Resources["Font"]!));
+        fixture.Pages[0]["Annots"] = new CosArray([removedRef]);
+        if (onPage) fixture.Pages[1]["Annots"] = new CosArray([keptRef]);
+        return (fixture, top, kept);
+    }
+
+    private static CosDictionary FindWidget(CosDocument document, string title) =>
+        Assert.Single(document.ObjectIds.Select(document.GetObject).OfType<CosDictionary>(), d =>
+            (d["Subtype"] as CosName)?.Value == "Widget" && (d["T"] as CosString)?.ToText() == title);
+
+    private static void AssertAppearance(CosDocument document, CosDictionary widget, string expected, string? state = null)
+    {
+        var normal = document.Resolve(Assert.IsType<CosDictionary>(document.Resolve(widget["AP"]))["N"]);
+        if (state is not null) normal = document.Resolve(Assert.IsType<CosDictionary>(normal)[state]);
+        Assert.Equal(expected, Encoding.ASCII.GetString(CosFilters.Decode(Assert.IsType<CosStream>(normal), document.Resolve)));
+    }
+
+    private static byte[] PageContent(CosDocument document) => CosFilters.Decode(
+        Assert.IsType<CosStream>(document.Resolve(document.GetPages()[1].Dictionary["Contents"])), document.Resolve);
+
+    private Task<PdfRedactionResult> Redact(byte[] bytes, string? password = null) => PdfRedactor.RedactAsync(bytes,
+        [new PdfRedactionArea(0, new NormalizedRect(.35, .3, .6, .4))], _engine, password: password);
 
     private async Task<IPdfDocument> Open(byte[] bytes)
     {
@@ -409,18 +734,19 @@ public sealed class RedactionLeftoverTests : IDisposable
             await after.GetTextInAreaAsync(1, new NormalizedRect(0, 0, 1, 1)));
     }
 
-    private static void AssertAbsent(byte[] output, string secret)
+    private static void AssertAbsent(byte[] output, string secret, string? password = null, byte[]? unreadableStream = null)
     {
         Assert.DoesNotContain(secret, Encoding.Latin1.GetString(output), StringComparison.Ordinal);
-        Assert.DoesNotContain(secret, DecodedObjects(output), StringComparison.Ordinal);
+        Assert.DoesNotContain(secret, DecodedObjects(output, password, unreadableStream), StringComparison.Ordinal);
         // A compact output must not retain the earlier revisions, even as compressed objects.
         Assert.Equal(1, Encoding.Latin1.GetString(output).Split("startxref", StringSplitOptions.None).Length - 1);
-        Assert.Null(CosDocument.Load(output).Trailer["Prev"]);
+        Assert.Null(CosDocument.Load(output, password).Trailer["Prev"]);
     }
 
-    private static string DecodedObjects(byte[] bytes)
+    private static string DecodedObjects(byte[] bytes, string? password = null, byte[]? unreadableStream = null)
     {
-        var doc = CosDocument.Load(bytes);
+        var doc = CosDocument.Load(bytes, password);
+        Assert.False(doc.IsLocked);
         var text = new StringBuilder();
         var seen = new HashSet<CosObject>(ReferenceEqualityComparer.Instance);
         void Read(CosObject? value)
@@ -432,7 +758,8 @@ public sealed class RedactionLeftoverTests : IDisposable
                 case CosString s: text.AppendLine(s.ToText()); break;
                 case CosArray a: foreach (var child in a.Items) Read(child); break;
                 case CosStream s:
-                    text.AppendLine(Encoding.Latin1.GetString(CosFilters.Decode(s, doc.Resolve)));
+                    if (unreadableStream is null || !s.Data.Span.SequenceEqual(unreadableStream))
+                        text.AppendLine(Encoding.Latin1.GetString(CosFilters.Decode(s, doc.Resolve)));
                     Read(s.Dictionary);
                     break;
                 case CosDictionary d: foreach (var child in d.Entries.Values) Read(child); break;
@@ -475,10 +802,14 @@ public sealed class RedactionLeftoverTests : IDisposable
             pages["Kids"] = kids;
         }
 
-        public CosReference Form(string content, CosDictionary resources) => Document.Add(CosPageEdit.Stream(
-            Encoding.ASCII.GetBytes(content), new CosDictionary().Set("Type", new CosName("XObject"))
+        public CosReference Form(string content, CosDictionary resources, CosDictionary? group = null)
+        {
+            var dictionary = new CosDictionary().Set("Type", new CosName("XObject"))
                 .Set("Subtype", new CosName("Form")).Set("BBox", CosArray.FromNumbers(0, 0, 100, 100))
-                .Set("Resources", resources)));
+                .Set("Resources", resources);
+            dictionary["Group"] = group;
+            return Document.Add(CosPageEdit.Stream(Encoding.ASCII.GetBytes(content), dictionary));
+        }
 
         public byte[] Build() => Document.Build(_root);
     }
