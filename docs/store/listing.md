@@ -9,7 +9,7 @@
 | ช่อง | ค่า |
 |---|---|
 | ชื่อแอป (ที่จอง) | YRK PDF |
-| Publisher display name | ชื่อจริงภาษาอังกฤษตามบัญชีบุคคล (ต้องตรงกับ `PublisherDisplayName` ใน manifest ขั้น 2b) |
+| Publisher display name | ชื่อจริงภาษาอังกฤษตามบัญชีบุคคล (ต้องตรงกับ `PublisherDisplayName` ใน manifest) |
 | ราคา | ฟรี |
 | หมวด | Productivity (หมวดย่อยถ้ามี: เอกสาร) |
 | ภาษาที่ประกาศ | ไทย (th-TH), อังกฤษ (en-US) |
@@ -182,12 +182,12 @@ Full trust: the app uses PDFium, Tesseract OCR and Windows scanner, printer and 
 
 Updates: this package has no self-updater. Updates come only from the Microsoft Store.
 
-This is the first public submission. An earlier package, 1.2.8.0, was published to a private audience only. This package (2.0.0.0) has the same functions plus fixes for search and redaction (B-082 to B-086) that 1.2.8.0 does not contain. Please certify this package; there are no new features.
+This is the first public submission. An earlier package, 1.2.8.0, was published to a private audience only. This package (2.0.0.0) has the same functions plus fixes for search and redaction that 1.2.8.0 does not contain. Please certify this package; there are no new features.
 
 How to test without an account or personal data:
 1. Start the app and open any PDF with File > Open.
 2. Add text, draw a signature, rotate or delete pages, then save. Reopen the file to see the changes.
-3. Tools > Export > Word converts the PDF to .docx on this computer.
+3. File > Export > Word converts the PDF to .docx on this computer.
 
 Optional features, not needed for the main functions:
 - Thai e-Tax Invoice: the user may type a tax ID to create an invoice PDF on their own computer. Nothing is sent anywhere.
