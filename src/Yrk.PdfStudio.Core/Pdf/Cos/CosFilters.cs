@@ -42,6 +42,7 @@ internal static class CosFilters
                 "LZWDecode" or "LZW" => Unpredict(Lzw(data, (i < parameters.Count ? parameters[i]?["EarlyChange"] as CosInteger : null)?.Value ?? 1, maxDecodedLength), i < parameters.Count ? parameters[i] : null),
                 "ASCIIHexDecode" or "AHx" => AsciiHex(data, maxDecodedLength),
                 "ASCII85Decode" or "A85" => Ascii85(data, maxDecodedLength),
+                "RunLengthDecode" or "RL" => RunLength(data, maxDecodedLength),
                 _ => throw new PdfException($"The /{filters[i].Value} filter is not supported here."),
             };
         }
@@ -56,6 +57,39 @@ internal static class CosFilters
         {
             throw new PdfException("A stream is too large to decode.");
         }
+    }
+
+    private static byte[] RunLength(byte[] data, int limit)
+    {
+        using var output = new MemoryStream();
+        Span<byte> repeated = stackalloc byte[128];
+        var position = 0;
+        while (position < data.Length)
+        {
+            var length = data[position++];
+            if (length == 128) break; // End of data.
+
+            var literal = length < 128;
+            var count = literal ? length + 1 : 257 - length;
+            if (data.Length - position < (literal ? count : 1))
+            {
+                throw new PdfException("A RunLength stream ends in the middle of a packet.");
+            }
+
+            CheckLength(output.Length + count, limit);
+            if (literal)
+            {
+                output.Write(data.AsSpan(position, count));
+                position += count;
+            }
+            else
+            {
+                var run = repeated[..count];
+                run.Fill(data[position++]);
+                output.Write(run);
+            }
+        }
+        return output.ToArray();
     }
 
     public static byte[] Deflate(ReadOnlySpan<byte> data)

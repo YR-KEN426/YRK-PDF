@@ -473,6 +473,7 @@ public static class PdfRedactor
                     || (document.Resolve(widget["Subtype"]) as CosName)?.Value != "Widget")
                     continue;
 
+                CosObjectId? terminalField = null;
                 CosObjectId? valueOwner = null;
                 string? fieldType = null;
                 long? fieldFlags = null;
@@ -481,6 +482,8 @@ public static class PdfRedactor
                 var field = widget;
                 while (visited.Count < 64 && visited.Add(fieldId))
                 {
+                    if (terminalField is null && document.Resolve(field["T"]) is not (null or CosNull))
+                        terminalField = fieldId;
                     if (valueOwner is null && document.Resolve(field["V"]) is not (null or CosNull))
                         valueOwner = fieldId;
                     fieldType ??= (document.Resolve(field["FT"]) as CosName)?.Value;
@@ -491,12 +494,13 @@ public static class PdfRedactor
                     field = ancestor;
                 }
 
-                if (valueOwner is not { } owner || !cleared.Contains(owner)) continue;
+                var clearValues = terminalField is { } terminal && cleared.Contains(terminal);
+                if (!clearValues && (valueOwner is not { } owner || !cleared.Contains(owner))) continue;
                 const int Pushbutton = 1 << 16;
                 if (fieldType == "Btn" && ((fieldFlags ?? 0) & Pushbutton) != 0) continue;
 
                 var copy = Edit(id, widget);
-                ClearValues(copy);
+                if (clearValues) ClearValues(copy);
                 if (fieldType == "Btn") copy["AS"] = new CosName("Off");
                 else copy["AP"] = null;
             }

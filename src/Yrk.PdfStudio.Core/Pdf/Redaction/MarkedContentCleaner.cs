@@ -20,6 +20,7 @@ internal sealed class MarkedContentCleaner(CosDocument document)
         var cleaner = new MarkedContentCleaner(document);
         foreach (var page in document.GetPages())
             cleaner.VisitPage(page);
+        cleaner.VisitDocumentStreams();
 
         foreach (var (dictionary, use) in cleaner._properties)
         {
@@ -35,6 +36,20 @@ internal sealed class MarkedContentCleaner(CosDocument document)
 
     private bool IsForm(CosObject? value) => value is CosStream stream
         && (document.Resolve(stream.Dictionary["Subtype"]) as CosName)?.Value == "Form";
+
+    private bool IsTilingPattern(CosObject? value) => value is CosStream stream
+        && document.Resolve(stream.Dictionary["PatternType"]) is CosInteger { Value: 1 };
+
+    private void VisitDocumentStreams()
+    {
+        // Some streams, such as appearances in /AcroForm /Fields, have no page context.
+        foreach (var id in document.ObjectIds)
+        {
+            var value = document.GetObject(id);
+            if (IsForm(value) || IsTilingPattern(value))
+                VisitStream(new CosReference(id), null, 0);
+        }
+    }
 
     private void VisitPage(CosPage page)
     {
@@ -88,8 +103,7 @@ internal sealed class MarkedContentCleaner(CosDocument document)
         if (Dictionary(resources["Pattern"]) is { } patterns)
         {
             foreach (var value in patterns.Entries.Values)
-                if (document.Resolve(value) is CosStream pattern
-                    && document.Resolve(pattern.Dictionary["PatternType"]) is CosInteger { Value: 1 })
+                if (IsTilingPattern(document.Resolve(value)))
                     VisitStream(value, resources, depth + 1);
         }
         if (Dictionary(resources["Font"]) is { } fonts)
@@ -218,14 +232,22 @@ internal sealed class MarkedContentCleaner(CosDocument document)
         while (spans.Count > 0) EndSpan();
     }
 
-    private static bool ShowsText(ContentOperation op) => op.Operator is "Tj" or "TJ" or "'" or "\"";
+    private static bool ShowsText(ContentOperation op) => op.Operator switch
+    {
+        "Tj" or "'" => op.Operands is [CosString { Bytes.Length: > 0 }],
+        "\"" => op.Operands is [_, _, CosString { Bytes.Length: > 0 }],
+        "TJ" => op.Operands is [CosArray array] && array.Items.Any(item => item is CosString { Bytes.Length: > 0 }),
+        _ => false,
+    };
 
     // Unknown forms may show text. Keep ActualText when decoding or bounded traversal can't tell.
     private bool? FormShowsText(ContentOperation op, CosDictionary? resources, int depth,
         HashSet<(CosStream, CosDictionary?)>? visited = null)
     {
-        if (op.Operator != "Do" || op.Operands is not [CosName name]
-            || Dictionary(resources?["XObject"])?[name.Value] is not CosReference reference
+        if (op.Operator != "Do") return false;
+        if (resources is null) return null;
+        if (op.Operands is not [CosName name]
+            || Dictionary(resources["XObject"])?[name.Value] is not CosReference reference
             || document.Resolve(reference) is not CosStream stream || !IsForm(stream)) return false;
 
         var scope = Dictionary(stream.Dictionary["Resources"]) ?? resources;
