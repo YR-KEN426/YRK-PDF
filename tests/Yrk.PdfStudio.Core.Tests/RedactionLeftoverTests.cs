@@ -637,6 +637,37 @@ public sealed class RedactionLeftoverTests : IDisposable
     }
 
     [Fact]
+    public async Task Inline_field_widget_with_appearance_without_form_subtype_loses_alternate_text()
+    {
+        var fixture = new Fixture("q Q", "q Q");
+        var appearance = fixture.Document.Add(CosPageEdit.Stream(
+            Encoding.ASCII.GetBytes($"/Span << /Alt ({Secret}) /E ({Secret}) >> BDC 0 0 5 5 re f EMC"),
+            new CosDictionary().Set("BBox", CosArray.FromNumbers(0, 0, 10, 10))));
+        var widget = new CosDictionary().Set("Subtype", new CosName("Widget"))
+            .Set("T", CosString.FromText("hidden")).Set("FT", new CosName("Tx"))
+            .Set("Rect", CosArray.FromNumbers(5, 5, 15, 15)).Set("AP", new CosDictionary().Set("N", appearance));
+        fixture.Catalog["AcroForm"] = new CosDictionary().Set("Fields", new CosArray([widget]));
+        AssertAbsent((await Redact(fixture.Build())).Output, Secret);
+    }
+
+    [Fact]
+    public async Task Nameless_neighbour_field_with_its_own_value_keeps_value_and_appearance()
+    {
+        var (fixture, root, kept) = WidgetFixture(0, true, false, false);
+        const string appearance = "BT /F1 8 Tf 0 0 Td (Independent) Tj ET";
+        root["T"] = null;
+        kept["T"] = null;
+        kept.Set("FT", new CosName("Tx")).Set("V", CosString.FromText("Independent"))
+            .Set("DV", CosString.FromText("Independent")).Set("RV", CosString.FromText("Independent"))
+            .Set("AP", new CosDictionary().Set("N", fixture.Form(appearance, fixture.Resources)));
+        var result = await Redact(fixture.Build());
+        var output = CosDocument.Load(result.Output);
+        var widget = Assert.Single(output.ObjectIds.Select(output.GetObject).OfType<CosDictionary>(), d =>
+            (d["Subtype"] as CosName)?.Value == "Widget" && (output.Resolve(d["V"]) as CosString)?.ToText() == "Independent");
+        AssertAppearance(output, widget, appearance);
+    }
+
+    [Fact]
     public void Run_length_decoder_honors_packet_boundaries_end_marker_and_output_limit()
     {
         byte[] literals = Enumerable.Range(0, 128).Select(number => (byte)number).ToArray();

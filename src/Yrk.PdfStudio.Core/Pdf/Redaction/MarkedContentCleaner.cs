@@ -50,7 +50,8 @@ internal sealed class MarkedContentCleaner(CosDocument document)
             var value = document.GetObject(id);
             if (value is CosDictionary annotation)
                 VisitAppearance(annotation, null, onlyNew: true); // Appearance streams need not say /Subtype /Form.
-            else if (IsForm(value) || IsTilingPattern(value))
+            else if (IsForm(value) || IsTilingPattern(value)
+                || value is CosStream { Dictionary: var form } && form["BBox"] is not null && form["Subtype"] is null)
                 VisitStream(new CosReference(id), null, 0, onlyNew: true);
         }
     }
