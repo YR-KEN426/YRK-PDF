@@ -3,6 +3,7 @@ using Yrk.PdfStudio.App.Services;
 using Yrk.PdfStudio.App.ViewModels;
 using Yrk.PdfStudio.Core.Pdf;
 using Yrk.PdfStudio.Core.Pdf.Cos;
+using Yrk.PdfStudio.Core.Pdf.Security;
 using static Yrk.PdfStudio.Core.Tests.PageReviewTestSupport;
 
 namespace Yrk.PdfStudio.Core.Tests;
@@ -140,34 +141,39 @@ public sealed class AppRedactionPageTests
         AssertOnlyMark(app, mark, 2, Clockwise);
     }
 
-    [Fact]
-    public async Task Partial_page_tool_failure_keeps_marks_at_surviving_indices_without_duplicates()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public async Task Partial_page_tool_failure_parks_marks_when_page_identities_are_unknown(int deletedIndex)
     {
         await using var app = new AppTestHarness(wrapOpenedDocument: document =>
         {
             var proxy = DispatchProxy.Create<IPdfDocument, SignatureSecurityTests.TestProxy>();
             ((SignatureSecurityTests.TestProxy)(object)proxy).Handle = (method, args) =>
-                method.Name == nameof(IPdfDocument.DeletePagesAsync) ? DeleteLastThenFailAsync(document) : method.Invoke(document, args);
+                method.Name == nameof(IPdfDocument.DeletePagesAsync) ? DeleteOneThenFailAsync(document) : method.Invoke(document, args);
             return proxy;
         });
         await OpenMarkedDocumentAsync(app);
         var oldPage = app.Model.Pages[0];
-        var mark = await MarkAsync(app, 0, Original);
+        await MarkAsync(app, 0, Original);
         var removed = await MarkAsync(app, 2, Original);
 
-        await DeleteAsync(app, 1, 2);
+        await DeleteAsync(app, deletedIndex, 1);
 
         Assert.Single(app.Dialogs.Named(nameof(IDialogService.ShowError)));
         Assert.Equal(2, app.Model.Pages.Count);
+        Assert.Contains(deletedIndex == 0 ? "Page two" : "Page one", await Document(app).GetPageTextAsync(0));
         Assert.Empty(oldPage.RedactionMarks);
         Assert.Empty(removed.Page.RedactionMarks);
-        AssertOnlyMark(app, mark, 0, Original);
+        AssertUnmarked(app);
+        await app.Model.ApplyRedactionsCommand.ExecuteAsync(null);
+        Assert.Empty(app.Dialogs.Named(nameof(IDialogService.PickSavePdfFile)));
         await app.Model.RotatePagesAsync([1], 1);
-        AssertOnlyMark(app, mark, 0, Original);
+        AssertUnmarked(app);
 
-        static async Task DeleteLastThenFailAsync(IPdfDocument document)
+        async Task DeleteOneThenFailAsync(IPdfDocument document)
         {
-            await document.DeletePagesAsync([2]);
+            await document.DeletePagesAsync([deletedIndex]);
             throw new PdfException("Simulated failure after removing one page.");
         }
     }
@@ -225,6 +231,63 @@ public sealed class AppRedactionPageTests
         await StepAsync(app, redo: true);
         Assert.Equal(2, (await Document(app).GetFormFieldsAsync(0)).Count);
         AssertOnlyMark(app, mark, 2, Clockwise);
+    }
+
+    [Fact]
+    public async Task Undoing_form_version_with_an_inserted_page_does_not_reuse_its_mark_identity()
+    {
+        await using var app = new AppTestHarness();
+        await OpenMarkedDocumentAsync(app);
+        await ReviewP2aVersionReadingMarksTests.EditForm(app, "First field");
+        app.Dialogs.Answer(nameof(IDialogService.PickPdfFile), WritePdf(app, "first.pdf", Drawing("First inserted page")));
+        await app.Model.InsertPagesFromFileAsync(1);
+        var mark = await MarkAsync(app, 1, Original);
+        await ReviewP2aVersionReadingMarksTests.EditForm(app, "Second field");
+        AssertOnlyMark(app, mark, 1, Original);
+
+        await StepAsync(app);
+        Assert.Equal(3, app.Model.Pages.Count);
+        AssertUnmarked(app);
+        await StepAsync(app, redo: true);
+        Assert.Equal(4, app.Model.Pages.Count);
+        AssertOnlyMark(app, mark, 1, Original);
+        await StepAsync(app);
+        AssertUnmarked(app);
+        app.Dialogs.Answer(nameof(IDialogService.PickPdfFile), WritePdf(app, "second.pdf", Drawing("Second inserted page")));
+        await app.Model.InsertPagesFromFileAsync(1);
+
+        Assert.Contains("Second inserted page", await Document(app).GetPageTextAsync(1));
+        Assert.Empty(app.Dialogs.Named(nameof(IDialogService.ShowError)));
+        AssertUnmarked(app);
+    }
+
+    [Fact]
+    public async Task Owner_unlock_keeps_a_parked_mark_until_undo_restores_its_page()
+    {
+        await using var app = new AppTestHarness();
+        var path = WritePdf(app, "protected.pdf", Drawing("Page one"), Drawing("Page two"));
+        File.WriteAllBytes(path, PdfSecurity.Protect(File.ReadAllBytes(path),
+            new PdfProtection("reader", "owner", PdfPermissions.All & ~PdfPermissions.Print)));
+        app.Dialogs.Answer(nameof(IDialogService.PromptPassword), "reader");
+        Assert.True(await app.OpenAsync(path));
+        Assert.False(Document(app).Permissions.HasFlag(PdfPermissions.Print));
+        var mark = await MarkAsync(app, 0, Original);
+        app.Dialogs.Answer(nameof(IDialogService.ConfirmPassword), "reader");
+        await DeleteAsync(app, 0);
+        AssertUnmarked(app);
+
+        app.Dialogs.Answer(nameof(IDialogService.AskOwnerPassword), "owner");
+        app.Dialogs.Answer(nameof(IDialogService.AskPrint), (object?)null);
+        await app.Model.PrintCommand.ExecuteAsync(null);
+
+        Assert.Single(app.Dialogs.Named(nameof(IDialogService.AskOwnerPassword)));
+        Assert.Single(app.Dialogs.Named(nameof(IDialogService.AskPrint)));
+        Assert.Equal(PdfPermissions.All, Document(app).Permissions);
+        Assert.Empty(app.Dialogs.Named(nameof(IDialogService.ShowError)));
+        AssertUnmarked(app);
+        await StepAsync(app);
+        Assert.Contains("Page one", await Document(app).GetPageTextAsync(0));
+        AssertOnlyMark(app, mark, 0, Original);
     }
 
     [Fact]

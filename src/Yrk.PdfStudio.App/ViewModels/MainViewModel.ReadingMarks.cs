@@ -55,7 +55,8 @@ public sealed partial class MainViewModel
         _workingReadingMarks = state.MarksGeneration == _readingMarksGeneration ? state.Marks.ToArray() : [];
         _readingMarkPageOrder = state.Order.ToList();
         _savedReadingMarkPageCount = state.SavedPageCount;
-        _nextReadingMarkPageId = state.NextPageId;
+        // A mark can still refer to an inserted page from a later version.
+        _nextReadingMarkPageId = Math.Min(_nextReadingMarkPageId, state.NextPageId);
         _pageTurns.Clear();
         foreach (var (id, turns) in state.PageTurns) _pageTurns[id] = turns;
         _pastedCuts.Clear();

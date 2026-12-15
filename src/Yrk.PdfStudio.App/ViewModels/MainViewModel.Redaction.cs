@@ -18,7 +18,7 @@ public sealed partial class MainViewModel
     private const string RedactPreviewStroke = "ErrorBrush";
 
     private readonly List<RedactionMarkViewModel> _redactionMarks = [];
-    private readonly List<RedactionMarkViewModel> _parkedRedactionMarks = []; // Their page is deleted until Undo brings it back.
+    private readonly List<RedactionMarkViewModel> _parkedRedactionMarks = []; // Their page is absent or its current index is unknown.
     private readonly Dictionary<int, int> _pageTurns = []; // Page identity -> clockwise quarter turns (0-3) since the identities began.
     private int _redactionEpoch; // Raised whenever all marks are dropped, so undo steps of dropped marks stay inert.
     private bool _keepRedactionMarks; // The page list is rebuilt around the same pages: marks follow their pages.
@@ -241,7 +241,7 @@ public sealed partial class MainViewModel
         }
         else
         {
-            _parkedRedactionMarks.Add(mark); // Its page is deleted for now; it comes back with the page.
+            _parkedRedactionMarks.Add(mark);
         }
 
         RaiseMarksChanged();
@@ -297,7 +297,7 @@ public sealed partial class MainViewModel
     private bool PlaceMark(RedactionMarkViewModel mark)
     {
         mark.Page.RedactionMarks.Remove(mark);
-        if (_document is null || mark.PageId is not { } id || PageForIdentity(mark, id) is not { } page)
+        if (_document is not { } document || mark.PageId is not { } id || PageForIdentity(document, id) is not { } page)
         {
             return false;
         }
@@ -307,18 +307,16 @@ public sealed partial class MainViewModel
         return true;
     }
 
-    private PageViewModel? PageForIdentity(RedactionMarkViewModel mark, int id)
+    private PageViewModel? PageForIdentity(IPdfDocument document, int id)
     {
-        var order = _readingMarkPageOrder;
-        if (order is not null && order.Count == Pages.Count)
+        var order = ReadingMarkPageOrder(document);
+        if (order.Count != Pages.Count)
         {
-            var index = order.IndexOf(id);
-            return index >= 0 ? Pages[index] : null;
+            return null; // A partial page edit or version restore can leave the order out of sync.
         }
 
-        // A page job failed part-way and the identities no longer line up with the pages:
-        // keep the mark where it was while that slot still exists.
-        return mark.LastIndex < Pages.Count ? Pages[mark.LastIndex] : null;
+        var index = order.IndexOf(id);
+        return index >= 0 ? Pages[index] : null;
     }
 
     private int PageIdAt(int index) =>

@@ -465,7 +465,7 @@ public sealed partial class MainViewModel : ObservableObject
                 _keepRedactionMarks = keepMarks;
                 try
                 {
-                    LoadDocument(document, restore, keepPages: keepEdits && HasRedactionMarks);
+                    LoadDocument(document, restore, keepPages: keepEdits && (HasRedactionMarks || _parkedRedactionMarks.Count > 0));
                 }
                 finally
                 {
