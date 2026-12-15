@@ -6,6 +6,20 @@ namespace Yrk.PdfStudio.Core.Tests;
 /// <summary>Writes small, valid PDFs for tests (objects are laid out by hand; the xref is computed).</summary>
 internal static class TestPdfFactory
 {
+    public static void CreateCatalogDestinationPdf(string path)
+    {
+        const string page = "<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]>>";
+        Write(path,
+        [
+            "<</Type/Catalog/Pages 2 0 R/Dests<</legal[4 0 R/XYZ 0 800 0]>>>>",
+            "<</Type/Pages/Count 4/Kids[3 0 R 5 0 R 4 0 R 6 0 R]>>",
+            page,
+            page,
+            page,
+            page,
+        ]);
+    }
+
     /// <summary>
     /// One A4 page with an AcroForm: text field "name" (value "John"), check box "agree" (off),
     /// combo box "province" (Bangkok / Chiang Mai / Phuket, "Bangkok" selected) and read-only text "id".

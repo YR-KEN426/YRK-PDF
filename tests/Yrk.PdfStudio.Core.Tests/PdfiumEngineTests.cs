@@ -92,6 +92,24 @@ public sealed class PdfiumEngineTests : IDisposable
     }
 
     [Fact]
+    public async Task Finds_the_page_of_a_catalog_named_destination()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"yrk-catalog-dest-{Guid.NewGuid():N}.pdf");
+        try
+        {
+            TestPdfFactory.CreateCatalogDestinationPdf(path);
+            await using var document = await _engine.OpenAsync(path);
+
+            Assert.Equal(2, await document.GetNamedDestinationPageAsync("legal"));
+            Assert.Null(await document.GetNamedDestinationPageAsync("missing"));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public async Task Finds_text_on_every_page_with_normalized_rectangles()
     {
         await using var document = await _engine.OpenAsync(SamplePath);

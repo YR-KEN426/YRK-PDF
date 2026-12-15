@@ -2088,8 +2088,14 @@ public partial class MainWindow : Window
         }
 
         await OpenInTabAsync(path);
-        if (chapter is not null && string.Equals(_viewModel.DocumentPath, path, StringComparison.OrdinalIgnoreCase))
-            await _viewModel.GoToNamedDestinationAsync(chapter);
+        if (chapter is null)
+            return;
+
+        var tab = _viewModel;
+        // Let the queued tab restore and Fit Width layout set the viewport before computing the chapter offset.
+        await Dispatcher.Yield(DispatcherPriority.Background);
+        if (tab == _viewModel && string.Equals(tab.DocumentPath, path, StringComparison.OrdinalIgnoreCase))
+            await tab.GoToNamedDestinationAsync(chapter);
     }
 
     // Drag a thumbnail to move pages. The data names the dragged page indices.
