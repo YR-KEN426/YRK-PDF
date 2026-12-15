@@ -140,3 +140,16 @@ Ken ตกลงแก้ทั้ง 3 ข้อ 2026-12-14 ทุกข้อ�
 - เทสต์ build รุ่น Store ต้องตั้ง `YRK_RUN_STORE_BUILD_TEST=1`; build เปิด analyzers ~15–25 นาที อย่ารันซ้อนกัน
 - ตรวจ interop ซ้ำ: ตั้ง `$env:YRK_CORPUS_KEEP_DIR` (path เต็ม) รันเทสต์ `CorpusFunctionRoundTripTests|ETaxTests` แล้ว `check-interop.ps1 -PdfDir <โฟลเดอร์>`; สคีมา ETDA อยู่ `C:\Users\Public\etda-etax-schema`
 - worktree `keen-ellis` (เอกสาร Web Lite) ยังไม่ merge ห้ามลบ
+
+## ส่งต่อ (2026-12-15 ดึก ก่อน clear session)
+**ทำถึงไหน:** ขั้น 0–3 เสร็จ ล็อกโค้ดที่ `4d3613c` (2.0.0 = 1.2.8 + ตัวแก้ B-087–B-089, B-094 ลิงก์ข้อกฎหมาย, B-096 ค้นคำไทยในหน้า OCR) CI CodeQL + Security เขียวที่ `18423a7` ด่านในเครื่องผ่าน (เทสต์ 3 รอบ 4410/0/11, analyzers 0, Store build 6/6)
+**ขั้น 4 ที่ผ่านแล้ว:** corpus + qpdf + veraPDF + e-Tax XSD/Schematron; UiDriver R01–R22 + Snapshot; รุ่น Store บน VM (R23, R24, ดาวน์โหลด OCR, ตรวจซ้ำ B-096 ด้วยแพ็กเกจ `-TestSign` SHA-256 `bfee4c06…`); เครื่องสแกนจริง (flatbed) ผ่าน; พิมพ์ผ่าน Microsoft Print to PDF; อีเมล support + แบบฟอร์ม + Ko-fi ผ่าน รายละเอียดใน `docs/audit/ui-routes.md`, `function-inventory.md`, `findings.md`
+**ยังไม่ได้ตรวจ (ข้ามได้ ต้องจดว่าไม่ได้ตรวจ):** พิมพ์ลงเครื่องพิมพ์จริง 1 หน้า, ลงนามด้วยใบรับรองจริง (Ken ต้องใส่ PIN เอง), CONV-013/014 แปลงเอกสารสแกนในรุ่น Store
+**ไป 2.0.1:** B-090–B-093, B-095 (คู่มือไม่มีบุ๊กมาร์ก), B-097 (เปิดหน้าสแกนแล้วต่อเครื่องเครือข่ายที่ไม่อยู่), B-098 (พิมพ์หน้าหลายแนวใช้แนวหน้าแรก, ยกเลิกในกล่องไดรเวอร์ยังขึ้นว่าส่งแล้ว), N-026
+**ความเห็นผู้ใช้:** ชีตคำตอบแบบฟอร์มแชร์ให้ Gmail ที่ต่อกับ Claude แล้ว (อ่านผ่านตัวเชื่อม Google Sheets; id อยู่ใน memory ไม่จดใน repo) มีคำถาม 1 ข้อ (คอมบริษัทติดตั้งไม่ได้) Ken ตอบแล้ว 2026-12-15 จาก Gmail official และสัญญาว่าจะแจ้งเมื่อมีรุ่น Store (ขั้น 8 ข้อ 4)
+**git:** commit เอกสารล่าสุดยังไม่ push (มีแต่ docs/plan) ถาม Ken ก่อน push
+**ถัดไป:**
+1. 17 ธ.ค.: อ่านชีตคำตอบรอบสุดท้าย คัดตามเกณฑ์เหตุหยุดปล่อย แล้วติ๊กขั้น 4
+2. 18 ธ.ค. ขั้น 5 (Ken ยืนยันก่อน build): `build/make-store-msix.ps1` จาก `4d3613c` → `.msixupload` 2.0.0.0 จด SHA-256 → WACK ในบัญชี Windows KEN TEST เท่านั้น
+3. ขั้น 6: เตรียมข้อความ Store จาก `docs/store/listing.md` ให้ Ken ส่ง (audience private → public, รอ Ken กด Publish now)
+**ข้อควรระวัง:** VM `Win11-Test` ปิดอยู่ที่ snapshot `StoreReady`; ไฟล์ทดสอบ VM อยู่ `D:\yrk-vmtest-200` (นอก repo); แพ็กเกจ `-TestSign` ห้ามส่ง Store; แพ็กเกจ Store 1.2.8.0 (private) ห้ามเปิดสาธารณะ
