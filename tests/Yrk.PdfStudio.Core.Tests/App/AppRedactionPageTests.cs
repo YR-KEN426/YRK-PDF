@@ -170,6 +170,10 @@ public sealed class AppRedactionPageTests
         Assert.Empty(app.Dialogs.Named(nameof(IDialogService.PickSavePdfFile)));
         await app.Model.RotatePagesAsync([1], 1);
         AssertUnmarked(app);
+        // The pages have new identities: a new mark follows its page, and no old mark comes back.
+        var fresh = await MarkAsync(app, 0, Original);
+        await app.Model.MovePagesAsync([0], 1);
+        AssertOnlyMark(app, fresh, 1, Original);
 
         async Task DeleteOneThenFailAsync(IPdfDocument document)
         {

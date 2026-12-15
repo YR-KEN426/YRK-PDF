@@ -14,6 +14,7 @@ internal sealed class MarkedContentCleaner(CosDocument document)
     private readonly Dictionary<(CosStream, CosDictionary?), bool> _text = [];
     private readonly Dictionary<CosDictionary, NamedProperty> _properties = new(ReferenceEqualityComparer.Instance);
     private readonly List<Content> _contents = [];
+    private readonly HashSet<CosStream> _inspected = new(ReferenceEqualityComparer.Instance);
 
     public static void Clean(CosDocument document)
     {
@@ -42,12 +43,33 @@ internal sealed class MarkedContentCleaner(CosDocument document)
 
     private void VisitDocumentStreams()
     {
-        // Some streams, such as appearances in /AcroForm /Fields, have no page context.
+        // Some streams, such as appearances in /AcroForm /Fields, have no page context. A stream already
+        // inspected with its page's resources is not inspected again without them (that would keep ActualText).
         foreach (var id in document.ObjectIds)
         {
             var value = document.GetObject(id);
-            if (IsForm(value) || IsTilingPattern(value))
-                VisitStream(new CosReference(id), null, 0);
+            if (value is CosDictionary annotation)
+                VisitAppearance(annotation, null, onlyNew: true); // Appearance streams need not say /Subtype /Form.
+            else if (IsForm(value) || IsTilingPattern(value))
+                VisitStream(new CosReference(id), null, 0, onlyNew: true);
+        }
+    }
+
+    private void VisitAppearance(CosDictionary? annotation, CosDictionary? resources, bool onlyNew = false)
+    {
+        if (Dictionary(annotation?["AP"]) is not { } appearance) return;
+        foreach (var key in new[] { "N", "D", "R" })
+        {
+            var value = appearance[key];
+            if (Dictionary(value) is { } states)
+            {
+                foreach (var state in states.Entries.Values)
+                    VisitStream(state, resources, 0, onlyNew: onlyNew);
+            }
+            else
+            {
+                VisitStream(value, resources, 0, onlyNew: onlyNew);
+            }
         }
     }
 
@@ -69,22 +91,7 @@ internal sealed class MarkedContentCleaner(CosDocument document)
         VisitResources(resources, 0);
         if (document.Resolve(page.Dictionary["Annots"]) is not CosArray annotations) return;
         foreach (var annotation in annotations.Items)
-        {
-            var appearance = Dictionary(Dictionary(annotation)?["AP"]);
-            foreach (var key in new[] { "N", "D", "R" })
-            {
-                var value = appearance?[key];
-                if (Dictionary(value) is { } states)
-                {
-                    foreach (var state in states.Entries.Values)
-                        VisitStream(state, resources, 0);
-                }
-                else
-                {
-                    VisitStream(value, resources, 0);
-                }
-            }
-        }
+            VisitAppearance(Dictionary(annotation), resources);
     }
 
     private void VisitResources(CosDictionary? resources, int depth)
@@ -133,12 +140,14 @@ internal sealed class MarkedContentCleaner(CosDocument document)
             VisitStream(glyph, scope, depth, useOwnResources: false);
     }
 
-    private void VisitStream(CosObject? value, CosDictionary? fallback, int depth, bool useOwnResources = true)
+    private void VisitStream(CosObject? value, CosDictionary? fallback, int depth, bool useOwnResources = true, bool onlyNew = false)
     {
         if (depth >= MaxDepth || value is not CosReference reference || document.Resolve(reference) is not CosStream stream)
             return;
         var resources = (useOwnResources ? Dictionary(stream.Dictionary["Resources"]) : null) ?? fallback;
+        if (onlyNew && _inspected.Contains(stream)) return;
         if (!_visitedStreams.Add((stream, resources))) return;
+        _inspected.Add(stream);
         Inspect(ReadStream(stream, reference), resources);
         VisitResources(resources, depth);
     }
@@ -234,9 +243,9 @@ internal sealed class MarkedContentCleaner(CosDocument document)
 
     private static bool ShowsText(ContentOperation op) => op.Operator switch
     {
-        "Tj" or "'" => op.Operands is [CosString { Bytes.Length: > 0 }],
-        "\"" => op.Operands is [_, _, CosString { Bytes.Length: > 0 }],
-        "TJ" => op.Operands is [CosArray array] && array.Items.Any(item => item is CosString { Bytes.Length: > 0 }),
+        // PDFium shows the last operand, even when there are extra ones before it.
+        "Tj" or "'" or "\"" => op.Operands is [.., CosString { Bytes.Length: > 0 }],
+        "TJ" => op.Operands is [.., CosArray array] && array.Items.Any(item => item is CosString { Bytes.Length: > 0 }),
         _ => false,
     };
 

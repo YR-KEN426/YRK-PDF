@@ -594,6 +594,49 @@ public sealed class RedactionLeftoverTests : IDisposable
     }
 
     [Fact]
+    public async Task Kept_kid_widget_without_any_field_name_or_value_loses_its_appearance()
+    {
+        var (fixture, root, kept) = WidgetFixture(0, true, false, false);
+        root["T"] = null;
+        kept["T"] = null; // A kid widget of the field, not a field of its own.
+        root["V"] = null;
+        var result = await Redact(fixture.Build());
+        AssertAbsent(result.Output, Secret);
+    }
+
+    [Fact]
+    public async Task Appearance_stream_without_form_subtype_loses_alternate_text()
+    {
+        var fixture = new Fixture("q Q", "q Q");
+        var appearance = fixture.Document.Add(CosPageEdit.Stream(
+            Encoding.ASCII.GetBytes($"/Span << /Alt ({Secret}) /E ({Secret}) >> BDC 0 0 5 5 re f EMC"),
+            new CosDictionary().Set("BBox", CosArray.FromNumbers(0, 0, 10, 10))));
+        var widget = fixture.Document.Add(new CosDictionary().Set("Subtype", new CosName("Widget"))
+            .Set("T", CosString.FromText("hidden")).Set("FT", new CosName("Tx"))
+            .Set("Rect", CosArray.FromNumbers(5, 5, 15, 15)).Set("AP", new CosDictionary().Set("N", appearance)));
+        fixture.Catalog["AcroForm"] = new CosDictionary().Set("Fields", new CosArray([widget]));
+        AssertAbsent((await Redact(fixture.Build())).Output, Secret);
+    }
+
+    [Fact]
+    public async Task Text_shown_by_the_last_of_extra_operands_keeps_its_actual_text()
+    {
+        const string actualText = "Searchable text";
+        var fixture = new Fixture("q Q", $"BT /F1 8 Tf 40 50 Td /Span << /ActualText ({actualText}) >> BDC () (ABC) Tj EMC ET");
+        var output = (await Redact(fixture.Build())).Output;
+        Assert.Contains(actualText, DecodedObjects(output), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Form_drawing_only_an_image_from_page_resources_loses_actual_text()
+    {
+        var fixture = new Fixture("q Q", "/Fig Do");
+        AddImage(fixture, secret: false);
+        fixture.XObjects["Fig"] = fixture.Form($"/Figure << /ActualText ({Secret}) >> BDC /Im Do EMC", null);
+        AssertAbsent((await Redact(fixture.Build())).Output, Secret);
+    }
+
+    [Fact]
     public void Run_length_decoder_honors_packet_boundaries_end_marker_and_output_limit()
     {
         byte[] literals = Enumerable.Range(0, 128).Select(number => (byte)number).ToArray();

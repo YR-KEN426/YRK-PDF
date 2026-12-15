@@ -670,6 +670,14 @@ public sealed partial class MainViewModel
         }
 
         CompleteReadingMarkPageChange(document);
+        if (keepRedactionMarks && _readingMarkPageOrder is { } identities && identities.Count != pages.Count)
+        {
+            // A page job failed part-way, so which page is which is unknown. Drop the marks (the error was shown)
+            // and give the pages new identities, so later page steps cannot put an old mark on another page.
+            ClearRedactionMarks();
+            _readingMarkPageOrder = pages.Select(_ => _nextReadingMarkPageId--).ToList();
+        }
+
         if (keepRedactionMarks) RemapRedactionMarks(); // Marks follow their pages (by page identity), turned as the pages are.
         RefreshReadingMarks();
         // Page tools discard text editors. Their old page numbers/coordinates must go too.

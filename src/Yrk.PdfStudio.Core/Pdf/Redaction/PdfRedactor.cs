@@ -494,6 +494,8 @@ public static class PdfRedactor
                     field = ancestor;
                 }
 
+                // No /T on the chain: a kid widget belongs to its parent field.
+                terminalField ??= widget["Parent"] is CosReference owningField ? owningField.Id : id;
                 var clearValues = terminalField is { } terminal && cleared.Contains(terminal);
                 if (!clearValues && (valueOwner is not { } owner || !cleared.Contains(owner))) continue;
                 const int Pushbutton = 1 << 16;
