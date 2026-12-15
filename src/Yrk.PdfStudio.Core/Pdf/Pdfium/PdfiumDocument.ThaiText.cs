@@ -97,11 +97,17 @@ internal sealed partial class PdfiumDocument
         bool Box(int index, out double left, out double right, out double bottom, out double top) =>
             PdfiumNative.FPDFText_GetCharBox(text, letters[index].Source, out left, out right, out bottom, out top) != 0 && right > left;
 
-        static bool SameLine(double markBottom, double markTop, double bottom, double top)
+        // A mark belongs to a letter on its own line: a below mark (U+0E38-U+0E3A) hangs from the letter, so its top is not
+        // above the letter's top and not more than one letter height below its baseline; any other mark sits above, so its
+        // bottom is not below the letter's baseline and not more than one letter height above its top (room for a tone
+        // mark stacked on an upper vowel). Text lines are further apart than that, so a mark never joins the line above or below.
+        static bool SameLine(char mark, double markBottom, double markTop, double bottom, double top)
         {
-            // Same-line boxes overlap vertically or are separated by a small gap for raised or lowered marks.
-            var tolerance = (top - bottom) * 0.25;
-            return top > bottom && markBottom <= top + tolerance && markTop >= bottom - tolerance;
+            var height = top - bottom;
+            if (height <= 0) return false;
+            return mark is >= 'ุ' and <= 'ฺ'
+                ? markTop <= top && markTop >= bottom - height
+                : markBottom >= bottom && markBottom <= top + height;
         }
 
         var moved = false;
@@ -141,7 +147,7 @@ internal sealed partial class PdfiumDocument
                 seen++;
                 if (IsThaiLetter(c) && actual?.Sources[letters[j].Source] is null
                     && Box(j, out var left, out var right, out var bottom, out var top)
-                    && middle >= left - 1 && middle <= right + 1 && SameLine(markBottom, markTop, bottom, top))
+                    && middle >= left - 1 && middle <= right + 1 && SameLine(letters[k].C, markBottom, markTop, bottom, top))
                 {
                     var mark = letters[k];
                     letters.RemoveAt(k);
