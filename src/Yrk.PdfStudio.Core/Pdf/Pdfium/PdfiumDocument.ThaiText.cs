@@ -94,13 +94,21 @@ internal sealed partial class PdfiumDocument
     private static bool MoveMarksToTheirLetters(IntPtr text, List<ReadChar> letters, ActualTextPage? actual)
     {
         static bool IsMark(char c) => IsThai(c) && IsCombiningMark(c);
-        bool Box(int index, out double left, out double right) =>
-            PdfiumNative.FPDFText_GetCharBox(text, letters[index].Source, out left, out right, out _, out _) != 0 && right > left;
+        bool Box(int index, out double left, out double right, out double bottom, out double top) =>
+            PdfiumNative.FPDFText_GetCharBox(text, letters[index].Source, out left, out right, out bottom, out top) != 0 && right > left;
+
+        static bool SameLine(double markBottom, double markTop, double bottom, double top)
+        {
+            // Same-line boxes overlap vertically or are separated by a small gap for raised or lowered marks.
+            var tolerance = (top - bottom) * 0.25;
+            return top > bottom && markBottom <= top + tolerance && markTop >= bottom - tolerance;
+        }
 
         var moved = false;
         for (var k = 0; k < letters.Count; k++)
         {
-            if (!IsMark(letters[k].C) || actual?.Sources[letters[k].Source] is not null || !Box(k, out var markLeft, out var markRight))
+            if (!IsMark(letters[k].C) || actual?.Sources[letters[k].Source] is not null
+                || !Box(k, out var markLeft, out var markRight, out var markBottom, out var markTop))
             {
                 continue;
             }
@@ -112,7 +120,7 @@ internal sealed partial class PdfiumDocument
             }
 
             var middle = (markLeft + markRight) / 2;
-            if (previous < 0 || (Box(previous, out var pl, out var pr) && middle >= pl - 1 && middle <= pr + 1))
+            if (previous < 0 || (Box(previous, out var pl, out var pr, out _, out _) && middle >= pl - 1 && middle <= pr + 1))
             {
                 continue; // Already on its letter.
             }
@@ -132,7 +140,8 @@ internal sealed partial class PdfiumDocument
 
                 seen++;
                 if (IsThaiLetter(c) && actual?.Sources[letters[j].Source] is null
-                    && Box(j, out var left, out var right) && middle >= left - 1 && middle <= right + 1)
+                    && Box(j, out var left, out var right, out var bottom, out var top)
+                    && middle >= left - 1 && middle <= right + 1 && SameLine(markBottom, markTop, bottom, top))
                 {
                     var mark = letters[k];
                     letters.RemoveAt(k);

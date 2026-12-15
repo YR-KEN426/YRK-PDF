@@ -4,6 +4,7 @@ using Yrk.PdfStudio.Core.Pdf;
 using Yrk.PdfStudio.Core.Pdf.Cos;
 using Yrk.PdfStudio.Core.Pdf.Pdfium;
 using Yrk.PdfStudio.Core.Pdf.Redaction;
+using Yrk.PdfStudio.Core.Pdf.Text;
 
 namespace Yrk.PdfStudio.Core.Tests;
 
@@ -199,6 +200,39 @@ public sealed class ThaiTextSearchTests : IDisposable
         var lower = Assert.Single(await document.FindTextAsync(0, "งจ", PdfSearchOptions.None));
         var wrapped = Assert.Single(await document.FindTextAsync(0, "กค งจ", PdfSearchOptions.None));
         Assert.Equal(upper.Rects.Concat(lower.Rects), wrapped.Rects);
+    }
+
+    [Fact]
+    public async Task Thai_marks_stay_on_their_lines_in_embedded_text()
+    {
+        const string upper = "ขบวนรถเที่ยวเช้ามาตรงเวลา";
+        const string lower = "กุ้งทอดขายหมด";
+        var upperStart = new NormalizedPoint(0.1, 0.1);
+        var lowerStart = new NormalizedPoint(0.1 + 10.0 / 300, 0.1 + 12.0 / 400);
+        var color = new PdfColor(0, 0, 0);
+        var blocks = Sta.Run(() => TextShaper.ToBlocks([
+            (0, upperStart, color, TextShaper.Shape(upper, TextShaper.ThaiFallbackFamily, false, false, 18)),
+            (0, lowerStart, color, TextShaper.Shape(lower, TextShaper.ThaiFallbackFamily, false, false, 18))]));
+
+        // Shift the lower vowel horizontally so it lines up with a consonant above it.
+        var run = Assert.Single(blocks[1].Runs);
+        var glyphs = run.Glyphs.Select(g => g.Text == "ุ" ? g with { OffsetX = g.OffsetX + 3 } : g).ToList();
+        var lowerBlock = blocks[1] with { Runs = [run with { Glyphs = glyphs }] };
+        // An unrelated ActualText span keeps search on the stored-text path.
+        var pdf = PdfTextWriter.AddText(BuildPdf([ActualTextNote]), [blocks[0], lowerBlock]);
+        await using var document = await _engine.OpenBytesAsync(pdf, "thai-lines.pdf");
+
+        // PDFium emits a space where the lines meet and another before the shifted vowel.
+        Assert.Contains(upper + " ก ุ้งทอดขายหมด", await document.GetPageTextAsync(0), StringComparison.Ordinal);
+        Assert.Single(await document.FindTextAsync(0, "บวนรถเที่ยว", PdfSearchOptions.None));
+        Assert.Single(await document.FindTextAsync(0, "กุ้งทอด", PdfSearchOptions.None));
+
+        var start = new NormalizedPoint(upperStart.X + 2.0 / 300, upperStart.Y + (blocks[0].Runs[0].Baseline - 5) / 400);
+        var end = new NormalizedPoint(lowerStart.X + (glyphs.Sum(g => g.Advance) - 2) / 300,
+            lowerStart.Y + (run.Baseline - 5) / 400);
+        var copied = await document.GetTextSelectionAsync(0, start, end);
+        Assert.NotNull(copied);
+        Assert.Equal(upper + " " + lower, copied.Text);
     }
 
     private const string ActualTextNote = " BT /F 18 Tf 35 70 Td /Span << /ActualText (Note) >> BDC (Note) Tj EMC ET";
