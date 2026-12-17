@@ -161,7 +161,7 @@ PNG, 1920×1080 (ไม่ต่ำกว่า 1366×768), ภาษาละ 6
 
 **ถ่ายแล้ว 2026-12-12** จากโค้ดล็อก `0298d73` (หน้าแรกจาก `40aa299` หน้าตาเหมือนกัน): `docs/store/img/th` (8 ภาพ) และ `docs/store/img/en` (7 ภาพ ไม่มี e-Tax เพราะใบกำกับเป็นภาษาไทย) ขนาด 1600×900 เลขหน้าชื่อไฟล์ตรงกับรายการข้างบน ใบรับรอง ชื่อ และเลขผู้เสียภาษีเป็นข้อมูลสมมติ
 
-**ภาพแบบ A (2026-12-17):** ภาพเดิมวางบนพื้นสีแบรนด์ ไม่มีข้อความหรือโลโก้เพิ่ม สร้างด้วย `tools\StoreArt\render.ps1` ไปที่ `docs/store/img/framed/{th,en}` และ `docs/store/img/hero-1920.png` (Super hero art); ข้อความใช้ช่อง caption ของแต่ละภาพ:
+**ภาพแบบ A (2026-12-17):** ภาพเดิมวางบนพื้นสีแบรนด์ ไม่มีข้อความหรือโลโก้เพิ่ม สร้างด้วย `tools\StoreArt\render.ps1` ไปที่ `docs/store/img/framed/{th,en}` และ `docs/store/img/hero-1920.png` (Super hero art หน้าไทย) และ `hero-1920-en.png` (หน้าอังกฤษ ใช้ภาพจาก `img/en`); ข้อความใช้ช่อง caption ของแต่ละภาพ:
 
 | ภาพ | Caption ไทย | Caption English |
 |---|---|---|
@@ -186,7 +186,7 @@ PNG, 1920×1080 (ไม่ต่ำกว่า 1366×768), ภาษาละ 6
 
 - รุ่น Store ไม่มีหน้าต่างจ่ายเงินในแอป ปุ่มสนับสนุนเปิด `pdf.yrklab.com/#support` ในเบราว์เซอร์ (ขั้น 2)
 - ผู้สนับสนุนไม่ได้อะไรตอบแทน (ไม่มีฟีเจอร์ปลดล็อก) จึงไม่ต้องใช้ระบบซื้อในแอปของ Microsoft
-- ถ้า Partner Center มีช่อง/ติ๊กเรื่อง "secure third-party purchase API" ให้ติ๊กและอธิบายตาม certification notes ด้านล่าง; Ken จดว่าหน้าจอถามอะไรจริงไว้ในส่วนสถานะของ plan.md
+- **ไม่ติ๊ก** "This product allows users to make purchases, but does not use the Microsoft Store commerce system" (ตัดสินใจ 2026-12-17): ถ้าติ๊ก Store จะขึ้นป้าย "Offers in-app purchases" ทั้งที่รุ่น Store ไม่มีการจ่ายเงินในแอป ปุ่มสนับสนุนแค่เปิดเว็บ; อธิบายใน certification notes ด้านล่างแทน
 
 ## Certification notes (ภาษาอังกฤษ ใส่ในช่อง Notes for certification)
 
