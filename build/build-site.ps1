@@ -1,11 +1,10 @@
-# Builds the download pages for GitHub Pages from docs\release-repo\site-src:
-#   index.html    (Thai)    -> docs\release-repo\site\index.html
-#   en\index.html (English) -> docs\release-repo\site\en\index.html
-# In the sources, {{include:file}} is replaced by that file's text (the shared style.css), {{img:path}} by
-# that picture from site-src\img and {{font:path}} by that font from site-src\fonts (IBM Plex Sans Thai, SIL
-# Open Font License) as data: URIs, so each page is one file with nothing loaded from elsewhere.
-# Upload the results as docs/index.html and docs/en/index.html of the releases repository, and site\guide\*.pdf
-# as docs/guide/ (only when the guide changed).
+# Builds every index.html under docs\release-repo\site-src, skipping directories beginning with _.
+# Pages keep their relative paths in docs\release-repo\site.
+# {{part:name}} inserts a shared fragment from _parts, {{include:file}} inlines source text (such as style.css),
+# and {{release:field}} reads release metadata. {{root}} links back to the site root, {{alt}} links to the
+# same page in the other language, and {{lang}} is the page language.
+# {{img:path}} and {{font:path}} link to hashed files copied to site\assets for reuse across pages.
+# Upload the whole site folder (pages, assets, guide) as docs/ of the releases repository.
 #
 #   powershell -ExecutionPolicy Bypass -File build\build-site.ps1
 param([switch]$RequireStoreLink)
@@ -17,6 +16,24 @@ $root = Split-Path $PSScriptRoot -Parent
 $source = Join-Path $root "docs\release-repo\site-src"
 $site = Join-Path $root "docs\release-repo\site"
 $utf8 = New-Object Text.UTF8Encoding $false
+$parts = Join-Path $source '_parts'
+$assetRoot = Join-Path $site 'assets'
+
+# Replace only the generated assets. Refuse to recurse through a redirected output directory.
+foreach ($directory in @($site, $assetRoot)) {
+    $item = Get-Item -LiteralPath $directory -Force -ErrorAction SilentlyContinue
+    if ($item -and ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw "Symlink or junction in site output path: $directory"
+    }
+}
+if (Test-Path -LiteralPath $assetRoot) {
+    $resolvedAssets = (Resolve-Path -LiteralPath $assetRoot).ProviderPath
+    if ($resolvedAssets -ne [IO.Path]::GetFullPath($assetRoot)) {
+        throw "Unexpected assets directory: $resolvedAssets"
+    }
+    Remove-Item -LiteralPath $resolvedAssets -Recurse -Force
+}
+New-Item -ItemType Directory -Force $assetRoot | Out-Null
 
 # {{release:...}}: the latest published release, read from GitHub now (the pages themselves contact nobody).
 # Rebuild and upload the pages after every release so the version shown matches the download links.
@@ -38,9 +55,41 @@ New-Item -ItemType Directory -Force $guide | Out-Null
 Copy-Item (Join-Path $root "src\Yrk.PdfStudio.App\Assets\Guide\YRK-PDF-Guide-*.pdf") $guide
 "Copied the user guide to $guide"
 
+function Get-SitePages($directory) {
+    Get-ChildItem -LiteralPath $directory -File -Force -Filter 'index.html'
+    foreach ($child in Get-ChildItem -LiteralPath $directory -Directory -Force) {
+        if ($child.Name -notlike '_*' -and -not ($child.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            Get-SitePages $child.FullName
+        }
+    }
+}
+
+$assetUrls = @{}
+$assetToken = '\{\{(font|img):([^}]+)\}\}'
+$partToken = '\{\{part:([^}]+)\}\}'
 $storeLinkPending = $false
-foreach ($page in @("index.html", "en\index.html")) {
-    $html = [IO.File]::ReadAllText((Join-Path $source $page), [Text.Encoding]::UTF8)
+foreach ($file in Get-SitePages $source) {
+    $page = $file.FullName.Substring($source.Length + 1).Replace('\', '/')
+    $segments = $page.Split('/')
+    $pageRoot = '../' * ($segments.Length - 1)
+    $lang = 'th'
+    $pageFolder = $page.Substring(0, $page.LastIndexOf('/') + 1)
+    $alt = $pageRoot + 'en/' + $pageFolder
+    if ($segments[0] -eq 'en') {
+        $lang = 'en'
+        $alt = $pageRoot + $pageFolder.Substring('en/'.Length)
+    }
+
+    $html = [IO.File]::ReadAllText($file.FullName, [Text.Encoding]::UTF8)
+    for ($depth = 0; $depth -lt 5 -and $html -match $partToken; $depth++) {
+        $html = [regex]::Replace($html, $partToken, {
+            param($m)
+            $part = Join-Path $parts $m.Groups[1].Value
+            if (-not (Test-Path -LiteralPath $part -PathType Leaf)) { throw "Missing part: $part" }
+            [IO.File]::ReadAllText($part, [Text.Encoding]::UTF8)
+        })
+    }
+    if ($html -match $partToken) { throw "Part nesting exceeds 5 levels in ${page}: $($Matches[0])" }
     $html = [regex]::Replace($html, "\{\{include:([^}]+)\}\}", {
         param($m)
         [IO.File]::ReadAllText((Join-Path $source $m.Groups[1].Value), [Text.Encoding]::UTF8)
@@ -51,19 +100,36 @@ foreach ($page in @("index.html", "en\index.html")) {
         if ($null -eq $value) { throw "Unknown release field: $($m.Groups[1].Value)" }
         $value
     })
-    $html = [regex]::Replace($html, "\{\{font:([^}]+)\}\}", {
+    # {{home}} is this language's home page ({{root}} for Thai, {{root}}en/ for English).
+    $homePage = if ($lang -eq 'en') { $pageRoot + 'en/' } else { $pageRoot }
+    $html = $html.Replace('{{home}}', $homePage).Replace('{{root}}', $pageRoot).Replace('{{alt}}', $alt).Replace('{{lang}}', $lang)
+    $html = [regex]::Replace($html, $assetToken, {
         param($m)
-        $file = Join-Path $source ("fonts\" + $m.Groups[1].Value)
-        if (-not (Test-Path $file)) { throw "Missing font: $file" }
-        "data:font/woff2;base64," + [Convert]::ToBase64String([IO.File]::ReadAllBytes($file))
+        $folder = 'img'
+        $kind = 'picture'
+        if ($m.Groups[1].Value -eq 'font') {
+            $folder = 'fonts'
+            $kind = 'font'
+        }
+        $path = $m.Groups[2].Value.Replace('\', '/')
+        $key = "$folder/$path"
+        if (-not $assetUrls.ContainsKey($key)) {
+            $asset = Join-Path $source $key
+            if (-not (Test-Path -LiteralPath $asset -PathType Leaf)) { throw "Missing ${kind}: $asset" }
+            $hash = (Get-FileHash -LiteralPath $asset -Algorithm SHA256).Hash.Substring(0, 8).ToLowerInvariant()
+            $extension = [IO.Path]::GetExtension($key)
+            $hashedPath = $key.Insert($key.Length - $extension.Length, ".$hash")
+            $destination = [IO.Path]::GetFullPath((Join-Path $assetRoot $hashedPath))
+            if (-not $destination.StartsWith($assetRoot + '\', [StringComparison]::OrdinalIgnoreCase)) {
+                throw "Asset path escapes the assets directory: $path"
+            }
+            New-Item -ItemType Directory -Force (Split-Path $destination) | Out-Null
+            Copy-Item -LiteralPath $asset -Destination $destination
+            $assetUrls[$key] = "assets/$hashedPath"
+        }
+        $pageRoot + $assetUrls[$key]
     })
-    $html = [regex]::Replace($html, "\{\{img:([^}]+)\}\}", {
-        param($m)
-        $file = Join-Path $source ("img\" + $m.Groups[1].Value)
-        if (-not (Test-Path $file)) { throw "Missing picture: $file" }
-        $type = if ($file -like "*.png") { "image/png" } else { "image/jpeg" }
-        "data:$type;base64," + [Convert]::ToBase64String([IO.File]::ReadAllBytes($file))
-    })
+    if ($html -match '(?s)\{\{.*?\}\}') { throw "Unresolved token in ${page}: $($Matches[0])" }
     $output = Join-Path $site $page
     New-Item -ItemType Directory -Force (Split-Path $output) | Out-Null
     [IO.File]::WriteAllText($output, $html, $utf8)

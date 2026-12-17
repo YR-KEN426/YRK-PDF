@@ -1,0 +1,62 @@
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="{{home}}"><img src="{{img:icon.png}}" alt=""> YRK PDF</a>
+    <nav class="menu" aria-label="เมนูหลัก">
+      <a class="text" href="{{home}}#tasks">ทำอะไรได้บ้าง</a>
+      <a class="text" href="{{home}}#download">เลือกรุ่น</a>
+      <div class="text help">
+        <button type="button" class="text help-toggle" aria-expanded="false" aria-controls="help-panel">ช่วยเหลือ <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div id="help-panel" class="help-panel" hidden>
+          <div class="help-links">
+            <a href="{{home}}#faq">
+              <span class="help-icon faq-icon"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4m.1 3h.01"/></svg></span>
+              <span><strong>คำถามที่พบบ่อย</strong><small>แยกหมวด ค้นหาคำตอบได้</small></span>
+            </a>
+            <a href="{{root}}guide/YRK-PDF-Guide-th.pdf">
+              <span class="help-icon guide-icon"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6a5 5 0 0 0-4-2H3v15h5a5 5 0 0 1 4 2 5 5 0 0 1 4-2h5V4h-5a5 5 0 0 0-4 2v15"/></svg></span>
+              <span><strong>คู่มือการใช้งาน</strong><small>ทีละขั้น พร้อมภาพ (PDF)</small></span>
+            </a>
+            <a href="https://docs.google.com/forms/d/e/1FAIpQLSd-H6KQaZ6cZFB6L73aECFCWo84fS7jO5z4AyMol7P8mzGuJQ/viewform">
+              <span class="help-icon report-icon"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H8l-4 2V9a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5zM8 10h8m-8 4h5"/></svg></span>
+              <span><strong>แจ้งปัญหา / ข้อเสนอแนะ</strong><small>แบบฟอร์มสั้น ไม่ต้องสมัคร</small></span>
+            </a>
+            <a href="{{home}}#privacy">
+              <span class="help-icon privacy-icon"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-3 7-10V5l-7-3-7 3v7c0 7 7 10 7 10z"/><path d="m9 12 2 2 4-4"/></svg></span>
+              <span><strong>ความเป็นส่วนตัว</strong><small>เอกสารอยู่ในเครื่องคุณ ไม่อัปโหลด</small></span>
+            </a>
+          </div>
+          <div class="help-extra">
+            <a href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases">ทุกรุ่นและสิ่งที่เปลี่ยน</a>
+            <a href="mailto:support@yrklab.com">support@yrklab.com</a>
+          </div>
+        </div>
+      </div>
+      <a class="text" href="{{home}}#support">สนับสนุน</a>
+      <a href="{{alt}}" hreflang="en" lang="en">EN</a>
+      <button type="button" class="menu-toggle" aria-expanded="false" aria-controls="menu-sheet" aria-label="เปิดเมนู"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <a class="btn dark" href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Setup.exe">ดาวน์โหลด</a>
+    </nav>
+  </div>
+</header>
+
+<div id="menu-sheet" class="menu-sheet" role="dialog" aria-modal="true" aria-label="เมนู" hidden>
+  <div class="menu-sheet-top">
+    <a class="brand" href="{{home}}"><img src="{{img:icon.png}}" alt=""> YRK PDF</a>
+    <button type="button" class="menu-close" aria-label="ปิดเมนู"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="menu-sheet-links">
+    <a href="{{home}}#tasks">ทำอะไรได้บ้าง</a>
+    <a href="{{home}}#download">เลือกรุ่น</a>
+    <div class="menu-sheet-help">
+      <p>ช่วยเหลือ</p>
+      <a href="{{home}}#faq">คำถามที่พบบ่อย</a>
+      <a href="{{root}}guide/YRK-PDF-Guide-th.pdf">คู่มือการใช้งาน</a>
+      <a href="https://docs.google.com/forms/d/e/1FAIpQLSd-H6KQaZ6cZFB6L73aECFCWo84fS7jO5z4AyMol7P8mzGuJQ/viewform">แจ้งปัญหา / ข้อเสนอแนะ</a>
+      <a href="{{home}}#privacy">ความเป็นส่วนตัว</a>
+    </div>
+    <a href="{{home}}#support">สนับสนุนผู้พัฒนา</a>
+  </div>
+  <a class="btn dark" href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Setup.exe">ดาวน์โหลด</a>
+</div>
+<script>
+{{part:menu.js}}</script>

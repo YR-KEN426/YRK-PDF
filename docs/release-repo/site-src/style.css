@@ -1,6 +1,6 @@
   /* Design B: light hero with floating feature chips in three colours (PDF tasks red, documents blue,
      drawing review green), task cards, two picture boxes, install steps, grouped FAQ, dark closing band. */
-  /* IBM Plex Sans Thai (SIL Open Font License, fonts\IBM-Plex-OFL.txt), built into the page: nothing is loaded from elsewhere. */
+  /* IBM Plex Sans Thai (SIL Open Font License, fonts\IBM-Plex-OFL.txt), served with the site assets. */
   @font-face { font-family: "IBM Plex Sans Thai"; font-weight: 400; font-display: swap; src: url("{{font:IBMPlexSansThai-Regular.woff2}}") format("woff2"); }
   @font-face { font-family: "IBM Plex Sans Thai"; font-weight: 500; font-display: swap; src: url("{{font:IBMPlexSansThai-Medium.woff2}}") format("woff2"); }
   @font-face { font-family: "IBM Plex Sans Thai"; font-weight: 600; font-display: swap; src: url("{{font:IBMPlexSansThai-SemiBold.woff2}}") format("woff2"); }
@@ -67,7 +67,7 @@
   /* A safety net only: the chips are placed inside the stage and never rely on this. */
   .page { overflow-x: hidden; overflow-x: clip; }
   a { color: var(--link); }
-  a:focus-visible, summary:focus-visible, .btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 6px; }
+  a:focus-visible, summary:focus-visible, button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 6px; }
   .skip { position: absolute; left: -9999px; top: 8px; background: var(--surface); color: var(--text); padding: 8px 14px; border-radius: 8px; z-index: 10; }
   .skip:focus { left: 16px; }
   .wrap { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
@@ -107,6 +107,52 @@
   .menu a:hover { background: var(--bg-soft); }
   .menu a.btn { color: var(--dark-btn-text); padding: 10px 18px; }
   .menu a.btn:hover { background: var(--dark-btn); opacity: 0.9; }
+  .help { position: relative; }
+  .help-toggle, .menu-toggle, .menu-close {
+    border: 0; background: transparent; color: var(--link); font: inherit; cursor: pointer; border-radius: 999px;
+  }
+  .help-toggle { display: flex; align-items: center; gap: 5px; padding: 8px 14px; }
+  .help-toggle:hover, .help-toggle[aria-expanded="true"], .menu-toggle:hover, .menu-close:hover { background: var(--bg-soft); }
+  .help-panel, .menu-sheet { display: none; }
+  .help-panel:not([hidden]) {
+    display: block; position: absolute; top: calc(100% + 10px); right: 0; transform: translateX(var(--help-shift, 0px));
+    width: min(560px, calc(100vw - 32px)); padding: 12px; border: 1px solid var(--line); border-radius: 20px;
+    background: var(--surface); box-shadow: 0 24px 48px -16px rgba(14, 17, 22, 0.25);
+  }
+  .help-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .help-links a { display: flex; align-items: center; gap: 12px; border-radius: 12px; padding: 10px; line-height: 1.35; }
+  .help-links strong { color: var(--text); }
+  .help-links small { display: block; color: var(--muted-2); font-size: 13px; margin-top: 2px; }
+  .help-icon { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; }
+  .faq-icon { background: var(--red-soft); color: var(--red); }
+  .guide-icon { background: var(--blue-soft); color: var(--blue); }
+  .report-icon { background: #fff3e0; color: #b45309; }
+  .privacy-icon { background: var(--green-soft); color: var(--green); }
+  .help-extra { display: flex; gap: 8px; border-top: 1px solid var(--line); margin-top: 8px; padding-top: 8px; font-size: 13px; }
+  .help-extra a { color: var(--muted-2); padding: 6px 10px; }
+  @media (prefers-color-scheme: dark) {
+    .faq-icon { background: rgba(198, 40, 40, 0.18); }
+    .guide-icon { background: rgba(29, 78, 216, 0.18); }
+    .report-icon { background: rgba(180, 83, 9, 0.18); color: #ffbc70; }
+    .privacy-icon { background: rgba(27, 127, 59, 0.18); }
+  }
+
+  .menu-toggle, .menu-close { width: 44px; height: 44px; place-items: center; padding: 0; }
+  .menu-toggle { display: none; }
+  .menu-close { display: grid; }
+  body.menu-sheet-open { overflow: hidden; }
+  .menu-sheet:not([hidden]) {
+    position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column;
+    padding: 16px 24px 24px; background: var(--bg); overflow-y: auto; overscroll-behavior: contain;
+  }
+  .menu-sheet-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .menu-sheet-links { margin: 24px 0; }
+  .menu-sheet-links a { display: block; padding: 9px 0; font-size: 20px; font-weight: 600; text-decoration: none; }
+  .menu-sheet-links a:hover { text-decoration: underline; }
+  .menu-sheet-help { margin: 8px 0; padding: 14px 0; border-block: 1px solid var(--line); }
+  .menu-sheet-help p { margin: 0; color: var(--muted-2); font-size: 14px; }
+  .menu-sheet-help a { font-size: 17px; font-weight: 400; }
+  .menu-sheet > .btn { flex: none; margin-top: auto; }
 
   /* Hero */
   .hero { position: relative; margin-top: -78px; padding: 150px 24px 88px; background: var(--hero-bg); }
@@ -366,11 +412,18 @@
   .sticky .btn { margin-left: auto; }
   @media (prefers-reduced-motion: reduce) { .sticky, .faq .chev { transition: none; } html { scroll-behavior: auto; } }
 
-  /* The text links need about 860px in English; below that the menu would wrap, so keep only EN/ไทย and Download. */
-  @media (max-width: 900px) { .menu .text { display: none; } }
+  @media (max-width: 900px) {
+    .menu .text { display: none; }
+    .menu-toggle { display: grid; }
+  }
   @media (max-width: 720px) {
-    .mobile-handoff-enabled .top .wrap { justify-content: center; }
-    .mobile-handoff-enabled .menu { border-radius: 20px; }
+    .top .wrap { padding-inline: 8px; gap: 4px; }
+    .top .brand { font-size: 15px; gap: 6px; }
+    .top .brand img { width: 24px; height: 24px; }
+    .menu { gap: 0; padding: 3px; font-size: 14px; }
+    .menu > a[hreflang] { padding-inline: 6px; }
+    .menu a.btn { padding-inline: 10px; }
+    .menu .handoff-button { font-size: 13px; padding-inline: 6px; }
     .mobile-handoff-enabled .hero { margin-top: 0; padding-top: 40px; }
     .mobile-handoff-enabled .btn.big { padding-left: 22px; padding-right: 22px; }
     .mobile-handoff-enabled .sticky img { display: none; }
