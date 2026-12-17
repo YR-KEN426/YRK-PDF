@@ -143,7 +143,9 @@ Ken ตกลงแก้ทั้ง 3 ข้อ 2026-12-14 ทุกข้อ�
     - VM: Run แบบผู้ดูแล (Ctrl+Shift+Enter แล้ว Alt+Y) ไม่เห็นไดรฟ์ที่ map ในบัญชีปกติ ต้อง `net use` ในคำสั่งเดียวกัน
     - `LtvTestSigner --timestamp http://timestamp.digicert.com` ใช้ทดสอบ LTV กับ timestamp จริงได้ ผ่าน (2026-12-16)
     ```
-- ตั้งค่าส่งอีเมลในนาม `support@yrklab.com` (Ken ตกลง 2026-12-15 ให้ทำหลังลง Store): Gmail "ส่งอีเมลในชื่อ" ผ่าน `smtp.gmail.com:587` ด้วยรหัสผ่านแอป (Ken ใส่รหัสและรหัสยืนยันเอง), เพิ่ม `include:_spf.google.com` ใน SPF ของ `yrklab.com` บน Cloudflare, ทดสอบว่าไม่เข้าสแปม; ระหว่างนี้ตอบผู้ใช้จาก Gmail official ไปก่อน
+- [x] ตั้งค่าส่งอีเมลในนาม `support@yrklab.com` (เสร็จ 2026-12-17): Gmail official "ส่งอีเมลในชื่อ" YRK LAB ผ่าน Brevo SMTP (`smtp-relay.brevo.com:587` TLS, แพ็กเกจฟรี) เพราะส่งผ่าน `smtp.gmail.com` แล้ว Outlook ขึ้น "ไม่ได้รับการตรวจสอบ" (DKIM เป็น gmail.com); Cloudflare เพิ่ม brevo-code, DKIM `brevo1/brevo2._domainkey` (CNAME, DNS only), DMARC `p=none` และ `include:_spf.google.com` ใน SPF; ตอบกลับจากที่อยู่ที่ผู้ใช้ส่งมา; Brevo ตั้งติดตามแบบไม่ระบุตัวผู้รับ; ทดสอบส่งจากเว็บ Gmail ถึง Outlook ผ่าน ไม่มีป้ายเตือน
+  - ข้อควรระวัง: ตอบผู้ใช้จากเว็บ/แอป Gmail เท่านั้น (ส่งจาก Outlook ที่ผูก Gmail จะข้าม Brevo); SMTP key ของ Brevo หมดอายุถ้าไม่ได้ใช้ 90 วันติด ถ้าส่งไม่ออกให้สร้าง key ใหม่ใน Brevo → SMTP & API แล้วแก้รหัสใน Gmail → Accounts → edit info; บัญชี Brevo ล็อกอินด้วย Gmail ส่วนตัว; รหัสผ่านแอป Google ชุดเดิมเลิกใช้แล้ว ลบได้
+  - ยังค้าง: เพิ่มในนโยบายความเป็นส่วนตัวว่าอีเมลตอบกลับส่งผ่านผู้ให้บริการส่งอีเมล (Brevo)
 - 2 สัปดาห์แรก: ดู health/รีวิวใน Partner Center, อีเมล และ issues; บั๊กร้ายแรงทำตาม "แผนแก้ด่วนหลังลง Microsoft Store"
 - จากนั้นเข้าช่วงดูแล: รวมบั๊กเป็น 2.0.1; ตัวเลือกแรก N-014, N-016–N-018, N-020–N-022, คำเตือนรวมไฟล์ที่ดูเฉพาะแท็บที่เปิด และ PDFium 161
 
