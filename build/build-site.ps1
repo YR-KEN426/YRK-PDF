@@ -8,6 +8,8 @@
 # as docs/guide/ (only when the guide changed).
 #
 #   powershell -ExecutionPolicy Bypass -File build\build-site.ps1
+param([switch]$RequireStoreLink)
+
 $ErrorActionPreference = "Stop"
 & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'export-privacy.ps1') -Check
 if ($LASTEXITCODE -ne 0) { throw 'Privacy policy check failed. Run build\export-privacy.ps1 before building the site.' }
@@ -36,6 +38,7 @@ New-Item -ItemType Directory -Force $guide | Out-Null
 Copy-Item (Join-Path $root "src\Yrk.PdfStudio.App\Assets\Guide\YRK-PDF-Guide-*.pdf") $guide
 "Copied the user guide to $guide"
 
+$storeLinkPending = $false
 foreach ($page in @("index.html", "en\index.html")) {
     $html = [IO.File]::ReadAllText((Join-Path $source $page), [Text.Encoding]::UTF8)
     $html = [regex]::Replace($html, "\{\{include:([^}]+)\}\}", {
@@ -65,4 +68,10 @@ foreach ($page in @("index.html", "en\index.html")) {
     New-Item -ItemType Directory -Force (Split-Path $output) | Out-Null
     [IO.File]::WriteAllText($output, $html, $utf8)
     "Wrote $output ($([math]::Round((Get-Item $output).Length / 1KB)) KB)"
+    if ($html.Contains('STORE_URL_PENDING')) { $storeLinkPending = $true }
+}
+
+if ($storeLinkPending) {
+    Write-Warning 'Store link not set yet: do not upload'
+    if ($RequireStoreLink) { exit 1 }
 }
