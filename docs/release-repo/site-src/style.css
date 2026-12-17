@@ -424,6 +424,13 @@
   .final-box.support-band { display: block; margin-top: 40px; }
   .support-band .final-text { max-width: 760px; margin-inline: auto; padding: 40px 24px; }
   .support-band h2 { margin: 0; }
+  .support-band .final-text > p { max-width: 640px; margin: 10px auto 0; }
+  .support-band .platform-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 20px auto 0; padding: 0; list-style: none; }
+  .support-band .platform-chips li { display: inline-flex; align-items: center; gap: 7px; border: 1px solid transparent; border-radius: 999px; padding: 6px 14px; color: #ffffff; font-size: 14px; line-height: 1.5; }
+  .support-band .platform-chips .available { color: #b7f2c5; border-color: #8bd9a0; }
+  .support-band .platform-chips .in-progress { color: #b9d5ff; border-color: #91baff; }
+  .support-band .platform-chips .needs-support { color: #c5cad3; border: 1px dashed #9da5b2; }
+  .support-band .final-text > p.support-band-note { margin-top: 16px; }
   .guide-card { text-decoration: none; }
   .guide-card h2 { text-decoration: underline; text-underline-offset: 3px; }
   .guide-card span { margin-top: 4px; font-size: 14px; color: var(--muted-2); }
