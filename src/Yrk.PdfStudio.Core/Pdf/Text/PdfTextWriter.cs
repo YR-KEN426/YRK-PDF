@@ -10,14 +10,14 @@ namespace Yrk.PdfStudio.Core.Pdf.Text;
 /// kerning) is done by the caller; glyph positions are written exactly as given.
 /// </summary>
 /// <remarks>
-/// Character codes are not glyph ids: each distinct (glyph, text) pair gets its own code, mapped to the
-/// glyph through /CIDToGIDMap and to its text through /ToUnicode. A glyph that stands for different text
-/// in different places (common with Thai marks) therefore extracts correctly everywhere.
+/// Each distinct (glyph, text, width) gets its own character code, mapped to the glyph via /CIDToGIDMap,
+/// to its text via /ToUnicode, and to its advance via /W.
 /// </remarks>
 public static class PdfTextWriter
 {
     /// <summary>Vertical glyph offsets up to this share of the font size are dropped to keep real text.</summary>
     private const double MaxRealTextRise = 0.06;
+    private const double MinTextMove = 0.0001;
 
     /// <param name="password">The password of a protected file; the text is encrypted like the rest of it.</param>
     public static byte[] AddText(byte[] pdf, IReadOnlyList<PdfTextBlock> blocks, string? password = null)
@@ -36,10 +36,11 @@ public static class PdfTextWriter
     internal static void AddText(CosDocument document, CosIncrementalUpdate update, IReadOnlyList<PdfTextBlock> blocks)
     {
         var pages = document.GetPages();
-        var fonts = new Dictionary<PdfEmbeddedFont, FontObject>(ReferenceEqualityComparer.Instance);
+        var fonts = new Dictionary<PdfEmbeddedFont, EncodedFont>(ReferenceEqualityComparer.Instance);
         foreach (var font in blocks.SelectMany(b => b.Runs).Select(r => r.Font).Distinct(ReferenceEqualityComparer.Instance).Cast<PdfEmbeddedFont>())
         {
-            var glyphs = blocks.SelectMany(b => b.Runs).Where(r => ReferenceEquals(r.Font, font)).SelectMany(r => r.Glyphs).Where(g => g.Text.Length > 0);
+            var glyphs = blocks.SelectMany(b => b.Runs).Where(r => ReferenceEquals(r.Font, font))
+                .SelectMany(TextCodeKeys);
             fonts[font] = AddFont(update, font, glyphs, fonts.Count);
         }
 
@@ -134,7 +135,7 @@ public static class PdfTextWriter
         }
     }
 
-    private static void WriteBlock(StringBuilder content, CosPage page, PdfTextBlock block, Func<PdfEmbeddedFont, (string Name, Dictionary<(ushort, string), int> Codes)> fontOf)
+    private static void WriteBlock(StringBuilder content, CosPage page, PdfTextBlock block, Func<PdfEmbeddedFont, (string Name, Dictionary<GlyphCodeKey, int> Codes)> fontOf)
     {
         var (x0, y0, x1, y1) = page.CropBox;
         var (width, height) = page.Rotate is 90 or 270 ? (y1 - y0, x1 - x0) : (x1 - x0, y1 - y0);
@@ -151,7 +152,11 @@ public static class PdfTextWriter
             return page.ToUserSpace(block.TopLeft.X + (dx / width), block.TopLeft.Y + (dy / height));
         }
 
-        WriteRuns(content, block.Runs, block.Color, At, fontOf);
+        WriteRuns(content, block.Runs, block.Color, At, fontOf, static (codes, run, index) =>
+        {
+            var (key, before, after) = PlaceGlyph(run, index);
+            return (codes[key], before, after);
+        });
     }
 
     /// <summary>
@@ -160,7 +165,18 @@ public static class PdfTextWriter
     /// </summary>
     internal static void WriteRuns(
         StringBuilder content, IReadOnlyList<PdfGlyphRun> runs, PdfColor c, Func<double, double, (double X, double Y)> at,
-        Func<PdfEmbeddedFont, (string Name, Dictionary<(ushort, string), int> Codes)> fontOf)
+        Func<PdfEmbeddedFont, (string Name, Dictionary<(ushort, string), int> Codes)> fontOf) =>
+        WriteRuns(content, runs, c, at, fontOf, static (codes, run, index) =>
+        {
+            var glyph = run.Glyphs[index];
+            var width = FontWidth(run.Font, glyph.Id);
+            return (codes[(glyph.Id, glyph.Text)], glyph.OffsetX, glyph.Advance - glyph.OffsetX - (width / 1000 * run.FontSize));
+        });
+
+    private static void WriteRuns<TCodes>(
+        StringBuilder content, IReadOnlyList<PdfGlyphRun> runs, PdfColor c, Func<double, double, (double X, double Y)> at,
+        Func<PdfEmbeddedFont, (string Name, TCodes Codes)> fontOf,
+        Func<TCodes, PdfGlyphRun, int, (int Code, double Before, double After)> placeGlyph)
     {
         var origin = at(0, 0);
         var right = at(1, 0);
@@ -195,14 +211,15 @@ public static class PdfTextWriter
 
             void Move(double distance)
             {
-                if (Math.Abs(distance) > 0.0001)
+                if (Math.Abs(distance) > MinTextMove)
                 {
                     content.Append(' ').Append(F(-distance * 1000 / size)).Append(' ');
                 }
             }
 
-            foreach (var glyph in run.Glyphs)
+            for (var i = 0; i < run.Glyphs.Count; i++)
             {
+                var glyph = run.Glyphs[i];
                 if (asOutlines)
                 {
                     outlines.Append(CultureInfo.InvariantCulture, $"q {Matrix(pen + glyph.OffsetX, run.Baseline - glyph.OffsetY)} cm\n")
@@ -215,10 +232,10 @@ public static class PdfTextWriter
                 }
                 else
                 {
-                    var fontAdvance = (run.Font.Widths.TryGetValue(glyph.Id, out var w) ? w : 0) / 1000 * size;
-                    Move(glyph.OffsetX);
-                    content.Append(CultureInfo.InvariantCulture, $"<{codes[(glyph.Id, glyph.Text)]:X4}>");
-                    Move(glyph.Advance - glyph.OffsetX - fontAdvance);
+                    var (code, before, after) = placeGlyph(codes, run, i);
+                    Move(before);
+                    content.Append(CultureInfo.InvariantCulture, $"<{code:X4}>");
+                    Move(after);
                 }
 
                 pen += glyph.Advance;
@@ -240,11 +257,70 @@ public static class PdfTextWriter
 
     internal static FontObject AddFont(CosIncrementalUpdate update, PdfEmbeddedFont font, IEnumerable<PdfGlyph> glyphs, int index)
     {
-        // Code 0 is left unused; codes 1… are the distinct (glyph, text) pairs.
-        var codes = new Dictionary<(ushort, string), int>();
+        var encoded = AddFont(update, font, glyphs.Select(g => new GlyphCodeKey(g.Id, g.Text, FontWidth(font, g.Id))), index);
+        return new FontObject(encoded.Reference, encoded.Codes.ToDictionary(c => (c.Key.Id, c.Key.Text), c => c.Value));
+    }
+
+    private readonly record struct GlyphCodeKey(ushort Id, string Text, double Width);
+
+    private sealed record EncodedFont(CosReference Reference, Dictionary<GlyphCodeKey, int> Codes);
+
+    private static double FontWidth(PdfEmbeddedFont font, ushort id) => font.Widths.GetValueOrDefault(id);
+
+    private static IEnumerable<GlyphCodeKey> TextCodeKeys(PdfGlyphRun run)
+    {
+        for (var i = 0; i < run.Glyphs.Count; i++)
+        {
+            if (run.Glyphs[i].Text.Length > 0)
+            {
+                yield return PlaceGlyph(run, i).Key;
+            }
+        }
+    }
+
+    private static (GlyphCodeKey Key, double Before, double After) PlaceGlyph(PdfGlyphRun run, int index)
+    {
+        var glyph = run.Glyphs[index];
+        var size = run.FontSize;
+        var width = FontWidth(run.Font, glyph.Id);
+        if (width == 0 && glyph.OffsetX < -MinTextMove)
+        {
+            // A zero-width mark shifted left can make PDFium read its return move as a space.
+            // Give it that advance in /W, at the same precision as the TJ adjustment it replaces.
+            width = Math.Round(-glyph.OffsetX * 1000 / size, 4);
+        }
+
+        // A Thai upper mark can also be shifted right. Carry that move in the preceding code's width.
+        var nextOffset = RightUpperMarkOffset(run, index + 1);
+        if (nextOffset > 0)
+        {
+            width += Math.Round(nextOffset * 1000 / size, 4);
+        }
+
+        return (new GlyphCodeKey(glyph.Id, glyph.Text, width), glyph.OffsetX - RightUpperMarkOffset(run, index),
+            glyph.Advance - glyph.OffsetX - (width / 1000 * size) + nextOffset);
+    }
+
+    private static double RightUpperMarkOffset(PdfGlyphRun run, int index)
+    {
+        if (index == 0 || index >= run.Glyphs.Count || run.Glyphs[index - 1].Text.Length == 0)
+        {
+            return 0;
+        }
+
+        var glyph = run.Glyphs[index];
+        return glyph.OffsetX > MinTextMove && glyph.Text.Length == 1
+            && glyph.Text[0] is '\u0E31' or (>= '\u0E34' and <= '\u0E37') or (>= '\u0E47' and <= '\u0E4E')
+            && FontWidth(run.Font, glyph.Id) == 0 ? glyph.OffsetX : 0;
+    }
+
+    private static EncodedFont AddFont(CosIncrementalUpdate update, PdfEmbeddedFont font, IEnumerable<GlyphCodeKey> glyphs, int index)
+    {
+        // Code 0 is left unused.
+        var codes = new Dictionary<GlyphCodeKey, int>();
         foreach (var glyph in glyphs)
         {
-            codes.TryAdd((glyph.Id, glyph.Text), codes.Count + 1);
+            codes.TryAdd(glyph, codes.Count + 1);
         }
 
         if (codes.Count > 65534)
@@ -271,11 +347,11 @@ public static class PdfTextWriter
         var cidToGid = new byte[(codes.Count + 1) * 2];
         var widths = new CosArray();
         var widthList = new CosArray();
-        foreach (var ((id, _), code) in codes.OrderBy(c => c.Value))
+        foreach (var (key, code) in codes.OrderBy(c => c.Value))
         {
-            cidToGid[code * 2] = (byte)(id >> 8);
-            cidToGid[(code * 2) + 1] = (byte)id;
-            widthList.Items.Add(new CosReal(font.Widths.TryGetValue(id, out var w) ? w : 0));
+            cidToGid[code * 2] = (byte)(key.Id >> 8);
+            cidToGid[(code * 2) + 1] = (byte)key.Id;
+            widthList.Items.Add(new CosReal(key.Width));
         }
 
         if (codes.Count > 0)
@@ -303,10 +379,10 @@ public static class PdfTextWriter
             .Set("Encoding", new CosName("Identity-H"))
             .Set("DescendantFonts", new CosArray([cidFont]))
             .Set("ToUnicode", update.Add(CosPageEdit.Stream(ToUnicode(codes)))));
-        return new FontObject(reference, codes);
+        return new EncodedFont(reference, codes);
     }
 
-    private static byte[] ToUnicode(Dictionary<(ushort Id, string Text), int> codes)
+    private static byte[] ToUnicode(Dictionary<GlyphCodeKey, int> codes)
     {
         var text = new StringBuilder();
         text.Append("/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n");
