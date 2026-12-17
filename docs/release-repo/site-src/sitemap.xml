@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://pdf.yrklab.com/</loc>
+    <xhtml:link rel="alternate" hreflang="th" href="https://pdf.yrklab.com/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.yrklab.com/en/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdf.yrklab.com/" />
+  </url>
+  <url>
+    <loc>https://pdf.yrklab.com/en/</loc>
+    <xhtml:link rel="alternate" hreflang="th" href="https://pdf.yrklab.com/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.yrklab.com/en/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdf.yrklab.com/" />
+  </url>
+  <url>
+    <loc>https://pdf.yrklab.com/compare/</loc>
+    <xhtml:link rel="alternate" hreflang="th" href="https://pdf.yrklab.com/compare/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.yrklab.com/en/compare/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdf.yrklab.com/compare/" />
+  </url>
+  <url>
+    <loc>https://pdf.yrklab.com/en/compare/</loc>
+    <xhtml:link rel="alternate" hreflang="th" href="https://pdf.yrklab.com/compare/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.yrklab.com/en/compare/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdf.yrklab.com/compare/" />
+  </url>
+  <url>
+    <loc>https://pdf.yrklab.com/guide/</loc>
+    <xhtml:link rel="alternate" hreflang="th" href="https://pdf.yrklab.com/guide/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.yrklab.com/en/guide/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdf.yrklab.com/guide/" />
+  </url>
+  <url>
+    <loc>https://pdf.yrklab.com/en/guide/</loc>
+    <xhtml:link rel="alternate" hreflang="th" href="https://pdf.yrklab.com/guide/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdf.yrklab.com/en/guide/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdf.yrklab.com/guide/" />
+  </url>
+</urlset>
