@@ -161,6 +161,21 @@ PNG, 1920×1080 (ไม่ต่ำกว่า 1366×768), ภาษาละ 6
 
 **ถ่ายแล้ว 2026-12-12** จากโค้ดล็อก `0298d73` (หน้าแรกจาก `40aa299` หน้าตาเหมือนกัน): `docs/store/img/th` (8 ภาพ) และ `docs/store/img/en` (7 ภาพ ไม่มี e-Tax เพราะใบกำกับเป็นภาษาไทย) ขนาด 1600×900 เลขหน้าชื่อไฟล์ตรงกับรายการข้างบน ใบรับรอง ชื่อ และเลขผู้เสียภาษีเป็นข้อมูลสมมติ
 
+**ภาพแบบ A (2026-12-17):** ภาพเดิมวางบนพื้นสีแบรนด์ ไม่มีข้อความหรือโลโก้เพิ่ม สร้างด้วย `tools\StoreArt\render.ps1` ไปที่ `docs/store/img/framed/{th,en}` และ `docs/store/img/hero-1920.png` (Super hero art); ข้อความใช้ช่อง caption ของแต่ละภาพ:
+
+| ภาพ | Caption ไทย | Caption English |
+|---|---|---|
+| 1 | หน้าแรกรวมเครื่องมือ PDF ที่ใช้บ่อย ค้นหาเครื่องมือได้ และเปิดไฟล์ล่าสุดได้ทันที | Start screen with your most-used PDF tools, tool search and recent files |
+| 2 | พิมพ์และแก้ข้อความไทยบน PDF สระและวรรณยุกต์อยู่ถูกที่ | Type and edit Thai text on PDFs with vowels and tone marks in the right place |
+| 3 | วาดหรือวางลายเซ็นบนเอกสาร | Draw or place your signature on a document |
+| 4 | ลงนามดิจิทัลด้วย Digital ID และตรวจลายเซ็นในแผงด้านข้าง | Sign with a Digital ID and check signatures in the side panel |
+| 5 | สร้างใบกำกับภาษี e-Tax Invoice | Create e-Tax invoices (Thai) |
+| 6 | ส่งออก PDF เป็น Word, Excel, PowerPoint, รูปภาพ หรือข้อความ | Export PDFs to Word, Excel, PowerPoint, images or plain text |
+| 7 | เปิดแบบ AutoCAD (DWG, DXF) และวัดระยะได้โดยไม่ต้องมี AutoCAD | Open AutoCAD drawings (DWG, DXF) and measure them without AutoCAD |
+| 8 | โหมดมืดสำหรับการทำงานตอนกลางคืน | Dark mode for late-night work |
+
+ภาพ en ไม่มีข้อ 5 จึงใช้ caption ข้อ 6–8 ตามชื่อไฟล์
+
 ภาพเสริม: ไอคอน 1:1 300×300 (`docs/store/img/icon-300.png`), Super hero art 16:9 1920×1080 ไม่มีข้อความ (ไม่บังคับ)
 
 ## Age rating (IARC)

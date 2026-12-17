@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Store screenshot</title>
+  <style>
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    body {
+      background:
+        radial-gradient(ellipse at top left, rgba(255,255,255,.10), transparent 60%),
+        radial-gradient(ellipse at bottom right, rgba(0,0,0,.25), transparent 65%),
+        linear-gradient(to bottom right, #d84343, #c62828, #8e1b1b);
+    }
+
+    body.dark {
+      background:
+        radial-gradient(ellipse at top center, rgba(198,40,40,.35), transparent 65%),
+        linear-gradient(to bottom right, #14161b, #1f1a1d);
+    }
+
+    .screenshot {
+      position: absolute;
+      top: 56px;
+      left: 200px;
+      width: 1520px;
+      height: 855px;
+      overflow: hidden;
+      border-radius: 14px;
+      box-shadow: 0 30px 80px rgba(0,0,0,.45), 0 4px 14px rgba(0,0,0,.25);
+    }
+
+    .screenshot::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border: 1px solid rgba(255,255,255,.18);
+      border-radius: inherit;
+    }
+
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="screenshot" hidden><img alt=""></div>
+  <script>
+    const params = new URLSearchParams(location.search);
+    document.body.classList.toggle("dark", params.get("theme") === "dark");
+    const screenshot = document.querySelector(".screenshot");
+    const source = params.get("img");
+    if (source) {
+      const image = screenshot.querySelector("img");
+      image.addEventListener("load", () => { screenshot.hidden = false; }, { once: true });
+      image.src = source;
+    }
+  </script>
+</body>
+</html>
