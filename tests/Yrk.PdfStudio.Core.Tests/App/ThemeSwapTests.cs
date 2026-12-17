@@ -104,9 +104,9 @@ public sealed class ThemeSwapTests
                     Assert.Same(replacement["HomeTextBrush"], card.Foreground);
                     Assert.Same(replacement["HomeBackgroundBrush"], ((ScrollViewer)window.FindName("HomePage")).Background);
                     Assert.Same(fixedPalette["PaperBrush"], Application.Current.Resources["PaperBrush"]);
-                    var swatches = WpfTestApp.Descendants(window).OfType<Button>().Where(b => b.DataContext is Color).ToArray();
+                    var swatches = WpfTestApp.Descendants(window).OfType<Button>().Where(b => b.DataContext is Yrk.PdfStudio.App.ViewModels.MainViewModel.AnnotationSwatch).ToArray();
                     Assert.NotEmpty(swatches);
-                    Assert.All(swatches, b => Assert.Equal((Color)b.DataContext, ColorOf(b.Background)));
+                    Assert.All(swatches, b => Assert.Equal(((Yrk.PdfStudio.App.ViewModels.MainViewModel.AnnotationSwatch)b.DataContext).Color, ColorOf(b.Background)));
                 }
             }
             finally { window.Close(); WpfTestApp.Pump(); }

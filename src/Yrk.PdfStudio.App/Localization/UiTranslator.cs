@@ -152,6 +152,10 @@ public static class UiTranslator
 
             foreach (var property in ElementProperties)
             {
+                if (_languageChanging && property == AutomationProperties.NameProperty)
+                {
+                    BindingOperations.GetBindingExpressionBase(element, property)?.UpdateTarget();
+                }
                 if (property.OwnerType.IsInstanceOfType(element) || property == FrameworkElement.ToolTipProperty || property == AutomationProperties.NameProperty)
                 {
                     TranslateProperty(element, property);

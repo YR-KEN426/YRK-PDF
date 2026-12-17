@@ -8,6 +8,13 @@ namespace Yrk.PdfStudio.App;
 
 public partial class MainWindow
 {
+    private void OnSnapshotSaveFinished(object? sender, EventArgs e)
+    {
+        if (_viewModel is not { ShowsDocument: true, CurrentTool: AnnotationTool.Snapshot }) return;
+        FocusManager.SetFocusedElement(this, PageScroller);
+        PageScroller.Focus();
+    }
+
     private void OnSnapshotToolChanged(object sender, RoutedEventArgs e)
     {
         if (_viewModel is null) return;

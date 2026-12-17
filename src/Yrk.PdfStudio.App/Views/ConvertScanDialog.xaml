@@ -69,9 +69,15 @@
                 <TextBlock Text="Languages in the document" FontWeight="SemiBold" Margin="0,12,0,4" />
                 <ItemsControl x:Name="LanguageList" Focusable="False">
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemContainerStyle>
+                        <Style TargetType="ContentPresenter">
+                            <Setter Property="AutomationProperties.Name" Value="{Binding Name, Converter={x:Static conv:TrConverter.Instance}}" />
+                        </Style>
+                    </ItemsControl.ItemContainerStyle>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <CheckBox IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}" Margin="0,3" Checked="OnChanged" Unchecked="OnChanged" AutomationProperties.Name="{Binding Name}">
+                            <CheckBox IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}" Margin="0,3" Checked="OnChanged" Unchecked="OnChanged"
+                                      AutomationProperties.Name="{Binding Name, Converter={x:Static conv:TrConverter.Instance}}">
                                 <TextBlock>
                                     <Run Text="{Binding Name, Mode=OneWay, Converter={x:Static conv:TrConverter.Instance}}" />
                                     <Run Text="{Binding Note, Mode=OneWay, Converter={x:Static conv:TrConverter.Instance}}" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" />

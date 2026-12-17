@@ -24,9 +24,15 @@
                     <UniformGrid Columns="2" />
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemContainerStyle>
+                <Style TargetType="ContentPresenter">
+                    <Setter Property="AutomationProperties.Name" Value="{Binding Name, Converter={x:Static conv:TrConverter.Instance}}" />
+                </Style>
+            </ItemsControl.ItemContainerStyle>
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                    <CheckBox IsChecked="{Binding IsChecked}" Margin="0,3" AutomationProperties.Name="{Binding Name}">
+                    <CheckBox IsChecked="{Binding IsChecked}" Margin="0,3"
+                              AutomationProperties.Name="{Binding Name, Converter={x:Static conv:TrConverter.Instance}}">
                         <TextBlock>
                             <Run Text="{Binding Name, Mode=OneWay, Converter={x:Static conv:TrConverter.Instance}}" />
                             <Run Text="{Binding Note, Mode=OneWay, Converter={x:Static conv:TrConverter.Instance}}" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" />

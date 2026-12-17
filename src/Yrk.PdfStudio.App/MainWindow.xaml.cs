@@ -170,6 +170,7 @@ public partial class MainWindow : Window
         tab.PropertyChanged += OnViewModelPropertyChanged;
         tab.CommitEditsRequested += OnCommitEditsRequested;
         tab.CommentEditRequested += OnCommentEditRequested;
+        tab.SnapshotSaveFinished += OnSnapshotSaveFinished;
         tab.SignaturePanelRequested += OnSignaturePanelRequested;
         tab.OpenFileRequested += OpenInTabAsync;
         tab.OpenManyInTabsRequested += OpenManyInTabsAsync;
@@ -214,6 +215,7 @@ public partial class MainWindow : Window
         tab.PropertyChanged -= OnViewModelPropertyChanged;
         tab.CommitEditsRequested -= OnCommitEditsRequested;
         tab.CommentEditRequested -= OnCommentEditRequested;
+        tab.SnapshotSaveFinished -= OnSnapshotSaveFinished;
         tab.SignaturePanelRequested -= OnSignaturePanelRequested;
         tab.OpenFileRequested -= OpenInTabAsync;
         tab.OpenManyInTabsRequested -= OpenManyInTabsAsync;

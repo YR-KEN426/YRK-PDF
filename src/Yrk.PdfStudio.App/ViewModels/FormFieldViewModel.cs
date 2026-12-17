@@ -59,6 +59,10 @@ public sealed class FormFieldViewModel : ObservableObject
 
     public PdfFormField Field { get; }
 
+    public string AccessibilityName => string.IsNullOrWhiteSpace(Field.Name) ? Loc.T("Form field") : Field.Name;
+
+    public override string ToString() => AccessibilityName;
+
     public PdfFormFieldType Type => Field.Type;
 
     public int PageIndex => Field.PageIndex;

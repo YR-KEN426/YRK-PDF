@@ -29,15 +29,19 @@ public sealed partial class MainViewModel
     /// <summary>Raised after a note is created, so the view can focus its text in the comments panel.</summary>
     public event EventHandler<CommentViewModel>? CommentEditRequested;
 
-    public static IReadOnlyList<Color> Palette { get; } =
+    public sealed record AnnotationSwatch(Color Color, string Name);
+
+    public static IReadOnlyList<AnnotationSwatch> AnnotationSwatches { get; } =
     [
-        Color.FromRgb(0xFF, 0xE1, 0x35), // yellow
-        Color.FromRgb(0x7E, 0xE0, 0x81), // green
-        Color.FromRgb(0x64, 0xB5, 0xF6), // blue
-        Color.FromRgb(0xF4, 0x8F, 0xB1), // pink
-        Color.FromRgb(0xE5, 0x39, 0x35), // red
-        Color.FromRgb(0x21, 0x21, 0x21), // black
+        new(Color.FromRgb(0xFF, 0xE1, 0x35), "Yellow"),
+        new(Color.FromRgb(0x7E, 0xE0, 0x81), "Green"),
+        new(Color.FromRgb(0x64, 0xB5, 0xF6), "Blue"),
+        new(Color.FromRgb(0xF4, 0x8F, 0xB1), "Pink"),
+        new(Color.FromRgb(0xE5, 0x39, 0x35), "Red"),
+        new(Color.FromRgb(0x21, 0x21, 0x21), "Black"),
     ];
+
+    public static IReadOnlyList<Color> Palette { get; } = AnnotationSwatches.Select(swatch => swatch.Color).ToArray();
 
     public static IReadOnlyList<double> StrokeWidths { get; } = [1, 2, 4];
 

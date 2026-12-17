@@ -47,5 +47,7 @@ public partial class OcrDialog : Window
         public string Note { get; } = note;
 
         public bool IsChecked { get; set; }
+
+        public override string ToString() => Loc.T(Name);
     }
 }

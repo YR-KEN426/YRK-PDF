@@ -23,13 +23,15 @@
             <TextBlock x:Name="WebsiteText" />
         </WrapPanel>
 
-        <Button x:Name="FormButton" Style="{StaticResource SecondaryButton}" HorizontalContentAlignment="Left" Padding="14,10" Margin="0,0,0,8" Click="OnForm">
+        <Button x:Name="FormButton" Style="{StaticResource SecondaryButton}" HorizontalContentAlignment="Left" Padding="14,10" Margin="0,0,0,8" Click="OnForm"
+                AutomationProperties.Name="Fill in the feedback form">
             <StackPanel>
                 <TextBlock Text="Fill in the feedback form" FontWeight="SemiBold" />
                 <TextBlock Text="A short online form. No account needed." FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}" />
             </StackPanel>
         </Button>
-        <Button x:Name="EmailButton" Style="{StaticResource SecondaryButton}" HorizontalContentAlignment="Left" Padding="14,10" Margin="0,0,0,8" Click="OnEmail">
+        <Button x:Name="EmailButton" Style="{StaticResource SecondaryButton}" HorizontalContentAlignment="Left" Padding="14,10" Margin="0,0,0,8" Click="OnEmail"
+                AutomationProperties.Name="Send an email">
             <StackPanel>
                 <TextBlock Text="Send an email" FontWeight="SemiBold" />
                 <TextBlock x:Name="EmailText" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}" />

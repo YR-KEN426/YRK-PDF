@@ -17,6 +17,8 @@ public sealed class RecentRow(RecentFile file, string timeText, string? folderHi
 
     public string Name { get; } = file.Name;
 
+    public override string ToString() => Name;
+
     /// <summary>The extension in capitals for the little badge (PDF, DWG, DXF, AI).</summary>
     public string Badge { get; } = BadgeFor(file.Path);
 

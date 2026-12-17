@@ -6,7 +6,7 @@ namespace Yrk.PdfStudio.App.Localization;
 
 /// <summary>
 /// The UI language. Texts are written in English in XAML and code; the English text is the key, and the
-/// Thai dictionary (Localization/th.json, embedded) gives the translation. A missing entry shows English.
+/// embedded dictionaries supply localized text. A missing entry shows the English key.
 /// Changing <see cref="Language"/> updates open windows at once (see <see cref="UiTranslator"/>).
 /// </summary>
 public static class Loc
@@ -14,9 +14,9 @@ public static class Loc
     public const string English = "en";
     public const string Thai = "th";
 
-    private static readonly Dictionary<string, string> Empty = [];
-    private static readonly JsonSerializerOptions ThaiJsonOptions = new() { ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
-    private static readonly Lazy<Dictionary<string, string>> ThaiTexts = new(LoadThai);
+    private static readonly JsonSerializerOptions JsonOptions = new() { ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
+    private static readonly Lazy<Dictionary<string, string>> ThaiTexts = new(() => Load(Thai));
+    private static readonly Lazy<Dictionary<string, string>> EnglishTexts = new(() => Load(English));
     private static string _language = English;
 
     /// <summary>Raised after the language changes.</summary>
@@ -42,7 +42,7 @@ public static class Loc
     /// <summary>Thai when Windows is set to Thai, otherwise English.</summary>
     public static string SystemDefault => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == Thai ? Thai : English;
 
-    private static Dictionary<string, string> Texts => _language == Thai ? ThaiTexts.Value : Empty;
+    private static Dictionary<string, string> Texts => IsThai ? ThaiTexts.Value : EnglishTexts.Value;
 
     /// <summary>The text in the current language.</summary>
     public static string T(string english) => Texts.TryGetValue(english, out var text) ? text : english;
@@ -60,7 +60,7 @@ public static class Loc
     /// </summary>
     public static CultureInfo FormatCulture => IsThai ? CultureInfo.CurrentCulture : CultureInfo.GetCultureInfo("en-GB");
 
-    /// <summary>Whether a text has a translation in the current language (English always has).</summary>
+    /// <summary>Whether the current dictionary contains the key. Otherwise returns the English key.</summary>
     public static bool TryTranslate(string english, out string text)
     {
         if (Texts.TryGetValue(english, out var found))
@@ -76,9 +76,9 @@ public static class Loc
     /// <summary>All keys of the Thai dictionary (for the translation check).</summary>
     public static IReadOnlyCollection<string> ThaiKeys => ThaiTexts.Value.Keys;
 
-    private static Dictionary<string, string> LoadThai()
+    private static Dictionary<string, string> Load(string language)
     {
-        using var stream = typeof(Loc).Assembly.GetManifestResourceStream("Yrk.PdfStudio.App.Localization.th.json");
+        using var stream = typeof(Loc).Assembly.GetManifestResourceStream($"Yrk.PdfStudio.App.Localization.{language}.json");
         if (stream is null)
         {
             return [];
@@ -86,11 +86,11 @@ public static class Loc
 
         try
         {
-            return JsonSerializer.Deserialize<Dictionary<string, string>>(stream, ThaiJsonOptions) ?? [];
+            return JsonSerializer.Deserialize<Dictionary<string, string>>(stream, JsonOptions) ?? [];
         }
         catch (JsonException ex)
         {
-            App.LogMessage("Thai texts could not be read: " + ex.Message);
+            App.LogMessage($"Localization texts ({language}) could not be read: {ex.Message}");
             return [];
         }
     }

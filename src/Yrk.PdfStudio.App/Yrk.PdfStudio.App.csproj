@@ -101,6 +101,7 @@
     <None Include="Assets\Guide\*.pdf" CopyToOutputDirectory="PreserveNewest" />
     <!-- Thai UI texts (English text → Thai). -->
     <EmbeddedResource Include="Localization\th.json" LogicalName="Yrk.PdfStudio.App.Localization.th.json" />
+    <EmbeddedResource Include="Localization\en.json" LogicalName="Yrk.PdfStudio.App.Localization.en.json" WithCulture="false" />
     <!-- WithCulture="false": otherwise MSBuild reads ".th." / ".en." as a culture and moves the file into a
          satellite assembly (th\YrkEasyPdf.resources.dll), so the main assembly cannot find it (bug in 1.1.5). -->
     <EmbeddedResource Include="Assets\Privacy\privacy.th.txt" LogicalName="Yrk.PdfStudio.App.Privacy.privacy.th.txt" WithCulture="false" />

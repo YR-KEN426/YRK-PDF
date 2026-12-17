@@ -212,14 +212,22 @@ public sealed class SnapshotTests
                 resolution.SetCurrentValue(Selector.SelectedItemProperty, 300);
                 Assert.Equal(300, app.Model.SnapshotDpi);
                 var destination = app.PathFor(fileName);
+                var saveButton = Assert.Single(WpfTestApp.Descendants(bar).OfType<Button>(),
+                    button => ReferenceEquals(button.Command, app.Model.SaveSnapshotCommand));
+                FocusManager.SetFocusedElement(window, saveButton);
                 app.Dialogs.Answer("PickSaveFile", destination);
                 WpfTestApp.Await(app.Model.SaveSnapshotCommand.ExecuteAsync(null));
+                Assert.Same(scroller, FocusManager.GetFocusedElement(window));
 
                 Assert.Equal(fileName, Assert.Single(app.Dialogs.Named("PickSaveFile")).Arguments[0]);
                 using var png = File.OpenRead(destination);
                 var frame = Assert.Single(new PngBitmapDecoder(png, BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames);
                 Assert.InRange(frame.DpiX, 299.9, 300.1);
                 Assert.Equal(original, File.ReadAllBytes(source));
+                FocusManager.SetFocusedElement(window, saveButton);
+                app.Dialogs.Answer("PickSaveFile", (string?)null);
+                WpfTestApp.Await(app.Model.SaveSnapshotCommand.ExecuteAsync(null));
+                Assert.Same(scroller, FocusManager.GetFocusedElement(window));
                 var presentation = HwndSource.FromHwnd(new WindowInteropHelper(window).Handle);
                 var escape = new KeyEventArgs(Keyboard.PrimaryDevice, presentation, 0, Key.Escape)
                     { RoutedEvent = Keyboard.PreviewKeyDownEvent };

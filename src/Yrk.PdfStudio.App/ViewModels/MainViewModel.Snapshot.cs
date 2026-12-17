@@ -20,6 +20,7 @@ public sealed partial class MainViewModel
     }
 
     internal Action<BitmapSource> WriteSnapshotToClipboard { private get; set; } = PdfSnapshot.Copy;
+    internal event EventHandler? SnapshotSaveFinished;
 
     private int _snapshotDpi = 200;
     private IAsyncRelayCommand? _copySnapshotCommand;
@@ -77,6 +78,7 @@ public sealed partial class MainViewModel
 
         var dpi = SnapshotDpi;
         var startedInActiveTab = IsActiveTab;
+        var saveDialogClosed = false;
         IsBusy = true;
         try
         {
@@ -95,6 +97,7 @@ public sealed partial class MainViewModel
                 var source = GetSaveSourcePath(document);
                 path = _dialogs.PickSaveFile(PdfSnapshot.DefaultFileName(source, selection.Page.Index),
                     Path.GetDirectoryName(source), "Save as PNG…", "PNG image (*.png)|*.png", ".png");
+                saveDialogClosed = true;
                 if (path is null || !StillSelected()) return;
                 path = Path.GetFullPath(path);
                 if (!string.Equals(Path.GetExtension(path), ".png", StringComparison.OrdinalIgnoreCase)
@@ -133,6 +136,8 @@ public sealed partial class MainViewModel
         finally
         {
             IsBusy = false;
+            // The document area is disabled while Snapshot output is running.
+            if (saveDialogClosed) SnapshotSaveFinished?.Invoke(this, EventArgs.Empty);
         }
 
         bool StillSelected() => ReferenceEquals(_document, document) && SnapshotSelection == selection
