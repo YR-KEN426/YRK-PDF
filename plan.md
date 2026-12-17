@@ -102,6 +102,22 @@ Ken ตกลงแก้ทั้ง 3 ข้อ 2026-12-14 ทุกข้อ�
 4. Claude ร่างอีเมลสั้นแจ้งผู้ใช้ที่ถามผ่านแบบฟอร์มเรื่อง "คอมบริษัทติดตั้งไม่ได้" (ตอบไปแล้ว 2026-12-15 และสัญญาว่าจะแจ้งเมื่อมีรุ่น Store) ว่ามีใน Store แล้ว; Ken ส่งเอง (อีเมลผู้ใช้อยู่ในชีตคำตอบ ห้ามจดลง repo)
 - ถ้า Store ช้ากว่าที่คาด รุ่น GitHub รอด้วย เพราะผู้ใช้ GitHub มีตัวแก้ครบใน 1.2.8 แล้ว
 
+### ขั้น 8 ทีละข้อ (เตรียม 2026-12-17)
+ทำตามลำดับ ห้ามข้าม ข้อที่มี **Ken** ให้ Ken ทำเอง
+1. **Store ผ่าน:** อีเมลจาก Microsoft หรือ Partner Center ขึ้น Certification ✓ และปุ่ม Publish now → **Ken** กด Publish now (ห้ามกด Cancel certification)
+2. **รอขึ้น Store จริง** (ปกติไม่กี่ชั่วโมง): Claude เปิด `https://apps.microsoft.com/detail/9NSVPM7NG1QW` ดูว่าหน้า Store เป็น 2.0.0 แล้วใช้ลิงก์ที่**เปิดได้จริง**เป็นลิงก์ Store; ติดตั้งจริงบน VM `StoreReady` (บัญชีทั่วไป ไม่อยู่กลุ่มทดสอบ) เปิด About ต้องเป็น 2.0.0
+3. **เปิดรุ่น GitHub (Ken)** ในเทอร์มินัลที่โฟลเดอร์โปรเจกต์ ตั้ง `$env:GITHUB_TOKEN` เองแล้วรัน:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File build\release-draft.ps1 -GitHubRepo YR-KEN426/yrk-easy-pdf-release -Version 2.0.0 -Action Open
+   ```
+   พิมพ์ `PUBLISH 2.0.0` เมื่อถาม แล้ว `Remove-Item Env:GITHUB_TOKEN`
+4. **Claude ตรวจออนไลน์:** ดาวน์โหลด full.nupkg/.sig/.content.sig จาก release สาธารณะลงโฟลเดอร์ใหม่ รัน `UpdateSigner verify` (คำสั่งใน `docs/release-checklist.md`) เทียบ hash กับ Snapshot (`637c6fd4…`, Setup `a7e97b1e…`) และตรวจ `releases.win.json` ออนไลน์
+5. **ทดสอบตัดเน็ตกลางดาวน์โหลด (Ken + Claude)** บนเครื่อง Ken ที่ยังเป็น 1.2.8: ช่วยเหลือ → เกี่ยวกับ → ตรวจหาอัปเดตตอนนี้ → ระหว่างดาวน์โหลดปิด Wi-Fi → ต้องขึ้นข้อความผิดพลาด ไม่ค้าง ไม่ปิดเอง → เปิด Wi-Fi กดตรวจใหม่ → ดาวน์โหลดครบ → รีสตาร์ทเพื่ออัปเดต → About = 2.0.0; Claude เทียบ hash `Update.exe` ก่อน/หลัง
+6. **หน้าเว็บ (Claude):** แทน `STORE_URL_PENDING` ด้วยลิงก์จากข้อ 2 ทั้ง `site-src/index.html` และ `en/index.html` (6 จุดต่อไฟล์) + เพิ่มบรรทัด Microsoft Store ใน `docs/release-repo/README.md` (คอมเมนต์บรรทัด 27) → `build\build-site.ps1 -RequireStoreLink` ต้องผ่านและเลขรุ่นเป็น 2.0.0 → commit
+7. **อัปโหลดหน้าเว็บ (Ken)** ตาม `PROJECT_NOTES.md` "การออกรุ่น" ข้อ 3 (`site\index.html` → `docs/`, `site\en\index.html` → `docs/en/`, `site\guide\*.pdf` → `docs/guide/`, README → ราก repo ปล่อยรุ่น); Claude เทียบหน้าเว็บออนไลน์กับไฟล์ในเครื่อง และกดลิงก์ Store/zip/Setup ว่าเปิดได้
+8. **อีเมลผู้ใช้ (Ken ส่ง):** ร่างอยู่ในแชต 2026-12-17 ใส่ลิงก์ Store จากข้อ 2 แล้วส่งจาก Gmail; อีเมลผู้ใช้อยู่ในชีตคำตอบ ห้ามจดลง repo
+9. ติ๊กขั้น 8 แล้วไปขั้น 9
+
 ## ขั้น 9: ปิดงาน — Claude
 - `PROJECT_NOTES.md` หัวข้อ `### 2.0.0`, อัปเดต memory, ส่วน "ส่งต่อ" แล้วแนะนำให้ Ken เปิดแชตใหม่
 - ตั้งค่าส่งอีเมลในนาม `support@yrklab.com` (Ken ตกลง 2026-12-15 ให้ทำหลังลง Store): Gmail "ส่งอีเมลในชื่อ" ผ่าน `smtp.gmail.com:587` ด้วยรหัสผ่านแอป (Ken ใส่รหัสและรหัสยืนยันเอง), เพิ่ม `include:_spf.google.com` ใน SPF ของ `yrklab.com` บน Cloudflare, ทดสอบว่าไม่เข้าสแปม; ระหว่างนี้ตอบผู้ใช้จาก Gmail official ไปก่อน
