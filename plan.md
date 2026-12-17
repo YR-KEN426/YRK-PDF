@@ -183,15 +183,31 @@ Ken ตกลงแก้ทั้ง 3 ข้อ 2026-12-14 ทุกข้อ�
 - ตรวจ interop ซ้ำ: ตั้ง `$env:YRK_CORPUS_KEEP_DIR` (path เต็ม) รันเทสต์ `CorpusFunctionRoundTripTests|ETaxTests` แล้ว `check-interop.ps1 -PdfDir <โฟลเดอร์>`; สคีมา ETDA อยู่ `C:\Users\Public\etda-etax-schema`
 - worktree `keen-ellis` (เอกสาร Web Lite) ยังไม่ merge ห้ามลบ
 
-## ส่งต่อ (2026-12-15 ดึก ก่อน clear session)
-**ทำถึงไหน:** ขั้น 0–3 เสร็จ ล็อกโค้ดที่ `4d3613c` (2.0.0 = 1.2.8 + ตัวแก้ B-087–B-089, B-094 ลิงก์ข้อกฎหมาย, B-096 ค้นคำไทยในหน้า OCR) CI CodeQL + Security เขียวที่ `18423a7` ด่านในเครื่องผ่าน (เทสต์ 3 รอบ 4410/0/11, analyzers 0, Store build 6/6)
+## ส่งต่อ (2026-12-17 ดึก ก่อน clear session) — 2.0.0 ปิดครบแล้ว
+**สถานะ:** 2.0.0 ปล่อยครบ 2026-12-17 ทั้ง GitHub (public, tag `v2.0.0`) และ Microsoft Store (Public, Submission 3 live); หน้าเว็บมีลิงก์ Store แล้ว; อัปเดตจริง 1.2.8 → 2.0.0 บนเครื่อง Ken ผ่าน; ผู้ใช้ที่ถามเรื่องคอมบริษัทได้รับอีเมลแจ้งแล้ว
+
+**ยังไม่ได้ทำ / ต้องติดตาม (เรียงตามลำดับ):**
+1. **2026-12-18 10:00 เช็กหน้า Store** (งานตั้งเวลา `yrk-store-iap-label-check` ทำให้อัตโนมัติ อ่านอย่างเดียว): ป้าย "Offers in-app purchases" ต้องหาย, ภาพหน้าจอใหม่ 8 รูป (ไทย) / 7 รูป (อังกฤษ) และคำบรรยายต้องขึ้น; ถ้ารูปใหม่ขึ้นแต่ป้ายยังอยู่ → ตรวจ Properties ใน Partner Center อีกรอบ แล้วร่างข้อความถึง Microsoft Support ให้ Ken ส่งเอง; ถ้ายังไม่อัปเดตทั้งคู่ → รออีก 1–2 วัน
+2. **2 สัปดาห์แรกหลังปล่อย:** ดู health/รีวิว/แครชใน Partner Center, อีเมล support, แบบฟอร์มคำติชม (ชีตคำตอบ อ่านผ่านตัวเชื่อม Google Sheets) และ GitHub issues; บั๊กร้ายแรงทำตาม "แผนแก้ด่วนหลังลง Microsoft Store"
+3. **2.0.1 (แก้บั๊กอย่างเดียว) ในแชตใหม่:** อ่านคำติชมก่อน แล้วเขียน plan.md ใหม่ (แผนนี้เก็บใน git) ให้ Ken อนุมัติ; รายการ:
+   - บั๊กข้อความไทยที่โปรแกรมเพิ่ม คัดลอก/ค้นหาแล้วมีช่องว่างแทรก (เช่น "ปั้ น") ต้นเหตุ `PdfTextWriter.cs` เขียนการถอยของวรรณยุกต์เป็น TJ ที่ PDFium อ่านเป็นช่องว่าง; วิธีแก้พิสูจน์แล้วในขั้น 0 ของแผนเว็บ (`docs/web-plan.md` วิธี D บน branch `claude/keen-ellis-8727e0`: ใส่ `/W` ให้เท่าระยะถอย); ตรวจ `TaxInvoiceRenderer` ด้วย; ส่ง Codex `gpt-6.2-sol` · high
+   - B-090–B-093, B-095, B-097, B-098, N-026 (รายละเอียดในบรรทัด "ไป 2.0.1" ด้านล่าง และ `docs/audit/findings.md`)
+   - นโยบายความเป็นส่วนตัว: เพิ่มว่าอีเมลถึง support รับ/ตอบผ่าน Gmail และส่งตอบกลับผ่าน Brevo; แก้ `src/Yrk.PdfStudio.App/Assets/Privacy/privacy.th.txt`, `privacy.en.txt` และหน้าเว็บใน `site-src` ให้ตรงกัน
+   - ตรวจว่าถอนแล้วลงใหม่ ค่าแอปเปิด .pdf เริ่มต้นหายหรือไม่ (ยังไม่ยืนยัน น่าจะเกิดจากเหตุ Setup รันจากเชลล์ Claude)
+   - ทำเมื่อผู้ใช้ขอ (Ken 2026-12-05): แทรกหน้าว่าง, ครอปหน้า PDF, ชื่อประเภทไฟล์ภาษาไทยใน Explorer; ตัวเลือกเดิม N-014, N-016–N-018, N-020–N-022, คำเตือนรวมไฟล์ที่ดูเฉพาะแท็บที่เปิด, PDFium 161
+4. **รอ Ken ตัดสินใจในเซสชันอื่น:** วิดีโอโปรโมต (โฟลเดอร์ `D:\Software Project\YRK-PDF-promo` นอก repo; ไม่ใช้ภาพ AI, ใช้ Remotion + อัดจอจริง + เพลง Suno; ยังขาดคลิป R8 หน้า Store ให้อัดหลังหน้า Store อัปเดตรูปใหม่; เพลงต้องสั่งในเซสชันที่โหลด Suno แล้ว)
+5. **หลัง 2.0.1:** เว็บ (WASM ไฟล์ไม่ออกจากเครื่อง) ตามร่าง `docs/web-plan.md` บน branch `claude/keen-ellis-8727e0` (ยังไม่ commit รอ Ken อนุมัติ; จะเป็น repo ใหม่) → Android ถ้าผู้ใช้ขอ → พักรอการสนับสนุน
+6. **เก็บกวาด (Ken ทำเอง):** ลบรหัสผ่านแอป Google ชุด "Gmail send as support" ในบัญชี official (เลิกใช้แล้ว); ถ้าต้องการ เปลี่ยนอีเมลล็อกอิน Brevo เป็นบัญชี official
+
+**อีเมล support (ตั้งเสร็จ 2026-12-17):** ส่งในนาม `YRK LAB <support@yrklab.com>` จาก Gmail official ผ่าน Brevo (รายละเอียดในขั้น 9): ตอบจากเว็บ/แอป Gmail เท่านั้น ห้ามตอบจาก Outlook; SMTP key ของ Brevo หมดอายุถ้าไม่ได้ใช้ 90 วัน
+
+**ข้อควรระวัง:**
+- ห้ามรัน Setup/Update.exe/ตัวติดตั้งจากเชลล์ของแอป Claude (ไปลงพื้นที่จำลอง) ดูสถานะจริงผ่าน `run_in_terminal`, ทดสอบติดตั้งบน VM
+- Partner Center: ทุก submission ตั้ง "Don't publish until I select Publish now"; ห้ามติ๊กช่อง "allows users to make purchases…"; Ken กด Submit/Publish เอง
+
+### บันทึกเดิม (2026-12-15)
 **ขั้น 4 ที่ผ่านแล้ว:** corpus + qpdf + veraPDF + e-Tax XSD/Schematron; UiDriver R01–R22 + Snapshot; รุ่น Store บน VM (R23, R24, ดาวน์โหลด OCR, ตรวจซ้ำ B-096 ด้วยแพ็กเกจ `-TestSign` SHA-256 `bfee4c06…`); เครื่องสแกนจริง (flatbed) ผ่าน; พิมพ์ผ่าน Microsoft Print to PDF; อีเมล support + แบบฟอร์ม + Ko-fi ผ่าน รายละเอียดใน `docs/audit/ui-routes.md`, `function-inventory.md`, `findings.md`
 **เครื่องพิมพ์จริง:** ผ่าน (Ken 2026-12-16) **ไม่ได้ตรวจ (Ken เลือกข้าม 2026-12-16):** ลงนามด้วยใบรับรองจริง (Ken ต้องใส่ PIN เอง), CONV-013/014 แปลงเอกสารสแกนในรุ่น Store
 **ไป 2.0.1:** B-090–B-093, B-095 (คู่มือไม่มีบุ๊กมาร์ก), B-097 (เปิดหน้าสแกนแล้วต่อเครื่องเครือข่ายที่ไม่อยู่), B-098 (พิมพ์หน้าหลายแนวใช้แนวหน้าแรก, ยกเลิกในกล่องไดรเวอร์ยังขึ้นว่าส่งแล้ว), N-026, นโยบายความเป็นส่วนตัวเรื่องอีเมล support (Gmail + Brevo)
 **ความเห็นผู้ใช้:** ชีตคำตอบแบบฟอร์มแชร์ให้ Gmail ที่ต่อกับ Claude แล้ว (อ่านผ่านตัวเชื่อม Google Sheets; id อยู่ใน memory ไม่จดใน repo) มีคำถาม 1 ข้อ (คอมบริษัทติดตั้งไม่ได้) Ken ตอบแล้ว 2026-12-15 จาก Gmail official และสัญญาว่าจะแจ้งเมื่อมีรุ่น Store (ขั้น 8 ข้อ 4)
-**git:** push แล้ว (ตรวจ 2026-12-16 main ตรงกับ origin)
-**ถัดไป:**
-1. 17 ธ.ค.: อ่านชีตคำตอบรอบสุดท้าย คัดตามเกณฑ์เหตุหยุดปล่อย แล้วติ๊กขั้น 4
-2. 18 ธ.ค. ขั้น 5 (Ken ยืนยันก่อน build): `build/make-store-msix.ps1` จาก `4d3613c` → `.msixupload` 2.0.0.0 จด SHA-256 → WACK ในบัญชี Windows KEN TEST เท่านั้น
-3. ขั้น 6: เตรียมข้อความ Store จาก `docs/store/listing.md` ให้ Ken ส่ง (audience private → public, รอ Ken กด Publish now)
 **ข้อควรระวัง:** VM `Win11-Test` ปิดอยู่ที่ snapshot `StoreReady`; ไฟล์ทดสอบ VM อยู่ `D:\yrk-vmtest-200` (นอก repo); แพ็กเกจ `-TestSign` ห้ามส่ง Store; แพ็กเกจ Store 1.2.8.0 (private) ห้ามเปิดสาธารณะ
