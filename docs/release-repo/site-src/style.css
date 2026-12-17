@@ -121,6 +121,7 @@
   .cta { margin-top: 36px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
   .cta .meta { margin: 0; font-size: 14px; color: var(--muted-2); }
   .cta .meta a { color: var(--muted-2); }
+  .cta .meta.zip a { color: var(--accent); font-weight: 600; }
 
   /* The screenshot with chips around it. The stage's padding is the room the chips use: every chip sits inside
      it (left/right 0-16px, bottom 8-44px), overlapping the picture but never past the edge of the screen. */
