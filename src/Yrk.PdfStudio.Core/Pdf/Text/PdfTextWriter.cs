@@ -39,9 +39,8 @@ public static class PdfTextWriter
         var fonts = new Dictionary<PdfEmbeddedFont, EncodedFont>(ReferenceEqualityComparer.Instance);
         foreach (var font in blocks.SelectMany(b => b.Runs).Select(r => r.Font).Distinct(ReferenceEqualityComparer.Instance).Cast<PdfEmbeddedFont>())
         {
-            var glyphs = blocks.SelectMany(b => b.Runs).Where(r => ReferenceEquals(r.Font, font))
-                .SelectMany(TextCodeKeys);
-            fonts[font] = AddFont(update, font, glyphs, fonts.Count);
+            var runs = blocks.SelectMany(b => b.Runs).Where(r => ReferenceEquals(r.Font, font));
+            fonts[font] = AddFont(update, font, runs, fonts.Count);
         }
 
         foreach (var pageBlocks in blocks.GroupBy(b => b.PageIndex))
@@ -152,11 +151,7 @@ public static class PdfTextWriter
             return page.ToUserSpace(block.TopLeft.X + (dx / width), block.TopLeft.Y + (dy / height));
         }
 
-        WriteRuns(content, block.Runs, block.Color, At, fontOf, static (codes, run, index) =>
-        {
-            var (key, before, after) = PlaceGlyph(run, index);
-            return (codes[key], before, after);
-        });
+        WriteRuns(content, block.Runs, block.Color, At, fontOf);
     }
 
     /// <summary>
@@ -165,18 +160,7 @@ public static class PdfTextWriter
     /// </summary>
     internal static void WriteRuns(
         StringBuilder content, IReadOnlyList<PdfGlyphRun> runs, PdfColor c, Func<double, double, (double X, double Y)> at,
-        Func<PdfEmbeddedFont, (string Name, Dictionary<(ushort, string), int> Codes)> fontOf) =>
-        WriteRuns(content, runs, c, at, fontOf, static (codes, run, index) =>
-        {
-            var glyph = run.Glyphs[index];
-            var width = FontWidth(run.Font, glyph.Id);
-            return (codes[(glyph.Id, glyph.Text)], glyph.OffsetX, glyph.Advance - glyph.OffsetX - (width / 1000 * run.FontSize));
-        });
-
-    private static void WriteRuns<TCodes>(
-        StringBuilder content, IReadOnlyList<PdfGlyphRun> runs, PdfColor c, Func<double, double, (double X, double Y)> at,
-        Func<PdfEmbeddedFont, (string Name, TCodes Codes)> fontOf,
-        Func<TCodes, PdfGlyphRun, int, (int Code, double Before, double After)> placeGlyph)
+        Func<PdfEmbeddedFont, (string Name, Dictionary<GlyphCodeKey, int> Codes)> fontOf)
     {
         var origin = at(0, 0);
         var right = at(1, 0);
@@ -232,9 +216,9 @@ public static class PdfTextWriter
                 }
                 else
                 {
-                    var (code, before, after) = placeGlyph(codes, run, i);
+                    var (key, before, after) = PlaceGlyph(run, i);
                     Move(before);
-                    content.Append(CultureInfo.InvariantCulture, $"<{code:X4}>");
+                    content.Append(CultureInfo.InvariantCulture, $"<{codes[key]:X4}>");
                     Move(after);
                 }
 
@@ -261,9 +245,12 @@ public static class PdfTextWriter
         return new FontObject(encoded.Reference, encoded.Codes.ToDictionary(c => (c.Key.Id, c.Key.Text), c => c.Value));
     }
 
-    private readonly record struct GlyphCodeKey(ushort Id, string Text, double Width);
+    internal readonly record struct GlyphCodeKey(ushort Id, string Text, double Width);
 
-    private sealed record EncodedFont(CosReference Reference, Dictionary<GlyphCodeKey, int> Codes);
+    internal sealed record EncodedFont(CosReference Reference, Dictionary<GlyphCodeKey, int> Codes);
+
+    internal static EncodedFont AddFont(CosIncrementalUpdate update, PdfEmbeddedFont font, IEnumerable<PdfGlyphRun> runs, int index) =>
+        AddFont(update, font, runs.SelectMany(TextCodeKeys), index);
 
     private static double FontWidth(PdfEmbeddedFont font, ushort id) => font.Widths.GetValueOrDefault(id);
 

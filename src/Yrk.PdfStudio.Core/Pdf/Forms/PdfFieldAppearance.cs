@@ -50,12 +50,11 @@ public static partial class PdfFieldAppearance
         var thaiFields = false;
 
         // One embedded subset per font, holding the glyphs of every field that uses it.
-        var fonts = new Dictionary<PdfEmbeddedFont, PdfTextWriter.FontObject>(ReferenceEqualityComparer.Instance);
+        var fonts = new Dictionary<PdfEmbeddedFont, PdfTextWriter.EncodedFont>(ReferenceEqualityComparer.Instance);
         var runs = looks.Where(l => l.Text is not null).SelectMany(l => l.Text!.Runs).ToList();
         foreach (var font in runs.Select(r => r.Font).Distinct(ReferenceEqualityComparer.Instance).Cast<PdfEmbeddedFont>())
         {
-            var glyphs = runs.Where(r => ReferenceEquals(r.Font, font)).SelectMany(r => r.Glyphs).Where(g => g.Text.Length > 0);
-            fonts[font] = PdfTextWriter.AddFont(update, font, glyphs, fonts.Count);
+            fonts[font] = PdfTextWriter.AddFont(update, font, runs.Where(r => ReferenceEquals(r.Font, font)), fonts.Count);
         }
 
         foreach (var look in looks)
@@ -103,7 +102,7 @@ public static partial class PdfFieldAppearance
             {
                 var names = new Dictionary<PdfEmbeddedFont, string>(ReferenceEqualityComparer.Instance);
                 var fontResources = new CosDictionary();
-                (string, Dictionary<(ushort, string), int>) FontOf(PdfEmbeddedFont font)
+                (string, Dictionary<PdfTextWriter.GlyphCodeKey, int>) FontOf(PdfEmbeddedFont font)
                 {
                     if (!names.TryGetValue(font, out var name))
                     {
