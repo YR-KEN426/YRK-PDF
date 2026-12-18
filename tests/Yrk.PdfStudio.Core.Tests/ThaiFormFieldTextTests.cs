@@ -104,8 +104,29 @@ public sealed class ThaiFormFieldTextTests(ITestOutputHelper output) : IDisposab
         Assert.InRange(largestDifference, 0, 16);
     }
 
-    private async Task<byte[]> FillFields(string family, string postScriptName)
+    [Theory]
+    [InlineData("Leelawadee UI", "LeelawadeeUI")]
+    [InlineData("Sarabun", "Sarabun")]
+    [InlineData("Tahoma", "Tahoma")]
+    public async Task Thai_field_lines_select_in_both_directions(string family, string postScriptName)
     {
+        var sentences = ThaiCopyTextTests.SelectionSentences;
+        var pdf = await FillFields(family, postScriptName, sentences);
+        await using var form = await _engine.OpenBytesAsync(pdf, "thai-form.pdf");
+        var fields = await form.GetFormFieldsAsync(0);
+        var failures = new List<string>();
+        for (var i = 0; i < sentences.Length; i++)
+        {
+            var field = fields.Single(f => f.Name == $"Sentence{i}");
+            await using var document = await _engine.OpenBytesAsync(PaintAppearanceOnPage(pdf, field.AnnotIndex), "thai-form-text.pdf");
+            await ThaiCopyTextTests.CheckLineSelection(document, sentences[i].Text, failures);
+        }
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    private async Task<byte[]> FillFields(string family, string postScriptName, (string Text, string Query)[]? sentences = null)
+    {
+        sentences ??= Sentences;
         if (family == BundledFonts.Sarabun)
         {
             var folder = Path.Combine(AppContext.BaseDirectory, "Assets", "Fonts") + Path.DirectorySeparatorChar;
@@ -116,7 +137,7 @@ public sealed class ThaiFormFieldTextTests(ITestOutputHelper output) : IDisposab
         var update = new CosIncrementalUpdate(source);
         var page = source.GetPages()[0];
         update.Replace(page.Id, page.Dictionary.Clone().Set("MediaBox", CosArray.FromNumbers(0, 0, 600, 800)));
-        var form = PdfFormBuilder.AddFields(update.Build().Bytes, Sentences.Select((_, i) =>
+        var form = PdfFormBuilder.AddFields(update.Build().Bytes, sentences.Select((_, i) =>
             new PdfNewField(0, new NormalizedRect(.08, .03 + .095 * i, .84, .06), PdfNewFieldKind.Text, $"Sentence{i}")).ToArray());
 
         var filledPath = Path.Combine(_folder.FullName, "filled.pdf");
@@ -124,13 +145,13 @@ public sealed class ThaiFormFieldTextTests(ITestOutputHelper output) : IDisposab
         await using (var document = await _engine.OpenBytesAsync(form, "form.pdf"))
         {
             var found = await document.GetFormFieldsAsync(0);
-            fields = Sentences.Select((_, i) => found.Single(f => f.Name == $"Sentence{i}")).ToArray();
+            fields = sentences.Select((_, i) => found.Single(f => f.Name == $"Sentence{i}")).ToArray();
             await document.ApplyFormEditsAsync(fields.Select((field, i) =>
-                new PdfFormFieldEdit(0, field.AnnotIndex, Text: Sentences[i].Text)).ToArray());
+                new PdfFormFieldEdit(0, field.AnnotIndex, Text: sentences[i].Text)).ToArray());
             await document.SaveAsync(filledPath);
         }
 
-        var shaped = Sta.Run(() => TextShaper.ToShapedTexts(Sentences.Select(sentence =>
+        var shaped = Sta.Run(() => TextShaper.ToShapedTexts(sentences.Select(sentence =>
             TextShaper.Shape(sentence.Text, family, false, false, 20)).ToArray()));
         Assert.All(shaped, text =>
         {

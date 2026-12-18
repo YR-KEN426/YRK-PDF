@@ -22,6 +22,12 @@ public sealed class ThaiCopyTextTests(ITestOutputHelper output) : IDisposable
         ("ป่ำ ปั่ม ฉ่ำ ก้ำ", "ปั่ม"),
         ("พระราชบัญญัติ คุ้มครองข้อมูลส่วนบุคคล", "ครองข้อมูล"),
     ];
+    internal static readonly (string Text, string Query)[] SelectionSentences =
+    [
+        ("ปั้น ทดสอบ", "ปั้น"), ("ปิ่น ทดสอบ", "ปิ่น"), ("ญี่ปุ่น ทดสอบ", "ญี่ปุ่น"),
+        ("ฝั่ง ทดสอบ", "ฝั่ง"), ("ป่ำ ทดสอบ", "ป่ำ"),
+        ("กี่ ทดสอบ", "กี่"), ("ปี่ ทดสอบ", "ปี่"), ("ทดลอง กี่", "กี่"),
+    ];
 
     private readonly PdfiumEngine _engine = new();
 
@@ -96,7 +102,45 @@ public sealed class ThaiCopyTextTests(ITestOutputHelper output) : IDisposable
         Assert.InRange(largestDifference, 0, 16);
     }
 
-    private static byte[] WriteSentences(string family, string postScriptName)
+    [Theory]
+    [InlineData("Leelawadee UI", "LeelawadeeUI")]
+    [InlineData("Sarabun", "Sarabun")]
+    [InlineData("Tahoma", "Tahoma")]
+    public async Task Thai_lines_select_in_both_directions(string family, string postScriptName)
+    {
+        await using var document = await _engine.OpenBytesAsync(WriteSentences(family, postScriptName, SelectionSentences), "thai-selection.pdf");
+        var failures = new List<string>();
+        foreach (var sentence in SelectionSentences)
+        {
+            await CheckLineSelection(document, sentence.Text, failures);
+        }
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    internal static async Task CheckLineSelection(IPdfDocument document, string expected, List<string> failures)
+    {
+        var match = Assert.Single(await document.FindTextAsync(0, expected, PdfSearchOptions.None));
+        var size = document.PageSizes[0];
+        var left = match.Rects.Min(r => r.X);
+        var right = match.Rects.Max(r => r.X + r.Width);
+        var top = match.Rects.Min(r => r.Y);
+        var bottom = match.Rects.Max(r => r.Y + r.Height);
+        var y = (top + bottom) / 2;
+        // Click both close to the ink and out in the margin (the wider PDFium hit test).
+        foreach (var offset in new[] { 1d, 5d, 10d })
+        {
+            var start = new NormalizedPoint(left - offset / size.Width, y);
+            var end = new NormalizedPoint(right + offset / size.Width, y);
+            var forward = await document.GetTextSelectionAsync(0, start, end);
+            var reverse = await document.GetTextSelectionAsync(0, end, start);
+            if (forward?.Text != expected || reverse?.Text != expected)
+            {
+                failures.Add($"'{expected}' (offset {offset}, y {y * size.Height:F2}): '{forward?.Text}', '{reverse?.Text}', start {forward?.StartIndex}, count {forward?.Count}");
+            }
+        }
+    }
+
+    private static byte[] WriteSentences(string family, string postScriptName, (string Text, string Query)[]? sentences = null)
     {
         if (family == BundledFonts.Sarabun)
         {
@@ -104,7 +148,7 @@ public sealed class ThaiCopyTextTests(ITestOutputHelper output) : IDisposable
             family = new Uri(folder).AbsoluteUri + "#" + family;
         }
 
-        var blocks = Sta.Run(() => TextShaper.ToBlocks(Sentences.Select((sentence, i) =>
+        var blocks = Sta.Run(() => TextShaper.ToBlocks((sentences ?? Sentences).Select((sentence, i) =>
             (0, new NormalizedPoint(.08, .03 + .095 * i), new PdfColor(0, 0, 0),
                 TextShaper.Shape(sentence.Text, family, false, false, 20))).ToArray()));
         Assert.All(blocks, block =>

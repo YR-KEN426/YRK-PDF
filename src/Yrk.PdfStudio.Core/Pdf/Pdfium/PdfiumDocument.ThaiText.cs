@@ -10,6 +10,49 @@ internal sealed partial class PdfiumDocument
     /// <summary>A character of the repaired text and the PDFium character it comes from.</summary>
     private readonly record struct ReadChar(char C, int Source);
 
+    /// <summary>Keep contiguous Thai combining marks and their consonant together at a selection endpoint.</summary>
+    private static (int First, int Last) ThaiSelectionCluster(IntPtr text, TextContent content, int index)
+    {
+        bool Plain(int i) => content.Actual?.Sources[i] is null && content.Removed?[i] != true;
+        bool Mark(int i)
+        {
+            if (i < 0 || i >= content.Count || !Plain(i))
+            {
+                return false;
+            }
+
+            var unicode = PdfiumNative.FPDFText_GetUnicode(text, i);
+            return unicode is >= 0x0E00 and <= 0x0E7F && IsCombiningMark((char)unicode);
+        }
+
+        var first = index;
+        while (Mark(first))
+        {
+            first--;
+        }
+
+        if (first < 0 || !Plain(first) || PdfiumNative.FPDFText_GetUnicode(text, first) is < 0x0E01 or > 0x0E2E
+            || !Mark(first + 1)
+            || PdfiumNative.FPDFText_GetCharBox(text, first, out var left, out var right, out var bottom, out var top) == 0
+            || right <= left)
+        {
+            return (index, index);
+        }
+
+        // PDFium can hit a raised mark even when the pointer is in the margin. Check that
+        // the consecutive marks really sit on this letter, so unrelated text stays selectable.
+        var last = first;
+        while (Mark(last + 1)
+            && PdfiumNative.FPDFText_GetCharBox(text, last + 1, out var ml, out var mr, out var mb, out var mt) != 0
+            && (ml + mr) / 2 >= left - 1 && (ml + mr) / 2 <= right + 1
+            && MarkOnSameLine((char)PdfiumNative.FPDFText_GetUnicode(text, last + 1), mb, mt, bottom, top))
+        {
+            last++;
+        }
+
+        return index <= last ? (first, last) : (index, index);
+    }
+
     /// <summary>
     /// The page's characters with repeated /ActualText left out, "า" stored as "ำ" (and the reverse) put right,
     /// a sara am's circle (stored as a raised space) joined to its letter, and Thai marks in the order Thai is
@@ -97,19 +140,6 @@ internal sealed partial class PdfiumDocument
         bool Box(int index, out double left, out double right, out double bottom, out double top) =>
             PdfiumNative.FPDFText_GetCharBox(text, letters[index].Source, out left, out right, out bottom, out top) != 0 && right > left;
 
-        // A mark belongs to a letter on its own line: a below mark (U+0E38-U+0E3A) hangs from the letter, so its top is not
-        // above the letter's top and not more than one letter height below its baseline; any other mark sits above, so its
-        // bottom is not below the letter's baseline and not more than one letter height above its top (room for a tone
-        // mark stacked on an upper vowel). Text lines are further apart than that, so a mark never joins the line above or below.
-        static bool SameLine(char mark, double markBottom, double markTop, double bottom, double top)
-        {
-            var height = top - bottom;
-            if (height <= 0) return false;
-            return mark is >= 'ุ' and <= 'ฺ'
-                ? markTop <= top && markTop >= bottom - height
-                : markBottom >= bottom && markBottom <= top + height;
-        }
-
         var moved = false;
         for (var k = 0; k < letters.Count; k++)
         {
@@ -147,7 +177,7 @@ internal sealed partial class PdfiumDocument
                 seen++;
                 if (IsThaiLetter(c) && actual?.Sources[letters[j].Source] is null
                     && Box(j, out var left, out var right, out var bottom, out var top)
-                    && middle >= left - 1 && middle <= right + 1 && SameLine(letters[k].C, markBottom, markTop, bottom, top))
+                    && middle >= left - 1 && middle <= right + 1 && MarkOnSameLine(letters[k].C, markBottom, markTop, bottom, top))
                 {
                     var mark = letters[k];
                     letters.RemoveAt(k);
@@ -165,6 +195,17 @@ internal sealed partial class PdfiumDocument
         }
 
         return moved;
+    }
+
+    // A below mark hangs within one letter height of the baseline. An upper mark can sit up
+    // to one letter height above the letter's top (room for a tone mark stacked on an upper vowel).
+    private static bool MarkOnSameLine(char mark, double markBottom, double markTop, double bottom, double top)
+    {
+        var height = top - bottom;
+        if (height <= 0) return false;
+        return mark is >= 'ุ' and <= 'ฺ'
+            ? markTop <= top && markTop >= bottom - height
+            : markBottom >= bottom && markBottom <= top + height;
     }
 
     /// <summary>A space at <paramref name="i"/> that is drawn as the circle of the sara am next to it.</summary>

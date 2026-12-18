@@ -275,7 +275,8 @@ internal sealed partial class PdfiumDocument
             last = first;
         }
 
-        var actual = ReadTextContent(page, text).Actual;
+        var content = ReadTextContent(page, text);
+        var actual = content.Actual;
         if (actual is not null)
         {
             first = actual.Sources[first]?.FirstSource ?? first;
@@ -287,7 +288,8 @@ internal sealed partial class PdfiumDocument
             (first, last) = (last, first);
         }
 
-        last = actual?.Sources[last]?.LastSource ?? last;
+        first = ThaiSelectionCluster(text, content, first).First;
+        last = actual?.Sources[last]?.LastSource ?? ThaiSelectionCluster(text, content, last).Last;
         var count = last - first + 1;
         var rects = TextRects(page, deviceWidth, deviceHeight, text, first, count);
 
