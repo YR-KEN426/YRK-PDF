@@ -426,7 +426,7 @@ public sealed partial class PrintViewModel : ObservableObject
 
         if (_layout == PagesPerSheet.One)
         {
-            var landscape = PdfPrinting.IsLandscape(settings with { Pages = [_pages[_previewPosition]] }, _document);
+            var landscape = PdfPrinting.PageLandscape(settings, _document, _previewPosition);
             var (width, height, printable) = PdfPrinting.Sheet(settings, landscape);
             var size = _document.PageSizes[_pages[_previewPosition]];
             var placement = PrintLayout.Place(size.Width, size.Height, width, height, printable, _sizing, _customPercent / 100, _autoRotate);

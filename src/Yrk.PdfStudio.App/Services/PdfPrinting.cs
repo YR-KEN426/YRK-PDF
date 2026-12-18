@@ -114,6 +114,16 @@ public static class PdfPrinting
         _ => (settings.Pages.Count > 0 && document.PageSizes[settings.Pages[0]] is var s && s.Width > s.Height) != PrintLayout.TurnsPaper(settings.Layout),
     };
 
+    internal static bool PageLandscape(PrintSettings settings, IPdfDocument document, int side) =>
+        settings.Orientation == PrintOrientation.Auto && settings.Layout == PagesPerSheet.One
+            ? IsLandscape(settings with { Pages = [settings.Pages[side]] }, document)
+            : IsLandscape(settings, document);
+
+    internal static PrintTicket PageTicket(PrintSettings settings, IPdfDocument document, int side) => new()
+    {
+        PageOrientation = PageLandscape(settings, document, side) ? PageOrientation.Landscape : PageOrientation.Portrait,
+    };
+
     /// <summary>The sides of paper to print, each with its pages and where they go.</summary>
     public static IReadOnlyList<IReadOnlyList<SheetCell>> Sides(PrintSettings settings, PrintRect printable) =>
         settings.Layout == PagesPerSheet.One
@@ -149,6 +159,11 @@ public static class PdfPrinting
             {
                 Print(document, settings, jobName, progress, cancellationToken);
                 done.SetResult();
+            }
+            catch (PrintingCanceledException ex)
+            {
+                // Some file-based drivers report cancellation through this exception.
+                done.SetException(new OperationCanceledException("Printing cancelled", ex, cancellationToken));
             }
             catch (Exception ex)
             {
@@ -186,7 +201,28 @@ public static class PdfPrinting
 
         queue.CurrentJobSettings.Description = jobName;
         var writer = PrintQueue.CreateXpsDocumentWriter(queue);
-        writer.Write(new Paginator(document, settings, landscape, progress, cancellationToken), validated);
+        WriteDocument(writer, document, settings, validated, progress, cancellationToken);
+    }
+
+    internal static void WriteDocument(System.Windows.Xps.XpsDocumentWriter writer, IPdfDocument document,
+        PrintSettings settings, PrintTicket validated, IProgress<int> progress, CancellationToken cancellationToken)
+    {
+        var landscape = IsLandscape(settings, document);
+        if (settings.Orientation == PrintOrientation.Auto && settings.Layout == PagesPerSheet.One)
+        {
+            writer.WritingPrintTicketRequired += (_, e) =>
+            {
+                if (e.CurrentPrintTicketLevel == System.Windows.Xps.Serialization.PrintTicketLevel.FixedPagePrintTicket)
+                    e.CurrentPrintTicket = PageTicket(settings, document, e.Sequence - 1);
+                else if (e.CurrentPrintTicketLevel == System.Windows.Xps.Serialization.PrintTicketLevel.FixedDocumentSequencePrintTicket)
+                    e.CurrentPrintTicket = validated;
+            };
+            writer.Write(new Paginator(document, settings, landscape, progress, cancellationToken));
+        }
+        else
+        {
+            writer.Write(new Paginator(document, settings, landscape, progress, cancellationToken), validated);
+        }
     }
 
     private static PrintQueue Find(LocalPrintServer server, string name)
@@ -259,12 +295,16 @@ public static class PdfPrinting
         {
             cancellationToken.ThrowIfCancellationRequested();
             progress.Report(pageNumber);
+            var sheet = Sheet(settings, PageLandscape(settings, document, pageNumber));
+            var cells = settings.Layout == PagesPerSheet.One
+                ? new[] { new SheetCell(settings.Pages[pageNumber], sheet.Printable) }
+                : SheetSides[pageNumber];
             var visual = new DrawingVisual();
             using (var context = visual.RenderOpen())
             {
-                var paper = new Rect(0, 0, _sheet.Width * DipsPerPoint, _sheet.Height * DipsPerPoint);
+                var paper = new Rect(0, 0, sheet.Width * DipsPerPoint, sheet.Height * DipsPerPoint);
                 context.PushClip(new RectangleGeometry(paper));
-                foreach (var cell in SheetSides[pageNumber])
+                foreach (var cell in cells)
                 {
                     if (cell.PageIndex is not { } index)
                     {
@@ -272,7 +312,7 @@ public static class PdfPrinting
                     }
 
                     var size = document.PageSizes[index];
-                    var placement = Place(settings, size, _sheet.Width, _sheet.Height, cell.Area);
+                    var placement = Place(settings, size, sheet.Width, sheet.Height, cell.Area);
 
                     // Pixels for the page at the print resolution, fewer for huge pages.
                     var dpi = (double)settings.Quality;
@@ -294,7 +334,7 @@ public static class PdfPrinting
                 context.Pop();
             }
 
-            var size96 = PageSize;
+            var size96 = new Size(sheet.Width * DipsPerPoint, sheet.Height * DipsPerPoint);
             return new DocumentPage(visual, size96, new Rect(size96), new Rect(size96));
         }
     }
