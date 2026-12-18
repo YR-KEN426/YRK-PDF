@@ -21,6 +21,8 @@ internal sealed class ContentRedactor(CosDocument document, CosIncrementalUpdate
 
     private readonly Dictionary<CosObject, ContentFont> _fonts = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<CosObjectId, CosStream> _newForms = [];
+    private readonly Dictionary<(CosStream Form, CosDictionary? Resources, PdfMatrix Matrix, int Depth),
+        (bool NeedsRaster, CosObject? Replacement)> _formResults = [];
 
     public sealed record Result(byte[] Content, bool Changed, bool NeedsRaster, Dictionary<string, CosObject> XObjectReplacements,
         Dictionary<string, CosObject> PropertyReplacements);
@@ -30,6 +32,8 @@ internal sealed class ContentRedactor(CosDocument document, CosIncrementalUpdate
         var operations = ContentTokenizer.Parse(content);
         var output = new List<byte[]>(operations.Count);
         var replacements = new Dictionary<string, CosObject>(StringComparer.Ordinal);
+        var formUses = new Dictionary<string, CosObject?>(StringComparer.Ordinal);
+        var conflictingForms = new HashSet<string>(StringComparer.Ordinal);
         var propertyReplacements = new Dictionary<string, CosObject>(StringComparer.Ordinal);
         var marked = new Stack<MarkedSpan>();
         var changed = false;
@@ -310,7 +314,17 @@ internal sealed class ContentRedactor(CosDocument document, CosIncrementalUpdate
                         if (form.Replacement is not null || form.NeedsRaster)
                             foreach (var span in marked) span.Affected = securePaths;
                         needsRaster |= form.NeedsRaster;
-                        if (form.Replacement is not null)
+                        if (securePaths && formUses.TryGetValue(xobjectName.Value, out var previous)
+                            && !ReferenceEquals(previous, form.Replacement))
+                        {
+                            // A resource name cannot select different redacted copies at different placements.
+                            // Rasterize the page rather than risk restoring text from an earlier placement.
+                            needsRaster = true;
+                            conflictingForms.Add(xobjectName.Value);
+                            replacements.Remove(xobjectName.Value);
+                        }
+                        formUses[xobjectName.Value] = form.Replacement;
+                        if (form.Replacement is not null && !conflictingForms.Contains(xobjectName.Value))
                         {
                             replacements[xobjectName.Value] = form.Replacement;
                             changed = true;
@@ -464,22 +478,25 @@ internal sealed class ContentRedactor(CosDocument document, CosIncrementalUpdate
     private (bool NeedsRaster, CosObject? Replacement) RedactForm(CosStream form, CosDictionary? parentResources, PdfMatrix ctm, int depth)
     {
         var matrix = PdfMatrix.FromArray(document.Resolve(form.Dictionary["Matrix"]) as CosArray).Then(ctm);
+        var scope = document.Resolve(form.Dictionary["Resources"]) as CosDictionary ?? parentResources;
+        // Only reuse results for the same placement, resource scope and remaining recursion budget.
+        var key = (form, scope, matrix, depth);
+        if (_formResults.TryGetValue(key, out var cached)) return cached;
         var bbox = document.ToRect(form.Dictionary["BBox"]);
         if (bbox is { } b && !Hits(PdfRect.Of(matrix, new PdfRect(b.X0, b.Y0, b.X1, b.Y1))))
         {
-            return (false, null);
+            return _formResults[key] = (false, null);
         }
 
         if (depth >= MaxFormDepth)
         {
-            return (true, null);
+            return _formResults[key] = (true, null);
         }
 
-        var ownResources = document.Resolve(form.Dictionary["Resources"]) as CosDictionary;
-        var result = Redact(CosFilters.Decode(form, document.Resolve), ownResources ?? parentResources, matrix, depth + 1);
+        var result = Redact(CosFilters.Decode(form, document.Resolve), scope, matrix, depth + 1);
         if (!result.Changed)
         {
-            return (result.NeedsRaster, null);
+            return _formResults[key] = (result.NeedsRaster, null);
         }
 
         // A changed copy; the original may be shared with pages or forms that keep it as it is.
@@ -489,7 +506,7 @@ internal sealed class ContentRedactor(CosDocument document, CosIncrementalUpdate
         dictionary["Length"] = null;
         if (securePaths || result.XObjectReplacements.Count > 0 || result.PropertyReplacements.Count > 0)
         {
-            var resources = (ownResources ?? parentResources)?.Clone() ?? new CosDictionary();
+            var resources = scope?.Clone() ?? new CosDictionary();
             if (securePaths)
             {
                 try { resources = PdfRedactor.PruneResources(document, result.Content, resources); }
@@ -514,7 +531,7 @@ internal sealed class ContentRedactor(CosDocument document, CosIncrementalUpdate
         var replacement = CosPageEdit.Stream(result.Content, dictionary);
         var reference = update.Add(replacement);
         _newForms[reference.Id] = replacement;
-        return (result.NeedsRaster, reference);
+        return _formResults[key] = (result.NeedsRaster, reference);
     }
 
     // A form that gained an isolated resource scope no longer consumes its parent's

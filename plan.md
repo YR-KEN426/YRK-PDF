@@ -117,7 +117,15 @@
 - **ผลรุ่น GitHub (2026-12-19, VM snapshot `StoreReady`, ผู้ใช้ Tester):** ไม่หาย
   - ลง 2.0.0 แบบ `--silent` → ตั้ง .pdf เป็น YRK PDF ใน Settings → ถอนด้วย `Update.exe --uninstall` → UserChoice ยังเป็น `YRK.EasyPdf.Document` แม้ ProgId ถูกลบ → ลงใหม่ → ProgId กลับมา และเปิด t.pdf แล้วเข้า YRK PDF
   - ข้อสังเกต: ถอนจากคำสั่ง `Update.exe --uninstall` ไม่ขึ้นคำถามเรื่องลบข้อมูล (นโยบายเขียนว่ารุ่น 1.2.8 ขึ้นไปจะถาม) ต้องตรวจว่าคำถามขึ้นเฉพาะตอนถอนจาก Settings → Apps หรือไม่ ก่อนแก้ข้อความนโยบาย
-- **รุ่น Store:** ยังไม่ได้ตรวจ ต้องติดตั้งจาก Store ใน VM (ต้องยอมรับข้อตกลงของ Store) รอ Ken อนุญาต
+- **ผลรุ่น Store (2026-12-19, VM, ติดตั้งจากแอป Store รุ่น 2.0.0.0):** ตั้งเป็นแอปเปิด .pdf ไม่ได้เลย Settings → Default apps → .pdf ไม่มี YRK PDF ให้เลือก และ `.pdf\OpenWithProgids` ว่าง
+  - สาเหตุ: `FileAssociation.Register()` ถูกเรียกเฉพาะใน hook ติดตั้ง/อัปเดตของ Velopack (`Program.cs`) ซึ่งรุ่น Store ไม่มี และ `build/msix/AppxManifest.store.xml` ไม่มี FileTypeAssociation → ทำขั้น 8b
+
+## ขั้น 8b: รุ่น Store รับเปิดไฟล์ .pdf/.dwg/.dxf/.ai — implementer (`gpt-6.2-sol` · medium), Ken อนุมัติ 2026-12-19
+- **แก้:** เพิ่ม `uap:FileTypeAssociation` ใน `build/msix/AppxManifest.store.xml` (และ `AppxManifest.xml` ถ้าใช้สร้างแพ็กเกจทดสอบเหมือนกัน) สำหรับ .pdf, .dwg, .dxf, .ai ใช้ชื่อแสดงและไอคอนชุดเดียวกับที่ `FileAssociation.cs` ลงทะเบียนในรุ่น GitHub
+  - ตรวจว่าโปรแกรมรับ path ไฟล์จาก argument ตอนเปิดแบบ packaged ได้ (ทางเดียวกับรุ่น GitHub)
+  - รุ่น Store ต้องไม่เรียก `FileAssociation.Register()` เขียน registry เอง
+- **เทสต์:** เทสต์ที่อ่าน manifest แล้วตรวจว่ามีครบ 4 ชนิด, build แพ็กเกจ `-TestSign` แล้วรัน WACK ในขั้น 10
+- **ตรวจจริง (Claude บน VM):** ลงแพ็กเกจทดสอบ → Default apps → .pdf ต้องมี YRK PDF → ตั้งเป็นค่าเริ่มต้น → เปิดไฟล์แล้วเข้า YRK PDF → ถอนแล้วลงใหม่ ดูว่าค่ายังอยู่หรือไม่ แล้วจดผล
 
 ## ขั้น 9: ล็อกโค้ดและตรวจรวม — Claude (+ `scout` สรุป log)
 - **เลขรุ่น:** ตั้งเป็น 2.0.1 ในทุกจุดตาม `docs/release-checklist.md`
@@ -168,10 +176,11 @@
 - [x] 2 B-091, B-093, B-092, B-090
 - [x] 3 B-097 สแกน
 - [x] 4 B-098 พิมพ์
-- [ ] 5 N-026 ปิดทับ
+- [x] 5 N-026 ปิดทับ
 - [ ] 6 B-095 บุ๊กมาร์กคู่มือ
 - [ ] 7 นโยบายความเป็นส่วนตัว
-- [ ] 8 ค่าเปิด .pdf หลังลงใหม่
+- [x] 8 ค่าเปิด .pdf หลังลงใหม่ (รุ่น GitHub ไม่หาย, รุ่น Store → 8b)
+- [ ] 8b รุ่น Store รับเปิดไฟล์ .pdf/.dwg/.dxf/.ai
 - [ ] 9 ล็อกโค้ดและตรวจรวม
 - [ ] 10 แพ็กเกจ
 - [ ] 11 ส่ง Store และปล่อย
