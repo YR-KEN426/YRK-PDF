@@ -104,6 +104,14 @@ if (Test-Path $layout) { Remove-Item -LiteralPath $layout -Recurse -Force }
 dotnet publish src\Yrk.PdfStudio.App -c Release -r win-x64 --self-contained true --nologo `
     -p:Version=$version -p:YrkStore=true -p:PublishReadyToRun=true -o $layout
 if ($LASTEXITCODE) { throw "Publish failed (exit code $LASTEXITCODE)." }
+# The manifest file-type logos must be PNG (MSIX schema rejects .ico); copy them into the package.
+$typeAssets = Join-Path $layout "Assets"
+New-Item $typeAssets -ItemType Directory -Force | Out-Null
+foreach ($logo in @("file-pdf.png", "file-ai.png", "file-dwg.png", "file-dxf.png")) {
+    $logoSource = Join-Path $PSScriptRoot "msix\FileTypeLogos\$logo"
+    if (-not (Test-Path -LiteralPath $logoSource -PathType Leaf)) { throw "Missing file association logo: $logoSource" }
+    Copy-Item -LiteralPath $logoSource -Destination (Join-Path $typeAssets $logo) -Force
+}
 & (Join-Path $PSScriptRoot "check-vcruntime.ps1") -Dir $layout
 
 $manifestPath = Join-Path $layout "AppxManifest.xml"
