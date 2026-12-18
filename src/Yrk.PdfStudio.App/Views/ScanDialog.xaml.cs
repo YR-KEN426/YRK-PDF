@@ -22,8 +22,8 @@ public partial class ScanDialog : Window
     private readonly AppSettings _saved = AppSettings.Load();
     private ScanCapabilities? _capabilities;
     private bool _updatingPaper, _saveRequested;
-    private bool _ownsSession, _working, _closePending, _settingsReady;
-    private CancellationTokenSource? _cancel;
+    private bool _ownsSession, _working, _closePending, _settingsReady, _closed;
+    private CancellationTokenSource? _cancel, _capabilityCancel;
     private Point _dragStart;
     private ScanPageEntry? _dragEntry;
     private bool _cropping, _drawingCrop, _panning;
@@ -82,6 +82,8 @@ public partial class ScanDialog : Window
 
     private void OnClosed(object? sender, EventArgs e)
     {
+        _closed = true;
+        _capabilityCancel?.Cancel();
         try
         {
             foreach (var entry in new[] { _model.GlassPreview, _model.CardFront, _model.CardBack })
@@ -143,8 +145,9 @@ public partial class ScanDialog : Window
         Loc.LanguageChanged -= OnLanguageChanged;
         Loc.LanguageChanged += OnLanguageChanged;
         await WorkAsync(async () => { await FindAsync(); await _model.LoadPagesAsync(); });
+        if (!_closed && Devices.SelectedItem is ScanDevice selected) await CapabilitiesAsync(selected);
 #if DEBUG
-        if (int.TryParse(Environment.GetEnvironmentVariable("YRK_SCAN_DEMO_PAGES"), out var count) && count is >= 1 and <= 6 && !_closePending)
+        if (int.TryParse(Environment.GetEnvironmentVariable("YRK_SCAN_DEMO_PAGES"), out var count) && count is >= 1 and <= 6 && !_closePending && !_closed)
         {
             var fake = new FakeScannerService { PageCount = count };
             await WorkAsync(async () =>
@@ -164,10 +167,8 @@ public partial class ScanDialog : Window
     {
         var devices = await _scanner.ListDevicesAsync(_cancel!.Token);
         Devices.ItemsSource = devices;
-        // Capability loading is explicitly awaited, rather than racing SelectionChanged.
         Devices.SelectedItem = devices.FirstOrDefault(d => d.Name == _saved.ScanDeviceName) ?? (devices.Count == 0 ? null : devices[0]);
-        if (Devices.SelectedItem is ScanDevice device) await CapabilitiesAsync(device);
-        else Message.Text = Loc.T("No scanner found. Connect your scanner and try again.");
+        if (Devices.SelectedItem is null) Message.Text = Loc.T("No scanner found. Connect your scanner and try again.");
     }
 
     private sealed record Choice<T>(T Value, string Text);
@@ -248,8 +249,65 @@ public partial class ScanDialog : Window
     }
     private async Task CapabilitiesAsync(ScanDevice device)
     {
+        _capabilityCancel?.Cancel();
+        using var request = new CancellationTokenSource();
+        _capabilityCancel = request;
         _settingsReady = false;
-        var caps = await _scanner.GetCapabilitiesAsync(device, _cancel!.Token);
+        _capabilities = null;
+        Message.Text = Loc.T("Loading scanner settings...");
+        ErrorDetails.Visibility = Visibility.Collapsed;
+        UpdateButtons();
+        try
+        {
+            var caps = await LoadCapabilitiesAsync(_scanner, device, TimeSpan.FromSeconds(5), request.Token);
+            if (request.IsCancellationRequested || _closed) return;
+            ApplyCapabilities(caps);
+            Message.Text = string.Empty;
+        }
+        catch (OperationCanceledException) when (request.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            if (!request.IsCancellationRequested && !_closed)
+            {
+                ShowError(ex);
+                var error = ex is ScannerException scanner ? ErrorCatalog.ForScanner(scanner) : ErrorCatalog.ScannerOther;
+                Message.Text = Loc.T(error.Message) + " " + Loc.T("Try selecting another scanner.") + " " + ErrorCode.Text;
+            }
+        }
+        finally
+        {
+            if (ReferenceEquals(_capabilityCancel, request))
+            {
+                _capabilityCancel = null;
+                if (!_closed) UpdateButtons();
+            }
+        }
+    }
+
+    internal static async Task<ScanCapabilities> LoadCapabilitiesAsync(IScannerService scanner, ScanDevice device,
+        TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        using var work = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var pending = scanner.GetCapabilitiesAsync(device, work.Token);
+        try { return await pending.WaitAsync(timeout, cancellationToken); }
+        catch (TimeoutException ex)
+        {
+            throw WiaScannerService.MapError(ErrorCatalog.ScannerTimeoutHResult, ex);
+        }
+        finally
+        {
+            if (!pending.IsCompletedSuccessfully)
+            {
+                work.Cancel();
+                // A stuck driver may return later; observe its failure without waiting for it.
+                _ = pending.ContinueWith(t => { _ = t.Exception; }, CancellationToken.None,
+                    TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+            }
+        }
+    }
+
+    private void ApplyCapabilities(ScanCapabilities caps)
+    {
         _capabilities = caps;
         Sources.ItemsSource = caps.Sources.Select(s => new Choice<ScanSource>(s, SourceText(s))).ToArray();
         // Keep requested values available: the scanner reports any negotiated fallback as a notice.
@@ -339,10 +397,25 @@ public partial class ScanDialog : Window
         await WorkAsync(_model.RefreshAllAsync);
     }
 
-    private async void OnFind(object sender, RoutedEventArgs e) => await WorkAsync(FindAsync);
+    private async void OnFind(object sender, RoutedEventArgs e)
+    {
+        _capabilityCancel?.Cancel();
+        _settingsReady = false;
+        _capabilities = null;
+        await WorkAsync(FindAsync);
+        if (!_closed && Devices.SelectedItem is ScanDevice selected) await CapabilitiesAsync(selected);
+    }
     private async void OnDeviceChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (!_working && Devices.SelectedItem is ScanDevice device) await WorkAsync(() => CapabilitiesAsync(device));
+        if (_working) return;
+        if (Devices.SelectedItem is ScanDevice device) await CapabilitiesAsync(device);
+        else
+        {
+            _capabilityCancel?.Cancel();
+            _settingsReady = false;
+            _capabilities = null;
+            UpdateButtons();
+        }
     }
     private void OnColorChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -363,11 +436,11 @@ public partial class ScanDialog : Window
     }
     private async void OnGlassPreview(object sender, RoutedEventArgs e)
     {
-        if (_working || Devices.SelectedItem is not ScanDevice device) return;
+        if (_working || !_settingsReady || Devices.SelectedItem is not ScanDevice device) return;
         if (!ReadSettings()) return;
         _model.CancelCard();
         await WorkAsync(async () => { await _model.PreviewGlassAsync(device, _cancel!.Token); });
-        if (_model.GlassPreview is not null && !_closePending)
+        if (_model.GlassPreview is not null && !_closePending && !_closed)
         {
             _cropping = true;
             await RefreshPreviewAsync();
@@ -398,7 +471,7 @@ public partial class ScanDialog : Window
     }
     private async Task StartScanAsync()
     {
-        if (_working) return;
+        if (_working || !_settingsReady) return;
         if (Devices.SelectedItem is not ScanDevice device) { Message.Text = Loc.T("No scanner found. Connect your scanner and try again."); return; }
         if (!ReadSettings()) return;
         SavePreferences();
@@ -407,7 +480,10 @@ public partial class ScanDialog : Window
             await _model.RefreshAllAsync();
             if (_model.Preset == ScanPreset.TwoSidedCard)
             {
+                var front = _model.CardFront;
+                var back = _model.CardBack;
                 await _model.ScanCardAsync(device, _cancel!.Token);
+                if (back is null && (_model.CardFront != front || _model.CardBack is not null)) RememberScanner(device);
                 _cropping = _model.TemporaryPreview is not null;
                 Message.Text = _model.CardBack is not null ? Loc.T("Check the back crop, then press Combine card.")
                     : _model.CardFront is not null ? Loc.T("Check the front crop, flip the card, then press Continue.") : string.Empty;
@@ -416,7 +492,9 @@ public partial class ScanDialog : Window
             else
             {
                 _model.ClearGlassPreview(); _cropping = false;
+                var before = _model.Pages.Count;
                 await _model.ScanAsync(device, UpdateButtons, _cancel!.Token);
+                if (_model.Pages.Count > before) RememberScanner(device);
                 Message.Text = _model.AdjustmentMessage;
             }
         });
@@ -476,10 +554,11 @@ public partial class ScanDialog : Window
         Editor.IsEnabled = !_working;
         PageTools.IsEnabled = _model.TemporaryPreview is null;
         PageList.IsEnabled = _model.TemporaryPreview is null;
-        ScanButton.IsEnabled = !_working;
+        ScanButton.IsEnabled = !_working && _settingsReady;
+        Sources.IsEnabled = PresetRow.IsEnabled = MoreSettings.IsEnabled = _settingsReady;
         Ocr.IsEnabled = !_working && SelectedOutput == ScanOutputFormat.Pdf;
         OutputFormat.IsEnabled = !_working;
-        GlassButton.IsEnabled = !_working && Sources.SelectedValue is ScanSource.Flatbed;
+        GlassButton.IsEnabled = !_working && _settingsReady && Sources.SelectedValue is ScanSource.Flatbed;
         ScanButton.Content = Loc.T(_model.CardBack is not null ? "Combine card" : _model.CardFront is not null ? "Continue" : _model.Pages.Count == 0 ? "Scan" : "Scan next page");
         CancelCardButton.Visibility = _model.CardFront is not null ? Visibility.Visible : Visibility.Collapsed;
         CancelCardButton.IsEnabled = !_working;
@@ -541,6 +620,11 @@ public partial class ScanDialog : Window
         Request = new(_model.Session, _model.Settings, SelectedOutput == ScanOutputFormat.Pdf && _saved.ScanOcr, ["tha", "eng"], SelectedOutput);
         DialogResult = true;
     }
+    private void RememberScanner(ScanDevice device)
+    {
+        _saved.ScanDeviceName = device.Name;
+        _saved.Save();
+    }
     private void SavePreferences()
     {
         _saved.ScanDpi = _model.Settings.Dpi;
@@ -548,7 +632,6 @@ public partial class ScanDialog : Window
         _saved.ScanSource = _model.Settings.Source.ToString();
         _saved.ScanJpegQuality = _model.Settings.JpegQuality;
         _saved.ScanOcr = Ocr.IsChecked == true;
-        _saved.ScanDeviceName = (Devices.SelectedItem as ScanDevice)?.Name ?? string.Empty;
         _saved.ScanPreset = _model.Preset.ToString();
         _saved.ScanPaperByPreset[_saved.ScanPreset] = new(_model.PaperSize,
             _model.CustomPaperSize?.WidthMm ?? 0, _model.CustomPaperSize?.HeightMm ?? 0);

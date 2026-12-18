@@ -27,5 +27,7 @@
   "Red": "Red",
   "Black": "Black",
   "Fill in the feedback form": "Fill in the feedback form",
-  "Send an email": "Send an email"
+  "Send an email": "Send an email",
+  "Sent 1 page to {0}": "Sent 1 page to printer {0}",
+  "Sent {0} pages to {1}": "Sent {0} pages to printer {1}"
 }
