@@ -1,0 +1,41 @@
+using System.Text.RegularExpressions;
+using Yrk.PdfStudio.Core.Pdf.Pdfium;
+
+namespace Yrk.PdfStudio.Core.Tests;
+
+public sealed class GuideOutlineTests
+{
+    [Theory]
+    [InlineData("th")]
+    [InlineData("en")]
+    public async Task Guide_has_chapter_bookmarks_including_legal(string language)
+    {
+        DirectoryInfo? root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "Directory.Build.props")))
+            root = root.Parent;
+        Assert.NotNull(root);
+
+        var html = File.ReadAllText(Path.Combine(root.FullName, "docs", "guide", $"{language}.html"));
+        var toc = Regex.Match(html, "(?is)<div\\b[^>]*\\bclass=\"toc\"[^>]*>.*?</div>");
+        Assert.True(toc.Success);
+        var links = Regex.Matches(toc.Value, "(?is)<a\\b[^>]*\\bhref=\"#[^\"]+\"[^>]*>");
+        Assert.NotEmpty(links);
+        var legalHeading = Regex.Match(html, "(?is)<section\\b[^>]*\\bid=\"legal\"[^>]*>\\s*<h2>(.*?)</h2>");
+        Assert.True(legalHeading.Success);
+
+        var path = Path.Combine(root.FullName, "src", "Yrk.PdfStudio.App", "Assets", "Guide", $"YRK-PDF-Guide-{language}.pdf");
+        using var engine = new PdfiumEngine();
+        await using var document = await engine.OpenAsync(path);
+        var bookmarks = Flatten(await document.GetBookmarksAsync()).ToList();
+        Assert.True(bookmarks.Count >= links.Count,
+            $"{language} guide has {bookmarks.Count} bookmarks for {links.Count} TOC links.");
+
+        var legalPage = await document.GetNamedDestinationPageAsync("legal");
+        Assert.NotNull(legalPage);
+        Assert.Contains(bookmarks, bookmark => bookmark.PageIndex == legalPage &&
+            bookmark.Title.Contains(legalHeading.Groups[1].Value, StringComparison.Ordinal));
+    }
+
+    private static IEnumerable<Yrk.PdfStudio.Core.Pdf.PdfBookmark> Flatten(IEnumerable<Yrk.PdfStudio.Core.Pdf.PdfBookmark> bookmarks) =>
+        bookmarks.SelectMany(b => new[] { b }.Concat(Flatten(b.Children)));
+}

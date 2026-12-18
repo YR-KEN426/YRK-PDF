@@ -45,6 +45,8 @@ public static class GuidePdf
     [DllImport(Pdfium, CallingConvention = CallingConvention.Cdecl)] public static extern void FPDF_CloseDocument(IntPtr document);
     [DllImport(Pdfium, CallingConvention = CallingConvention.Cdecl)] public static extern IntPtr FPDF_GetNamedDestByName(IntPtr document, byte[] name);
     [DllImport(Pdfium, CallingConvention = CallingConvention.Cdecl)] public static extern int FPDFDest_GetDestPageIndex(IntPtr document, IntPtr destination);
+    [DllImport(Pdfium, CallingConvention = CallingConvention.Cdecl)] public static extern IntPtr FPDFBookmark_GetFirstChild(IntPtr document, IntPtr bookmark);
+    [DllImport(Pdfium, CallingConvention = CallingConvention.Cdecl)] public static extern IntPtr FPDFBookmark_GetNextSibling(IntPtr document, IntPtr bookmark);
     [DllImport(Pdfium, CallingConvention = CallingConvention.Cdecl)] private static extern IntPtr FPDF_LoadPage(IntPtr document, int index);
     [DllImport(Pdfium, CallingConvention = CallingConvention.Cdecl)] private static extern void FPDF_ClosePage(IntPtr page);
     [DllImport(Pdfium, CallingConvention = CallingConvention.Cdecl)] private static extern IntPtr FPDFText_LoadPage(IntPtr page);
@@ -84,7 +86,7 @@ function Get-HeadingKey($text) {
     return ($text.Normalize([Text.NormalizationForm]::FormKC) -replace '[^\p{L}\p{M}\p{N}]', '')
 }
 
-function Get-GuidePages($pdf, $headings) {
+function Get-GuidePages($pdf, $headings, $minimumOutlineCount = 0) {
     $data = [IO.File]::ReadAllBytes($pdf)
     # PDFium borrows the byte buffer until the document closes.
     $buffer = [Runtime.InteropServices.GCHandle]::Alloc($data, [Runtime.InteropServices.GCHandleType]::Pinned)
@@ -92,6 +94,24 @@ function Get-GuidePages($pdf, $headings) {
     try {
         $document = [GuidePdf]::FPDF_LoadMemDocument($buffer.AddrOfPinnedObject(), $data.Length, [IntPtr]::Zero)
         if ($document -eq [IntPtr]::Zero) { throw "PDFium could not open $pdf" }
+        if ($minimumOutlineCount -gt 0) {
+            # Edge nests the chapters under the document title, so count every bookmark in the tree.
+            $bookmarks = New-Object 'System.Collections.Generic.HashSet[System.IntPtr]'
+            $pending = New-Object 'System.Collections.Generic.Stack[System.IntPtr]'
+            $pending.Push([IntPtr]::Zero)
+            while ($pending.Count -gt 0) {
+                $parent = $pending.Pop()
+                $bookmark = [GuidePdf]::FPDFBookmark_GetFirstChild($document, $parent)
+                while ($bookmark -ne [IntPtr]::Zero) {
+                    if (-not $bookmarks.Add($bookmark)) { throw "PDF outline has a repeated bookmark in $pdf" }
+                    $pending.Push($bookmark)
+                    $bookmark = [GuidePdf]::FPDFBookmark_GetNextSibling($document, $bookmark)
+                }
+            }
+            if ($bookmarks.Count -lt $minimumOutlineCount) {
+                throw "PDF outline has $($bookmarks.Count) bookmarks, expected at least $minimumOutlineCount for the TOC in $pdf"
+            }
+        }
         $pages = @{}
         $pageText = @{}
         foreach ($id in $headings.psbase.Keys) {
@@ -121,7 +141,7 @@ function Print-Guide($page, $pdf, $html) {
     $url = ([Uri]$page).AbsoluteUri
     $edgeArgs = @("--headless", "--disable-gpu", "--no-first-run", "--user-data-dir=`"$profile`"", "--no-pdf-header-footer",
         "--disable-background-networking", "--disable-component-update", "--run-all-compositor-stages-before-draw",
-        "--virtual-time-budget=10000", "--print-to-pdf=`"$pdf`"", $url)
+        "--virtual-time-budget=10000", "--generate-pdf-document-outline", "--print-to-pdf=`"$pdf`"", $url)
     $process = Start-Process -FilePath $edge -ArgumentList $edgeArgs -Wait -WindowStyle Hidden -PassThru
     if ($process.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $pdf -PathType Leaf)) {
         throw "Edge did not print $pdf (exit code $($process.ExitCode))."
@@ -185,6 +205,7 @@ try {
                 $actualPages = Get-GuidePages $pdf $headings
                 $moved = @($pages.psbase.Keys | Where-Object { $pages[$_] -ne $actualPages[$_] })
                 if ($moved.Count -eq 0) {
+                    $null = Get-GuidePages $pdf $headings $links.Count
                     $outputs[$lang] = $pdf
                     "$lang guide: $($links.Count) TOC links verified in $pass passes."
                     break
