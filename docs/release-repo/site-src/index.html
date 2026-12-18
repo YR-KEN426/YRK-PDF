@@ -4,16 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>YRK PDF – โปรแกรม PDF ฟรีสำหรับ Windows</title>
-<meta name="description" content="YRK PDF โปรแกรมอ่าน กรอกฟอร์ม เซ็นชื่อ จัดการหน้า PDF ออกใบกำกับภาษี e-Tax และเปิดแบบ DWG บนคอมพิวเตอร์ Windows ฟรีทุกความสามารถ ใช้ในบริษัทได้ ไม่มีโฆษณา ไม่ส่งเอกสารให้ AI ไม่ติดตามผู้ใช้">
+<meta name="description" content="YRK PDF โปรแกรมฟรีสำหรับ Windows ใช้อ่าน เซ็น กรอกฟอร์ม และจัดการ PDF รวมถึงออกใบกำกับภาษี e-Tax และเปิดแบบ DWG ได้">
 <link rel="icon" type="image/png" href="{{img:icon.png}}">
+<link rel="canonical" href="https://pdf.yrklab.com/">
 <link rel="alternate" hreflang="th" href="https://pdf.yrklab.com/">
 <link rel="alternate" hreflang="en" href="https://pdf.yrklab.com/en/">
+<link rel="alternate" hreflang="x-default" href="https://pdf.yrklab.com/">
 <!-- Source of the Thai download page (the English one is en\index.html). build\build-site.ps1 puts in the
      shared style.css and the pictures, and writes docs\release-repo\site\index.html for GitHub Pages. -->
 <style>
 {{include:style.css}}</style>
 </head>
-<body>
+<body data-page="home">
 <a class="skip" href="#main">ข้ามไปที่เนื้อหา</a>
 <div class="page">
 
@@ -413,13 +415,10 @@
       <a class="btn" href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Setup.exe"><span class="nowrap">ดาวน์โหลด</span>ฟรี</a>
       <a class="btn dark" href="https://apps.microsoft.com/detail/9NSVPM7NG1QW">ติดตั้งจาก <span class="nowrap">Microsoft Store</span></a>
       <a class="btn ghost" href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Portable.zip">แบบ zip ไม่ต้องติดตั้ง</a>
-      <p class="final-meta"><span class="nowrap">ตัวติดตั้ง .exe</span> · Windows 10 / 11 · {{release:size}} MB · zip สำหรับ USB หรือเครื่องที่จำกัดสิทธิ์ ·<a href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases"><span class="nowrap">ทุกรุ่น</span></a></p>
+      <p class="final-meta"><span class="nowrap">ตัวติดตั้ง .exe</span> · Windows 10 / 11 · {{release:size}} MB · zip สำหรับ USB หรือเครื่องที่จำกัดสิทธิ์ ·<a href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases"><span class="nowrap">ทุกรุ่น</span></a> · <a href="{{home}}compare/">เทียบทุกรุ่น</a></p>
     </div>
     <div class="final-photo"><img src="{{img:people-office.jpg}}" alt="คนทำงานในออฟฟิศใช้โปรแกรมบนคอมพิวเตอร์"></div>
   </div>
-  <!-- Reserved: after the web version ships, a platform comparison table goes here (which functions are installer-only,
-       plus an invitation to support work on other platforms, written as a goal, not a donor reward). Keep the id. -->
-  <div class="platforms" id="platforms" hidden></div>
 </section>
 </main>
 

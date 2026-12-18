@@ -8,6 +8,11 @@
     var firstLink = sheet.querySelector("a");
     var desktop = window.matchMedia("(min-width: 901px)");
 
+    var currentPage = document.body.dataset.page;
+    document.querySelectorAll("[data-nav-page]").forEach(function (link) {
+      if (link.dataset.navPage === currentPage) link.setAttribute("aria-current", "page");
+    });
+
     function positionPanel() {
       panel.style.removeProperty("--help-shift");
       var bounds = panel.getBoundingClientRect();

@@ -68,6 +68,7 @@ $assetUrls = @{}
 $assetToken = '\{\{(font|img):([^}]+)\}\}'
 $partToken = '\{\{part:([^}]+)\}\}'
 $storeLinkPending = $false
+$builtUrls = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
 foreach ($file in Get-SitePages $source) {
     $page = $file.FullName.Substring($source.Length + 1).Replace('\', '/')
     $segments = $page.Split('/')
@@ -133,8 +134,24 @@ foreach ($file in Get-SitePages $source) {
     $output = Join-Path $site $page
     New-Item -ItemType Directory -Force (Split-Path $output) | Out-Null
     [IO.File]::WriteAllText($output, $html, $utf8)
+    [void]$builtUrls.Add("https://pdf.yrklab.com/$pageFolder")
     "Wrote $output ($([math]::Round((Get-Item $output).Length / 1KB)) KB)"
     if ($html.Contains('STORE_URL_PENDING')) { $storeLinkPending = $true }
+}
+
+$sitemapPath = Join-Path $source 'sitemap.xml'
+$sitemap = New-Object Xml.XmlDocument
+$sitemap.Load($sitemapPath)
+$namespaces = New-Object Xml.XmlNamespaceManager $sitemap.NameTable
+$namespaces.AddNamespace('sm', 'http://www.sitemaps.org/schemas/sitemap/0.9')
+$locations = $sitemap.SelectNodes('/sm:urlset/sm:url/sm:loc', $namespaces)
+if ($locations.Count -eq 0) { throw 'No page URLs found in sitemap.xml' }
+foreach ($location in $locations) {
+    $url = $location.InnerText.Trim()
+    if (-not $builtUrls.Contains($url)) { throw "Sitemap URL has no built page: $url" }
+}
+foreach ($name in @('sitemap.xml', 'robots.txt')) {
+    Copy-Item -LiteralPath (Join-Path $source $name) -Destination $site
 }
 
 if ($storeLinkPending) {
