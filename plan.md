@@ -219,5 +219,6 @@
 - [x] 8b รุ่น Store รับเปิดไฟล์ .pdf/.dwg/.dxf/.ai
 - [x] 9 ล็อกโค้ดและตรวจรวม
 - [ ] 10 แพ็กเกจ
+  - Store 2.0.1.0 build 2026-12-19 ที่ `db70db5`, check-licenses ผ่าน, สคริปต์ไม่พบ Velopack/feed; SHA-256 `.msixupload` `5d3baac0a0abdd5e8e2dc13052bb896cc4f33242dc0475298a82b285d3100b24`, `.msix` `7b62a5187246165386736082fd6f0f4865b329009677c3731c0bbe0c68dba4de`; รอ WACK ในบัญชี KEN TEST
 - [ ] 11 ส่ง Store และปล่อย
 - [ ] 12 ปิดงาน
