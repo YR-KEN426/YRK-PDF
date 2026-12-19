@@ -1,4 +1,5 @@
 using Yrk.PdfStudio.Core.Pdf;
+using Yrk.PdfStudio.Core.Pdf.Cos;
 using Yrk.PdfStudio.Core.Pdf.Forms;
 using Yrk.PdfStudio.Core.Pdf.Pdfium;
 
@@ -62,6 +63,22 @@ public sealed class SaveTrimTests : IDisposable
         var other = PdfFiles.Compact(bytes);
 
         Assert.Same(other, PdfFiles.TrimIncrementalSave(bytes, other));
+    }
+
+    [Fact]
+    public void Trimming_does_not_resurrect_a_null_deleted_page()
+    {
+        var original = PageRemovalTests.CreatePdf();
+        var edited = PageRemovalTests.DeleteInCos(original, nullPage: true);
+        var document = CosDocument.Load(edited);
+        var redundant = new CosIncrementalUpdate(document);
+        foreach (var id in document.ObjectIds)
+            redundant.Replace(id, document.GetObject(id)!);
+        var saved = redundant.Build().Bytes;
+        var trimmed = PdfFiles.TrimIncrementalSave(original, saved);
+        Assert.True(trimmed.Length < saved.Length);
+        Assert.Equal(original, trimmed[..original.Length]);
+        Assert.IsType<CosNull>(CosDocument.Load(trimmed).GetObject(new CosObjectId(4, 0)));
     }
 
     /// <summary>Field values and the rendered first page, to compare two files.</summary>

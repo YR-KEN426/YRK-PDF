@@ -58,6 +58,7 @@ public static class PdfRedactor
         // their appearances into the replacement images on rasterized pages.
         PdfSignatureValues.RemoveFieldsAndAppearances(source);
         MaterializePageAttributes(source);
+        PdfPageRemoval.Detach(source, pagesRemoved: false);
         pdf = CosCompactWriter.Write(source);
         var (removed, imagePages) = RemoveContent(pdf, byPage);
         // Inspect the original scopes before redaction can split shared streams or replace forms.
@@ -724,6 +725,66 @@ public static class PdfRedactor
         return copy;
     }
 
+    /// <summary>Materializes per-page resource scopes and prunes only resources whose use can be proved.</summary>
+    internal static void PrunePageResources(CosDocument document)
+    {
+        var pages = document.GetPages();
+        foreach (var page in pages)
+        {
+            if (document.Resolve(page.Resources) is not CosDictionary resources)
+            {
+                page.Dictionary["Resources"] = page.Resources ?? new CosDictionary();
+                continue;
+            }
+
+            try
+            {
+                var painted = new HashSet<CosStream>(ReferenceEqualityComparer.Instance);
+                var consumers = new HashSet<CosObject>(ReferenceEqualityComparer.Instance);
+                PaintedImages(document, ReadPageContent(document, page), resources, null, painted, consumers);
+
+                // Appearance streams without their own resources can use the page's scope.
+                if (document.Resolve(page.Dictionary["Annots"]) is CosArray annotations)
+                {
+                    var pending = new Stack<CosObject?>();
+                    var seen = new HashSet<CosObject>(ReferenceEqualityComparer.Instance);
+                    foreach (var item in annotations.Items)
+                        if (document.Resolve(item) is CosDictionary annotation) pending.Push(annotation["AP"]);
+                    while (pending.TryPop(out var item))
+                    {
+                        if (document.Resolve(item) is not { } value || !seen.Add(value)) continue;
+                        if (value is CosDictionary appearances)
+                            foreach (var entry in appearances.Entries.Values) pending.Push(entry);
+                        else if (value is CosStream appearance && appearance.Dictionary["Resources"] is null)
+                            PaintedImages(document, CosFilters.Decode(appearance, document.Resolve), resources, null, painted, consumers);
+                    }
+                }
+
+                page.Dictionary["Resources"] = PruneNestedResources(document, resources, new(ReferenceEqualityComparer.Instance),
+                    painted, consumers, pruneFonts: false);
+            }
+            catch (Exception ex) when (ex is PdfException or InvalidDataException or NotSupportedException
+                or ArgumentException or IndexOutOfRangeException or OverflowException)
+            {
+                page.Dictionary["Resources"] = resources.Clone();
+            }
+        }
+
+        // Capture all effective resources first. The original shared /Pages resources would
+        // otherwise remain reachable even after every leaf received its own dictionary.
+        var leaves = pages.Select(p => p.Dictionary).ToHashSet();
+        var nodes = new Stack<CosObject?>();
+        var visited = new HashSet<CosDictionary>();
+        nodes.Push(document.Catalog["Pages"]);
+        while (nodes.TryPop(out var item))
+        {
+            if (document.Resolve(item) is not CosDictionary node || !visited.Add(node) || leaves.Contains(node)) continue;
+            node["Resources"] = null;
+            if (document.Resolve(node["Kids"]) is CosArray kids)
+                foreach (var child in kids.Items) nodes.Push(child);
+        }
+    }
+
     private static void PruneUnusedXObjects(CosDocument source, CosDocument document, HashSet<int> markedPages)
     {
         // Compaction renumbers objects. Stream fingerprints identify original XObjects across
@@ -756,85 +817,6 @@ public static class PdfRedactor
         foreach (var index in markedPages.Where(i => i >= 0 && i < sourcePages.Count))
             foreach (var stream in XObjects(source, sourcePages[index].Resources)) originals.Add(Fingerprint(source, stream));
 
-        CosDictionary Prune(CosDictionary resources, HashSet<CosObject> active,
-            HashSet<CosStream> painted, HashSet<CosObject> consumers, int depth = 0)
-        {
-            if (depth > 32) throw new PdfException("Nested resource use could not be verified, so nothing was saved.");
-            var copy = PruneResources(document, resources, painted, consumers, pruneFonts: true);
-
-            CosObject PruneStream(CosObject value)
-            {
-                if (document.Resolve(value) is not CosStream form || form.Dictionary["Resources"] is null) return value;
-                if (document.Resolve(form.Dictionary["Resources"]) is not CosDictionary own)
-                    throw new PdfException("Form resources could not be verified, so nothing was saved.");
-                if (!active.Add(form)) throw new PdfException("Cyclic resource use could not be verified, so nothing was saved.");
-                var dictionary = form.Dictionary.Clone();
-                dictionary["Resources"] = Prune(own, active, painted, consumers, depth + 1);
-                active.Remove(form);
-                // Never modify a shared form or either shared resource dictionary in place.
-                return document.AddObject(new CosStream(dictionary, form.Data));
-            }
-
-            CosObject PruneFont(CosObject value)
-            {
-                if (document.Resolve(value) is not CosDictionary font
-                    || (document.Resolve(font["Subtype"]) as CosName)?.Value != "Type3") return value;
-                if (!active.Add(font)) throw new PdfException("Cyclic resource use could not be verified, so nothing was saved.");
-                var clone = font.Clone();
-                var procs = new CosDictionary();
-                if (document.Resolve(font["CharProcs"]) is not CosDictionary charProcs)
-                    throw new PdfException("Font glyphs could not be verified, so nothing was saved.");
-                foreach (var (name, glyph) in charProcs.Entries)
-                    if (document.Resolve(glyph) is { } target && consumers.Contains(target)) procs[name] = glyph;
-                clone["CharProcs"] = procs;
-                if (font["Resources"] is not null)
-                {
-                    if (document.Resolve(font["Resources"]) is not CosDictionary own)
-                        throw new PdfException("Font resources could not be verified, so nothing was saved.");
-                    clone["Resources"] = Prune(own, active, painted, consumers, depth + 1);
-                }
-                active.Remove(font);
-                return document.AddObject(clone);
-            }
-
-            if (document.Resolve(copy["Font"]) is CosDictionary fonts)
-            {
-                var kept = fonts.Clone();
-                foreach (var (name, value) in fonts.Entries) kept[name] = PruneFont(value);
-                copy["Font"] = kept;
-            }
-            foreach (var category in new[] { "XObject", "Pattern" })
-            {
-                if (document.Resolve(copy[category]) is not CosDictionary entries) continue;
-                var kept = entries.Clone();
-                foreach (var (name, value) in entries.Entries)
-                    if (document.Resolve(value) is CosStream stream
-                        && ((document.Resolve(stream.Dictionary["Subtype"]) as CosName)?.Value == "Form"
-                            || document.Resolve(stream.Dictionary["PatternType"]) is CosInteger { Value: 1 }))
-                        kept[name] = PruneStream(value);
-                copy[category] = kept;
-            }
-            if (document.Resolve(copy["ExtGState"]) is CosDictionary states)
-            {
-                var kept = states.Clone();
-                foreach (var (name, value) in states.Entries)
-                {
-                    var state = ((CosDictionary)document.Resolve(value)!).Clone();
-                    if (document.Resolve(state["Font"]) is CosArray pair)
-                        state["Font"] = new CosArray([PruneFont(pair[0]), pair[1]]);
-                    if (document.Resolve(state["SMask"]) is CosDictionary mask)
-                    {
-                        var clonedMask = mask.Clone();
-                        clonedMask["G"] = PruneStream(mask["G"]!);
-                        state["SMask"] = clonedMask;
-                    }
-                    kept[name] = state;
-                }
-                copy["ExtGState"] = kept;
-            }
-            return copy;
-        }
-
         var pages = document.GetPages();
         for (var index = 0; index < pages.Count; index++)
         {
@@ -849,8 +831,89 @@ public static class PdfRedactor
             var painted = new HashSet<CosStream>(ReferenceEqualityComparer.Instance);
             var consumers = new HashSet<CosObject>(ReferenceEqualityComparer.Instance);
             PaintedImages(document, ReadPageContent(document, page), edit.Resources, null, painted, consumers);
-            page.Dictionary["Resources"] = Prune(edit.Resources, new(ReferenceEqualityComparer.Instance), painted, consumers);
+            page.Dictionary["Resources"] = PruneNestedResources(document, edit.Resources, new(ReferenceEqualityComparer.Instance), painted, consumers, pruneFonts: true);
         }
+    }
+
+    private static CosDictionary PruneNestedResources(CosDocument document, CosDictionary resources, HashSet<CosObject> active,
+        HashSet<CosStream> painted, HashSet<CosObject> consumers, bool pruneFonts, int depth = 0)
+    {
+        if (depth > 32) throw new PdfException("Nested resource use could not be verified, so nothing was saved.");
+        var copy = PruneResources(document, resources, painted, consumers, pruneFonts);
+
+        CosObject PruneStream(CosObject value)
+        {
+            if (document.Resolve(value) is not CosStream form || form.Dictionary["Resources"] is null) return value;
+            // Tagged streams can be addressed by structure-tree /Stm references; keep their identity.
+            if (!pruneFonts && (form.Dictionary["StructParents"] is not null || form.Dictionary["StructParent"] is not null)) return value;
+            if (document.Resolve(form.Dictionary["Resources"]) is not CosDictionary own)
+                throw new PdfException("Form resources could not be verified, so nothing was saved.");
+            if (!active.Add(form)) throw new PdfException("Cyclic resource use could not be verified, so nothing was saved.");
+            var dictionary = form.Dictionary.Clone();
+            dictionary["Resources"] = PruneNestedResources(document, own, active, painted, consumers, pruneFonts, depth + 1);
+            active.Remove(form);
+            // Never modify a shared form or either shared resource dictionary in place.
+            return document.AddObject(new CosStream(dictionary, form.Data));
+        }
+
+        CosObject PruneFont(CosObject value)
+        {
+            if (document.Resolve(value) is not CosDictionary font
+                || (document.Resolve(font["Subtype"]) as CosName)?.Value != "Type3") return value;
+            if (!active.Add(font)) throw new PdfException("Cyclic resource use could not be verified, so nothing was saved.");
+            var clone = font.Clone();
+            var procs = new CosDictionary();
+            if (document.Resolve(font["CharProcs"]) is not CosDictionary charProcs)
+                throw new PdfException("Font glyphs could not be verified, so nothing was saved.");
+            foreach (var (name, glyph) in charProcs.Entries)
+                if (document.Resolve(glyph) is { } target && consumers.Contains(target)) procs[name] = glyph;
+            clone["CharProcs"] = procs;
+            if (font["Resources"] is not null)
+            {
+                if (document.Resolve(font["Resources"]) is not CosDictionary own)
+                    throw new PdfException("Font resources could not be verified, so nothing was saved.");
+                clone["Resources"] = PruneNestedResources(document, own, active, painted, consumers, pruneFonts, depth + 1);
+            }
+            active.Remove(font);
+            return document.AddObject(clone);
+        }
+
+        if (pruneFonts && document.Resolve(copy["Font"]) is CosDictionary fonts)
+        {
+            var kept = fonts.Clone();
+            foreach (var (name, value) in fonts.Entries) kept[name] = PruneFont(value);
+            copy["Font"] = kept;
+        }
+        foreach (var category in new[] { "XObject", "Pattern" })
+        {
+            if (document.Resolve(copy[category]) is not CosDictionary entries) continue;
+            var kept = entries.Clone();
+            foreach (var (name, value) in entries.Entries)
+                if (document.Resolve(value) is CosStream stream
+                    && ((document.Resolve(stream.Dictionary["Subtype"]) as CosName)?.Value == "Form"
+                        || document.Resolve(stream.Dictionary["PatternType"]) is CosInteger { Value: 1 }))
+                    kept[name] = PruneStream(value);
+            copy[category] = kept;
+        }
+        if (document.Resolve(copy["ExtGState"]) is CosDictionary states)
+        {
+            var kept = states.Clone();
+            foreach (var (name, value) in states.Entries)
+            {
+                var state = ((CosDictionary)document.Resolve(value)!).Clone();
+                if (pruneFonts && document.Resolve(state["Font"]) is CosArray pair)
+                    state["Font"] = new CosArray([PruneFont(pair[0]), pair[1]]);
+                if (document.Resolve(state["SMask"]) is CosDictionary mask)
+                {
+                    var clonedMask = mask.Clone();
+                    clonedMask["G"] = PruneStream(mask["G"]!);
+                    state["SMask"] = clonedMask;
+                }
+                kept[name] = state;
+            }
+            copy["ExtGState"] = kept;
+        }
+        return copy;
     }
 
     private static byte[] ReadPageContent(CosDocument document, CosPage page)

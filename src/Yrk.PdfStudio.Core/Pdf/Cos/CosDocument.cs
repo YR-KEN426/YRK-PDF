@@ -16,6 +16,7 @@ internal sealed partial class CosDocument
 
     private readonly Dictionary<int, XrefEntry> _xref = [];
     private readonly Dictionary<CosObjectId, CosObject> _cache = [];
+    private readonly HashSet<CosObjectId> _readingObjects = [];
     private readonly Dictionary<int, IReadOnlyList<(int Number, CosObject Value)>> _objectStreams = [];
     private Dictionary<int, int>? _scannedOffsets;
     private bool _skippedIncompleteXrefRange;
@@ -30,6 +31,8 @@ internal sealed partial class CosDocument
 
     /// <summary>Offset of the newest cross-reference section, which an update's /Prev must point to.</summary>
     public long StartXref { get; private set; }
+
+    public int RevisionCount { get; private set; }
 
     /// <summary>True when the newest section is a cross-reference stream (an update must then add one too).</summary>
     public bool UsesXrefStream { get; private set; }
@@ -158,6 +161,25 @@ internal sealed partial class CosDocument
             return cached;
         }
 
+        // Indirect stream lengths and object streams can refer back to the object being read.
+        // Bound malformed chains before they can recurse through the parser indefinitely.
+        if (_readingObjects.Count >= 128 || !_readingObjects.Add(id))
+        {
+            return CosNull.Instance;
+        }
+
+        try
+        {
+            return ReadObject(id);
+        }
+        finally
+        {
+            _readingObjects.Remove(id);
+        }
+    }
+
+    private CosObject ReadObject(CosObjectId id)
+    {
         CosObject? value = null;
         // A generation that doesn't match the xref is still read, as before: broken files often get it wrong, and
         // returning null here would make a save drop the object.
@@ -255,6 +277,7 @@ internal sealed partial class CosDocument
         {
             seen.Add(offset);
             var (trailer, isStream) = ReadXrefSection(offset);
+            RevisionCount++;
             if (first)
             {
                 Trailer = trailer;
@@ -272,6 +295,11 @@ internal sealed partial class CosDocument
             {
                 throw new PdfException("Circular /Prev chain.");
             }
+        }
+
+        if (offset != 0)
+        {
+            throw new PdfException("Too many cross-reference sections.");
         }
 
         if (first)

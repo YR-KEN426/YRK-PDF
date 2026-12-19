@@ -34,6 +34,16 @@ internal static class CosUpdateTrimmer
 
         var update = new CosIncrementalUpdate(before);
         var changed = 0;
+        var remainingPages = after.GetPages().Select(page => page.Id).ToHashSet();
+        foreach (var page in before.GetPages())
+        {
+            if (!remainingPages.Contains(page.Id) && after.Resolve(new CosReference(page.Id)) is null or CosNull)
+            {
+                update.Replace(page.Id, CosNull.Instance);
+                changed++;
+            }
+        }
+
         foreach (var id in after.ObjectIds)
         {
             var value = after.GetObject(id);

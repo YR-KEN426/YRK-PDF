@@ -1,0 +1,634 @@
+﻿using Yrk.PdfStudio.Core.Pdf.Cos;
+
+using Yrk.PdfStudio.Core.Pdf.Redaction;
+
+namespace Yrk.PdfStudio.Core.Pdf;
+
+/// <summary>Removes the remaining references to deleted pages before a whole-file rewrite.</summary>
+public static class PdfPageRemoval
+{
+    public static byte[] Finish(byte[] pdf, string? password = null, bool pagesRemoved = true)
+    {
+        try
+        {
+            var document = Open(pdf, password);
+            if (HasSignatures(document))
+                throw new PdfException("A signed PDF cannot be rewritten after removing pages.");
+            if (document.GetPages().Count == 0)
+                throw new PdfException("The PDF has no remaining pages.");
+
+            if (pagesRemoved) Detach(document, pagesRemoved: true);
+            else DropUsageRights(document);
+            PdfRedactor.PrunePageResources(document);
+            return CosCompactWriter.Write(document, document.Crypt);
+        }
+        catch (Exception ex) when (ex is not PdfException)
+        {
+            throw new PdfException("The deleted pages could not be removed.", ex);
+        }
+    }
+
+    public static bool HasSignatures(byte[] pdf, string? password = null)
+    {
+        try
+        {
+            return HasSignatures(Open(pdf, password));
+        }
+        catch (Exception ex) when (ex is not PdfException)
+        {
+            throw new PdfException("The PDF signatures could not be checked.", ex);
+        }
+    }
+
+    public static int CountRevisions(byte[] pdf)
+    {
+        try
+        {
+            var document = CosDocument.Load(pdf);
+            if (document.WasReconstructed)
+                throw new PdfException("The PDF revision chain could not be read.");
+            return document.RevisionCount;
+        }
+        catch (Exception ex) when (ex is not PdfException)
+        {
+            throw new PdfException("The PDF revisions could not be counted.", ex);
+        }
+    }
+
+    private static CosDocument Open(byte[] pdf, string? password)
+    {
+        var document = CosDocument.Load(pdf, password ?? string.Empty);
+        if (document.IsLocked)
+            throw new PdfPasswordRequiredException(passwordWasWrong: password is not null);
+        return document;
+    }
+
+    private static bool HasSignatures(CosDocument document)
+    {
+        if (document.Resolve(document.Catalog["Perms"]) is CosDictionary permissions
+            && document.Resolve(permissions["DocMDP"]) is CosDictionary)
+            return true;
+
+        var pending = new Stack<(CosObject? Node, bool Signature)>();
+        if (document.Resolve(document.Catalog["AcroForm"]) is CosDictionary form)
+            pending.Push((form["Fields"], false));
+
+        var seen = new HashSet<(CosObject, bool)>();
+        while (pending.TryPop(out var entry))
+        {
+            if (document.Resolve(entry.Node) is not { } node || !seen.Add((node, entry.Signature)))
+                continue;
+            if (node is CosArray array)
+            {
+                foreach (var child in array.Items) pending.Push((child, entry.Signature));
+            }
+            else if (node is CosDictionary field)
+            {
+                var signature = document.Resolve(field["FT"]) is CosName type
+                    ? type.Value == "Sig" : entry.Signature;
+                if (signature && document.Resolve(field["V"]) is CosDictionary) return true;
+                pending.Push((field["Kids"], signature));
+            }
+        }
+        // An incremental deletion can leave a populated signature field outside /Fields.
+        // It still signed bytes in the input, even if its widget is no longer displayed.
+        foreach (var id in document.ObjectIds)
+        {
+            if (document.GetObject(id) is not CosDictionary field || document.Resolve(field["V"]) is not CosDictionary) continue;
+            var parents = new HashSet<CosDictionary>();
+            for (var node = field; node is not null && parents.Add(node); node = document.Resolve(node["Parent"]) as CosDictionary)
+            {
+                if (document.Resolve(node["FT"]) is not CosName type) continue;
+                if (type.Value == "Sig") return true;
+                break;
+            }
+        }
+        return false;
+    }
+
+    internal static void Detach(CosDocument document, bool pagesRemoved) => new Detacher(document, pagesRemoved).Run();
+
+    private static List<CosDictionary> DropUsageRights(CosDocument document)
+    {
+        var removed = new List<CosDictionary>();
+        if (document.Resolve(document.Catalog["Perms"]) is not CosDictionary permissions) return removed;
+        foreach (var key in new[] { "UR", "UR3" })
+        {
+            if (document.Resolve(permissions[key]) is CosDictionary signature) removed.Add(signature);
+            permissions[key] = null;
+        }
+        if (permissions.Entries.Count == 0) document.Catalog["Perms"] = null;
+        return removed;
+    }
+
+    private sealed class Detacher
+    {
+        private readonly CosDocument _document;
+        private readonly bool _pagesRemoved;
+        private readonly IReadOnlyList<CosPage> _pages;
+        private readonly HashSet<CosDictionary> _livePages;
+        private readonly HashSet<CosDictionary> _liveAnnotations = [];
+        private readonly HashSet<CosDictionary> _discarded = [];
+        private readonly Dictionary<CosDictionary, bool> _checkedActions = [];
+        private readonly Dictionary<string, CosObject> _destinations = new(StringComparer.Ordinal);
+
+        public Detacher(CosDocument document, bool pagesRemoved)
+        {
+            _document = document;
+            _pagesRemoved = pagesRemoved;
+            _pages = document.GetPages();
+            _livePages = _pages.Select(p => p.Dictionary).ToHashSet();
+            foreach (var page in _pages)
+                if (Array(page.Dictionary["Annots"]) is { } annotations)
+                    foreach (var item in annotations.Items)
+                        if (Dict(item) is { } annotation) _liveAnnotations.Add(annotation);
+        }
+
+        private CosDictionary? Dict(CosObject? value) => _document.Resolve(value) as CosDictionary;
+        private CosArray? Array(CosObject? value) => _document.Resolve(value) as CosArray;
+        private string? Name(CosObject? value) => (_document.Resolve(value) as CosName)?.Value;
+        private bool Missing(CosObject? value) => _document.Resolve(value) is null or CosNull;
+        private bool GonePage(CosObject? value) => value is not null && (Missing(value)
+            || Dict(value) is { } page && !_livePages.Contains(page) && Name(page["Type"]) == "Page");
+
+        private bool Removed(CosObject? value) => Dict(value) is { } d && _discarded.Contains(d);
+
+        private CosReference Reference(CosObject? value, CosDictionary dictionary) =>
+            value as CosReference ?? _document.AddObject(dictionary);
+
+        private bool IsAnnotation(CosDictionary dictionary) => Name(dictionary["Type"]) == "Annot"
+            || dictionary["Type"] is null && (dictionary["Rect"] is not null || Name(dictionary["Subtype"]) == "Widget")
+            && Name(dictionary["Subtype"]) is "Widget" or "Link" or "Text" or "Popup" or "FreeText"
+                or "Line" or "Square" or "Circle" or "Polygon" or "PolyLine" or "Highlight" or "Underline"
+                or "Squiggly" or "StrikeOut" or "Stamp" or "Caret" or "Ink" or "FileAttachment" or "Sound"
+                or "Movie" or "Screen" or "PrinterMark" or "TrapNet" or "Watermark" or "3D" or "Redact" or "RichMedia";
+
+        private bool GoneAnnotation(CosDictionary annotation) => !_liveAnnotations.Contains(annotation)
+            && (_discarded.Contains(annotation) || GonePage(annotation["P"])
+                || _pagesRemoved && Missing(annotation["P"]) && IsAnnotation(annotation)
+                    && !(Name(annotation["Subtype"]) == "Popup" && Dict(annotation["Parent"]) is { } parent
+                        && _liveAnnotations.Contains(parent)));
+
+        public void Run()
+        {
+            var catalog = _document.Catalog;
+            // Look at detached page dictionaries before clearing them. Annotations may lack /P.
+            foreach (var id in _document.ObjectIds)
+            {
+                if (_document.GetObject(id) is not CosDictionary page
+                    || Name(page["Type"]) != "Page" || _livePages.Contains(page)) continue;
+                _discarded.Add(page);
+                if (Array(page["Annots"]) is { } annotations)
+                    foreach (var item in annotations.Items)
+                        if (Dict(item) is { } annotation && !_liveAnnotations.Contains(annotation))
+                            if (Dict(annotation["P"]) is not { } owner || !_livePages.Contains(owner))
+                                _discarded.Add(annotation);
+            }
+
+            var named = Dict(catalog["Dests"]);
+            var names = Dict(catalog["Names"]);
+            var tree = names?["Dests"];
+            if (named is not null)
+                foreach (var (key, value) in named.Entries)
+                    _destinations["/" + key] = value;
+            foreach (var (key, value) in TreeEntries(tree, "Names"))
+                if (_document.Resolve(key) is CosString text)
+                    _destinations["(" + text.ToText()] = value;
+
+            foreach (var annotation in _liveAnnotations)
+            {
+                CleanTarget(annotation);
+                foreach (var key in new[] { "Popup", "Parent", "IRT" })
+                    if (Dict(annotation[key]) is { } other && (GoneAnnotation(other)
+                        || _pagesRemoved && key == "IRT" && !_liveAnnotations.Contains(other) && Missing(other["P"])))
+                    {
+                        _discarded.Add(other);
+                        annotation[key] = null;
+                    }
+                if (GonePage(annotation["P"])) annotation["P"] = null;
+            }
+
+            foreach (var page in _pages) CleanActions(page.Dictionary);
+            CleanActions(catalog);
+            if (catalog["OpenAction"] is { } open)
+            {
+                if (Array(open) is not null || _document.Resolve(open) is CosName or CosString)
+                {
+                    if (GoneDestination(open)) catalog["OpenAction"] = null;
+                }
+                else if (BadAction(open, [], 0)) catalog["OpenAction"] = null;
+            }
+
+            if (Dict(catalog["Outlines"]) is { } outlines)
+            {
+                var outlineReference = Reference(catalog["Outlines"], outlines);
+                catalog["Outlines"] = outlineReference;
+                var seen = new HashSet<CosDictionary> { outlines };
+                var kept = OutlineChildren(outlines, seen, 0);
+                LinkOutlines(outlines, outlineReference, kept, false);
+            }
+
+            if (named is not null)
+                foreach (var key in named.Entries.Keys.ToArray())
+                    if (GoneDestination(named[key])) named[key] = null;
+            if (names is not null && tree is not null && !PruneTree(tree, "Names", (_, value) => !GoneDestination(value)))
+                names["Dests"] = null;
+
+            CleanFields(catalog);
+            CleanThreads(catalog);
+            CleanStructure(catalog);
+
+            _discarded.UnionWith(DropUsageRights(_document));
+            SafetyNet();
+        }
+
+        private bool GoneDestination(CosObject? value)
+        {
+            var seen = new HashSet<CosObject>();
+            while (value is not null)
+            {
+                var target = _document.Resolve(value);
+                if (target is null or CosNull) return true;
+                if (!seen.Add(target)) return false;
+                switch (target)
+                {
+                    case CosArray { Count: > 0 } array:
+                        return GonePage(array[0]) || Missing(array[0]);
+                    case CosDictionary dictionary:
+                        value = dictionary["D"];
+                        break;
+                    case CosName name:
+                        if (!_destinations.TryGetValue("/" + name.Value, out value)) return false;
+                        break;
+                    case CosString text:
+                        if (!_destinations.TryGetValue("(" + text.ToText(), out value)) return false;
+                        break;
+                    default:
+                        return false;
+                }
+            }
+            // A GoTo without a destination provides no evidence of a deleted page.
+            return false;
+        }
+
+        private void CleanTarget(CosDictionary owner)
+        {
+            if (owner["Dest"] is { } destination && GoneDestination(destination)) owner["Dest"] = null;
+            CleanActions(owner);
+        }
+
+        private void CleanActions(CosDictionary owner)
+        {
+            if (owner["A"] is { } action && BadAction(action, [], 0)) owner["A"] = null;
+            if (Dict(owner["AA"]) is { } additional)
+            {
+                foreach (var key in additional.Entries.Keys.ToArray())
+                    if (BadAction(additional[key], [], 0)) additional[key] = null;
+                if (additional.Entries.Count == 0) owner["AA"] = null;
+            }
+        }
+
+        private bool BadAction(CosObject? value, HashSet<CosDictionary> active, int depth)
+        {
+            CheckDepth(depth);
+            if (Dict(value) is not { } action) return true;
+            if (_checkedActions.TryGetValue(action, out var bad)) return bad;
+            if (!active.Add(action)) return true;
+            try
+            {
+                if (Name(action["S"]) == "GoTo" && GoneDestination(action["D"]))
+                {
+                    _discarded.Add(action);
+                    _checkedActions[action] = true;
+                    return true;
+                }
+                if (Array(action["Next"]) is { } chain)
+                {
+                    chain.Items.RemoveAll(item => BadAction(item, active, depth + 1));
+                    if (chain.Count == 0) action["Next"] = null;
+                }
+                else if (action["Next"] is { } next && BadAction(next, active, depth + 1))
+                    action["Next"] = null;
+                _checkedActions[action] = false;
+                return false;
+            }
+            finally
+            {
+                active.Remove(action);
+            }
+        }
+
+        private sealed record Outline(CosObject Reference, CosDictionary Item, List<Outline> Children, bool Closed);
+
+        private List<Outline> OutlineChildren(CosDictionary parent, HashSet<CosDictionary> seen, int depth)
+        {
+            CheckDepth(depth);
+            var kept = new List<Outline>();
+            for (var reference = parent["First"]; reference is not null && Dict(reference) is { } item && seen.Add(item);)
+            {
+                var next = item["Next"];
+                var children = OutlineChildren(item, seen, depth + 1);
+                var gone = item["Dest"] is { } dest && GoneDestination(dest)
+                    || Dict(item["A"]) is { } action && Name(action["S"]) == "GoTo" && GoneDestination(action["D"]);
+                if (gone)
+                {
+                    _discarded.Add(item);
+                    kept.AddRange(children);
+                }
+                else
+                {
+                    CleanTarget(item);
+                    kept.Add(new Outline(Reference(reference, item), item, children, (_document.Resolve(item["Count"]) as CosInteger)?.Value < 0));
+                }
+                reference = next;
+            }
+            return kept;
+        }
+
+        private static int LinkOutlines(CosDictionary parent, CosObject parentReference, List<Outline> children, bool closed)
+        {
+            var visible = 0;
+            parent["First"] = children.Count == 0 ? null : children[0].Reference;
+            parent["Last"] = children.Count == 0 ? null : children[^1].Reference;
+            for (var i = 0; i < children.Count; i++)
+            {
+                var child = children[i];
+                child.Item["Parent"] = parentReference;
+                child.Item["Prev"] = i == 0 ? null : children[i - 1].Reference;
+                child.Item["Next"] = i + 1 == children.Count ? null : children[i + 1].Reference;
+                var descendants = LinkOutlines(child.Item, child.Reference, child.Children, child.Closed);
+                visible += 1 + (child.Closed ? 0 : descendants);
+            }
+            parent["Count"] = children.Count == 0 ? null : new CosInteger(closed ? -visible : visible);
+            return visible;
+        }
+
+        private IEnumerable<(CosObject Key, CosObject Value)> TreeEntries(CosObject? root, string pairsKey)
+        {
+            var pending = new Stack<CosObject?>();
+            var seen = new HashSet<CosDictionary>();
+            pending.Push(root);
+            while (pending.TryPop(out var item))
+            {
+                if (Dict(item) is not { } node || !seen.Add(node)) continue;
+                if (Array(node[pairsKey]) is { } pairs)
+                    for (var i = 0; i + 1 < pairs.Count; i += 2)
+                        yield return (pairs[i], pairs[i + 1]);
+                if (Array(node["Kids"]) is { } kids)
+                    foreach (var kid in kids.Items) pending.Push(kid);
+            }
+        }
+
+        // Preserve the tree layout and refresh the bounds of every surviving node.
+        private bool PruneTree(CosObject root, string pairsKey, Func<CosObject, CosObject, bool> keep)
+        {
+            var seen = new HashSet<CosDictionary>();
+            return Visit(root, 0) is not null;
+
+            (CosObject First, CosObject Last)? Visit(CosObject item, int depth)
+            {
+                CheckDepth(depth);
+                if (Dict(item) is not { } node || !seen.Add(node)) return null;
+                (CosObject First, CosObject Last)? bounds = null;
+                if (Array(node[pairsKey]) is { } pairs)
+                {
+                    var retained = new List<CosObject>();
+                    for (var i = 0; i + 1 < pairs.Count; i += 2)
+                    {
+                        if (!keep(pairs[i], pairs[i + 1])) continue;
+                        retained.Add(pairs[i]);
+                        retained.Add(pairs[i + 1]);
+                    }
+                    node[pairsKey] = new CosArray(retained);
+                    if (retained.Count > 0) bounds = (retained[0], retained[^2]);
+                }
+                if (Array(node["Kids"]) is { } kids)
+                {
+                    var retained = new List<CosObject>();
+                    foreach (var kid in kids.Items)
+                    {
+                        if (Visit(kid, depth + 1) is not { } child) continue;
+                        retained.Add(kid);
+                        bounds = (bounds?.First ?? child.First, child.Last);
+                    }
+                    node["Kids"] = retained.Count == 0 ? null : new CosArray(retained);
+                }
+                node["Limits"] = bounds is { } limits && (depth > 0 || node["Limits"] is not null)
+                    ? new CosArray([limits.First, limits.Last]) : null;
+                return bounds;
+            }
+        }
+
+        private void CleanFields(CosDictionary catalog)
+        {
+            if (Dict(catalog["AcroForm"]) is not { } form || Array(form["Fields"]) is not { } fields) return;
+            var seen = new HashSet<CosDictionary>();
+            FilterFields(fields, null, 0);
+            if (Array(form["CO"]) is { } calculation)
+                calculation.Items.RemoveAll(item => Missing(item) || Removed(item));
+
+            foreach (var annotation in _liveAnnotations)
+                if (Removed(annotation["Parent"])) annotation["Parent"] = null;
+
+            void FilterFields(CosArray nodes, CosReference? parent, int depth)
+            {
+                var kept = new List<CosObject>();
+                foreach (var item in nodes.Items.ToArray())
+                    if (KeepField(item, parent, depth) is { } reference) kept.Add(reference);
+                nodes.Items.Clear();
+                nodes.Items.AddRange(kept);
+            }
+
+            CosReference? KeepField(CosObject reference, CosReference? parent, int depth)
+            {
+                CheckDepth(depth);
+                if (Dict(reference) is not { } field || !seen.Add(field)) return null;
+                var fieldReference = Reference(reference, field);
+                var isWidget = Name(field["Subtype"]) == "Widget";
+                var gone = isWidget ? GoneAnnotation(field) : GonePage(field["P"]);
+                if (Array(field["Kids"]) is { } kids)
+                {
+                    var hadKids = kids.Count > 0;
+                    FilterFields(kids, fieldReference, depth + 1);
+                    if (kids.Count > 0) gone = false;
+                    else if (hadKids) gone = true;
+                }
+                if (gone)
+                {
+                    _discarded.Add(field);
+                    return null;
+                }
+                field["Parent"] = parent;
+                CleanActions(field);
+                return fieldReference;
+            }
+        }
+
+        private void CleanThreads(CosDictionary catalog)
+        {
+            if (Array(catalog["Threads"]) is not { } threads)
+            {
+                foreach (var page in _pages) page.Dictionary["B"] = null;
+                return;
+            }
+            var keptThreads = new List<CosObject>();
+            var keptBeads = new HashSet<CosDictionary>();
+            foreach (var item in threads.Items)
+            {
+                if (Dict(item) is not { } thread) continue;
+                var threadRef = Reference(item, thread);
+                var beads = new List<(CosObject Reference, CosDictionary Bead)>();
+                var seen = new HashSet<CosDictionary>();
+                for (var beadRef = thread["F"]; beadRef is not null && Dict(beadRef) is { } bead && seen.Add(bead); beadRef = bead["N"])
+                {
+                    if (GonePage(bead["P"]) || Missing(bead["P"])) _discarded.Add(bead);
+                    else beads.Add((Reference(beadRef, bead), bead));
+                }
+                if (beads.Count == 0)
+                {
+                    _discarded.Add(thread);
+                    continue;
+                }
+                thread["F"] = beads[0].Reference;
+                for (var i = 0; i < beads.Count; i++)
+                {
+                    var bead = beads[i].Bead;
+                    keptBeads.Add(bead);
+                    bead["T"] = threadRef;
+                    bead["N"] = beads[(i + 1) % beads.Count].Reference;
+                    bead["V"] = beads[(i + beads.Count - 1) % beads.Count].Reference;
+                }
+                keptThreads.Add(threadRef);
+            }
+            threads.Items.Clear();
+            threads.Items.AddRange(keptThreads);
+            foreach (var page in _pages)
+                if (Array(page.Dictionary["B"]) is { } beads)
+                    beads.Items.RemoveAll(item => Dict(item) is not { } bead || !keptBeads.Contains(bead));
+        }
+
+        private void CleanStructure(CosDictionary catalog)
+        {
+            if (Dict(catalog["StructTreeRoot"]) is not { } root) return;
+            var seen = new HashSet<CosObject> { root };
+            var retainedElements = new HashSet<CosDictionary>();
+            root["K"] = KeepContent(root["K"], false, 0);
+
+            if (root["ParentTree"] is { } parentTree
+                && !PruneTree(parentTree, "Nums", (key, value) =>
+                    _document.Resolve(key) is CosInteger && KeepParentEntry(value)))
+                root["ParentTree"] = null;
+            if (root["IDTree"] is { } idTree
+                && !PruneTree(idTree, "Names", (_, value) => Dict(value) is { } element && retainedElements.Contains(element)))
+                root["IDTree"] = null;
+
+            bool KeepParentEntry(CosObject value)
+            {
+                if (Array(value) is not { } parents)
+                    return Dict(value) is { } parent && retainedElements.Contains(parent);
+                var any = false;
+                for (var i = 0; i < parents.Count; i++)
+                {
+                    if (Dict(parents[i]) is { } element && retainedElements.Contains(element)) any = true;
+                    else parents.Items[i] = CosNull.Instance;
+                }
+                return any;
+            }
+
+            CosObject? KeepContent(CosObject? value, bool inheritedGone, int depth)
+            {
+                CheckDepth(depth);
+                switch (_document.Resolve(value))
+                {
+                    case CosArray array when seen.Add(array):
+                        var children = array.Items.Select(item => KeepContent(item, inheritedGone, depth + 1))
+                            .OfType<CosObject>().ToList();
+                        return children.Count == 0 ? null : new CosArray(children);
+                    case CosInteger:
+                        return inheritedGone ? null : value;
+                    case CosDictionary element when seen.Add(element):
+                        var gone = element["Pg"] is { } page ? GonePage(page) : inheritedGone;
+                        var type = Name(element["Type"]);
+                        var hadContent = element["K"] is not null;
+                        if (type == "OBJR" && ((_pagesRemoved || element["Obj"] is not null) && Missing(element["Obj"]) || Removed(element["Obj"])
+                            || Dict(element["Obj"]) is { } obj && GoneAnnotation(obj))) gone = true;
+                        if (hadContent)
+                        {
+                            element["K"] = KeepContent(element["K"], gone, depth + 1);
+                            if (element["K"] is not null)
+                            {
+                                if (gone) element["Pg"] = null;
+                                retainedElements.Add(element);
+                                return value;
+                            }
+                            gone = true;
+                        }
+                        if (gone)
+                        {
+                            _discarded.Add(element);
+                            return null;
+                        }
+                        retainedElements.Add(element);
+                        return value;
+                    default:
+                        return null;
+                }
+            }
+        }
+
+        private void SafetyNet()
+        {
+            // Inspect every reachable edge, including uncommon extension dictionaries. Clear
+            // detached dictionaries too, so alternative references cannot retain their data.
+            var pending = new Stack<CosObject>();
+            var seen = new HashSet<CosObject>();
+            pending.Push(_document.Trailer);
+            while (pending.TryPop(out var item))
+            {
+                var resolved = _document.Resolve(item);
+                if (resolved is null || !seen.Add(resolved)) continue;
+                switch (resolved)
+                {
+                    case CosStream stream:
+                        pending.Push(stream.Dictionary);
+                        break;
+                    case CosDictionary dictionary:
+                        foreach (var key in dictionary.Entries.Keys.ToArray())
+                        {
+                            var value = dictionary[key]!;
+                            if (ShouldRemove(value)) dictionary[key] = null;
+                            else pending.Push(value);
+                        }
+                        break;
+                    case CosArray array:
+                        for (var i = 0; i < array.Count; i++)
+                        {
+                            if (ShouldRemove(array[i])) array.Items[i] = CosNull.Instance;
+                            else pending.Push(array[i]);
+                        }
+                        break;
+                }
+            }
+            foreach (var dictionary in _discarded) dictionary.Entries.Clear();
+
+            bool ShouldRemove(CosObject value)
+            {
+                if (value is CosReference && Missing(value)) return true;
+                if (Dict(value) is not { } dictionary) return false;
+                if (_discarded.Contains(dictionary)) return true;
+                if (Name(dictionary["Type"]) == "Page" && !_livePages.Contains(dictionary)
+                    || IsAnnotation(dictionary) && GoneAnnotation(dictionary))
+                {
+                    _discarded.Add(dictionary);
+                    return true;
+                }
+                return false;
+            }
+        }
+
+        private static void CheckDepth(int depth)
+        {
+            if (depth > 500) throw new PdfException("The PDF contains a deeply nested tree.");
+        }
+    }
+}
