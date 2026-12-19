@@ -218,7 +218,11 @@
 - [x] 8 ค่าเปิด .pdf หลังลงใหม่ (รุ่น GitHub ไม่หาย, รุ่น Store → 8b)
 - [x] 8b รุ่น Store รับเปิดไฟล์ .pdf/.dwg/.dxf/.ai
 - [x] 9 ล็อกโค้ดและตรวจรวม
-- [ ] 10 แพ็กเกจ
+- [x] 10 แพ็กเกจ
   - Store 2.0.1.0 build 2026-12-19 ที่ `db70db5`, check-licenses ผ่าน, สคริปต์ไม่พบ Velopack/feed; SHA-256 `.msixupload` `5d3baac0a0abdd5e8e2dc13052bb896cc4f33242dc0475298a82b285d3100b24`, `.msix` `7b62a5187246165386736082fd6f0f4865b329009677c3731c0bbe0c68dba4de`; WACK บัญชี KEN TEST 2026-12-19 13:45 **OVERALL PASS** (Centennial 24 ข้อ; FAIL เฉพาะ Blocked executables ซึ่ง optional เหมือน 2.0.0)
+  - GitHub 2.0.1 build 2026-12-19 ที่ `58632a8` (Ken ใส่รหัสกุญแจเอง), เทสต์ในสคริปต์ผ่าน, Snapshot `release-manifest-2.0.1.json`: full.nupkg `BC0A42BE…`, Setup `9508DD5D…`, Portable `8FFF068D…`, .sig `F5559669…`, .content.sig `84A9867C…`
+  - VM `StoreReady` ลง 2.0.0 จาก release จริง (Setup `A7E97B1E…`) ใหม่ทุกรอบ, feed ทดสอบผ่านสคริปต์ UIA ในเครื่องทดสอบ: แก้ Update.exe → "not signed by YRK… deleted" ไม่มีปุ่มรีสตาร์ท รุ่นยัง 2.0.0 hash `Update.exe` `08DA5386…` เท่าเดิม ไม่มีแพ็กเกจ 2.0.1 ค้าง ✓; แก้ลายเซ็น → เหมือนกัน ✓; feed ถูกต้อง → "2.0.1 is ready" กดรีสตาร์ทจาก Home ได้ 2.0.1 ✓; เปิด PDF แล้วกดจากแท็บเอกสาร ได้ 2.0.1 ✓ (ไม่ได้ลองตัดเน็ตกลางทาง เพราะ feed เป็นโฟลเดอร์ในเครื่อง)
+  - รุ่น Store: ลง 2.0.0.0 จากแอป Store จริงใน VM (SignatureKind Store) แล้ว `Add-AppxPackage` ตัว `-TestSign` 2.0.1.0 (`83c6447b…`, layout จาก commit เดียวกัน) อัปทับได้ ชื่อแพ็กเกจเดิม, About ขึ้น 2.0.1 + "Updates are managed through Microsoft Store", ลงทะเบียนชนิดไฟล์ .pdf/.dwg/.dxf/.ai ครบ ✓ (เปิดครั้งแรกหลังอัปช้ากว่า 15 วินาที)
+  - ลบ feed ทดสอบและแพ็กเกจ TESTSIGNED ในโฟลเดอร์ทดสอบแล้ว
 - [ ] 11 ส่ง Store และปล่อย
 - [ ] 12 ปิดงาน
