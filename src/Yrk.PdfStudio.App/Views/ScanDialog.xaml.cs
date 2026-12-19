@@ -24,6 +24,7 @@ public partial class ScanDialog : Window
     private bool _updatingPaper, _saveRequested;
     private bool _ownsSession, _working, _closePending, _settingsReady, _closed;
     private CancellationTokenSource? _cancel, _capabilityCancel;
+    private bool _workFinished, _cancelShown;
     private Point _dragStart;
     private ScanPageEntry? _dragEntry;
     private bool _cropping, _drawingCrop, _panning;
@@ -144,8 +145,9 @@ public partial class ScanDialog : Window
         // never closes, so subscribing in the constructor would leave it on the static event for good.
         Loc.LanguageChanged -= OnLanguageChanged;
         Loc.LanguageChanged += OnLanguageChanged;
-        await WorkAsync(async () => { await FindAsync(); await _model.LoadPagesAsync(); });
-        if (!_closed && Devices.SelectedItem is ScanDevice selected) await CapabilitiesAsync(selected);
+        // A cancelled or failed start must not go on to contact the selected scanner.
+        if (await WorkAsync(async () => { await FindAsync(); await _model.LoadPagesAsync(); })
+            && !_closed && Devices.SelectedItem is ScanDevice selected) await CapabilitiesAsync(selected);
 #if DEBUG
         if (int.TryParse(Environment.GetEnvironmentVariable("YRK_SCAN_DEMO_PAGES"), out var count) && count is >= 1 and <= 6 && !_closePending && !_closed)
         {
@@ -402,8 +404,8 @@ public partial class ScanDialog : Window
         _capabilityCancel?.Cancel();
         _settingsReady = false;
         _capabilities = null;
-        await WorkAsync(FindAsync);
-        if (!_closed && Devices.SelectedItem is ScanDevice selected) await CapabilitiesAsync(selected);
+        // A cancelled or failed search must not go on to contact the selected scanner.
+        if (await WorkAsync(FindAsync) && !_closed && Devices.SelectedItem is ScanDevice selected) await CapabilitiesAsync(selected);
     }
     private async void OnDeviceChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -500,32 +502,48 @@ public partial class ScanDialog : Window
         });
     }
 
-    private async Task WorkAsync(Func<Task> work)
+    // True when the work finished without an error or a cancel.
+    private async Task<bool> WorkAsync(Func<Task> work)
     {
-        if (_working) return;
+        if (_working) return false;
         _working = true;
         _cancel = new();
         Message.Text = string.Empty;
         ErrorDetails.Visibility = Visibility.Collapsed;
         ErrorDetails.IsExpanded = false;
         UpdateButtons();
-        try { await work(); }
+        var succeeded = false;
+        try { await work(); succeeded = true; }
         catch (ScannerException ex) { ShowError(ex); }
-        catch (OperationCanceledException)
-        {
-            var info = ErrorCatalog.ForScanner(ScannerErrorKind.Cancelled, _model.Pages.Count > 0);
-            Message.Text = _model.Pages.Count > 0 ? Loc.T(info.Message) : Loc.T(info.Message) + " " + Loc.T(info.NextStep);
-        }
+        catch (OperationCanceledException) { ShowCancelled(); }
         catch (Exception ex) { ShowError(ex); }
         finally
         {
+            _workFinished = true;
+            // A preview failure must not leave the dialog stuck in its working state.
+            try { await RefreshPreviewAsync(); }
+            catch (Exception ex) { succeeded = false; ShowError(ex); }
+            // Cancel stays live through the preview refresh; a cancel at any point counts as cancelled.
+            if (_cancel.IsCancellationRequested)
+            {
+                // Work that ignored the token still ended: replace the "Cancelling…" text it left.
+                if (succeeded && _cancelShown) ShowCancelled();
+                succeeded = false;
+            }
+            _workFinished = _cancelShown = false;
             _cancel.Dispose();
             _cancel = null;
-            await RefreshPreviewAsync();
             _working = false;
             UpdateButtons();
             if (_closePending) Close();
         }
+        return succeeded;
+    }
+
+    private void ShowCancelled()
+    {
+        var info = ErrorCatalog.ForScanner(ScannerErrorKind.Cancelled, _model.Pages.Count > 0);
+        Message.Text = _model.Pages.Count > 0 ? Loc.T(info.Message) : Loc.T(info.Message) + " " + Loc.T(info.NextStep);
     }
 
     internal static string ErrorText(ScannerException ex, bool hasPages = false)
@@ -589,6 +607,9 @@ public partial class ScanDialog : Window
     {
         if (_cancel is null) return;
         ScanCancelButton.IsEnabled = false;
+        // The scanner work is already over (only the preview is refreshing): keep the result text.
+        if (_workFinished) { _cancel.Cancel(); return; }
+        _cancelShown = true;
         Message.Text = Loc.T("Cancelling… Waiting for the scanner to stop. Scanned pages are kept.");
         _cancel.Cancel();
     }
