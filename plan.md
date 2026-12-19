@@ -225,4 +225,5 @@
   - รุ่น Store: ลง 2.0.0.0 จากแอป Store จริงใน VM (SignatureKind Store) แล้ว `Add-AppxPackage` ตัว `-TestSign` 2.0.1.0 (`83c6447b…`, layout จาก commit เดียวกัน) อัปทับได้ ชื่อแพ็กเกจเดิม, About ขึ้น 2.0.1 + "Updates are managed through Microsoft Store", ลงทะเบียนชนิดไฟล์ .pdf/.dwg/.dxf/.ai ครบ ✓ (เปิดครั้งแรกหลังอัปช้ากว่า 15 วินาที)
   - ลบ feed ทดสอบและแพ็กเกจ TESTSIGNED ในโฟลเดอร์ทดสอบแล้ว
 - [ ] 11 ส่ง Store และปล่อย
+  - Submission 4 (2.0.1.0) ส่งตรวจ 2026-12-19 ~16:00: Claude กรอกผ่าน Chrome ของ Ken ตามคำสั่ง Ken (What's new ไทย/อังกฤษ, Notes for certification ซึ่งย้ายไปหน้า Additional Testing Information, เหตุผล runFullTrust ที่ Store ขอใหม่, Don't publish until I select Publish now, ไม่ติ๊ก purchases), Ken ลากไฟล์ .msixupload เอง (เกินขนาดที่เครื่องมือส่งได้), 2.0.0.0 ถูกแทนที่; สถานะ In certification รอผล แล้วปล่อย GitHub + เว็บ + Publish now วันเดียวกัน
 - [ ] 12 ปิดงาน
