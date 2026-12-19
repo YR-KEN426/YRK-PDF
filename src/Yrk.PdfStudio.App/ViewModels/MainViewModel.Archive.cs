@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Yrk.PdfStudio.App.Imaging;
 using Yrk.PdfStudio.Core.Pdf;
 using Yrk.PdfStudio.Core.Pdf.Archive;
+using Yrk.PdfStudio.Core.Pdf.Pdfium;
 using Yrk.PdfStudio.Core.Pdf.Security;
 
 namespace Yrk.PdfStudio.App.ViewModels;
@@ -50,7 +51,16 @@ public sealed partial class MainViewModel
         StatusMessage = "Converting to PDF/A…";
         try
         {
-            var bytes = await document.SaveDecryptedAsync();
+            byte[] bytes;
+            if (_contentRemoved)
+            {
+                await using var copy = await _engine.OpenBytesAsync(await document.SaveToBytesAsync(),
+                    document.FilePath, document.OpenPassword);
+                await copy.PurgeDeletedAnnotationsAsync();
+                bytes = await copy.SaveDecryptedAsync();
+                bytes = await FinishPageRemovalAsync(bytes, document.FilePath, null, document.PageCount);
+            }
+            else bytes = await document.SaveDecryptedAsync();
             var title = Path.GetFileNameWithoutExtension(source);
             var result = await Task.Run(() => PdfA.Convert(bytes, new WpfPdfAFontSource(), title));
             if (ConfirmDocumentWrite(new(path)) is not { } destination)

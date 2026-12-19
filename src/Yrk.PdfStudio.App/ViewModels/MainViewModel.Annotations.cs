@@ -493,7 +493,12 @@ public sealed partial class MainViewModel
         }
 
         var text = comment.EditText;
-        await RunAnnotationChangeAsync(comment.PageIndex, () => document.SetAnnotationContentsAsync(comment.Reference, text), keepSelectionId: comment.Annotation.Id);
+        var before = comment.Annotation.Contents ?? string.Empty;
+        await RunAnnotationChangeAsync(comment.PageIndex, () => document.SetAnnotationContentsAsync(comment.Reference, text),
+            keepSelectionId: comment.Annotation.Id, removesContent: before.Length > 0);
+        _undo.Push(
+            () => _ = RunAnnotationChangeAsync(comment.PageIndex, () => document.SetAnnotationContentsAsync(comment.Reference, before), keepSelectionId: comment.Annotation.Id, removesContent: true),
+            () => _ = RunAnnotationChangeAsync(comment.PageIndex, () => document.SetAnnotationContentsAsync(comment.Reference, text), keepSelectionId: comment.Annotation.Id, removesContent: true));
     }
 
     public async Task DeleteCommentAsync(CommentViewModel comment)
@@ -510,10 +515,10 @@ public sealed partial class MainViewModel
 
         // Hidden rather than removed until Save, so Undo brings back exactly what the file had.
         var reference = comment.Reference;
-        await RunAnnotationChangeAsync(reference.PageIndex, () => document.DeleteAnnotationAsync(reference));
+        await RunAnnotationChangeAsync(reference.PageIndex, () => document.DeleteAnnotationAsync(reference), removesContent: true);
         _undo.Push(
             () => _ = RunAnnotationChangeAsync(reference.PageIndex, () => document.RestoreAnnotationAsync(reference), keepSelectionId: reference.Id),
-            () => _ = RunAnnotationChangeAsync(reference.PageIndex, () => document.DeleteAnnotationAsync(reference)));
+            () => _ = RunAnnotationChangeAsync(reference.PageIndex, () => document.DeleteAnnotationAsync(reference), removesContent: true));
         StatusMessage = "Comment deleted. Undo (Ctrl+Z) brings it back.";
     }
 
@@ -529,8 +534,19 @@ public sealed partial class MainViewModel
             return looks;
         }
 
+        _contentRemoved = true;
         // Steps that name annotations by place no longer fit (if saving fails, the document stays open).
-        _undo.KeepOnlyPageSteps();
+        if (ReferenceEquals(document, _document))
+        {
+            _undo.KeepOnlyPageSteps();
+            // A failed save can leave the open document with the purged annotation indices.
+            var fields = _fieldLooks.Values.Concat(Pages.SelectMany(page => page.Fields)).Distinct().ToList();
+            var pendingLooks = _fieldLooks.Values.ToList();
+            _fieldLooks.Clear();
+            foreach (var field in fields)
+                field.MoveAnnotationIndex(field.AnnotIndex - removed.Count(r => r.PageIndex == field.PageIndex && r.Index < field.AnnotIndex));
+            foreach (var field in pendingLooks) _fieldLooks[field.Key] = field;
+        }
         return looks
             .Select(look => look with { AnnotIndex = look.AnnotIndex - removed.Count(r => r.PageIndex == look.PageIndex && r.Index < look.AnnotIndex) })
             .ToList();
@@ -641,7 +657,7 @@ public sealed partial class MainViewModel
             // Later style and resize steps refer to this same drawing after undoing and redoing its creation.
             var reference = new PdfAnnotationRef(pageIndex, -1, id);
             _undo.Push(
-                () => _ = RunAnnotationChangeAsync(pageIndex, () => document.DeleteAnnotationAsync(reference)),
+                () => _ = RunAnnotationChangeAsync(pageIndex, () => document.DeleteAnnotationAsync(reference), removesContent: true),
                 () => _ = RunAnnotationChangeAsync(pageIndex, () => document.RestoreAnnotationAsync(reference)));
             return id;
         }
@@ -649,7 +665,7 @@ public sealed partial class MainViewModel
         // Redo creates the annotation again with a new id, so the undo always targets the current one.
         var current = id;
         _undo.Push(
-            () => _ = RunAnnotationChangeAsync(pageIndex, () => document.RemoveAnnotationAsync(new PdfAnnotationRef(pageIndex, -1, current))),
+            () => _ = RunAnnotationChangeAsync(pageIndex, () => document.RemoveAnnotationAsync(new PdfAnnotationRef(pageIndex, -1, current)), removesContent: true),
             () => _ = RunAnnotationChangeAsync(pageIndex, async () => current = await document.AddAnnotationAsync(pageIndex, spec)));
         return id;
     }
@@ -691,7 +707,7 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>Runs an annotation change, then redraws the page and refreshes its comments.</summary>
-    private async Task RunAnnotationChangeAsync(int pageIndex, Func<Task> change, string? keepSelectionId = null)
+    private async Task RunAnnotationChangeAsync(int pageIndex, Func<Task> change, string? keepSelectionId = null, bool removesContent = false)
     {
         if (_document is not { } document)
         {
@@ -701,6 +717,7 @@ public sealed partial class MainViewModel
         try
         {
             await change();
+            if (removesContent) _contentRemoved = true;
             _documentModified = true;
             OnEditsChanged();
         }

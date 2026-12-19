@@ -168,7 +168,8 @@ public sealed class TemporaryFileSecurityTests : IDisposable
         await using var document = await _engine.OpenBytesAsync(input, original, "owner");
         await document.DeletePagesAsync([1]);
         var model = BareModel();
-        foreach (var name in new[] { "_placedItems", "_fieldEdits", "_fieldLooks", "_textEdits", "_newFields", "_fieldChanges" })
+        foreach (var name in new[] { "_placedItems", "_fieldEdits", "_fieldLooks", "_textEdits", "_newFields", "_fieldChanges",
+                     "_replacedFormValues" })
         {
             var field = typeof(MainViewModel).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!;
             field.SetValue(model, Activator.CreateInstance(field.FieldType));
@@ -176,6 +177,8 @@ public sealed class TemporaryFileSecurityTests : IDisposable
         Set(model, "_document", document);
         Set(model, "_password", "owner");
         Set(model, "_documentModified", true);
+        Set(model, "_contentRemoved", true);
+        Set(model, "_pagesRemoved", true);
         Set(model, "_editsVersion", 1);
         Set(model, "_recoveredVersion", -1);
         Set(model, "_recoveryId", Guid.NewGuid().ToString("N"));
@@ -190,7 +193,7 @@ public sealed class TemporaryFileSecurityTests : IDisposable
         }
 
         var saved = Path.Combine(_folder.FullName, "saved.pdf");
-        await (Task)Invoke(model, "WriteChangesAsync", document, saved)!;
+        await (Task)Invoke(model, "WriteChangesAsync", document, saved, true)!;
         await using (var asUser = await _engine.OpenAsync(saved, user))
         {
             Assert.True(asUser.IsEncrypted);

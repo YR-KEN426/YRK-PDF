@@ -33,7 +33,7 @@ public sealed class WordPdfEditingTests
         parser.SkipWhitespace();
         parser.Position = (int)parser.ReadInteger();
         var stream = Assert.IsType<CosStream>(parser.ParseIndirectObject().Value);
-        Assert.Null(stream.Dictionary["Type"]);
+        Assert.Equal("XRef", Assert.IsType<CosName>(stream.Dictionary["Type"]).Value);
         Assert.Equal(original.StartXref, Assert.IsType<CosInteger>(stream.Dictionary["Prev"]).Value);
         Assert.False(CosDocument.Load(saved).WasReconstructed);
 

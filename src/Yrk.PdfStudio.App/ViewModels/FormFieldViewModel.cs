@@ -57,7 +57,9 @@ public sealed class FormFieldViewModel : ObservableObject
     /// <summary>The box across its text: how tall a line can be.</summary>
     public double TextHeight => IsSideways ? Width : Height;
 
-    public PdfFormField Field { get; }
+    public PdfFormField Field { get; private set; }
+
+    internal void MoveAnnotationIndex(int index) => Field = Field with { AnnotIndex = index };
 
     public string AccessibilityName => string.IsNullOrWhiteSpace(Field.Name) ? Loc.T("Form field") : Field.Name;
 

@@ -81,7 +81,7 @@ public sealed partial class MainViewModel
                         before = new(NewVersionPath(), null);
                         await document.SaveAsync(before.Path!);
                     }
-                    await WriteChangesAsync(outputDocument, copy);
+                    await WriteChangesAsync(outputDocument, copy, finish: false);
                     after = new(NewVersionPath(), null);
                     File.Copy(copy, after.Path!);
                 }

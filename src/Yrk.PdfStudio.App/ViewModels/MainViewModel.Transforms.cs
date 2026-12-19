@@ -71,11 +71,13 @@ public sealed partial class MainViewModel
             {
                 byte[] input;
                 byte[] openedRevision;
+                var signed = false;
                 if (IsDirty)
                 {
                     var realText = CanWriteRealText;
-                    var fieldLooks = BuildFieldLooks(document); // Before the fields are committed and reloaded.
+                    var fieldLooks = BuildFieldLooks(); // Before the fields are committed and reloaded.
                     await CommitOverlaysAsync(document, keepText: realText);
+                    fieldLooks = await PurgeDeletedCommentsAsync(document, fieldLooks);
                     if (document.IsEncrypted) openedRevision = await document.SaveToBytesAsync();
                     else
                     {
@@ -83,7 +85,8 @@ public sealed partial class MainViewModel
                         openedRevision = await File.ReadAllBytesAsync(editsPath);
                         File.Delete(editsPath);
                     }
-                    var saved = document.IsEncrypted ? openedRevision : await TrimSaveAsync(document.FilePath, openedRevision);
+                    byte[] saved;
+                    (saved, signed) = await PrepareNativeSaveAsync(document, openedRevision);
                     saved = ApplyFieldLooks(saved, fieldLooks);
                     input = ApplyNewFields(ApplyLayerDefaults(ApplyTextEdits(realText ? ApplyPlacedText(saved) : saved)));
                 }
@@ -93,6 +96,7 @@ public sealed partial class MainViewModel
                         ?? await document.SaveToBytesAsync(_operation.Token);
                 }
 
+                if (!signed) input = await FinishPageRemovalAsync(document, input);
                 var output = await transform(document, input, _operation.Token);
                 if (output is null)
                 {

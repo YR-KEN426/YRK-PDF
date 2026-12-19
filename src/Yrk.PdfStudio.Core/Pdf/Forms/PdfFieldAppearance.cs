@@ -31,17 +31,18 @@ public static partial class PdfFieldAppearance
     private const double Inset = 2;
 
     /// <param name="thaiFont">A whole Thai font for viewers that redraw Thai fields; null to leave /DA fonts as they are.</param>
-    public static byte[] Apply(byte[] pdf, IReadOnlyList<PdfFieldLook> looks, PdfFormFont? thaiFont = null)
+    public static byte[] Apply(byte[] pdf, IReadOnlyList<PdfFieldLook> looks, PdfFormFont? thaiFont = null,
+        string? password = null)
     {
         if (looks.Count == 0)
         {
             return pdf;
         }
 
-        var document = CosDocument.Load(pdf);
-        if (document.IsEncrypted)
+        var document = CosDocument.Load(pdf, password ?? string.Empty);
+        if (document.IsLocked)
         {
-            throw new PdfException("Password-protected PDFs cannot be edited yet. Save an unprotected copy first.");
+            throw new PdfPasswordRequiredException(passwordWasWrong: password is not null);
         }
 
         var update = new CosIncrementalUpdate(document);
@@ -159,6 +160,8 @@ public static partial class PdfFieldAppearance
             {
                 // The icon is what Acrobat redraws the button from; "icon only" keeps a caption off it.
                 var mk = (document.Resolve(widget["MK"]) as CosDictionary)?.Clone() ?? new CosDictionary();
+                mk["RI"] = null;
+                mk["IX"] = null;
                 changed["MK"] = mk.Set("I", form).Set("TP", new CosInteger(1));
             }
             else if (look.RemovePicture && document.Resolve(widget["MK"]) is CosDictionary oldMk)

@@ -176,25 +176,12 @@ public sealed partial class MainViewModel
 
     /// <summary>
     /// The looks to write on saving: shaped text in each field's font (fonts that may not be embedded fall
-    /// back to the default one) and chosen pictures. Empty for password-protected files, whose bytes the app
-    /// cannot change: PDFium's own drawing is kept there.
+    /// back to the default one) and chosen pictures.
     /// </summary>
-    private List<PdfFieldLook> BuildFieldLooks(IPdfDocument document)
+    private List<PdfFieldLook> BuildFieldLooks()
     {
         var looks = new List<PdfFieldLook>();
         if (_fieldLooks.Count == 0)
-        {
-            return looks;
-        }
-
-        try
-        {
-            if (PdfFiles.IsEncrypted(File.ReadAllBytes(document.FilePath)))
-            {
-                return looks;
-            }
-        }
-        catch (Exception ex) when (ex is PdfException or IOException or UnauthorizedAccessException or FormatException)
         {
             return looks;
         }
@@ -243,8 +230,8 @@ public sealed partial class MainViewModel
         return looks;
     }
 
-    private static byte[] ApplyFieldLooks(byte[] pdf, List<PdfFieldLook> looks) =>
-        looks.Count == 0 ? pdf : PdfFieldAppearance.Apply(pdf, looks, Imaging.FormFonts.Thai);
+    private byte[] ApplyFieldLooks(byte[] pdf, List<PdfFieldLook> looks) =>
+        looks.Count == 0 ? pdf : PdfFieldAppearance.Apply(pdf, looks, Imaging.FormFonts.Thai, _document?.OpenPassword);
 
     private static List<string> InstalledFonts(params string[] wanted)
     {

@@ -54,14 +54,7 @@ public sealed partial class MainViewModel
         var done = await RunBusyAsync("Extracting pages…", async () =>
         {
             path = PageClipboard.Allocate();
-            if (_placedItems.Count > 0 || _fieldEdits.Count > 0)
-            {
-                // Flatten pending items into a private document, preserving the source and its undo history.
-                await using var copy = await _engine.OpenBytesAsync(await document.SaveToBytesAsync(), document.FilePath, document.OpenPassword);
-                await CommitOverlaysAsync(copy);
-                await copy.ExtractPagesAsync(sorted, path);
-            }
-            else await document.ExtractPagesAsync(sorted, path);
+            await ExtractUserPagesAsync(document, sorted, path);
             try
             {
                 PageClipboard.Publish(path, sorted.Length, cut);
@@ -270,10 +263,46 @@ public sealed partial class MainViewModel
 
         await RunBusyAsync("Extracting pages…", async () =>
         {
-            await CommitOverlaysAsync(document);
-            await document.ExtractPagesAsync(pages, path);
+            await ExtractUserPagesAsync(document, pages, path);
             StatusMessage = Loc.F("Saved {0}", Path.GetFileName(path));
         });
+    }
+
+    private async Task ExtractUserPagesAsync(IPdfDocument document, IReadOnlyList<int> pages, string path)
+    {
+        await using var prepared = await PrepareExtractionSourceAsync(document);
+        await ExtractPreparedPagesAsync(document, prepared, pages, path);
+    }
+
+    private async Task<IPdfDocument?> PrepareExtractionSourceAsync(IPdfDocument document)
+    {
+        if (!ContentRemovalPending && _placedItems.Count == 0 && _fieldEdits.Count == 0 && _fieldLooks.Count == 0)
+            return null;
+
+        // Preserve the hidden annotations and the undo steps in the open document.
+        await using var copy = await _engine.OpenBytesAsync(await document.SaveToBytesAsync(), document.FilePath, document.OpenPassword);
+        var (edited, _) = await WriteProtectedChangesAsync(copy, finish: true);
+        return await _engine.OpenBytesAsync(edited, document.FilePath, document.OpenPassword);
+    }
+
+    private async Task ExtractPreparedPagesAsync(IPdfDocument document, IPdfDocument? prepared, IReadOnlyList<int> pages, string path)
+    {
+        if (prepared is null)
+        {
+            await document.ExtractPagesAsync(pages, path);
+            return;
+        }
+
+        var extracted = await prepared.ExtractPagesToBytesAsync(pages);
+        if (_contentRemoved)
+            extracted = await FinishPageRemovalAsync(extracted, path, null, pages.Count);
+        var temp = path + "." + Guid.NewGuid().ToString("N") + ".yrk-writing";
+        try
+        {
+            await PdfTemporaryFiles.WriteDurableAsync(temp, extracted);
+            File.Move(temp, path, overwrite: true);
+        }
+        finally { TryDelete(temp); }
     }
 
     // --- File tools ------------------------------------------------------------------------------
@@ -329,11 +358,11 @@ public sealed partial class MainViewModel
 
         await RunBusyAsync("Splitting…", async () =>
         {
-            await CommitOverlaysAsync(document);
+            await using var prepared = await PrepareExtractionSourceAsync(document);
             for (var i = 0; i < plan.Parts.Count; i++)
             {
                 StatusMessage = Loc.T("Splitting…") + $" {i + 1}/{plan.Parts.Count}";
-                await document.ExtractPagesAsync(plan.Parts[i], outputs[i]);
+                await ExtractPreparedPagesAsync(document, prepared, plan.Parts[i], outputs[i]);
             }
 
             StatusMessage = Loc.F("Saved {0} files to {1}", outputs.Count, plan.Folder);

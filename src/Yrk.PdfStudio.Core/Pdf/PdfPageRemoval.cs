@@ -1,4 +1,4 @@
-﻿using Yrk.PdfStudio.Core.Pdf.Cos;
+using Yrk.PdfStudio.Core.Pdf.Cos;
 
 using Yrk.PdfStudio.Core.Pdf.Redaction;
 
@@ -7,7 +7,8 @@ namespace Yrk.PdfStudio.Core.Pdf;
 /// <summary>Removes the remaining references to deleted pages before a whole-file rewrite.</summary>
 public static class PdfPageRemoval
 {
-    public static byte[] Finish(byte[] pdf, string? password = null, bool pagesRemoved = true)
+    public static byte[] Finish(byte[] pdf, string? password = null, bool pagesRemoved = true,
+        IReadOnlyDictionary<string, string>? replacedFormValues = null)
     {
         try
         {
@@ -19,12 +20,114 @@ public static class PdfPageRemoval
 
             if (pagesRemoved) Detach(document, pagesRemoved: true);
             else DropUsageRights(document);
+            RemovePurgedComments(document);
+            if (replacedFormValues is { Count: > 0 }) RemoveObsoleteFormValues(document, replacedFormValues);
             PdfRedactor.PrunePageResources(document);
             return CosCompactWriter.Write(document, document.Crypt);
         }
         catch (Exception ex) when (ex is not PdfException)
         {
             throw new PdfException("The deleted pages could not be removed.", ex);
+        }
+    }
+
+    // A purged annotation can still be reachable from a reply, popup or another extension
+    // dictionary. PDFium keeps the deletion marker on that object even after removing it from /Annots.
+    private static void RemovePurgedComments(CosDocument document)
+    {
+        var deleted = document.ObjectIds.Select(document.GetObject).OfType<CosDictionary>()
+            .Where(annotation => document.Resolve(annotation["YRK_Deleted"]) is CosString marker
+                && int.TryParse(marker.ToText(), System.Globalization.NumberStyles.Integer,
+                    System.Globalization.CultureInfo.InvariantCulture, out _))
+            .ToHashSet();
+        if (deleted.Count == 0) return;
+
+        foreach (var annotation in deleted.ToArray())
+            if (document.Resolve(annotation["Popup"]) is CosDictionary popup) deleted.Add(popup);
+        foreach (var id in document.ObjectIds)
+            if (document.GetObject(id) is CosDictionary annotation
+                && document.Resolve(annotation["Subtype"]) is CosName { Value: "Popup" }
+                && document.Resolve(annotation["Parent"]) is CosDictionary parent && deleted.Contains(parent))
+                deleted.Add(annotation);
+
+        bool IsDeleted(CosObject value) => document.Resolve(value) is CosDictionary annotation && deleted.Contains(annotation);
+        foreach (var page in document.GetPages())
+            if (document.Resolve(page.Dictionary["Annots"]) is CosArray annots) annots.Items.RemoveAll(IsDeleted);
+
+        var pending = new Stack<CosObject>();
+        var seen = new HashSet<CosObject>();
+        pending.Push(document.Trailer);
+        while (pending.TryPop(out var value))
+        {
+            if (document.Resolve(value) is not { } node || !seen.Add(node)) continue;
+            switch (node)
+            {
+                case CosDictionary dictionary:
+                    foreach (var key in dictionary.Entries.Keys.ToArray())
+                    {
+                        var child = dictionary[key]!;
+                        if (IsDeleted(child)) dictionary[key] = null;
+                        else pending.Push(child);
+                    }
+                    break;
+                case CosArray array:
+                    for (var i = 0; i < array.Count; i++)
+                        if (IsDeleted(array[i])) array.Items[i] = CosNull.Instance;
+                        else pending.Push(array[i]);
+                    break;
+                case CosStream stream:
+                    pending.Push(stream.Dictionary);
+                    break;
+            }
+        }
+        foreach (var annotation in deleted) annotation.Entries.Clear();
+    }
+
+    // PDFium commits /V but leaves the default and rich-text value in the field.
+    // Restrict cleanup to fields whose existing value the user replaced.
+    private static void RemoveObsoleteFormValues(CosDocument document, IReadOnlyDictionary<string, string> replaced)
+    {
+        if (document.Resolve(document.Catalog["AcroForm"]) is not CosDictionary form) return;
+        var seen = new HashSet<CosObject>();
+        Visit(form["Fields"], "", null, 0);
+
+        void Visit(CosObject? value, string prefix, string? replacedValue, int depth)
+        {
+            if (depth > 500) throw new PdfException("The PDF contains a deeply nested form.");
+            if (document.Resolve(value) is not { } node || !seen.Add(node)) return;
+            if (node is CosArray array)
+            {
+                foreach (var child in array.Items) Visit(child, prefix, replacedValue, depth + 1);
+            }
+            else if (node is CosDictionary field)
+            {
+                var own = (document.Resolve(field["T"]) as CosString)?.ToText();
+                var name = own is null ? prefix : prefix.Length == 0 ? own : prefix + "." + own;
+                if (own is not null)
+                {
+                    var current = document.Resolve(field["V"]) switch
+                    {
+                        CosString text => text.ToText(),
+                        CosName state => state.Value,
+                        _ => "",
+                    };
+                    replacedValue = replaced.TryGetValue(name, out var old) && current != old ? old : null;
+                }
+                if (replacedValue is not null)
+                {
+                    var defaultValue = document.Resolve(field["DV"]) switch
+                    {
+                        CosString text => text.ToText(),
+                        CosName state => state.Value,
+                        _ => null,
+                    };
+                    if (defaultValue == replacedValue) field["DV"] = null;
+                    field["RV"] = null;
+                    // A single choice can be restored from /V without stale selection indices.
+                    if (document.Resolve(field["V"]) is not CosArray) field["I"] = null;
+                }
+                Visit(field["Kids"], name, replacedValue, depth + 1);
+            }
         }
     }
 

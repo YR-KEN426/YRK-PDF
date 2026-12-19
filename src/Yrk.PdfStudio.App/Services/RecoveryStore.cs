@@ -6,7 +6,7 @@ namespace Yrk.PdfStudio.App.Services;
 
 /// <summary>A copy of a document with its unsaved changes, kept in case the program closes without saving.</summary>
 /// <param name="OriginalPath">The file the changes belong to.</param>
-public sealed record RecoveryEntry(string Id, string OriginalPath, string Name, DateTime SavedAt)
+public sealed record RecoveryEntry(string Id, string OriginalPath, string Name, DateTime SavedAt, bool ContentMayRemain = false)
 {
     [System.Text.Json.Serialization.JsonIgnore]
     public string PdfPath => RecoveryStore.PathFor(Id, ".pdf");
@@ -64,14 +64,23 @@ public static class RecoveryStore
     }
 
     /// <summary>Keeps <paramref name="pdf"/> (a finished file in the folder) as the recovery copy for <paramref name="id"/>.</summary>
-    public static void Keep(string id, string pdf, string originalPath, string name)
+    public static void Keep(string id, string pdf, string originalPath, string name, bool contentMayRemain = false)
     {
         ValidateId(id);
         Directory.CreateDirectory(Folder);
-        var entry = new RecoveryEntry(id, originalPath, name, DateTime.Now);
-        File.Move(pdf, entry.PdfPath, overwrite: true);
-        File.WriteAllText(Path.Combine(Folder, id + ".json"), JsonSerializer.Serialize(entry));
-        Written.Add(id);
+        var entry = new RecoveryEntry(id, originalPath, name, DateTime.Now, contentMayRemain);
+        var note = Path.Combine(Folder, id + ".json");
+        var stagedNote = note + ".tmp";
+        try
+        {
+            File.WriteAllText(stagedNote, JsonSerializer.Serialize(entry));
+            // If a crash interrupts publication, the flag must remain conservative.
+            if (contentMayRemain) File.Move(stagedNote, note, overwrite: true);
+            File.Move(pdf, entry.PdfPath, overwrite: true);
+            if (!contentMayRemain) File.Move(stagedNote, note, overwrite: true);
+            Written.Add(id);
+        }
+        finally { TryDelete(stagedNote); }
     }
 
     public static void Delete(string id)

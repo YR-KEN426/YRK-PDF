@@ -154,7 +154,16 @@ public sealed partial class MainViewModel
     {
         if (_fieldChanges.Count > 0)
         {
+            _contentRemoved = true;
             pdf = PdfFormBuilder.ChangeFields(pdf, _fieldChanges.Values.Select(c => c.Change).ToList());
+            foreach (var change in _fieldChanges.Values.Select(c => c.Change).Where(c => c.NewName is not null))
+            {
+                var prefix = change.FullName[..(change.FullName.LastIndexOf('.') + 1)];
+                var renamed = prefix + change.NewName;
+                foreach (var (name, oldValue) in _replacedFormValues.ToArray())
+                    if (name == change.FullName || name.StartsWith(change.FullName + ".", StringComparison.Ordinal))
+                        _replacedFormValues.TryAdd(renamed + name[change.FullName.Length..], oldValue);
+            }
         }
 
         return _newFields.Count == 0 ? pdf : PdfFormBuilder.AddFields(pdf, _newFields.Select(f => f.Field).ToList());
@@ -241,20 +250,25 @@ public sealed partial class MainViewModel
                 NewName: answer.Name != hit.Name.Split('.')[^1] ? answer.Name : null,
                 Options: kind == PdfNewFieldKind.Dropdown ? answer.Options : null,
                 Required: answer.Required != hit.IsRequired ? answer.Required : null);
-        if (pending is not null)
-        {
-            page.ChangedFields.Remove(pending);
-            _fieldChanges.Remove(hit.Name);
-        }
-
+        FieldChangeViewModel? next = null;
         if (change.Delete || change.NewName is not null || change.Options is not null || change.Required is not null)
         {
-            var view = new FieldChangeViewModel(page, hit.Bounds, change);
-            _fieldChanges[hit.Name] = view;
-            page.ChangedFields.Add(view);
+            next = new FieldChangeViewModel(page, hit.Bounds, change);
             StatusMessage = change.Delete ? "The field will be deleted when you save." : "The field will be changed when you save.";
         }
 
-        OnEditsChanged();
+        SetChange(next);
+        _undo.Push(() => SetChange(pending), () => SetChange(next));
+
+        void SetChange(FieldChangeViewModel? replacement)
+        {
+            if (_fieldChanges.Remove(hit.Name, out var previous)) previous.Page.ChangedFields.Remove(previous);
+            if (replacement is not null)
+            {
+                _fieldChanges[hit.Name] = replacement;
+                replacement.Page.ChangedFields.Add(replacement);
+            }
+            OnEditsChanged();
+        }
     }
 }

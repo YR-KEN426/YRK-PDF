@@ -247,7 +247,25 @@ public static class PdfFormBuilder
                 {
                     changed.Entries.Remove("V");
                     changed.Entries.Remove("I");
+                    changed.Entries.Remove("RV");
+                    changed.Entries.Remove("AP");
+                    changed.Entries.Remove("AS");
+                    if (document.Resolve(changed["Kids"]) is CosArray widgets)
+                        foreach (var widget in widgets.Items.OfType<CosReference>())
+                            if (Current(widget) is CosDictionary dictionary)
+                            {
+                                var cleared = dictionary.Clone();
+                                cleared["AP"] = null;
+                                cleared["AS"] = null;
+                                cleared["V"] = null;
+                                cleared["I"] = null;
+                                cleared["RV"] = null;
+                                cleared["DV"] = null;
+                                Put(widget, cleared);
+                            }
                 }
+                if (changed["DV"] is CosString defaultValue && !options.Contains(defaultValue.ToText()))
+                    changed.Entries.Remove("DV");
             }
 
             if (change.Required is { } required)
@@ -291,9 +309,14 @@ public static class PdfFormBuilder
             }
         }
 
-        if (fieldsArray.Count != topFields.Count)
+        var calculation = document.Resolve(form["CO"]) as CosArray;
+        var keptCalculation = calculation is null ? null
+            : new CosArray(calculation.Items.Where(item => item is not CosReference reference || !removedWidgets.Contains(reference.Id)));
+        if (fieldsArray.Count != topFields.Count || keptCalculation?.Count != calculation?.Count)
         {
             var newForm = form.Clone().Set("Fields", fieldsArray);
+            if (keptCalculation?.Count != calculation?.Count)
+                newForm["CO"] = keptCalculation;
             if (catalog["AcroForm"] is CosReference formRef)
             {
                 update.Replace(formRef.Id, newForm);

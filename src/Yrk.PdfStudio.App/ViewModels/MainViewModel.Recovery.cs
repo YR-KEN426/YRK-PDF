@@ -2,7 +2,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Threading;
-using Yrk.PdfStudio.App.Imaging;
+using Yrk.PdfStudio.Core.Pdf.Pdfium;
 using Yrk.PdfStudio.App.Services;
 using Yrk.PdfStudio.Core.Pdf;
 
@@ -10,8 +10,7 @@ namespace Yrk.PdfStudio.App.ViewModels;
 
 /// <summary>
 /// Crash recovery: while the document has unsaved changes, a copy with them is written every minute (see
-/// <see cref="RecoveryStore"/>). The open document is not touched: it is saved to a new file, and the items not yet
-/// written into it (signatures, stamps, added text, form values) are drawn onto that copy as pictures.
+/// <see cref="RecoveryStore"/>). Pending edits are applied to a private copy of the document.
 /// </summary>
 public sealed partial class MainViewModel
 {
@@ -66,39 +65,46 @@ public sealed partial class MainViewModel
         {
             Directory.CreateDirectory(RecoveryStore.Folder);
             await document.SaveAsync(first);
-            var items = _placedItems.ToList();
-            var fields = _fieldEdits.Values.ToList();
-            if (items.Count > 0 || fields.Count > 0)
+            if (!ReferenceEquals(_document, document) || version != _editsVersion) return;
+            byte[]? bytes = null;
+            try
             {
-                await using (var copy = await _engine.OpenAsync(first, _password))
+                await using var copy = await _engine.OpenAsync(first, document.OpenPassword);
+                (bytes, _) = await WriteProtectedChangesAsync(copy, finish: false);
+            }
+            catch (Exception ex)
+            {
+                // The native copy already contains the changes made to the open document.
+                App.LogMessage("Recovery pending edits failed: " + ex);
+                bytes = null;
+            }
+
+            if (!ReferenceEquals(_document, document) || version != _editsVersion) return;
+            var contentMayRemain = _contentRemoved;
+            if (bytes is not null)
+            {
+                if (contentMayRemain)
                 {
-                    foreach (var item in items.Where(i => !i.IsText || i.Text.Trim().Length > 0))
+                    try
                     {
-                        if (item.Art is { } art)
-                        {
-                            // Keep signature ink in the same opacity group as a normal save.
-                            await WriteSignatureAsync(copy, item, art);
-                        }
-                        else
-                        {
-                            await copy.AddImageAsync(item.PageIndex, ItemRenderer.Render(item), item.Bounds,
-                                style: item.Kind == PlacedItemKind.Signature ? PlacementStyleOf(item) : null);
-                        }
+                        var finished = await FinishPageRemovalAsync(document, bytes);
+                        contentMayRemain = ReferenceEquals(bytes, finished);
+                        bytes = finished;
                     }
-
-                    if (fields.Count > 0)
+                    catch (PdfException ex)
                     {
-                        await copy.ApplyFormEditsAsync(fields);
+                        App.LogMessage("Recovery rewrite failed: " + ex);
                     }
-
-                    await copy.SaveAsync(second);
                 }
 
+                await PdfTemporaryFiles.WriteDurableAsync(second, bytes);
+                if (!ReferenceEquals(_document, document) || version != _editsVersion) return;
                 File.Move(second, first, overwrite: true);
             }
 
-            RecoveryStore.Keep(_recoveryId, first, original, Path.GetFileName(original));
-            _recoveredVersion = version;
+            RecoveryStore.Keep(_recoveryId, first, original, Path.GetFileName(original), contentMayRemain);
+            // Retry applying pending edits on the next tick after keeping a partial recovery.
+            _recoveredVersion = bytes is null ? version - 1 : version;
         }
         catch (Exception ex) when (ex is PdfException or IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
         {
@@ -107,6 +113,7 @@ public sealed partial class MainViewModel
         finally
         {
             _writingRecovery = false;
+            TryDelete(first);
             try
             {
                 File.Delete(second);

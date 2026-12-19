@@ -136,7 +136,7 @@ public sealed partial class SavedItemEditingTests
             await Assert.ThrowsAsync<IOException>(async () =>
             {
                 await (Task)typeof(MainViewModel).GetMethod("WriteChangesAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
-                    .Invoke(app.Model, [failVersionCopy ? candidate : proxy, copy])!;
+                    .Invoke(app.Model, [failVersionCopy ? candidate : proxy, copy, false])!;
                 // The exact next step in ApplyNowAsync: copying the written candidate to a version.
                 var version = app.PathFor("occupied-version.pdf");
                 File.WriteAllText(version, "Existing version");

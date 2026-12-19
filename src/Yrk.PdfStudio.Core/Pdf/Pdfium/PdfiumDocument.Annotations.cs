@@ -52,6 +52,14 @@ internal sealed partial class PdfiumDocument
                 WithAnnotation(annotation, (_, annot, _) =>
                 {
                     _ = PdfiumNative.FPDFAnnot_SetStringValue(annot, "Contents", contents ?? string.Empty);
+                    // A viewer can prefer the rich-text comment over /Contents. The old rich text
+                    // must not survive a change to the comment's plain text.
+                    if (ReadString(annot, "RC").Length > 0)
+                    {
+                        var escaped = System.Security.SecurityElement.Escape(contents ?? string.Empty);
+                        _ = PdfiumNative.FPDFAnnot_SetStringValue(annot, "RC",
+                            $"<body xmlns=\"http://www.w3.org/1999/xhtml\"><p>{escaped}</p></body>");
+                    }
                     _ = PdfiumNative.FPDFAnnot_SetStringValue(annot, "M", PdfDate(DateTimeOffset.Now));
                 });
                 return true;
@@ -139,6 +147,7 @@ internal sealed partial class PdfiumDocument
                         {
                             // PDFium may still write the unlinked object when saving: leave no text in it.
                             _ = PdfiumNative.FPDFAnnot_SetStringValue(annot, "Contents", string.Empty);
+                            _ = PdfiumNative.FPDFAnnot_SetStringValue(annot, "RC", string.Empty);
                             _ = PdfiumNative.FPDFAnnot_SetStringValue(annot, "T", string.Empty);
                         }
 

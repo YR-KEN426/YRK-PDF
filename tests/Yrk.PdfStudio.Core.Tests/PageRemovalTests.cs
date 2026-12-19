@@ -608,7 +608,7 @@ public sealed class PageRemovalTests : IDisposable
         Assert.Equal(expected, Encoding.ASCII.GetString(PdfiumIo.RepairIncrementalXrefTail(Encoding.ASCII.GetBytes(alreadyCovered))));
     }
 
-    private static byte[] WithXrefStream(byte[] bytes, int? compressObject = null, string? password = null)
+    internal static byte[] WithXrefStream(byte[] bytes, int? compressObject = null, string? password = null)
     {
         var doc = CosDocument.Load(bytes, password);
         var offsets = Regex.Matches(Encoding.Latin1.GetString(bytes), @"(?m)^(\d+) 0 obj\b")
@@ -740,7 +740,7 @@ public sealed class PageRemovalTests : IDisposable
                 zlib.CopyTo(output);
                 Search(output.ToArray());
             }
-            catch (InvalidDataException) { }
+            catch (Exception ex) when (ex is InvalidDataException or IOException) { }
         }
     }
 

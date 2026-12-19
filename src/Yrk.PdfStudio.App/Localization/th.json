@@ -1,4 +1,5 @@
 {
+  "The recovered file \"{0}\" still contains deleted page content. Before sharing it, extract only the pages you need into a new file.": "ไฟล์กู้คืน \"{0}\" ยังมีเนื้อหาของหน้าที่ลบแล้วอยู่ในไฟล์ ก่อนส่งให้คนอื่น ให้แยกเฉพาะหน้าที่ต้องการเป็นไฟล์ใหม่",
   "The update package is too large or its size does not match the download information.": "แพ็กเกจอัปเดตใหญ่เกินไปหรือขนาดไม่ตรงกับข้อมูลดาวน์โหลด",
   "The document was written, but saving could not be completed.": "เขียนเอกสารแล้ว แต่บันทึกไม่สำเร็จ",
   "Your document is at: {0}. Rename it to .pdf or move it to keep it.": "เอกสารของคุณอยู่ที่: {0} ให้เปลี่ยนนามสกุลเป็น .pdf หรือย้ายไฟล์ไปเก็บไว้",

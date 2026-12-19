@@ -32,7 +32,10 @@ public partial class MainWindow
         {
             try
             {
-                await OpenInTabAsync(RecoveryStore.Restore(entry));
+                var path = RecoveryStore.Restore(entry);
+                if (entry.ContentMayRemain)
+                    dialogs.ShowInfo(Loc.F("The recovered file \"{0}\" still contains deleted page content. Before sharing it, extract only the pages you need into a new file.", Path.GetFileName(path)));
+                await OpenInTabAsync(path);
             }
             catch (IOException ex)
             {

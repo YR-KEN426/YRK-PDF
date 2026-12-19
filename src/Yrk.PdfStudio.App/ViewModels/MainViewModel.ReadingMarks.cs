@@ -188,6 +188,7 @@ public sealed partial class MainViewModel
         var generation = _readingMarksGeneration;
         var marks = WorkingReadingMarks(document);
         var order = ReadingMarkPageOrder(document);
+        _contentRemoved = _pagesRemoved = true;
         await document.DeletePagesAsync(pages);
         var deleted = pages.ToHashSet();
         _readingMarkPageOrder = order.Where((_, index) => !deleted.Contains(index)).ToList();

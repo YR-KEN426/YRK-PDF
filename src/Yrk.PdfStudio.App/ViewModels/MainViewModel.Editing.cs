@@ -709,7 +709,6 @@ public sealed partial class MainViewModel
                 {
                     viewModel.Restore(pending);
                 }
-
                 RestoreFieldLook(viewModel);
 
                 page.Fields.Add(viewModel);
@@ -723,13 +722,31 @@ public sealed partial class MainViewModel
 
     private void OnFieldChanged(FormFieldViewModel field)
     {
-        if (field.ToEdit() is { } edit)
+        // WPF can reset SelectedIndex while a choice control is being detached or rebuilt.
+        // Preserve any pending selection in that case.
+        if (field.Type is PdfFormFieldType.ComboBox or PdfFormFieldType.ListBox && field.SelectedIndex < 0) return;
+
+        var edit = field.ToEdit();
+        if (edit is not null)
         {
             _fieldEdits[field.Key] = edit;
         }
         else
         {
             _fieldEdits.Remove(field.Key);
+        }
+
+        var radioDeselected = field.Type == PdfFormFieldType.RadioButton && field.Field.IsChecked && !field.IsChecked;
+        if ((edit is not null || field.HasLook || radioDeselected) && (field.Field.Type switch
+            {
+                PdfFormFieldType.CheckBox or PdfFormFieldType.RadioButton =>
+                    field.Field.IsChecked || (field.Field.Value.Length > 0 && field.Field.Value != "Off"),
+                PdfFormFieldType.PushButton => field.Field.HasPicture,
+                _ => field.Field.Value.Length > 0 || field.Field.SelectedIndex >= 0,
+            }))
+        {
+            _contentRemoved = true;
+            _replacedFormValues.TryAdd(field.Field.Name, field.Field.Value);
         }
 
         TrackFieldLook(field);
@@ -744,8 +761,19 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(TabTitle));
     }
 
+    private bool _contentRemoved;
+    private bool _pagesRemoved;
+    private readonly Dictionary<string, string> _replacedFormValues = new(StringComparer.Ordinal);
+    private bool ContentRemovalPending => _contentRemoved || HasTextEdits || _fieldChanges.Count > 0;
+
     private void ClearEdits()
     {
+        if (!_keepVersions)
+        {
+            _contentRemoved = false;
+            _pagesRemoved = false;
+            _replacedFormValues.Clear();
+        }
         if (!_keepVersions) _pastedCuts.Clear();
         if (!_keepVersions) ClearWorkingReadingMarks();
         if (!_keepVersions) _savedItemSignatureAcknowledgedFor = null;
@@ -782,10 +810,10 @@ public sealed partial class MainViewModel
             return;
         }
 
-        EndPlacement();
         // A private version candidate can still fail to save, copy or reopen. Its overlays
         // stay pending in the open document until OpenVersionAsync successfully replaces it.
         var commitToOpenDocument = ReferenceEquals(document, _document);
+        if (commitToOpenDocument) EndPlacement();
         foreach (var item in _placedItems.ToList())
         {
             if (keepText && item.IsText)
@@ -890,7 +918,7 @@ public sealed partial class MainViewModel
 
     /// <summary>
     /// Writes every change into the document, saves it to a temporary file next to the target as an
-    /// incremental update, then swaps the file in and reopens it. The original is only replaced once
+    /// verified update, then swaps the file in and reopens it. The original is only replaced once
     /// the new file is completely written.
     /// </summary>
     private async Task<bool> SaveToAsync(string targetPath)
@@ -996,17 +1024,17 @@ public sealed partial class MainViewModel
 
     /// <summary>Writes the document with every change not saved yet to <paramref name="path"/>.</summary>
     /// <returns>The native revision to reopen if publication is cancelled after releasing the source.</returns>
-    private async Task<byte[]> WriteChangesAsync(IPdfDocument document, string path)
+    private async Task<byte[]> WriteChangesAsync(IPdfDocument document, string path, bool finish = true)
     {
         if (document.IsEncrypted)
         {
-            var (output, openedRevision) = await WriteProtectedChangesAsync(document);
+            var (output, openedRevision) = await WriteProtectedChangesAsync(document, finish);
             await PdfTemporaryFiles.WriteDurableAsync(path, output);
             return openedRevision;
         }
 
         var realText = CanWriteRealText;
-        var fieldLooks = BuildFieldLooks(document); // Before the fields are committed and reloaded.
+        var fieldLooks = BuildFieldLooks(); // Before the fields are committed and reloaded.
         await CommitOverlaysAsync(document, keepText: realText);
         fieldLooks = await PurgeDeletedCommentsAsync(document, fieldLooks);
         await document.SaveAsync(path);
@@ -1014,7 +1042,7 @@ public sealed partial class MainViewModel
         // PDFium writes every object it has loaded, changed or not (about 1 MB more per save of a filled
         // form); only the objects that really changed are kept.
         var openedRevisionForRetry = await File.ReadAllBytesAsync(path);
-        var saved = await TrimSaveAsync(document.FilePath, openedRevisionForRetry);
+        var (saved, signed) = await PrepareNativeSaveAsync(document, openedRevisionForRetry);
         if (HasTextEdits || _layerDefaultsChanged || _newFields.Count > 0 || _fieldChanges.Count > 0 || (realText && HasPlacedText) || fieldLooks.Count > 0)
         {
             // Text edits, added text, field looks and layer defaults work on the file itself (PDFium cannot shape Thai).
@@ -1022,25 +1050,66 @@ public sealed partial class MainViewModel
             saved = ApplyNewFields(ApplyLayerDefaults(ApplyTextEdits(ApplyPlacedText(ApplyFieldLooks(saved, fieldLooks)))));
         }
 
+        if (finish && !signed) saved = await FinishPageRemovalAsync(document, saved);
         await PdfTemporaryFiles.WriteDurableAsync(path, saved);
         return openedRevisionForRetry;
     }
 
     private async Task<byte[]> WriteChangesToBytesAsync(IPdfDocument document) =>
-        (await WriteProtectedChangesAsync(document)).Output;
+        (await WriteProtectedChangesAsync(document, finish: false)).Output;
 
     // The same pipeline as the file path, with no intermediate writes for protected documents.
-    private async Task<(byte[] Output, byte[] OpenedRevision)> WriteProtectedChangesAsync(IPdfDocument document)
+    private async Task<(byte[] Output, byte[] OpenedRevision)> WriteProtectedChangesAsync(IPdfDocument document, bool finish)
     {
         var realText = CanWriteRealText;
-        var fieldLooks = BuildFieldLooks(document);
+        var fieldLooks = BuildFieldLooks();
         await CommitOverlaysAsync(document, keepText: realText);
         fieldLooks = await PurgeDeletedCommentsAsync(document, fieldLooks);
         var openedRevision = await document.SaveToBytesAsync();
         var saved = openedRevision; // The incremental trimmer leaves encrypted revisions intact.
         if (HasTextEdits || _layerDefaultsChanged || _newFields.Count > 0 || _fieldChanges.Count > 0 || (realText && HasPlacedText) || fieldLooks.Count > 0)
             saved = ApplyNewFields(ApplyLayerDefaults(ApplyTextEdits(ApplyPlacedText(ApplyFieldLooks(saved, fieldLooks)))));
+        if (finish) saved = await FinishPageRemovalAsync(document, saved);
         return (saved, openedRevision);
+    }
+
+    private async Task<byte[]> FinishPageRemovalAsync(IPdfDocument document, byte[] bytes)
+    {
+        if (!_contentRemoved) return bytes;
+        return await FinishPageRemovalAsync(bytes, document.FilePath, document.OpenPassword, document.PageCount);
+    }
+
+    // A rewrite needs PDFium's untrimmed objects. A signed document must use the
+    // normal incremental trimmer, even when it has removed content.
+    private async Task<(byte[] Bytes, bool Signed)> PrepareNativeSaveAsync(IPdfDocument document, byte[] bytes)
+    {
+        if (document.IsEncrypted) return (bytes, false);
+        var signed = ContentRemovalPending
+            && await Task.Run(() => PdfPageRemoval.HasSignatures(bytes, document.OpenPassword));
+        return ContentRemovalPending && !signed
+            ? (bytes, false)
+            : (await TrimSaveAsync(document.FilePath, bytes), signed);
+    }
+
+    private async Task<byte[]> FinishPageRemovalAsync(byte[] bytes, string path, string? password, int pageCount)
+    {
+        try
+        {
+            var pagesRemoved = _pagesRemoved;
+            var replacedFormValues = new Dictionary<string, string>(_replacedFormValues, StringComparer.Ordinal);
+            var finished = await Task.Run(() => PdfPageRemoval.HasSignatures(bytes, password)
+                ? bytes : PdfPageRemoval.Finish(bytes, password, pagesRemoved, replacedFormValues));
+            if (ReferenceEquals(finished, bytes)) return bytes;
+
+            await using var verified = await _engine.OpenBytesAsync(finished, path, password);
+            if (verified.PageCount != pageCount || await Task.Run(() => PdfPageRemoval.CountRevisions(finished)) != 1)
+                throw new PdfException("The rewritten PDF could not be verified.");
+            return finished;
+        }
+        catch (Exception ex) when (ex is not PdfException)
+        {
+            throw new PdfException("The rewritten PDF could not be verified.", ex);
+        }
     }
 
     /// <summary>Makes the new form fields real now, so they can be filled before saving (see <see cref="ApplyNowAsync"/>).</summary>
