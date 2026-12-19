@@ -308,7 +308,7 @@
 - [x] 11v ส่วนวิดีโอโปรโมตบนเว็บไซต์ (รอบแก้ 1–4 ผ่าน, Codex ตรวจรอบสุดท้ายผ่าน 2026-12-19; แก้การ์ด bento และ FAQ แตกช่องเพิ่ม; ภาพปกแชร์ og-th/og-en; ยังไม่อัปโหลดเว็บ รอพร้อมปล่อย 2.0.1)
 - [x] 11w ปรับหน้าแรกตามผลตรวจดีไซน์
 - [x] 11x badge ทางการ Microsoft Store
-- [ ] 11y ลดความยาวหน้าแรก 4 ข้อ
+- [x] 11y ลดความยาวหน้าแรก 4 ข้อ
 - [ ] 11 ส่ง Store และปล่อย
   - Submission 4 (2.0.1.0) ส่งตรวจ 2026-12-19 ~16:00: Claude กรอกผ่าน Chrome ของ Ken ตามคำสั่ง Ken (What's new ไทย/อังกฤษ, Notes for certification ซึ่งย้ายไปหน้า Additional Testing Information, เหตุผล runFullTrust ที่ Store ขอใหม่, Don't publish until I select Publish now, ไม่ติ๊ก purchases), Ken ลากไฟล์ .msixupload เอง (เกินขนาดที่เครื่องมือส่งได้), 2.0.0.0 ถูกแทนที่; สถานะ In certification รอผล แล้วปล่อย GitHub + เว็บ + Publish now วันเดียวกัน
 - [ ] 12 ปิดงาน
