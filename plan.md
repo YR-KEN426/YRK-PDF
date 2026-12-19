@@ -309,6 +309,6 @@
 - [x] 11w ปรับหน้าแรกตามผลตรวจดีไซน์
 - [x] 11x badge ทางการ Microsoft Store
 - [x] 11y ลดความยาวหน้าแรก 4 ข้อ
-- [ ] 11 ส่ง Store และปล่อย
+- [x] 11 ส่ง Store และปล่อย (2026-12-19: GitHub, Store 2.0.1.0 และเว็บจริงตรวจผ่าน; trailer ในหน้า Store ยกไปรอบส่งถัดไป)
   - Submission 4 (2.0.1.0) ส่งตรวจ 2026-12-19 ~16:00: Claude กรอกผ่าน Chrome ของ Ken ตามคำสั่ง Ken (What's new ไทย/อังกฤษ, Notes for certification ซึ่งย้ายไปหน้า Additional Testing Information, เหตุผล runFullTrust ที่ Store ขอใหม่, Don't publish until I select Publish now, ไม่ติ๊ก purchases), Ken ลากไฟล์ .msixupload เอง (เกินขนาดที่เครื่องมือส่งได้), 2.0.0.0 ถูกแทนที่; สถานะ In certification รอผล แล้วปล่อย GitHub + เว็บ + Publish now วันเดียวกัน
 - [ ] 12 ปิดงาน
