@@ -2,6 +2,7 @@
 global using ContentTokenizer = Yrk.PdfStudio.Core.Pdf.Cos.ContentTokenizer;
 
 using System.Diagnostics;
+using System.IO.Compression;
 using System.Text;
 using Yrk.PdfStudio.Core.Pdf;
 using Yrk.PdfStudio.Core.Pdf.Cos;
@@ -90,6 +91,7 @@ public sealed class RedactionRobustnessTests : IDisposable
         var operations = Yrk.PdfStudio.Core.Pdf.Redaction.ContentTokenizer.Parse(image,
             name => Yrk.PdfStudio.Core.Pdf.Redaction.ContentTokenizer.ResolveNamedColorSpaceComponents(document, resources, name));
         Assert.Equal(["BI", "Do", "EI", "Q"], operations.Select(op => op.Operator));
+        Assert.False(operations[0].InlineImageEndCertain);
     }
 
     [Theory]
@@ -101,6 +103,173 @@ public sealed class RedactionRobustnessTests : IDisposable
         var image = Encoding.ASCII.GetBytes("BI /W 2147483647 /H 1 /BPC 16 /CS /CS0 ID  EI /X Do EI");
         var operations = Yrk.PdfStudio.Core.Pdf.Redaction.ContentTokenizer.Parse(image, _ => components);
         Assert.Equal(["BI", "Do", "EI"], operations.Select(op => op.Operator));
+        Assert.False(operations[0].InlineImageEndCertain);
+    }
+
+    [Theory]
+    [InlineData("AHx", "ASCIIHexDecode")]
+    [InlineData("A85", "ASCII85Decode")]
+    [InlineData("RL", "RunLengthDecode")]
+    [InlineData("Fl", "FlateDecode")]
+    [InlineData("LZW", "LZWDecode")]
+    [InlineData("DCT", "DCTDecode")]
+    public void Filtered_inline_image_ignores_false_ei(string abbreviation, string fullName)
+    {
+        var encoded = EncodedImage(abbreviation);
+        Assert.Contains(" EI /X Do ", Encoding.Latin1.GetString(encoded), StringComparison.Ordinal);
+        foreach (var filter in new[] { $"/{abbreviation}", $"/{fullName}", $"[/{fullName} /CCITTFaxDecode]" })
+        {
+            byte[] image = [.. Encoding.ASCII.GetBytes($"BI /W 24 /H 1 /BPC 8 /CS /G /F {filter} ID "),
+                .. encoded, .. " EI"u8];
+            var operations = Yrk.PdfStudio.Core.Pdf.Redaction.ContentTokenizer.Parse([.. image, .. " Q"u8]);
+            Assert.Equal(["BI", "Q"], operations.Select(op => op.Operator));
+            Assert.True(operations[0].InlineImageEndCertain);
+            Assert.Equal(image.Length, operations[0].End);
+        }
+    }
+
+    [Theory]
+    [InlineData("RL")]
+    [InlineData("Fl")]
+    [InlineData("LZW")]
+    [InlineData("DCT")]
+    [InlineData("AHx")]
+    [InlineData("A85")]
+    public void Filtered_inline_image_without_complete_end_is_uncertain(string filter)
+    {
+        var encoded = EncodedImage(filter);
+        var header = Encoding.ASCII.GetBytes($"BI /W 24 /H 1 /BPC 8 /CS /G /F /{filter} ID ");
+        var operations = Yrk.PdfStudio.Core.Pdf.Redaction.ContentTokenizer.Parse(
+            [.. header, .. encoded[..^1]], stopOnUncertain: true);
+        Assert.False(Assert.Single(operations).InlineImageEndCertain);
+    }
+
+    [Fact]
+    public void Flate_inline_image_requires_valid_checksum_and_no_trailing_bytes()
+    {
+        var encoded = EncodedImage("Fl");
+        var corrupt = encoded.ToArray();
+        corrupt[^1] ^= 1;
+        foreach (byte[] payload in new[] { corrupt, encoded[..^1], [.. encoded, (byte)'x'] })
+        {
+            var operations = Yrk.PdfStudio.Core.Pdf.Redaction.ContentTokenizer.Parse(
+                [.. "BI /F /Fl ID "u8, .. payload, .. " EI Q"u8], stopOnUncertain: true);
+            Assert.False(Assert.Single(operations).InlineImageEndCertain);
+        }
+    }
+
+    [Theory]
+    [InlineData("/F /AHx /F /CCF")]
+    [InlineData("/F /AHx /Filter /CCITTFaxDecode")]
+    public void Conflicting_inline_image_filter_fields_are_uncertain(string fields)
+    {
+        var image = Encoding.ASCII.GetBytes($"BI {fields} ID 00> EI Q");
+        var operations = Yrk.PdfStudio.Core.Pdf.Redaction.ContentTokenizer.Parse(image);
+        Assert.False(operations[0].InlineImageEndCertain);
+    }
+
+    private static byte[] EncodedImage(string filter)
+    {
+        var fake = " EI /X Do "u8.ToArray();
+        switch (filter)
+        {
+            case "AHx": return [.. "00"u8, .. fake, .. "00>"u8];
+            case "A85": return [.. "!!!!!"u8, .. fake, .. "!!!!~>"u8];
+            case "RL":
+                // The embedded EOD byte is part of a literal packet.
+                return [(byte)(fake.Length + 1), 128, .. fake, 32, 128];
+            case "Fl":
+                using (var output = new MemoryStream())
+                {
+                    using (var zlib = new ZLibStream(output, CompressionLevel.NoCompression, leaveOpen: true))
+                        zlib.Write(fake);
+                    return output.ToArray();
+                }
+            case "LZW":
+                // Prime the 9-bit dictionary, then emit codes whose packed bytes contain the false EI.
+                int[] codes = [256, .. Enumerable.Repeat(0, 90), 2, 8, 338, 144, 47, 176, 129, 35, 242, 0, 257];
+                var packed = new byte[(codes.Length * 9 + 7) / 8];
+                var bit = 0;
+                foreach (var code in codes)
+                    for (var shift = 8; shift >= 0; shift--, bit++)
+                        packed[bit / 8] |= (byte)(((code >> shift) & 1) << (7 - bit % 8));
+                return packed;
+            case "DCT":
+                // A JPEG application segment may contain arbitrary bytes, even a false EOI.
+                return [0xff, 0xd8, 0xff, 0xe1, 0, (byte)(fake.Length + 4), 0xff, 0xd9, .. fake, 0xff, 0xd9];
+            default: throw new ArgumentOutOfRangeException(nameof(filter));
+        }
+    }
+
+    [Theory]
+    [InlineData("/CS /Unknown")]
+    [InlineData("/CS /G /F /CCF")]
+    public async Task Uncertain_inline_image_rasterizes_even_outside_redaction(string fields)
+    {
+        var image = $"BI /W 24 /H 1 /BPC 8 {fields} ID " + " EI /X Do ".PadRight(24) + " EI";
+        var fixture = new Fixture(
+            $"/Figure /Shared BDC q 15 0 0 15 5 5 cm {image} Q EMC {MarkedText(Secret, 40, 50)}",
+            Text("KEEP", 5, 25));
+        fixture.Resources["Properties"] = new CosDictionary().Set("Shared",
+            new CosDictionary().Set("ActualText", CosString.FromText(Secret)));
+        var result = await Redact(fixture.Build());
+        Assert.Equal([0], result.ImagePages);
+        AssertSecretAbsent(result.Output);
+        await AssertRedacted(result.Output);
+    }
+
+    [Fact]
+    public async Task Shared_image_content_with_different_color_spaces_rasterizes_both_scopes()
+    {
+        var image = "BI /W 8 /H 1 /BPC 8 /CS /CS0 ID " + "         EI /X Do ".PadRight(24) + " EI";
+        var fixture = new Fixture(MarkedText(Secret, 40, 50),
+            $"/Figure << /ActualText ({Secret}) >> BDC q 15 0 0 15 5 5 cm {image} Q EMC", "");
+        fixture.Pages[2]["Contents"] = fixture.Pages[1]["Contents"];
+        fixture.Pages[1]["Resources"] = fixture.Resources.Clone().Set("ColorSpace",
+            new CosDictionary().Set("CS0", new CosName("DeviceGray")));
+        fixture.Pages[2]["Resources"] = fixture.Resources.Clone().Set("ColorSpace",
+            new CosDictionary().Set("CS0", new CosName("DeviceRGB")));
+        var input = fixture.Build();
+        var document = CosDocument.Load(input);
+        foreach (var components in new[] { 1, 3 })
+        {
+            var operations = Yrk.PdfStudio.Core.Pdf.Redaction.ContentTokenizer.Parse(
+                Encoding.ASCII.GetBytes(image), _ => components);
+            Assert.True(operations[0].InlineImageEndCertain);
+            Assert.Equal(components == 3 ? image.Length : image.IndexOf(" EI /X", StringComparison.Ordinal) + 3,
+                operations[0].End);
+        }
+        Assert.Equal([1, 2], MarkedContentCleaner.FindUncertainPages(document).Order());
+        var result = await Redact(input);
+        Assert.Equal([1, 2], result.ImagePages);
+        AssertSecretAbsent(result.Output);
+        await AssertRedacted(result.Output);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Form_and_type3_glyph_use_callers_color_space(bool glyph)
+    {
+        var image = "BI /W 8 /H 1 /BPC 8 /CS /CS0 ID " + " EI (fake) Tj ".PadRight(24) + " EI";
+        var fixture = new Fixture(glyph ? "" : "/X Do");
+        fixture.Resources["ColorSpace"] = new CosDictionary().Set("CS0", new CosName("DeviceRGB"));
+        var content = $"/Figure << /ActualText ({Secret}) >> BDC {image} EMC";
+        if (glyph)
+        {
+            var font = new CosDictionary().Set("Subtype", new CosName("Type3"))
+                .Set("CharProcs", new CosDictionary().Set("A", fixture.Glyph(content)));
+            ((CosDictionary)fixture.Resources["Font"]!)["F3"] = font;
+        }
+        else
+        {
+            fixture.Resources["XObject"] = new CosDictionary().Set("X", fixture.Form(content, null));
+        }
+
+        var document = CosDocument.Load(fixture.Build());
+        Assert.Empty(MarkedContentCleaner.FindUncertainPages(document));
+        MarkedContentCleaner.Clean(document);
+        AssertSecretAbsent(CosCompactWriter.Write(document));
     }
 
     [Theory]
@@ -260,9 +429,15 @@ public sealed class RedactionRobustnessTests : IDisposable
             pages["Kids"] = kids;
         }
 
-        public CosReference Form(string content, CosDictionary resources) => _document.Add(CosPageEdit.Stream(Encoding.ASCII.GetBytes(content),
-            new CosDictionary().Set("Type", new CosName("XObject")).Set("Subtype", new CosName("Form"))
-                .Set("BBox", CosArray.FromNumbers(0, 0, 100, 100)).Set("Resources", resources)));
+        public CosReference Form(string content, CosDictionary? resources)
+        {
+            var dictionary = new CosDictionary().Set("Type", new CosName("XObject")).Set("Subtype", new CosName("Form"))
+                .Set("BBox", CosArray.FromNumbers(0, 0, 100, 100));
+            dictionary["Resources"] = resources;
+            return _document.Add(CosPageEdit.Stream(Encoding.ASCII.GetBytes(content), dictionary));
+        }
+
+        public CosReference Glyph(string content) => _document.Add(CosPageEdit.Stream(Encoding.ASCII.GetBytes(content)));
 
         public byte[] Build() => _document.Build(_root);
     }

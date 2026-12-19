@@ -11,15 +11,36 @@ internal sealed class MarkedContentCleaner(CosDocument document)
     // COS streams and dictionaries have reference identity. The same stream without its own
     // resources can be called with different /Properties or /XObject dictionaries.
     private readonly HashSet<(CosStream, CosDictionary?)> _visitedStreams = [];
-    private readonly Dictionary<CosStream, Content?> _streams = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<(CosStream, CosDictionary?), Content?> _streams = [];
+    private readonly Dictionary<CosStream, Content?> _firstParse = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<CosStream, HashSet<int>> _streamPages = new(ReferenceEqualityComparer.Instance);
+    private readonly HashSet<CosStream> _uncertainStreams = new(ReferenceEqualityComparer.Instance);
+    private readonly HashSet<int> _uncertainPages = [];
+    private int? _pageIndex;
     private readonly Dictionary<(CosStream, CosDictionary?), bool> _text = [];
     private readonly Dictionary<CosDictionary, NamedProperty> _properties = new(ReferenceEqualityComparer.Instance);
-    private readonly List<Content> _contents = [];
+    private readonly HashSet<Content> _contents = [];
     private readonly HashSet<CosStream> _inspected = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<CosStream> _sharedPageStreams = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<CosStream> _arrayPageStreams = new(ReferenceEqualityComparer.Instance);
 
-    public static void Clean(CosDocument document)
+    public static HashSet<int> FindUncertainPages(CosDocument document)
+    {
+        var cleaner = new MarkedContentCleaner(document);
+        var pages = document.GetPages();
+        cleaner.FindSharedPageStreams(pages);
+        for (var index = 0; index < pages.Count; index++)
+        {
+            cleaner._pageIndex = index;
+            // Walk each page's resource graph to associate shared streams with every owner.
+            cleaner._visitedResources.Clear();
+            cleaner._visitedStreams.Clear();
+            cleaner.VisitPage(pages[index]);
+        }
+        return cleaner._uncertainPages;
+    }
+
+    public static void Clean(CosDocument document, bool removeUnusedActualText = false)
     {
         var cleaner = new MarkedContentCleaner(document);
         var pages = document.GetPages();
@@ -32,7 +53,7 @@ internal sealed class MarkedContentCleaner(CosDocument document)
         {
             dictionary["Alt"] = null;
             dictionary["E"] = null;
-            if (use.WithoutText && !use.WithText) dictionary["ActualText"] = null;
+            if (!use.WithText && (use.WithoutText || removeUnusedActualText)) dictionary["ActualText"] = null;
         }
         foreach (var content in cleaner._contents)
             cleaner.Rewrite(content);
@@ -102,11 +123,19 @@ internal sealed class MarkedContentCleaner(CosDocument document)
     {
         var resources = Dictionary(page.Resources);
         var contents = page.Dictionary["Contents"];
-        if (document.Resolve(contents) is CosArray)
+        if (document.Resolve(contents) is CosArray array)
         {
+            // Also compare shared array members under their actual color-space scopes.
+            // Combined content below still determines the marked-content span boundaries.
+            if (_pageIndex is not null)
+                foreach (var item in array.Items)
+                    if (item is CosReference member && document.Resolve(member) is CosStream part
+                        && _sharedPageStreams.Contains(part))
+                        ReadStream(part, member, resources);
             // Parse the array together so that BDC and EMC can sit in different streams.
             var content = Read(() => new CosPageEdit(document, page).ReadContent(), bytes =>
                 page.Dictionary["Contents"] = document.AddObject(CosPageEdit.Stream(bytes)), resources);
+            if (content is { Data.Length: > 0 }) _contents.Add(content);
             Inspect(content, resources);
         }
         else if (contents is CosReference reference && document.Resolve(reference) is CosStream stream
@@ -117,7 +146,7 @@ internal sealed class MarkedContentCleaner(CosDocument document)
             // copy on rewrite so one page's non-text span cannot erase another page's ActualText.
             // If an array uses this stream, only its combined content can determine span boundaries.
             if (!_arrayPageStreams.Contains(stream)) VisitStream(contents, resources, 0, useOwnResources: false);
-            if (ReadStream(stream, reference) is { } original)
+            if (ReadStream(stream, reference, resources) is { } original)
             {
                 var local = new Content(original.Data, original.Operations, bytes =>
                     page.Dictionary["Contents"] = document.AddObject(RewrittenStream(stream, bytes)));
@@ -128,7 +157,7 @@ internal sealed class MarkedContentCleaner(CosDocument document)
         }
         else
         {
-            VisitStream(contents, resources, 0, useOwnResources: false, useFallbackColorSpace: true);
+            VisitStream(contents, resources, 0, useOwnResources: false);
         }
         VisitResources(resources, 0);
         if (document.Resolve(page.Dictionary["Annots"]) is not CosArray annotations) return;
@@ -183,7 +212,7 @@ internal sealed class MarkedContentCleaner(CosDocument document)
     }
 
     private void VisitStream(CosObject? value, CosDictionary? fallback, int depth, bool useOwnResources = true,
-        bool onlyNew = false, bool useFallbackColorSpace = false)
+        bool onlyNew = false)
     {
         if (depth >= MaxDepth || value is not CosReference reference || document.Resolve(reference) is not CosStream stream)
             return;
@@ -192,24 +221,52 @@ internal sealed class MarkedContentCleaner(CosDocument document)
         if (onlyNew && _inspected.Contains(stream)) return;
         if (!_visitedStreams.Add((stream, resources))) return;
         _inspected.Add(stream);
-        // Cached operations can be inspected under multiple calling scopes. Use the fallback
-        // color spaces only for page content known to be unshared.
-        Inspect(ReadStream(stream, reference, ownResources ?? (useFallbackColorSpace ? fallback : null)), resources);
+        Inspect(ReadStream(stream, reference, resources), resources);
         VisitResources(resources, depth);
     }
 
-    private Content? ReadStream(CosStream stream, CosReference reference, CosDictionary? colorSpaceResources = null)
+    private Content? ReadStream(CosStream stream, CosReference reference, CosDictionary? colorSpaceResources)
     {
-        if (!_streams.TryGetValue(stream, out var content))
+        var key = (stream, Dictionary(colorSpaceResources?["ColorSpace"]));
+        if (_pageIndex is { } index)
+        {
+            if (!_streamPages.TryGetValue(stream, out var owners))
+                _streamPages.Add(stream, owners = []);
+            owners.Add(index);
+        }
+        if (!_streams.TryGetValue(key, out var content))
         {
             content = Read(() => CosFilters.Decode(stream, document.Resolve), bytes =>
             {
                 document.Replace(reference.Id, RewrittenStream(stream, bytes));
             }, colorSpaceResources);
-            _streams.Add(stream, content);
+            if (_firstParse.TryGetValue(stream, out var first))
+            {
+                if (!SameParse(first, content)) _uncertainStreams.Add(stream);
+                else content = first; // Aggregate marked-content uses when the offsets agree.
+            }
+            else _firstParse.Add(stream, content);
+            _streams.Add(key, content);
+            if (content is { Data.Length: > 0 }) _contents.Add(content);
+            if (content?.Operations.Any(op => !op.InlineImageEndCertain) == true)
+                _uncertainStreams.Add(stream);
+        }
+        if (_uncertainStreams.Contains(stream))
+        {
+            if (_pageIndex is null) throw UncertainImage();
+            _uncertainPages.UnionWith(_streamPages[stream]);
         }
         return content;
     }
+
+    private static bool SameParse(Content? first, Content? other)
+    {
+        if (first is null || other is null) return first is null && other is null;
+        return first.Operations.Select(op => (op.Operator, op.Start, op.End, op.InlineImageEndCertain))
+            .SequenceEqual(other.Operations.Select(op => (op.Operator, op.Start, op.End, op.InlineImageEndCertain)));
+    }
+
+    private static PdfException UncertainImage() => new("Inline image boundaries could not be verified, so nothing was saved.");
 
     private static CosStream RewrittenStream(CosStream stream, byte[] bytes)
     {
@@ -224,11 +281,9 @@ internal sealed class MarkedContentCleaner(CosDocument document)
         {
             var data = decode();
             var operations = ContentTokenizer.Parse(data, resources is null ? null
-                : name => ContentTokenizer.ResolveNamedColorSpaceComponents(document, resources, name));
+                : name => ContentTokenizer.ResolveNamedColorSpaceComponents(document, resources, name), stopOnUncertain: true);
             var hasProperties = operations.Any(op => op.Operator is "BDC" or "DP");
-            var content = new Content(hasProperties ? data : [], operations, save);
-            if (hasProperties) _contents.Add(content);
-            return content;
+            return new Content(hasProperties ? data : [], operations, save);
         }
         catch (Exception ex) when (ex is PdfException or IOException or InvalidDataException or FormatException
             or OverflowException or ArgumentOutOfRangeException or IndexOutOfRangeException)
@@ -249,6 +304,12 @@ internal sealed class MarkedContentCleaner(CosDocument document)
 
     private void Inspect(Content? content, CosDictionary? resources)
     {
+        if (content?.Operations.Any(op => !op.InlineImageEndCertain) == true)
+        {
+            if (_pageIndex is not { } index) throw UncertainImage();
+            _uncertainPages.Add(index);
+        }
+        if (_pageIndex is not null) return;
         var properties = Dictionary(resources?["Properties"]);
         if (content is null)
         {
@@ -260,7 +321,7 @@ internal sealed class MarkedContentCleaner(CosDocument document)
         }
         if (content.Data.Length == 0) return;
 
-        var spans = new Stack<(ContentOperation Start, int TextCount)>();
+        var spans = new Stack<(RedactionContentOperation Start, int TextCount)>();
         var textCount = 0;
         void EndSpan()
         {
@@ -293,7 +354,7 @@ internal sealed class MarkedContentCleaner(CosDocument document)
         while (spans.Count > 0) EndSpan();
     }
 
-    private static bool ShowsText(ContentOperation op) => op.Operator switch
+    private static bool ShowsText(RedactionContentOperation op) => op.Operator switch
     {
         // PDFium shows the last operand, even when there are extra ones before it.
         "Tj" or "'" or "\"" => op.Operands is [.., CosString { Bytes.Length: > 0 }],
@@ -302,7 +363,7 @@ internal sealed class MarkedContentCleaner(CosDocument document)
     };
 
     // Unknown forms may show text. Keep ActualText when decoding or bounded traversal can't tell.
-    private bool? FormShowsText(ContentOperation op, CosDictionary? resources, int depth,
+    private bool? FormShowsText(RedactionContentOperation op, CosDictionary? resources, int depth,
         HashSet<(CosStream, CosDictionary?)>? visited, out bool skipped)
     {
         skipped = false;
@@ -324,7 +385,7 @@ internal sealed class MarkedContentCleaner(CosDocument document)
             skipped = true;
             return false;
         }
-        var content = ReadStream(stream, reference, ownResources);
+        var content = ReadStream(stream, reference, scope);
         if (content is null) return null;
         if (content.Operations.Any(ShowsText)) return _text[key] = true;
         var uncertain = false;
@@ -414,12 +475,12 @@ internal sealed class MarkedContentCleaner(CosDocument document)
         }
     }
 
-    private sealed class Content(byte[] data, List<ContentOperation> operations, Action<byte[]> save)
+    private sealed class Content(byte[] data, List<RedactionContentOperation> operations, Action<byte[]> save)
     {
         public byte[] Data { get; } = data;
-        public List<ContentOperation> Operations { get; } = operations;
+        public List<RedactionContentOperation> Operations { get; } = operations;
         public Action<byte[]> Save { get; } = save;
-        public Dictionary<ContentOperation, List<(NamedProperty? Property, bool WithText)>> Spans { get; } = [];
+        public Dictionary<RedactionContentOperation, List<(NamedProperty? Property, bool WithText)>> Spans { get; } = [];
     }
 
     private sealed class NamedProperty(CosDictionary dictionary)
@@ -430,15 +491,20 @@ internal sealed class MarkedContentCleaner(CosDocument document)
     }
 }
 
-/// <summary>Tokenizes redaction content without interpreting unfiltered inline-image samples as PDF operators.</summary>
+/// <summary>An operation with the redaction tokenizer's proof of its inline-image boundary.</summary>
+internal sealed record RedactionContentOperation(string Operator, IReadOnlyList<CosObject> Operands, int Start, int End,
+    bool InlineImageEndCertain = true);
+
+/// <summary>Tokenizes redaction content without interpreting inline-image samples as PDF operators.</summary>
 internal static class ContentTokenizer
 {
     // The redaction namespace uses this tokenizer for both rewriting and resource-use proof.
     // Keep the ordinary tokenizer's operand and offset semantics, with exact inline-image extents
     // so binary samples cannot impersonate marked content, text or XObject invocations.
-    public static List<ContentOperation> Parse(byte[] content, Func<string, int>? namedColorSpaceComponents = null)
+    public static List<RedactionContentOperation> Parse(byte[] content, Func<string, int>? namedColorSpaceComponents = null,
+        bool stopOnUncertain = false)
     {
-        var operations = new List<ContentOperation>();
+        var operations = new List<RedactionContentOperation>();
         var parser = new CosParser(content);
         var operands = new List<CosObject>();
         var start = -1;
@@ -461,8 +527,12 @@ internal static class ContentTokenizer
                     case "true": operands.Add(new CosBoolean(true)); continue;
                     case "false": operands.Add(new CosBoolean(false)); continue;
                     case "null": operands.Add(CosNull.Instance); continue;
-                    case "BI": operations.Add(ReadInlineImage(content, parser, start, namedColorSpaceComponents)); break;
-                    default: operations.Add(new ContentOperation(keyword, operands.ToArray(), start, parser.Position)); break;
+                    case "BI":
+                        var image = ReadInlineImage(content, parser, start, namedColorSpaceComponents);
+                        operations.Add(image);
+                        if (stopOnUncertain && !image.InlineImageEndCertain) return operations;
+                        break;
+                    default: operations.Add(new RedactionContentOperation(keyword, operands.ToArray(), start, parser.Position)); break;
                 }
                 operands.Clear();
                 start = -1;
@@ -476,56 +546,102 @@ internal static class ContentTokenizer
         return operations;
     }
 
-    private static ContentOperation ReadInlineImage(byte[] content, CosParser parser, int start,
+    private static RedactionContentOperation ReadInlineImage(byte[] content, CosParser parser, int start,
         Func<string, int>? namedColorSpaceComponents)
     {
         var dictionary = new CosDictionary();
+        var duplicateKey = false;
         while (true)
         {
             parser.SkipWhitespace();
-            if (parser.Position >= content.Length) return new ContentOperation("BI", [dictionary], start, content.Length);
+            if (parser.Position >= content.Length) return new RedactionContentOperation("BI", [dictionary], start, content.Length, false);
             if (parser.PeekKeyword("ID"))
             {
                 parser.Position += 2;
                 break;
             }
-            if (parser.ParseObject() is CosName key) dictionary[key.Value] = parser.ParseObject();
-        }
-
-        if (parser.Position < content.Length && CosParser.IsWhitespace(content[parser.Position]))
-        {
-            var dataStart = parser.Position + 1;
-            // Accept a CRLF separator as well as the usual single whitespace after ID.
-            var end = content[parser.Position] == '\r' && dataStart < content.Length && content[dataStart] == '\n'
-                ? ExactImageEnd(content, dictionary, dataStart + 1, namedColorSpaceComponents) : null;
-            end ??= ExactImageEnd(content, dictionary, dataStart, namedColorSpaceComponents);
-            if (end is { } exact)
+            try
             {
-                parser.Position = exact;
-                return new ContentOperation("BI", [dictionary], start, exact);
+                if (parser.ParseObject() is not CosName key)
+                    return ScanUncertainImage(content, parser, start, dictionary);
+                duplicateKey |= dictionary.Entries.ContainsKey(key.Value);
+                dictionary[key.Value] = parser.ParseObject();
+            }
+            catch (Exception ex) when (ex is PdfException or FormatException or OverflowException
+                or ArgumentOutOfRangeException or IndexOutOfRangeException)
+            {
+                return ScanUncertainImage(content, parser, start, dictionary);
             }
         }
 
-        // Filtered images, unknown color spaces and malformed dimensions retain the old EI scan.
+        if (!duplicateKey && parser.Position < content.Length && CosParser.IsWhitespace(content[parser.Position]))
+        {
+            var dataStart = parser.Position + 1;
+            // Accept a CRLF separator as well as the usual single whitespace after ID.
+            var end = TryExactImageEnd(content, dictionary, dataStart, namedColorSpaceComponents);
+            if (content[parser.Position] == '\r' && dataStart < content.Length && content[dataStart] == '\n')
+            {
+                var crlfEnd = TryExactImageEnd(content, dictionary, dataStart + 1, namedColorSpaceComponents);
+                if (end is not null && crlfEnd is not null && end != crlfEnd)
+                    return ScanUncertainImage(content, parser, start, dictionary);
+                end ??= crlfEnd;
+            }
+            if (end is { } exact)
+            {
+                parser.Position = exact;
+                return new RedactionContentOperation("BI", [dictionary], start, exact);
+            }
+        }
+
+        return ScanUncertainImage(content, parser, start, dictionary);
+    }
+
+    private static RedactionContentOperation ScanUncertainImage(byte[] content, CosParser parser, int start, CosDictionary dictionary)
+    {
+        // Retain the historical offsets for diagnostics. Redaction callers stop at this uncertainty.
         for (var i = parser.Position + 1; i + 1 < content.Length; i++)
         {
             if (content[i] == 'E' && content[i + 1] == 'I' && CosParser.IsWhitespace(content[i - 1])
                 && IsTokenEnd(content, i + 2))
             {
                 parser.Position = i + 2;
-                return new ContentOperation("BI", [dictionary], start, parser.Position);
+                return new RedactionContentOperation("BI", [dictionary], start, parser.Position, false);
             }
         }
         parser.Position = content.Length;
-        return new ContentOperation("BI", [dictionary], start, content.Length);
+        return new RedactionContentOperation("BI", [dictionary], start, content.Length, false);
+    }
+
+    private static int? TryExactImageEnd(byte[] content, CosDictionary image, int start,
+        Func<string, int>? namedColorSpaceComponents)
+    {
+        try { return ExactImageEnd(content, image, start, namedColorSpaceComponents); }
+        catch (Exception ex) when (ex is PdfException or IOException or InvalidDataException or FormatException
+            or OverflowException or ArgumentOutOfRangeException or IndexOutOfRangeException)
+        {
+            return null;
+        }
     }
 
     private static int? ExactImageEnd(byte[] content, CosDictionary image, int start,
         Func<string, int>? namedColorSpaceComponents)
     {
         CosObject? Field(string abbreviation, string fullName) => image[abbreviation] ?? image[fullName];
-        if (Field("F", "Filter") is not (null or CosNull or CosArray { Count: 0 })
-            || Field("W", "Width") is not CosInteger { Value: > 0 and <= int.MaxValue } width
+        // Conflicting long and abbreviated names leave the interpretation reader-dependent.
+        bool Both(string abbreviation, string fullName) => image[abbreviation] is not null && image[fullName] is not null;
+        if (Both("F", "Filter") || Both("DP", "DecodeParms") || Both("W", "Width") || Both("H", "Height")
+            || Both("IM", "ImageMask") || Both("CS", "ColorSpace") || Both("BPC", "BitsPerComponent")) return null;
+        var filter = Field("F", "Filter");
+        if (filter is not (null or CosNull or CosArray { Count: 0 }))
+        {
+            var first = filter is CosArray filters ? filters[0] : filter;
+            if (first is not CosName name) return null;
+            var parameters = Field("DP", "DecodeParms");
+            if (parameters is CosArray array) parameters = array.Count > 0 ? array[0] : null;
+            return InlineImageEnd.Find(content, start, name.Value, parameters) is { } encodedEnd
+                ? EndOperator(content, encodedEnd) : null;
+        }
+        if (Field("W", "Width") is not CosInteger { Value: > 0 and <= int.MaxValue } width
             || Field("H", "Height") is not CosInteger { Value: > 0 and <= int.MaxValue } height) return null;
         var mask = Field("IM", "ImageMask");
         if (mask is not (null or CosBoolean)) return null;
@@ -540,7 +656,11 @@ internal static class ContentTokenizer
         var maxRowBytes = (content.Length - start) / height.Value;
         if (rowSamples > maxRowBytes * 8 / bits) return null;
         var rowBytes = (rowSamples * bits + 7) / 8;
-        var end = start + (int)(rowBytes * height.Value);
+        return EndOperator(content, start + (int)(rowBytes * height.Value));
+    }
+
+    private static int? EndOperator(byte[] content, int end)
+    {
         if (end >= content.Length || !CosParser.IsWhitespace(content[end])) return null;
         while (end < content.Length && CosParser.IsWhitespace(content[end])) end++;
         return end + 1 < content.Length && content[end] == 'E' && content[end + 1] == 'I'

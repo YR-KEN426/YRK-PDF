@@ -60,6 +60,9 @@ public static class PdfRedactor
         MaterializePageAttributes(source);
         pdf = CosCompactWriter.Write(source);
         var (removed, imagePages) = RemoveContent(pdf, byPage);
+        // Inspect the original scopes before redaction can split shared streams or replace forms.
+        var uncertainPages = MarkedContentCleaner.FindUncertainPages(source);
+        imagePages.UnionWith(uncertainPages);
         var folder = locked ? null : Directory.CreateDirectory(Path.Combine(PdfTemporaryFiles.Shared.GetFolder("redact"), Guid.NewGuid().ToString("N")));
         try
         {
@@ -82,7 +85,7 @@ public static class PdfRedactor
                     var images = new Dictionary<int, PdfBitmap>();
                     foreach (var page in imagePages)
                     {
-                        images[page] = await RenderBlackedOutAsync(document, page, byPage[page], cancellationToken).ConfigureAwait(false);
+                        images[page] = await RenderBlackedOutAsync(document, page, byPage.GetValueOrDefault(page) ?? [], cancellationToken).ConfigureAwait(false);
                     }
 
                     withImages = ReplaceWithImages(removed, images, codec);
@@ -92,7 +95,11 @@ public static class PdfRedactor
             var cleaned = CosDocument.Load(withImages);
             StripHiddenData(cleaned);
             PruneUnusedXObjects(source, cleaned, byPage.Keys.ToHashSet());
-            MarkedContentCleaner.Clean(cleaned);
+            // Discard detached streams before inspecting remaining alternate text.
+            cleaned = CosDocument.Load(CosCompactWriter.Write(cleaned));
+            // A rasterized ambiguous stream may have used a named property which is still
+            // reachable through another page's resources. Remove unused replacement text too.
+            MarkedContentCleaner.Clean(cleaned, removeUnusedActualText: uncertainPages.Count > 0);
             // A fresh compact file, never an incremental save: detached objects and old revisions go too.
             var output = CosCompactWriter.Write(cleaned);
             VerifyImages(source, CosDocument.Load(output), imagePages, byPage.Keys.ToHashSet());
@@ -1044,9 +1051,9 @@ public static class PdfRedactor
                     if (document.Resolve(value) is not (CosDictionary or CosStream)) throw Unproven();
             var stack = new Stack<CosDictionary?>();
             foreach (var op in ContentTokenizer.Parse(bytes,
-                name => ContentTokenizer.ResolveNamedColorSpaceComponents(document, scope, name)))
+                name => ContentTokenizer.ResolveNamedColorSpaceComponents(document, scope, name), stopOnUncertain: true))
             {
-                if (--budget < 0) throw Unproven();
+                if (--budget < 0 || !op.InlineImageEndCertain) throw Unproven();
                 switch (op.Operator)
                 {
                     case "q": stack.Push(font); break;

@@ -30,7 +30,9 @@ internal sealed class ContentRedactor(CosDocument document, CosIncrementalUpdate
     public Result Redact(byte[] content, CosDictionary? resources, PdfMatrix ctm, int depth = 0)
     {
         var operations = ContentTokenizer.Parse(content,
-            name => ContentTokenizer.ResolveNamedColorSpaceComponents(document, resources, name));
+            name => ContentTokenizer.ResolveNamedColorSpaceComponents(document, resources, name), stopOnUncertain: true);
+        if (operations.Any(op => !op.InlineImageEndCertain))
+            return new Result(content, false, true, [], []);
         var output = new List<byte[]>(operations.Count);
         var replacements = new Dictionary<string, CosObject>(StringComparer.Ordinal);
         var formUses = new Dictionary<string, CosObject?>(StringComparer.Ordinal);
@@ -45,12 +47,12 @@ internal sealed class ContentRedactor(CosDocument document, CosIncrementalUpdate
         var tm = PdfMatrix.Identity;
         var tlm = PdfMatrix.Identity;
 
-        var pathOperations = new List<ContentOperation>();
+        var pathOperations = new List<RedactionContentOperation>();
         var pathPoints = new List<(double X, double Y)>();
         var pathClips = false;
         (double X, double Y) current = (0, 0);
 
-        void Keep(ContentOperation operation) => output.Add(content[operation.Start..operation.End]);
+        void Keep(RedactionContentOperation operation) => output.Add(content[operation.Start..operation.End]);
 
         void Touch(PdfRect bounds)
         {
@@ -554,8 +556,9 @@ internal sealed class ContentRedactor(CosDocument document, CosIncrementalUpdate
         {
             if (depth > MaxFormDepth) { uncertain = true; return; }
             foreach (var op in ContentTokenizer.Parse(bytes,
-                name => ContentTokenizer.ResolveNamedColorSpaceComponents(document, resources, name)))
+                name => ContentTokenizer.ResolveNamedColorSpaceComponents(document, resources, name), stopOnUncertain: true))
             {
+                if (!op.InlineImageEndCertain) { uncertain = true; return; }
                 if (--budget < 0) { uncertain = true; return; }
                 if (op.Operator is "BDC" or "DP" && op.Operands.Count >= 2 && op.Operands[1] is CosName name) used.Add(name.Value);
                 if (op.Operator != "Do") continue;

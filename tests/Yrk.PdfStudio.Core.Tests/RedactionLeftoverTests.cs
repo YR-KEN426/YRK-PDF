@@ -859,19 +859,27 @@ public sealed class RedactionLeftoverTests : IDisposable
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task Unreadable_stream_on_unmarked_page_survives_redaction(bool unsupportedFilter)
+    public async Task Unreadable_stream_on_unmarked_page_rasterizes_when_inline_image_is_uncertain(bool unsupportedFilter)
     {
         var fixture = new Fixture("q Q", "q Q", $"/Figure << /Alt ({Secret}) >> BDC 0 0 10 10 re f EMC");
-        // BI with a malformed key makes ContentTokenizer throw while scanning the inline image.
-        var original = Encoding.ASCII.GetBytes(unsupportedFilter ? "opaque encoded data" : "q BI /W ]");
+        // A malformed BI header has an unprovable boundary, even on an unmarked page.
+        var original = Encoding.ASCII.GetBytes(unsupportedFilter ? "opaque encoded data"
+            : $"q BI /W ] /Span << /ActualText ({Secret}) >> BDC");
         var dictionary = new CosDictionary();
         if (unsupportedFilter) dictionary.Set("Filter", new CosName("UnsupportedFilter"));
         fixture.Pages[1]["Contents"] = fixture.Document.Add(new CosStream(dictionary, original));
         var result = await Redact(fixture.Build());
         var output = CosDocument.Load(result.Output);
-        var stream = Assert.IsType<CosStream>(output.Resolve(output.GetPages()[1].Dictionary["Contents"]));
-        Assert.Equal(original, stream.Data.ToArray());
-        Assert.Equal(unsupportedFilter ? "UnsupportedFilter" : null, (stream.Dictionary["Filter"] as CosName)?.Value);
+        if (unsupportedFilter)
+        {
+            var stream = Assert.IsType<CosStream>(output.Resolve(output.GetPages()[1].Dictionary["Contents"]));
+            Assert.Equal(original, stream.Data.ToArray());
+            Assert.Equal("UnsupportedFilter", (stream.Dictionary["Filter"] as CosName)?.Value);
+        }
+        else
+        {
+            Assert.Equal([1], result.ImagePages);
+        }
         AssertAbsent(result.Output, Secret, unreadableStream: unsupportedFilter ? original : null);
     }
 
