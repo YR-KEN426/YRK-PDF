@@ -243,6 +243,18 @@
   c. ข้อ 10 (Ken อนุมัติ): เลิกใช้ภาพ `people-office.jpg` (ภาพ AI) ในส่วนดาวน์โหลดท้ายหน้าทั้งสองภาษา แทนด้วยภาพหน้าจอจริง `img/home.jpg` (อังกฤษใช้ภาพใน `img/en/` ถ้ามีชื่อเดียวกัน) ในกรอบจอคอมที่วาดด้วย CSS ล้วน (ขอบจอเข้ม มุมโค้ง ขาตั้งเล็ก) ไม่เพิ่มไฟล์ภาพใหม่ คง width/height, lazy loading, alt บอกว่าเป็นหน้าจอ Home ของโปรแกรม ดูดีทั้งโหมดสว่างและมืด · ห้ามลบไฟล์ people-office.jpg (Claude จะลบเอง)
 - หลังปล่อย 2.0.1 ค่อยเปลี่ยนลิงก์นโยบายใน Store listing/แอป/README เป็น `/privacy/`
 
+## ขั้น 11x: badge ทางการ "Get it from Microsoft" แทนปุ่ม Store — Codex (`gpt-6.2-sol` · medium), Ken อนุมัติ 2026-12-19
+ไฟล์ badge ดาวน์โหลดจาก https://apps.microsoft.com/badge (static badge) ตรวจแล้วไม่มีสคริปต์/ลิงก์ภายนอก อยู่ที่ `site-src/img/badge/store-{th,en}-{dark,light}.svg` (161×44) · dark = badge สีดำ, light = badge สีขาว
+กติกา Microsoft: ย่อขยายได้แต่คงสัดส่วน ห้ามยืด บิด ครอบตัด หรือแก้ไฟล์ badge · เราโฮสต์เอง ห้ามโหลดจาก get.microsoft.com
+ไฟล์ที่แก้: `site-src/index.html`, `en/index.html`, `style.css`
+1. ทุกปุ่ม "ติดตั้งจาก Microsoft Store" ที่เป็นปุ่ม (class btn: Hero, ดาวน์โหลดท้ายหน้า และแถบ sticky ถ้ามี) เปลี่ยนเป็น `<a href="(ลิงก์ Store เดิม)" class="store-badge">` ที่มี `<picture>`: `<source media="(prefers-color-scheme: dark)" srcset="{{img:badge/store-th-light.svg}}">` + `<img src="{{img:badge/store-th-dark.svg}}" alt="ติดตั้งจาก Microsoft Store" width="161" height="44">` (อังกฤษใช้ store-en-* alt "Get it from Microsoft")
+2. ส่วนดาวน์โหลดท้ายหน้าพื้นหลังเข้มเสมอ ให้ใช้ badge สีขาว (light) อย่างเดียว ไม่ต้องสลับตามโหมด
+3. ความสูง badge เท่ากับปุ่มดาวน์โหลดข้างๆ (ราว 52–56 px; width:auto คงสัดส่วน) จัดแนวกลางกับปุ่มแดง · มี focus ring ชัด (outline) · hover แค่ opacity/เงาเล็กน้อย ไม่แปลงรูป
+4. ลิงก์ข้อความ "Microsoft Store" ในย่อหน้า/FAQ คงเป็นข้อความเหมือนเดิม
+5. ลบ CSS/ไอคอนถุงช้อปปิ้งที่ไม่ใช้แล้ว
+- ทดสอบ: build ผ่าน, ไม่มีคำขอไปโดเมนอื่น, `git diff --check`
+- Claude ตรวจในเบราว์เซอร์ 1280/375 สว่างและมืด
+
 ## ขั้น 12: ปิดงาน — Claude
 - อัปเดตสถานะใน `docs/audit/findings.md` (B-090–B-093, B-095, B-097, B-098, N-026)
 - อัปเดต PROJECT_NOTES.md (2.0.1 และบทเรียน) และ memory
@@ -286,6 +298,7 @@
   - ลบ feed ทดสอบและแพ็กเกจ TESTSIGNED ในโฟลเดอร์ทดสอบแล้ว
 - [x] 11v ส่วนวิดีโอโปรโมตบนเว็บไซต์ (รอบแก้ 1–4 ผ่าน, Codex ตรวจรอบสุดท้ายผ่าน 2026-12-19; แก้การ์ด bento และ FAQ แตกช่องเพิ่ม; ภาพปกแชร์ og-th/og-en; ยังไม่อัปโหลดเว็บ รอพร้อมปล่อย 2.0.1)
 - [x] 11w ปรับหน้าแรกตามผลตรวจดีไซน์
+- [x] 11x badge ทางการ Microsoft Store
 - [ ] 11 ส่ง Store และปล่อย
   - Submission 4 (2.0.1.0) ส่งตรวจ 2026-12-19 ~16:00: Claude กรอกผ่าน Chrome ของ Ken ตามคำสั่ง Ken (What's new ไทย/อังกฤษ, Notes for certification ซึ่งย้ายไปหน้า Additional Testing Information, เหตุผล runFullTrust ที่ Store ขอใหม่, Don't publish until I select Publish now, ไม่ติ๊ก purchases), Ken ลากไฟล์ .msixupload เอง (เกินขนาดที่เครื่องมือส่งได้), 2.0.0.0 ถูกแทนที่; สถานะ In certification รอผล แล้วปล่อย GitHub + เว็บ + Publish now วันเดียวกัน
 - [ ] 12 ปิดงาน

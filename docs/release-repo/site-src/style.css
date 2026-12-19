@@ -85,6 +85,12 @@
   .btn.dark { background: var(--dark-btn); color: var(--dark-btn-text); }
   .btn.big { min-height: 56px; padding: 16px 34px; font-size: 18px; box-shadow: 0 12px 28px -10px #c62828; }
 
+  .store-badge { display: inline-flex; align-items: center; justify-content: center; }
+  .store-badge picture, .store-badge img { display: block; }
+  .store-badge img { height: 56px; width: auto; }
+  .store-badge:hover { opacity: 0.9; }
+  #hero-cta > .btn.big { line-height: 24px; }
+
   /* Native buttons use the same styling as the download links. */
   button.btn { border: 0; font-family: inherit; font-size: inherit; line-height: inherit; cursor: pointer; }
   button.btn.big { font-size: 18px; }
@@ -424,12 +430,13 @@
   .final-box { position: relative; overflow: hidden; display: grid; grid-template-columns: 1fr; align-items: center;
     background: radial-gradient(70% 90% at 20% 0%, #3a1416 0%, #0e1116 60%); color: #ffffff; border-radius: 28px; }
   .final-text { padding: 72px 32px; text-align: center; }
-  .final-text img { width: 56px; height: 56px; }
+  .final-text > img { width: 56px; height: 56px; }
   .final-text h2 { margin: 16px 0 0; font-size: clamp(28px, 4vw, 40px); line-height: 1.25; font-weight: 700; letter-spacing: -0.02em; }
   .final-text p { margin: 10px 0 0; color: #b8bec9; }
   .final-text .btn { margin-top: 28px; background: #ffffff; color: #0e1116; min-height: 52px; padding: 14px 30px; }
-  .final-text .btn.ghost { background: transparent; color: #ffffff; box-shadow: inset 0 0 0 1.5px #b8bec9; }
-  .final-text .btn.ghost:hover { background: rgba(255, 255, 255, 0.08); }
+  .final-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin-top: 28px; }
+  .final-actions .btn { margin-top: 0; min-height: 56px; line-height: 28px; }
+  .final-actions .store-badge:focus-visible { outline-color: #90caf9; }
   .final-meta { font-size: 14px; }
   .final-meta a { color: #b8bec9; text-decoration: underline; text-underline-offset: 3px; }
   .final-meta a:focus-visible { outline-color: #90caf9; }

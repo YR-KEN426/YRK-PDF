@@ -46,7 +46,12 @@
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>
         Download free
       </a>
-      <a class="btn dark" href="https://apps.microsoft.com/detail/9NSVPM7NG1QW"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l1 13H4L5 8zM9 9V6a3 3 0 0 1 6 0v3"/></svg> Get it from Microsoft Store</a>
+      <a href="https://apps.microsoft.com/detail/9NSVPM7NG1QW" class="store-badge">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="{{img:badge/store-en-light.svg}}">
+          <img src="{{img:badge/store-en-dark.svg}}" alt="Get it from Microsoft" width="161" height="44">
+        </picture>
+      </a>
       <p class="meta">Windows 10 / 11 · {{release:size}} MB · <a href="#download">Other options</a></p>
     </div>
   </div>
@@ -400,8 +405,12 @@
       <img src="{{img:icon.png}}" alt="" width="128" height="128" loading="lazy" decoding="async">
       <h2>Ready to try it?</h2>
       <p>No sign-up. Open a file and start.</p>
-      <a class="btn" href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Setup.exe"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg> Download free</a>
-      <a class="btn dark" href="https://apps.microsoft.com/detail/9NSVPM7NG1QW"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l1 13H4L5 8zM9 9V6a3 3 0 0 1 6 0v3"/></svg> Get it from Microsoft Store</a>
+      <div class="final-actions">
+        <a class="btn" href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Setup.exe"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg> Download free</a>
+        <a href="https://apps.microsoft.com/detail/9NSVPM7NG1QW" class="store-badge">
+          <img src="{{img:badge/store-en-light.svg}}" alt="Get it from Microsoft" width="161" height="44">
+        </a>
+      </div>
       <p class="final-meta"><a href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Portable.zip">Zip, no install</a></p>
       <p class="final-meta">.exe installer · Windows 10 / 11 · {{release:size}} MB · Zip for USB sticks or restricted PCs ·<a href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases">All versions</a> · <a href="{{home}}compare/">Compare versions</a></p>
     </div>
