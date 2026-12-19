@@ -1,6 +1,6 @@
 # YRK PDF Privacy Policy
 
-Last updated: 13 December 2026
+Last updated: December 19, 2026
 
 YRK PDF is a free Windows program that runs on your computer. We wrote this policy to be clear about what the program does with your data.
 
@@ -67,6 +67,24 @@ Deleting data: Open the data folder from Settings → Privacy and safety → "Op
 - The feedback form uses Google Forms. Information you enter is sent to Google under Google’s policy, and YRK LAB uses it only to reply and improve the program.
 - The support the developer button takes you to GitHub Sponsors, Ko-fi or displays a PromptPay QR code. Payments are subject to the provider’s terms.
 - If you ask to be listed as a supporter, we show only the name you give us and remove it when you ask.
+
+## When you email us
+
+Emails sent to support@yrklab.com pass through 3 service providers:
+
+- Cloudflare receives email sent to the yrklab.com domain and forwards it to YRK LAB’s Gmail inbox.
+- Google (Gmail) stores your emails and our replies.
+- Brevo (an email delivery service) delivers our replies to you, so it sees the email address, subject line and content of the reply.
+
+Information we receive: your email address and display name, the content of your email, and any files you attach.
+
+We use this information only to answer questions, solve problems and improve the program. We send no advertising, do not sell it, and do not share it with anyone other than the providers above that are needed to send and receive email.
+
+- Brevo counts opens and link clicks in our replies anonymously (not tied to your email address). This cannot be turned off. We do not use this data to track you.
+- Do not attach documents containing personal or confidential information. If you need to send a sample file, use a file with no real data.
+- We keep emails for no more than 2 years from the last contact, then delete them from our inbox.
+- You can ask us to delete your emails by emailing support@yrklab.com. We will delete them from our inbox. Delivery records kept by the providers follow those providers’ own policies.
+- Each provider has its own privacy policy.
 
 ## Contact
 
