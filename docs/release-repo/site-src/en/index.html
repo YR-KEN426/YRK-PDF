@@ -24,6 +24,7 @@
 <!-- Source of the English download page; the Thai one is ..\index.html. Keep the two in step. -->
 <style>
 {{include:style.css}}</style>
+<script>if (/^#privacy(?:-|$)/.test(location.hash)) location.replace("/en/privacy/" + location.hash);</script>
 </head>
 <body data-page="home">
 <a class="skip" href="#main">Skip to content</a>
@@ -38,17 +39,15 @@
       <span class="ver">Version {{release:version}}</span> See what's new
       <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
     </a>
-    <h1>Read, edit and sign PDFs<br><span class="accent">free for Windows</span></h1>
+    <h1>Read, edit <span class="nowrap">and sign PDFs</span><br><span class="accent">free for Windows</span></h1>
     <p class="lead"><span class="nowrap">PDF tools, everyday documents</span> <span class="nowrap">and drawing review</span><br><span class="nowrap">— all in one app</span></p>
     <div class="cta" id="hero-cta">
       <a class="btn primary big" href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Setup.exe">
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>
         Download free
       </a>
-      <a class="btn dark" href="https://apps.microsoft.com/detail/9NSVPM7NG1QW">Get it from Microsoft Store</a>
-      <p class="meta">.exe installer · Windows 10 / 11 · {{release:size}} MB</p>
-      <p class="meta">Can't run .exe files? Use the <a href="https://apps.microsoft.com/detail/9NSVPM7NG1QW">Microsoft Store</a> instead.</p>
-      <p class="meta zip"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> <strong>No install needed (portable):</strong> <a href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Portable.zip">download the zip</a>, unzip it and run. Good for a USB stick or a restricted PC.</p>
+      <a class="btn dark" href="https://apps.microsoft.com/detail/9NSVPM7NG1QW"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l1 13H4L5 8zM9 9V6a3 3 0 0 1 6 0v3"/></svg> Get it from Microsoft Store</a>
+      <p class="meta">Windows 10 / 11 · {{release:size}} MB · <a href="#download">Other options</a></p>
     </div>
   </div>
 
@@ -62,15 +61,9 @@
 
     <div class="float-chip left red c1"><span class="ico"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v6H8z"/><path d="M4 14h7v6H4zM13 14h7v6h-7z"/><path d="M12 10v2"/></svg></span>
       <span><b>Combine PDFs</b><small>3 files → 1 file</small></span></div>
-    <div class="float-chip left red c2"><span class="ico"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="9" rx="1"/><rect x="14" y="4" width="7" height="9" rx="1"/><path d="M6.5 17v3M17.5 17v3M6.5 20h11"/></svg></span>
-      <span><b>Split / organise</b><small>Rotate, delete, reorder</small></span></div>
-    <div class="float-chip left red c3"><span class="ico"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path d="M9 12h6"/></svg></span>
-      <span><b>Compress</b><small>Smaller, easy to email</small></span></div>
 
     <div class="float-chip right blue c4"><span class="ico"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/></svg></span>
       <span><b>PDF → Word / Excel</b><small>Tables stay tables</small></span></div>
-    <div class="float-chip right blue c5"><span class="ico"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="12" rx="2"/><path d="M8 11h8M9 14h6"/></svg></span>
-      <span><b>Certified-copy stamp</b><small>In one click</small></span></div>
     <div class="float-chip right blue c6"><span class="ico"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3"/><path d="M8 10h8M8 14h5"/></svg></span>
       <span><b>OCR for scans</b><small>Make text searchable</small></span></div>
 
@@ -79,10 +72,6 @@
       <div class="crop"><img src="{{img:en/dwg-chip.jpg}}" alt="" width="520" height="256"></div>
       <b>Check .dwg drawings</b><small>Measure lengths and areas, no AutoCAD needed</small>
     </div>
-    <div class="float-chip green c8"><span class="ico"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg></span>
-      <span><b>Layers on / off</b><small>See only what you need</small></span></div>
-    <div class="float-chip green c9"><span class="ico"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></span>
-      <span><b>Count items</b><small>Lights, sockets</small></span></div>
     <div class="float-chip card blue c10">
       <span class="ico"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17c3 0 4-8 7-8s2 6 5 6 3-3 6-3"/><path d="M3 21h18"/></svg></span>
       <div class="crop"><img src="{{img:en/sign-draw.jpg}}" alt="" width="566" height="614"></div>
@@ -240,7 +229,7 @@
     </li>
     <li>
       <span class="num">Step 2</span>
-      <div><p class="title">If a blue screen appears</p><p class="desc">Click <strong>More info</strong>, then <strong>Run anyway</strong>.</p></div>
+      <div><p class="title">If a blue screen appears</p><p class="desc">Click <strong>More info</strong>, then <strong>Run anyway</strong>.</p><p class="desc">Prefer to skip this screen? <a href="https://apps.microsoft.com/detail/9NSVPM7NG1QW">Install from Microsoft Store</a>.</p></div>
       <div class="smartscreen" aria-hidden="true">
         <p class="head">Windows protected your PC</p>
         <p class="info">Microsoft Defender SmartScreen prevented an unrecognized app from starting…</p>
@@ -261,7 +250,8 @@
 <section class="wrap section faq" id="faq">
   <h2>Frequently asked questions</h2>
   <p class="sub">Click a question to see the answer. Can't find what you need? <a href="https://docs.google.com/forms/d/e/1FAIpQLSd-H6KQaZ6cZFB6L73aECFCWo84fS7jO5z4AyMol7P8mzGuJQ/viewform">Ask us</a></p>
-  <nav class="faq-nav" aria-label="Question topics">
+  <nav class="faq-nav" data-more="View all" data-less="Show fewer" aria-label="Question topics">
+    <button type="button" class="faq-all" hidden aria-pressed="true">All</button>
     <a href="#faq-general">General</a><a href="#faq-install">Installing and safety</a><a href="#faq-use">Using it</a><a href="#faq-cad">Drawings</a><a href="#faq-care">Updates and feedback</a>
   </nav>
 
@@ -342,6 +332,7 @@
     <p>Support is voluntary, by PromptPay, Ko-fi or GitHub Sponsors. See every option under <a href="#support">Support the developer</a>.</p></details>
   <details class="last"><summary>I'm stuck, or I'd like a new feature. Where do I tell you?<span class="chev" aria-hidden="true">+</span></summary>
     <p>In the program: Help → Suggestions and problems. Or use the <a href="https://docs.google.com/forms/d/e/1FAIpQLSd-H6KQaZ6cZFB6L73aECFCWo84fS7jO5z4AyMol7P8mzGuJQ/viewform">feedback form</a> (no sign-in), or email <a href="mailto:support@yrklab.com">support@yrklab.com</a>.</p></details>
+  <button class="btn faq-more" type="button" hidden></button>
 </section>
 
 <section class="wrap section support" id="support">
@@ -392,113 +383,15 @@
     <p>Thank you!</p>
 </section>
 
-<section class="wrap section prose" id="privacy">
-  <h2>YRK PDF Privacy Policy</h2>
+<section class="wrap section prose privacy-summary" id="privacy">
+  <h2>Privacy Policy</h2>
+  <ul>
+    <li>No account or login required.</li>
+    <li>No ads or usage tracking.</li>
+    <li>Your documents stay on your computer.</li>
+  </ul>
   <p>Last updated: December 19, 2026</p>
-  <p>YRK PDF is a free Windows program that runs on your computer. We wrote this policy to be clear about what the program does with your data.</p>
-  <h3>At a glance</h3>
-  <ul>
-  <li>Your documents stay on your computer. The program does not upload your files anywhere.</li>
-  <li>No account or login is required.</li>
-  <li>No AI, usage tracking, ads, or error reports sent from your computer.</li>
-  <li>YRK LAB receives no data from the program unless you contact us.</li>
-  </ul>
-  <h3>When the program uses the internet</h3>
-  <p>The program connects to the internet only in these 5 cases. In every case, your document contents are not sent.</p>
-  <ol>
-  <li><strong>Check for a new version:</strong> The program asks the download page on GitHub whether a new version is available. If so, it downloads it and installs it only when you click Restart. Every update file must pass YRK signature verification first.
-  <ul>
-  <li>The first time you open the program, it asks whether to check automatically. You can change this later at Settings → Privacy and safety.</li>
-  <li>The Microsoft Store version does not contact GitHub for updates. Microsoft Store updates it, so this case does not apply to it.</li>
-  </ul>
-  </li>
-  <li><strong>Download OCR language data:</strong> Downloads from the Tesseract project on GitHub once per language, and the text-orientation data for automatic page rotation (about 10 MB) from the same source, after you confirm.
-  <ul>
-  <li>All text recognition happens on your computer.</li>
-  </ul>
-  </li>
-  <li><strong>Sign with a timestamp:</strong> The program sends the signature hash to the timestamp authority (DigiCert by default), without sending the document.
-  <ul>
-  <li>Used only when you select this option.</li>
-  </ul>
-  </li>
-  <li><strong>Sign for long-term validation (LTV):</strong> The program downloads the certificate revocation list (CRL) from the certificate authority named in the certificate.
-  <ul>
-  <li>Used only when you select this option.</li>
-  </ul>
-  </li>
-  <li><strong>Open a PDF signed with a certificate from an authority trusted by Windows:</strong> Windows may ask the certificate authority whether the certificate has been revoked, without sending the document.
-  </li>
-  </ol>
-  <p>In all the cases above, the destination provider (GitHub, the timestamp authority, or the certificate authority) sees your IP address as is normal for an internet connection. Each has its own privacy policy.</p>
-  <p><strong>Links in the Help menu</strong> (manual, FAQ, feedback) open in your browser, not in the program. This privacy policy and the support the developer window open inside the program and use no internet. The GitHub Sponsors and Ko-fi buttons in the support window open your browser only when you click them. In the Microsoft Store version, the support the developer menu item opens the support section of our website in your browser, only when you click it.</p>
-  <ul>
-  <li>The email feedback button fills in the program version, Windows version, and language in the email. You can edit or delete them before sending.</li>
-  </ul>
-  <h3 id="privacy-data">Data stored on your computer</h3>
-  <p>The program stores data at <code>%LOCALAPPDATA%\YRK\EasyPdf</code>. No data is sent from your computer.</p>
-  <div class="table-scroll" role="region" aria-labelledby="privacy-data" tabindex="0">
-  <table>
-  <thead>
-  <tr><th scope="col">Data</th><th scope="col">What is stored</th><th scope="col">Protection</th></tr>
-  </thead>
-  <tbody>
-  <tr><td>Settings</td><td>Language, update checks, units, comment author name</td><td>Not encrypted</td></tr>
-  <tr><td>Recent files</td><td>Names and locations of up to 12 recently opened files; no contents</td><td>Not encrypted · Can be cleared with the &quot;Clear recent files list&quot; button</td></tr>
-  <tr><td>Stamps</td><td>Text and appearance of stamps you create</td><td>Not encrypted</td></tr>
-  <tr><td>Seller details for e-Tax</td><td>Name, tax ID, branch, address, phone, email, and latest document number</td><td>Not encrypted</td></tr>
-  <tr><td>Digital signing settings</td><td>Most recently used Digital ID, reason, location, and timestamp server</td><td>Not encrypted; passwords are not stored</td></tr>
-  <tr><td>Saved signature images</td><td>Images of signatures</td><td>Encrypted using Windows protection tied to your user account</td></tr>
-  <tr><td>Digital IDs</td><td>Certificates and keys for digital signing</td><td>Protected by the Digital ID password</td></tr>
-  <tr><td>Recovery copies</td><td>Copies of unsaved documents, written every 1 minute while editing</td><td>Password-protected files retain their original password · Deleted when you save, discard, or close the program normally</td></tr>
-  <tr><td>OCR language data and text-orientation data</td><td>Downloaded language files</td><td>Files are checked for integrity before use</td></tr>
-  <tr><td>Error logs</td><td>Program error details, which may include file or folder names</td><td>Not sent from your computer · Up to 1 MB per day · Automatically deleted after 14 days</td></tr>
-  </tbody>
-  </table>
-  </div>
-  <p><strong>Author name in files:</strong> When you add a comment or drawing, the program saves an author name in the PDF, as PDF programs usually do. By default this is your Windows account name. You can change it at Settings → Privacy and safety → Comment author name.</p>
-  <p><strong>Temporary files:</strong> While running, the program may store temporary copies in the Windows Temp folder, for example for undo or to convert DWG files.</p>
-  <ul>
-  <li>Password-protected files are not written to unencrypted temporary files.</li>
-  <li>Temporary copies are deleted when you close the program, or the next time you open it if it was not closed normally.</li>
-  </ul>
-  <p><strong>Deleting data:</strong> Open the data folder from Settings → Privacy and safety → &quot;Open data folder&quot;, then delete any files you do not want.</p>
-  <ul>
-  <li>Version downloaded from this website: up to version 1.2.7, uninstalling does not delete this folder. From version 1.2.8, the uninstaller asks first and keeps the data by default. To delete everything, delete <code>%LOCALAPPDATA%\YRK\EasyPdf</code> yourself.</li>
-  <li>Microsoft Store version: uninstalling may delete the program's data. Back up your data first.</li>
-  </ul>
-  <h3>This website</h3>
-  <ul>
-  <li>This website is hosted on GitHub Pages, which may collect visit data under GitHub’s policy.</li>
-  <li>The website does not use cookies, trackers, or load resources from other websites.</li>
-  <li>The feedback form uses Google Forms. Information you enter is sent to Google under Google’s policy, and YRK LAB uses it only to reply and improve the program.</li>
-  <li>The support the developer button takes you to GitHub Sponsors, Ko-fi or displays a PromptPay QR code. Payments are subject to the provider’s terms.</li>
-  <li>If you ask to be listed as a supporter, we show only the name you give us and remove it when you ask.</li>
-  </ul>
-  <h3>When you email us</h3>
-  <p>Emails sent to support@yrklab.com pass through 3 service providers:</p>
-  <ul>
-  <li>Cloudflare receives email sent to the yrklab.com domain and forwards it to YRK LAB’s Gmail inbox.</li>
-  <li>Google (Gmail) stores your emails and our replies.</li>
-  <li>Brevo (an email delivery service) delivers our replies to you, so it sees the email address, subject line and content of the reply.</li>
-  </ul>
-  <p>Information we receive: your email address and display name, the content of your email, and any files you attach.</p>
-  <p>We use this information only to answer questions, solve problems and improve the program. We send no advertising, do not sell it, and do not share it with anyone other than the providers above that are needed to send and receive email.</p>
-  <ul>
-  <li>Brevo counts opens and link clicks in our replies anonymously (not tied to your email address). This cannot be turned off. We do not use this data to track you.</li>
-  <li>Do not attach documents containing personal or confidential information. If you need to send a sample file, use a file with no real data.</li>
-  <li>We keep emails for no more than 2 years from the last contact, then delete them from our inbox.</li>
-  <li>You can ask us to delete your emails by emailing support@yrklab.com. We will delete them from our inbox. Delivery records kept by the providers follow those providers’ own policies.</li>
-  <li>Each provider has its own privacy policy.</li>
-  </ul>
-  <h3>Contact</h3>
-  <ul>
-  <li>Email: support@yrklab.com</li>
-  <li>Report a security issue: through the project’s GitHub Security Advisory or by emailing us with “Security” in the subject line.</li>
-  </ul>
-  <h3>Policy changes</h3>
-  <p>If a new version of the program changes how data is handled, we will update this page and note it in the release notes.</p>
-  <p>This policy is provided for transparency and is not a legal guarantee.</p>
+  <a class="btn primary" href="{{home}}privacy/">Read the full policy</a>
 </section>
 
 <section class="wrap final" id="download">
@@ -507,12 +400,12 @@
       <img src="{{img:icon.png}}" alt="" width="128" height="128" loading="lazy" decoding="async">
       <h2>Ready to try it?</h2>
       <p>No sign-up. Open a file and start.</p>
-      <a class="btn" href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Setup.exe">Download free</a>
-      <a class="btn dark" href="https://apps.microsoft.com/detail/9NSVPM7NG1QW">Get it from Microsoft Store</a>
-      <a class="btn ghost" href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Portable.zip">Zip, no install</a>
+      <a class="btn" href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Setup.exe"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg> Download free</a>
+      <a class="btn dark" href="https://apps.microsoft.com/detail/9NSVPM7NG1QW"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l1 13H4L5 8zM9 9V6a3 3 0 0 1 6 0v3"/></svg> Get it from Microsoft Store</a>
+      <p class="final-meta"><a href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Portable.zip">Zip, no install</a></p>
       <p class="final-meta">.exe installer · Windows 10 / 11 · {{release:size}} MB · Zip for USB sticks or restricted PCs ·<a href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases">All versions</a> · <a href="{{home}}compare/">Compare versions</a></p>
     </div>
-    <div class="final-photo"><img src="{{img:people-office.jpg}}" alt="Two colleagues looking at YRK PDF together in an office" width="1100" height="619" loading="lazy" decoding="async"></div>
+    <div class="final-monitor"><img src="{{img:en/home.jpg}}" alt="The Home screen of YRK PDF" width="1280" height="820" loading="lazy" decoding="async"></div>
   </div>
 </section>
 </main>
@@ -524,7 +417,7 @@
   <div class="wrap">
     <img src="{{img:icon.png}}" alt="" width="128" height="128" loading="lazy" decoding="async">
     <div class="name">YRK PDF<small>For Windows 10 and 11</small></div>
-    <a class="btn primary" tabindex="-1" href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Setup.exe">Download</a>
+    <a class="btn primary" tabindex="-1" href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Setup.exe"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg> Download</a>
   </div>
 </div>
 
@@ -609,13 +502,73 @@
     }).observe(end);
   })();
 
-  // A link to one question (#faq-check) opens that answer, not just the list.
+  // Keep every question in HTML and enhance the list when JavaScript is available.
   (function () {
+    var faq = document.getElementById("faq");
+    var nav = faq.querySelector(".faq-nav");
+    var all = nav.querySelector(".faq-all");
+    var more = faq.querySelector(".faq-more");
+    var questions = Array.from(faq.querySelectorAll("details"));
+    var groups = Array.from(faq.querySelectorAll("h3"));
+    var filters = [all];
+    var current = "", expanded = false, topic;
+    groups.forEach(function (heading) {
+      var link = nav.querySelector('a[href="#' + heading.id + '"]');
+      var button = document.createElement("button");
+      button.type = "button";
+      button.innerHTML = link.innerHTML;
+      button.dataset.topic = heading.id;
+      link.replaceWith(button);
+      filters.push(button);
+    });
+    faq.querySelectorAll("h3, details").forEach(function (item) {
+      if (item.tagName === "H3") topic = item.id;
+      else item.dataset.topic = topic;
+    });
+    function render() {
+      questions.forEach(function (question, index) {
+        question.hidden = current ? question.dataset.topic !== current : !expanded && index >= 6;
+      });
+      groups.forEach(function (heading) {
+        heading.hidden = !questions.some(function (question) {
+          return !question.hidden && question.dataset.topic === heading.id;
+        });
+      });
+      filters.forEach(function (filter) {
+        filter.setAttribute("aria-pressed", String((filter.dataset.topic || "") === current));
+      });
+      more.hidden = !!current || questions.length <= 6;
+      more.textContent = expanded ? nav.dataset.less : nav.dataset.more + " (" + questions.length + ")";
+      more.setAttribute("aria-expanded", String(expanded));
+    }
+    filters.forEach(function (filter) {
+      filter.addEventListener("click", function () {
+        current = filter.dataset.topic || "";
+        expanded = !current;
+        render();
+      });
+    });
+    more.addEventListener("click", function () {
+      expanded = !expanded;
+      render();
+    });
     function openTarget() {
       var target = location.hash && document.getElementById(location.hash.slice(1));
-      if (target && target.tagName === "DETAILS") { target.open = true; target.scrollIntoView(); }
+      if (target && faq.contains(target)) {
+        current = "";
+        expanded = true;
+        render();
+        if (target.tagName === "DETAILS") target.open = true;
+        target.scrollIntoView();
+      }
     }
+    all.hidden = false;
+    render();
     window.addEventListener("hashchange", openTarget);
+    document.addEventListener("click", function (event) {
+      var link = event.target.closest("a[href^='#faq-']");
+      if (link && link.hash === location.hash) openTarget();
+    });
     openTarget();
   })();
 </script>

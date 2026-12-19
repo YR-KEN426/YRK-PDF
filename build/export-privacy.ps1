@@ -50,7 +50,7 @@ function Add-Blocks($node, $lines, [int]$depth = 0) {
 
 $different = $false
 foreach ($language in @('th', 'en')) {
-    $page = if ($language -eq 'th') { 'index.html' } else { 'en\index.html' }
+    $page = if ($language -eq 'th') { 'privacy\index.html' } else { 'en\privacy\index.html' }
     $source = Join-Path $root "docs\release-repo\site-src\$page"
     $html = [IO.File]::ReadAllText($source, $utf8)
     $section = [regex]::Match($html, '(?s)<section\b[^>]*\bid="privacy"[^>]*>.*?</section>')

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YRK PDF Privacy Policy | YRK PDF</title>
+<meta name="description" content="How YRK PDF handles your data and documents.">
+<link rel="icon" type="image/png" href="{{img:icon.png}}">
+<link rel="canonical" href="https://pdf.yrklab.com/en/privacy/">
+<link rel="alternate" hreflang="th" href="https://pdf.yrklab.com/privacy/">
+<link rel="alternate" hreflang="en" href="https://pdf.yrklab.com/en/privacy/">
+<link rel="alternate" hreflang="x-default" href="https://pdf.yrklab.com/privacy/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="YRK PDF">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="YRK PDF Privacy Policy | YRK PDF">
+<meta property="og:description" content="How YRK PDF handles your data and documents.">
+<meta property="og:url" content="https://pdf.yrklab.com/en/privacy/">
+<meta property="og:image" content="https://pdf.yrklab.com/og-en.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="YRK PDF: read, edit and sign PDFs, free on Windows">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+{{include:style.css}}</style>
+</head>
+<body data-page="privacy">
+<a class="skip" href="#main">Skip to content</a>
+<div class="page">
+
+{{part:header.en.html}}
+
+<main id="main" class="privacy-page">
+<section class="wrap section prose" id="privacy">
+  <h2>YRK PDF Privacy Policy</h2>
+  <p>Last updated: December 19, 2026</p>
+  <p>YRK PDF is a free Windows program that runs on your computer. We wrote this policy to be clear about what the program does with your data.</p>
+  <h3>At a glance</h3>
+  <ul>
+  <li>Your documents stay on your computer. The program does not upload your files anywhere.</li>
+  <li>No account or login is required.</li>
+  <li>No AI, usage tracking, ads, or error reports sent from your computer.</li>
+  <li>YRK LAB receives no data from the program unless you contact us.</li>
+  </ul>
+  <h3>When the program uses the internet</h3>
+  <p>The program connects to the internet only in these 5 cases. In every case, your document contents are not sent.</p>
+  <ol>
+  <li><strong>Check for a new version:</strong> The program asks the download page on GitHub whether a new version is available. If so, it downloads it and installs it only when you click Restart. Every update file must pass YRK signature verification first.
+  <ul>
+  <li>The first time you open the program, it asks whether to check automatically. You can change this later at Settings → Privacy and safety.</li>
+  <li>The Microsoft Store version does not contact GitHub for updates. Microsoft Store updates it, so this case does not apply to it.</li>
+  </ul>
+  </li>
+  <li><strong>Download OCR language data:</strong> Downloads from the Tesseract project on GitHub once per language, and the text-orientation data for automatic page rotation (about 10 MB) from the same source, after you confirm.
+  <ul>
+  <li>All text recognition happens on your computer.</li>
+  </ul>
+  </li>
+  <li><strong>Sign with a timestamp:</strong> The program sends the signature hash to the timestamp authority (DigiCert by default), without sending the document.
+  <ul>
+  <li>Used only when you select this option.</li>
+  </ul>
+  </li>
+  <li><strong>Sign for long-term validation (LTV):</strong> The program downloads the certificate revocation list (CRL) from the certificate authority named in the certificate.
+  <ul>
+  <li>Used only when you select this option.</li>
+  </ul>
+  </li>
+  <li><strong>Open a PDF signed with a certificate from an authority trusted by Windows:</strong> Windows may ask the certificate authority whether the certificate has been revoked, without sending the document.
+  </li>
+  </ol>
+  <p>In all the cases above, the destination provider (GitHub, the timestamp authority, or the certificate authority) sees your IP address as is normal for an internet connection. Each has its own privacy policy.</p>
+  <p><strong>Links in the Help menu</strong> (manual, FAQ, feedback) open in your browser, not in the program. This privacy policy and the support the developer window open inside the program and use no internet. The GitHub Sponsors and Ko-fi buttons in the support window open your browser only when you click them. In the Microsoft Store version, the support the developer menu item opens the support section of our website in your browser, only when you click it.</p>
+  <ul>
+  <li>The email feedback button fills in the program version, Windows version, and language in the email. You can edit or delete them before sending.</li>
+  </ul>
+  <h3 id="privacy-data">Data stored on your computer</h3>
+  <p>The program stores data at <code>%LOCALAPPDATA%\YRK\EasyPdf</code>. No data is sent from your computer.</p>
+  <div class="table-scroll" role="region" aria-labelledby="privacy-data" tabindex="0">
+  <table>
+  <thead>
+  <tr><th scope="col">Data</th><th scope="col">What is stored</th><th scope="col">Protection</th></tr>
+  </thead>
+  <tbody>
+  <tr><td>Settings</td><td>Language, update checks, units, comment author name</td><td>Not encrypted</td></tr>
+  <tr><td>Recent files</td><td>Names and locations of up to 12 recently opened files; no contents</td><td>Not encrypted · Can be cleared with the &quot;Clear recent files list&quot; button</td></tr>
+  <tr><td>Stamps</td><td>Text and appearance of stamps you create</td><td>Not encrypted</td></tr>
+  <tr><td>Seller details for e-Tax</td><td>Name, tax ID, branch, address, phone, email, and latest document number</td><td>Not encrypted</td></tr>
+  <tr><td>Digital signing settings</td><td>Most recently used Digital ID, reason, location, and timestamp server</td><td>Not encrypted; passwords are not stored</td></tr>
+  <tr><td>Saved signature images</td><td>Images of signatures</td><td>Encrypted using Windows protection tied to your user account</td></tr>
+  <tr><td>Digital IDs</td><td>Certificates and keys for digital signing</td><td>Protected by the Digital ID password</td></tr>
+  <tr><td>Recovery copies</td><td>Copies of unsaved documents, written every 1 minute while editing</td><td>Password-protected files retain their original password · Deleted when you save, discard, or close the program normally</td></tr>
+  <tr><td>OCR language data and text-orientation data</td><td>Downloaded language files</td><td>Files are checked for integrity before use</td></tr>
+  <tr><td>Error logs</td><td>Program error details, which may include file or folder names</td><td>Not sent from your computer · Up to 1 MB per day · Automatically deleted after 14 days</td></tr>
+  </tbody>
+  </table>
+  </div>
+  <p><strong>Author name in files:</strong> When you add a comment or drawing, the program saves an author name in the PDF, as PDF programs usually do. By default this is your Windows account name. You can change it at Settings → Privacy and safety → Comment author name.</p>
+  <p><strong>Temporary files:</strong> While running, the program may store temporary copies in the Windows Temp folder, for example for undo or to convert DWG files.</p>
+  <ul>
+  <li>Password-protected files are not written to unencrypted temporary files.</li>
+  <li>Temporary copies are deleted when you close the program, or the next time you open it if it was not closed normally.</li>
+  </ul>
+  <p><strong>Deleting data:</strong> Open the data folder from Settings → Privacy and safety → &quot;Open data folder&quot;, then delete any files you do not want.</p>
+  <ul>
+  <li>Version downloaded from this website: up to version 1.2.7, uninstalling does not delete this folder. From version 1.2.8, the uninstaller asks first and keeps the data by default. To delete everything, delete <code>%LOCALAPPDATA%\YRK\EasyPdf</code> yourself.</li>
+  <li>Microsoft Store version: uninstalling may delete the program's data. Back up your data first.</li>
+  </ul>
+  <h3>This website</h3>
+  <ul>
+  <li>This website is hosted on GitHub Pages, which may collect visit data under GitHub’s policy.</li>
+  <li>The website does not use cookies, trackers, or load resources from other websites.</li>
+  <li>The feedback form uses Google Forms. Information you enter is sent to Google under Google’s policy, and YRK LAB uses it only to reply and improve the program.</li>
+  <li>The support the developer button takes you to GitHub Sponsors, Ko-fi or displays a PromptPay QR code. Payments are subject to the provider’s terms.</li>
+  <li>If you ask to be listed as a supporter, we show only the name you give us and remove it when you ask.</li>
+  </ul>
+  <h3>When you email us</h3>
+  <p>Emails sent to support@yrklab.com pass through 3 service providers:</p>
+  <ul>
+  <li>Cloudflare receives email sent to the yrklab.com domain and forwards it to YRK LAB’s Gmail inbox.</li>
+  <li>Google (Gmail) stores your emails and our replies.</li>
+  <li>Brevo (an email delivery service) delivers our replies to you, so it sees the email address, subject line and content of the reply.</li>
+  </ul>
+  <p>Information we receive: your email address and display name, the content of your email, and any files you attach.</p>
+  <p>We use this information only to answer questions, solve problems and improve the program. We send no advertising, do not sell it, and do not share it with anyone other than the providers above that are needed to send and receive email.</p>
+  <ul>
+  <li>Brevo counts opens and link clicks in our replies anonymously (not tied to your email address). This cannot be turned off. We do not use this data to track you.</li>
+  <li>Do not attach documents containing personal or confidential information. If you need to send a sample file, use a file with no real data.</li>
+  <li>We keep emails for no more than 2 years from the last contact, then delete them from our inbox.</li>
+  <li>You can ask us to delete your emails by emailing support@yrklab.com. We will delete them from our inbox. Delivery records kept by the providers follow those providers’ own policies.</li>
+  <li>Each provider has its own privacy policy.</li>
+  </ul>
+  <h3>Contact</h3>
+  <ul>
+  <li>Email: support@yrklab.com</li>
+  <li>Report a security issue: through the project’s GitHub Security Advisory or by emailing us with “Security” in the subject line.</li>
+  </ul>
+  <h3>Policy changes</h3>
+  <p>If a new version of the program changes how data is handled, we will update this page and note it in the release notes.</p>
+  <p>This policy is provided for transparency and is not a legal guarantee.</p>
+</section>
+</main>
+
+{{part:footer.en.html}}
+</div>
+</body>
+</html>

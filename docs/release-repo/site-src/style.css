@@ -158,23 +158,23 @@
   .menu-sheet > .btn { flex: none; margin-top: auto; }
 
   /* Hero */
-  .hero { position: relative; margin-top: -78px; padding: 150px 24px 88px; background: var(--hero-bg); }
+  .hero { position: relative; margin-top: -78px; padding: 120px 24px 56px; background: var(--hero-bg); }
   .hero-text { max-width: 1160px; margin: 0 auto; text-align: center; }
   .news { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--link); font-size: 14px;
     background: var(--surface); border: 1px solid var(--nav-line); border-radius: 999px; padding: 6px 10px 6px 6px; box-shadow: 0 2px 8px rgba(14, 17, 22, 0.05); }
   .news .ver { background: var(--accent); color: #ffffff; border-radius: 999px; padding: 2px 10px; font-weight: 600; font-size: 13px; }
-  .hero h1 { margin: 28px auto 0; max-width: 860px; font-size: clamp(38px, 6.4vw, 68px); line-height: 1.15; font-weight: 700; letter-spacing: -0.025em; }
+  .hero h1 { margin: 18px auto 0; max-width: 860px; font-size: clamp(38px, 6.4vw, 68px); line-height: 1.15; font-weight: 700; letter-spacing: -0.025em; }
   .hero h1 .accent { color: var(--accent); }
   @media (prefers-color-scheme: dark) { .hero h1 .accent { color: #ff6b5e; } }
-  .hero .lead { margin: 22px auto 0; max-width: 620px; font-size: 19px; color: var(--muted); }
-  .cta { margin-top: 36px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .hero .lead { margin: 14px auto 0; max-width: 620px; font-size: 19px; color: var(--muted); }
+  .cta { margin-top: 22px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
   .cta .meta { margin: 0; font-size: 14px; color: var(--muted-2); }
   .cta .meta a { color: var(--muted-2); }
   .cta .meta.zip a { color: var(--accent); font-weight: 600; }
 
   /* The screenshot with chips around it. The stage's padding is the room the chips use: every chip sits inside
      it (left/right 0-16px, bottom 8-44px), overlapping the picture but never past the edge of the screen. */
-  .stage { position: relative; max-width: 1240px; margin: 56px auto 0; padding: 36px clamp(96px, 11vw, 150px) 112px; }
+  .stage { position: relative; max-width: 1240px; margin: 24px auto 0; padding: 36px clamp(96px, 11vw, 150px) 112px; }
   .stage > .shot { position: relative; z-index: 1; display: block; width: 100%; height: auto; border-radius: 16px;
     border: 1px solid rgba(14, 17, 22, 0.08); box-shadow: 0 40px 80px -30px rgba(60, 20, 20, 0.35), 0 8px 20px -8px rgba(14, 17, 22, 0.12); }
   .float-chip { position: absolute; z-index: 2; display: flex; align-items: center; gap: 10px; text-align: left; background: var(--surface);
@@ -324,7 +324,7 @@
   .bento img.narrow { max-width: 400px; align-self: center; }
 
   /* Install steps */
-  .steps { margin: 48px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .steps { margin: 48px 0 0; padding: 0; list-style: none; display: grid; align-items: start; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
   .steps li { background: var(--bg-soft); border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 16px; }
   .steps .num { font-size: 14px; font-weight: 600; color: var(--accent); }
   @media (prefers-color-scheme: dark) { .steps .num { color: #ff8a80; } }
@@ -352,7 +352,7 @@
   /* FAQ */
   .faq { max-width: 820px; }
   .faq-nav { margin: 28px 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-  .faq-nav a { text-decoration: none; font-size: 14px; color: var(--link); background: var(--bg-soft); border-radius: 999px; padding: 8px 16px; min-height: 44px; display: inline-flex; align-items: center; }
+  .faq-nav a, .faq-nav button { text-decoration: none; font-size: 14px; color: var(--link); background: var(--bg-soft); border-radius: 999px; padding: 8px 16px; min-height: 44px; display: inline-flex; align-items: center; }
   .faq h3 { margin: 40px 0 8px; font-size: 14px; font-weight: 600; color: var(--muted-2); letter-spacing: 0.02em; scroll-margin-top: 16px; }
   .faq h3:first-of-type { margin-top: 48px; }
   .faq details { border-top: 1px solid var(--line); padding: 16px 0; }
@@ -419,7 +419,7 @@
   #privacy td { color: var(--muted); }
   #privacy tbody tr:last-child td { border-bottom: 0; }
 
-  /* Closing band (dark in both themes), with a photo of people at work beside it on wide screens */
+  /* Closing band (dark in both themes), with a framed app screenshot on wide screens */
   .final { padding-top: 72px; padding-bottom: 88px; }
   .final-box { position: relative; overflow: hidden; display: grid; grid-template-columns: 1fr; align-items: center;
     background: radial-gradient(70% 90% at 20% 0%, #3a1416 0%, #0e1116 60%); color: #ffffff; border-radius: 28px; }
@@ -433,12 +433,17 @@
   .final-meta { font-size: 14px; }
   .final-meta a { color: #b8bec9; text-decoration: underline; text-underline-offset: 3px; }
   .final-meta a:focus-visible { outline-color: #90caf9; }
-  .final-photo { display: none; }
+  .final-monitor { position: relative; width: min(84%, 540px); margin: 0 auto 56px;
+    padding: 9px; border-radius: 12px; background: #20242c; border: 1px solid #525866;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, .35); }
+  .final-monitor img { display: block; width: 100%; height: auto; border-radius: 5px; }
+  .final-monitor::before { content: ""; position: absolute; top: 100%; left: 43%; width: 14%;
+    height: 22px; background: #525866; }
+  .final-monitor::after { content: ""; position: absolute; top: calc(100% + 22px); left: 32%;
+    width: 36%; height: 6px; border-radius: 4px; background: #69717f; }
   @media (min-width: 900px) {
     .final-box { grid-template-columns: 1.1fr 0.9fr; }
-    .final-photo { display: block; height: 100%; min-height: 360px; }
-    .final-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%;
-      -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 28%); mask-image: linear-gradient(90deg, transparent 0%, #000 28%); }
+    .final-monitor { margin: 0 auto 28px; }
   }
 
   /* Compare and guide pages */
@@ -534,7 +539,32 @@
     .section { padding-top: 64px; }
     .bento { padding-top: 40px; grid-template-columns: 1fr; }
     .final { padding-top: 56px; padding-bottom: 72px; }
-    .hero { padding: 130px 20px 64px; }
+    .hero { padding: 105px 20px 48px; }
     .wrap { padding-left: 20px; padding-right: 20px; }
     .sticky .name small { display: none; }
   }
+
+  /* Compact home page */
+  @media (min-width: 720px) {
+    #hero-cta { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+    #hero-cta > .btn { min-height: 56px; }
+    #hero-cta > .meta, #hero-cta > .handoff-status { flex-basis: 100%; }
+  }
+  @media (max-width: 719px) {
+    .stage .c6, .legend { display: none; }
+    .trust { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .trust span { border-radius: 16px; padding: 10px; font-size: 14px; }
+    .trust svg { flex: none; }
+  }
+  .faq-nav button { border: 1px solid transparent; font-family: inherit; cursor: pointer; }
+  .faq-nav button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+  .faq [hidden] { display: none !important; }
+  .faq-more { display: flex; margin: 24px auto 0; background: var(--bg-soft); color: var(--text); }
+  .smartscreen { width: 100%; max-width: 250px; align-self: center; padding: 12px; font-size: 11px; line-height: 1.3; }
+  .smartscreen .head { font-size: 13px; }
+  .smartscreen .buttons { margin-top: 6px; gap: 4px; }
+  .smartscreen .buttons span, .smartscreen .buttons .mark { padding: 2px 5px; }
+  .bento figure:first-child img { margin-top: auto; flex: 1; min-height: 0; object-fit: cover; }
+  .bento figure:nth-child(3) img { min-height: 180px; flex: 1; object-fit: cover; }
+  .privacy-page { padding-bottom: 64px; }
+  .privacy-summary .btn { margin-top: 12px; }

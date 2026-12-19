@@ -25,6 +25,7 @@
      shared style.css and the pictures, and writes docs\release-repo\site\index.html for GitHub Pages. -->
 <style>
 {{include:style.css}}</style>
+<script>if (/^#privacy(?:-|$)/.test(location.hash)) location.replace("/privacy/" + location.hash);</script>
 </head>
 <body data-page="home">
 <a class="skip" href="#main">ข้ามไปที่เนื้อหา</a>
@@ -39,17 +40,15 @@
       <span class="ver">รุ่น {{release:version}}</span> ดูว่ามีอะไรใหม่
       <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
     </a>
-    <h1>อ่าน แก้ไข และเซ็น PDF<br><span class="accent">ด้วยเมนู<span class="nowrap">ภาษาไทย</span></span></h1>
+    <h1>อ่าน แก้ไข <span class="nowrap">และเซ็น PDF</span><br><span class="accent">ด้วยเมนู<span class="nowrap">ภาษาไทย</span></span></h1>
     <p class="lead">งาน PDF งานเอกสาร และตรวจ<span class="nowrap">งานเขียนแบบ</span><br><span class="nowrap">จบใน<span class="nowrap">โปรแกรม</span>เดียว</span> <span class="nowrap">ฟรีสำหรับ Windows</span></p>
     <div class="cta" id="hero-cta">
       <a class="btn primary big" href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Setup.exe">
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>
         <span class="nowrap">ดาวน์โหลด</span>ฟรี
       </a>
-      <a class="btn dark" href="https://apps.microsoft.com/detail/9NSVPM7NG1QW">ติดตั้งจาก <span class="nowrap">Microsoft Store</span></a>
-      <p class="meta"><span class="nowrap">ตัวติดตั้ง .exe</span> · Windows 10 / 11 · {{release:size}} MB</p>
-      <p class="meta">ติดตั้ง .exe ไม่ได้? ใช้ <a href="https://apps.microsoft.com/detail/9NSVPM7NG1QW"><span class="nowrap">Microsoft Store</span></a> แทน</p>
-      <p class="meta zip"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> <strong>ไม่ต้องติดตั้ง (Portable):</strong> <a href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Portable.zip"><span class="nowrap">ดาวน์โหลด</span>แบบ zip</a> แตกไฟล์แล้วเปิดได้เลย เหมาะกับ USB หรือเครื่องที่จำกัดสิทธิ์</p>
+      <a class="btn dark" href="https://apps.microsoft.com/detail/9NSVPM7NG1QW"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l1 13H4L5 8zM9 9V6a3 3 0 0 1 6 0v3"/></svg> ติดตั้งจาก <span class="nowrap">Microsoft Store</span></a>
+      <p class="meta">Windows 10 / 11 · {{release:size}} MB · <a href="#download">ตัวเลือกอื่น</a></p>
     </div>
   </div>
 
@@ -63,15 +62,9 @@
 
     <div class="float-chip left red c1"><span class="ico"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v6H8z"/><path d="M4 14h7v6H4zM13 14h7v6h-7z"/><path d="M12 10v2"/></svg></span>
       <span><b>รวม PDF</b><small>3 ไฟล์ → 1 ไฟล์</small></span></div>
-    <div class="float-chip left red c2"><span class="ico"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="9" rx="1"/><rect x="14" y="4" width="7" height="9" rx="1"/><path d="M6.5 17v3M17.5 17v3M6.5 20h11"/></svg></span>
-      <span><b>แยก / จัดหน้า</b><small>หมุน ลบ สลับหน้า</small></span></div>
-    <div class="float-chip left red c3"><span class="ico"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path d="M9 12h6"/></svg></span>
-      <span><b>บีบอัดไฟล์</b><small>เล็กลง ส่งอีเมลง่าย</small></span></div>
 
     <div class="float-chip right blue c4"><span class="ico"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/></svg></span>
       <span><b>PDF → Word / Excel</b><small>ตารางยังเป็นตาราง</small></span></div>
-    <div class="float-chip right blue c5"><span class="ico"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="12" rx="2"/><path d="M8 11h8M9 14h6"/></svg></span>
-      <span><b>ตรา “<span class="nowrap">สำเนาถูกต้อง</span>”</b><small>ประทับในคลิกเดียว</small></span></div>
     <div class="float-chip right blue c6"><span class="ico"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3"/><path d="M8 10h8M8 14h5"/></svg></span>
       <span><b>OCR ไฟล์สแกน</b><small>ค้นหาข้อความได้</small></span></div>
 
@@ -80,10 +73,6 @@
       <div class="crop"><img src="{{img:dwg-chip.jpg}}" alt="" width="520" height="256"></div>
       <b>ตรวจแบบ .dwg ได้เลย</b><small>วัดระยะ วัดพื้นที่ ไม่ต้องมี AutoCAD</small>
     </div>
-    <div class="float-chip green c8"><span class="ico"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg></span>
-      <span><b>เปิด / ปิดเลเยอร์</b><small>ดูเฉพาะชั้นที่ต้องการ</small></span></div>
-    <div class="float-chip green c9"><span class="ico"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></span>
-      <span><b>นับจุดบนแบบ</b><small>ดวงไฟ เต้ารับ</small></span></div>
     <div class="float-chip card blue c10">
       <span class="ico"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17c3 0 4-8 7-8s2 6 5 6 3-3 6-3"/><path d="M3 21h18"/></svg></span>
       <div class="crop"><img src="{{img:sign-draw.jpg}}" alt="" width="566" height="583"></div>
@@ -241,7 +230,7 @@
     </li>
     <li>
       <span class="num">ขั้นที่ 2</span>
-      <div><p class="title">ถ้าขึ้น<span class="nowrap">หน้าจอสีน้ำเงิน</span></p><p class="desc">กด <strong><span class="nowrap">ข้อมูลเพิ่มเติม</span></strong> แล้วกด <strong><span class="nowrap">ยืนยันการเรียกใช้</span></strong> (Windows ภาษาอังกฤษ: <span lang="en">More info</span> แล้ว <span lang="en">Run anyway</span>)</p></div>
+      <div><p class="title">ถ้าขึ้น<span class="nowrap">หน้าจอสีน้ำเงิน</span></p><p class="desc">กด <strong><span class="nowrap">ข้อมูลเพิ่มเติม</span></strong> แล้วกด <strong><span class="nowrap">ยืนยันการเรียกใช้</span></strong> (Windows ภาษาอังกฤษ: <span lang="en">More info</span> แล้ว <span lang="en">Run anyway</span>)</p><p class="desc">ไม่อยากเห็นหน้าจอนี้? <a href="https://apps.microsoft.com/detail/9NSVPM7NG1QW">ติดตั้งจาก Microsoft Store</a></p></div>
       <div class="smartscreen" aria-hidden="true">
         <p class="head">Windows ให้การปกป้องพีซีของคุณแล้ว</p>
         <p class="info">Microsoft Defender SmartScreen ได้ป้องกันไม่ให้แอปที่ไม่รู้จักสามารถเริ่มต้นทำงานได้…</p>
@@ -262,7 +251,8 @@
 <section class="wrap section faq" id="faq">
   <h2><span class="nowrap">คำถามที่พบบ่อย</span></h2>
   <p class="sub">กดที่คำถามเพื่อดูคำตอบ ไม่เจอคำตอบที่ต้องการ <a href="https://docs.google.com/forms/d/e/1FAIpQLSd-H6KQaZ6cZFB6L73aECFCWo84fS7jO5z4AyMol7P8mzGuJQ/viewform">ถามเราได้</a></p>
-  <nav class="faq-nav" aria-label="หมวดคำถาม">
+  <nav class="faq-nav" data-more="ดูทั้งหมด" data-less="แสดงน้อยลง" aria-label="หมวดคำถาม">
+    <button type="button" class="faq-all" hidden aria-pressed="true">ทั้งหมด</button>
     <a href="#faq-general">ทั่วไป</a><a href="#faq-install">ติดตั้งและ<span class="nowrap">ความปลอดภัย</span></a><a href="#faq-use">การใช้งาน</a><a href="#faq-cad"><span class="nowrap">งานเขียนแบบ</span></a><a href="#faq-care">อัปเดตและแจ้งปัญหา</a>
   </nav>
 
@@ -343,6 +333,7 @@
     <p>ร่วม<span class="nowrap">สนับสนุน</span>ได้ตามความสมัครใจ ด้วย<span class="nowrap">พร้อมเพย์</span>, Ko-fi หรือ GitHub Sponsors ดูช่องทางทั้งหมดที่ <a href="#support">สนับสนุน<span class="nowrap">ผู้พัฒนา</span></a></p></details>
   <details class="last"><summary>ใช้แล้วติดปัญหา หรืออยากให้เพิ่มฟีเจอร์ แจ้งที่ไหน<span class="chev" aria-hidden="true">+</span></summary>
     <p>ใน<span class="nowrap">โปรแกรม</span>: ช่วยเหลือ → ข้อเสนอแนะและแจ้งปัญหา หรือผ่าน<a href="https://docs.google.com/forms/d/e/1FAIpQLSd-H6KQaZ6cZFB6L73aECFCWo84fS7jO5z4AyMol7P8mzGuJQ/viewform">แบบฟอร์มความคิดเห็น</a> (ไม่ต้องล็อกอิน) หรืออีเมล <a href="mailto:support@yrklab.com">support@yrklab.com</a></p></details>
+  <button class="btn faq-more" type="button" hidden></button>
 </section>
 
 <section class="wrap section support" id="support">
@@ -393,113 +384,15 @@
     <p>ขอบคุณครับ</p>
 </section>
 
-<section class="wrap section prose" id="privacy">
-  <h2>นโยบาย<span class="nowrap">ความเป็นส่วนตัว</span>ของ YRK PDF</h2>
+<section class="wrap section prose privacy-summary" id="privacy">
+  <h2>นโยบายความเป็นส่วนตัว</h2>
+  <ul>
+    <li>ไม่ต้องสมัครบัญชีหรือเข้าสู่ระบบ</li>
+    <li>ไม่มีโฆษณาหรือติดตามการใช้งาน</li>
+    <li>เอกสารอยู่ในเครื่องของคุณ</li>
+  </ul>
   <p>ปรับปรุงล่าสุด: 19 ธันวาคม 2569</p>
-  <p>YRK PDF เป็น<span class="nowrap">โปรแกรม</span>ฟรีสำหรับ Windows ที่ทำงานในเครื่องของคุณ เราเขียนนโยบายนี้เพื่อบอกตรง ๆ ว่า<span class="nowrap">โปรแกรม</span>ทำอะไรกับข้อมูลของคุณบ้าง</p>
-  <h3>สรุปสั้น ๆ</h3>
-  <ul>
-  <li>เอกสารของคุณอยู่ในเครื่องคุณเท่านั้น <span class="nowrap">โปรแกรม</span>ไม่อัปโหลดไฟล์ไปที่ไหน</li>
-  <li>ไม่ต้องสมัครสมาชิก ไม่ต้องล็อกอิน</li>
-  <li>ไม่มี AI ไม่เก็บสถิติการใช้งาน ไม่มีโฆษณา และไม่ส่งรายงานข้อผิดพลาดออกจากเครื่อง</li>
-  <li>YRK LAB ไม่ได้รับข้อมูลใด ๆ จาก<span class="nowrap">โปรแกรม</span> เว้นแต่คุณติดต่อเราเอง</li>
-  </ul>
-  <h3>เมื่อไหร่ที่<span class="nowrap">โปรแกรม</span>ใช้<span class="nowrap">อินเทอร์เน็ต</span></h3>
-  <p><span class="nowrap">โปรแกรม</span>เชื่อมต่อ<span class="nowrap">อินเทอร์เน็ต</span>เฉพาะ 5 กรณีนี้ ทุกกรณีไม่มีการส่งเนื้อหาเอกสารของคุณ</p>
-  <ol>
-  <li><strong>ตรวจหารุ่นใหม่:</strong> โปรแกรมถามหน้า<span class="nowrap">ดาวน์โหลด</span>บน GitHub ว่ามีรุ่นใหม่หรือไม่ ถ้ามีจะ<span class="nowrap">ดาวน์โหลด</span>ไว้ แล้วติดตั้งเมื่อคุณกดรีสตาร์ทเท่านั้น ไฟล์อัปเดตทุกไฟล์ต้องผ่านการตรวจ<span class="nowrap">ลายเซ็น</span>ของ YRK ก่อน
-  <ul>
-  <li>ตอนเปิด<span class="nowrap">โปรแกรม</span>ครั้งแรก <span class="nowrap">โปรแกรม</span>จะถามว่าจะให้ตรวจเองอัตโนมัติหรือไม่ เปลี่ยนภายหลังได้ที่ ตั้งค่า → <span class="nowrap">ความเป็นส่วนตัว</span>และ<span class="nowrap">ความปลอดภัย</span></li>
-  <li>รุ่นจาก Microsoft Store ไม่ติดต่อ GitHub เพื่อตรวจอัปเดต Microsoft Store เป็นผู้อัปเดตให้ จึงไม่มีกรณีนี้</li>
-  </ul>
-  </li>
-  <li><strong><span class="nowrap">ดาวน์โหลด</span>ภาษาสำหรับอ่านข้อความจากภาพ (OCR):</strong> ดาวน์โหลดจากโครงการ Tesseract บน GitHub ครั้งเดียวต่อภาษา และข้อมูลทิศทางตัวหนังสือสำหรับการหมุนหน้าอัตโนมัติ (ประมาณ 10 MB) จากแหล่งเดียวกัน หลังจากที่คุณกดยืนยัน
-  <ul>
-  <li>การอ่านข้อความทำในเครื่องของคุณทั้งหมด</li>
-  </ul>
-  </li>
-  <li><strong>เซ็นแบบมีตราประทับเวลา (timestamp):</strong> โปรแกรมส่งค่าแฮชของ<span class="nowrap">ลายเซ็น</span>ไปให้ผู้ให้บริการตราประทับเวลา (ค่าเริ่มต้นคือ DigiCert) โดยไม่ส่งเอกสาร
-  <ul>
-  <li>ใช้เฉพาะเมื่อคุณเลือกตัวเลือกนี้</li>
-  </ul>
-  </li>
-  <li><strong>เซ็นแบบตรวจสอบได้ระยะยาว (LTV):</strong> โปรแกรม<span class="nowrap">ดาวน์โหลด</span>รายการใบรับรองที่ถูกเพิกถอน (CRL) จากผู้ออกใบรับรองที่ระบุอยู่ในใบรับรอง
-  <ul>
-  <li>ใช้เฉพาะเมื่อคุณเลือกตัวเลือกนี้</li>
-  </ul>
-  </li>
-  <li><strong>เปิด PDF ที่เซ็นด้วยใบรับรองจากผู้ออกที่ Windows เชื่อถือ:</strong> Windows อาจถามผู้ออกใบรับรองว่าใบรับรองนั้นถูกเพิกถอนแล้วหรือยัง โดยไม่ส่งเอกสาร
-  </li>
-  </ol>
-  <p>ในทุกกรณีข้างต้น ผู้ให้บริการปลายทาง (GitHub, ผู้ให้บริการตราประทับเวลา, ผู้ออกใบรับรอง) จะเห็นหมายเลข IP ของคุณตามปกติของการเชื่อมต่อ<span class="nowrap">อินเทอร์เน็ต</span> แต่ละรายมีนโยบาย<span class="nowrap">ความเป็นส่วนตัว</span>ของตัวเอง</p>
-  <p><strong>ลิงก์ในเมนูช่วยเหลือ</strong> (คู่มือ, <span class="nowrap">คำถามที่พบบ่อย</span>, ส่งความเห็น) จะเปิดในเบราว์เซอร์ของคุณ ไม่ได้เปิดใน<span class="nowrap">โปรแกรม</span> ส่วนนโยบาย<span class="nowrap">ความเป็นส่วนตัว</span>นี้และหน้าต่าง<span class="nowrap">สนับสนุน</span><span class="nowrap">ผู้พัฒนา</span>เปิดใน<span class="nowrap">โปรแกรม</span> โดยไม่ใช้<span class="nowrap">อินเทอร์เน็ต</span> ปุ่ม GitHub Sponsors และ Ko-fi ในหน้าต่าง<span class="nowrap">สนับสนุน</span>จะเปิดเบราว์เซอร์ก็ต่อเมื่อคุณกดเท่านั้น ในรุ่นจาก Microsoft Store เมนูสนับสนุนผู้พัฒนาจะเปิดส่วนสนับสนุนของเว็บไซต์เราในเบราว์เซอร์ ก็ต่อเมื่อคุณกดเท่านั้น</p>
-  <ul>
-  <li>ปุ่มส่งความเห็นทางอีเมล จะเติมเลขรุ่นของ<span class="nowrap">โปรแกรม</span> รุ่น Windows และภาษาไว้ในอีเมลให้ คุณแก้หรือลบได้ก่อนกดส่ง</li>
-  </ul>
-  <h3 id="privacy-data">ข้อมูลที่เก็บไว้ในเครื่องของคุณ</h3>
-  <p><span class="nowrap">โปรแกรม</span>เก็บข้อมูลไว้ที่ <code>%LOCALAPPDATA%\YRK\EasyPdf</code> ไม่มีข้อมูลส่วนไหนถูกส่งออกจากเครื่อง</p>
-  <div class="table-scroll" role="region" aria-labelledby="privacy-data" tabindex="0">
-  <table>
-  <thead>
-  <tr><th scope="col">ข้อมูล</th><th scope="col">สิ่งที่เก็บ</th><th scope="col">การป้องกัน</th></tr>
-  </thead>
-  <tbody>
-  <tr><td>การตั้งค่า</td><td>ภาษา, การตรวจหารุ่นใหม่, หน่วยวัด, ชื่อผู้เขียนความคิดเห็น</td><td>ไม่เข้ารหัส</td></tr>
-  <tr><td>ไฟล์ล่าสุด</td><td>ชื่อและที่อยู่ของไฟล์ที่เปิดล่าสุด ไม่เกิน 12 ไฟล์ ไม่เก็บเนื้อหา</td><td>ไม่เข้ารหัส · ล้างได้ด้วยปุ่ม &quot;ล้างรายการไฟล์ล่าสุด&quot;</td></tr>
-  <tr><td>ตรายาง</td><td>ข้อความและรูปแบบตรายางที่คุณสร้าง</td><td>ไม่เข้ารหัส</td></tr>
-  <tr><td>ข้อมูลผู้ขายสำหรับ e-Tax</td><td>ชื่อ เลขประจำตัวผู้เสียภาษี สาขา ที่อยู่ โทรศัพท์ อีเมล และเลขที่เอกสารล่าสุด</td><td>ไม่เข้ารหัส</td></tr>
-  <tr><td>ตั้งค่าการเซ็นดิจิทัล</td><td>Digital ID ที่ใช้ล่าสุด เหตุผล สถานที่ และเซิร์ฟเวอร์ตราประทับเวลา</td><td>ไม่เข้ารหัส ไม่เก็บรหัสผ่าน</td></tr>
-  <tr><td>รูป<span class="nowrap">ลายเซ็น</span>ที่บันทึกไว้</td><td>รูปลายมือชื่อ</td><td>เข้ารหัสด้วยระบบของ Windows ผูกกับบัญชีผู้ใช้ของคุณ</td></tr>
-  <tr><td>Digital ID</td><td>ใบรับรองและกุญแจสำหรับเซ็นดิจิทัล</td><td>ป้องกันด้วยรหัสผ่านของ Digital ID</td></tr>
-  <tr><td>สำเนากู้คืน</td><td>สำเนาเอกสารที่ยังไม่ได้บันทึก เขียนทุก 1 นาทีเมื่อมีการแก้</td><td>ไฟล์ที่มีรหัสผ่านจะยังมีรหัสผ่านเดิม · ลบเมื่อบันทึก ยกเลิก หรือปิด<span class="nowrap">โปรแกรม</span>ตามปกติ</td></tr>
-  <tr><td>ข้อมูลภาษา OCR และข้อมูลทิศทางตัวหนังสือ</td><td>ไฟล์ภาษาที่<span class="nowrap">ดาวน์โหลด</span>มา</td><td>ตรวจความถูกต้องของไฟล์ก่อนใช้</td></tr>
-  <tr><td>บันทึกข้อผิดพลาด (log)</td><td>รายละเอียดข้อผิดพลาดของ<span class="nowrap">โปรแกรม</span> อาจมีชื่อไฟล์หรือโฟลเดอร์</td><td>ไม่ส่งออกจากเครื่อง · ไม่เกิน 1 MB ต่อวัน · ลบเองหลัง 14 วัน</td></tr>
-  </tbody>
-  </table>
-  </div>
-  <p><strong>ชื่อผู้เขียนในไฟล์:</strong> เมื่อคุณเพิ่มความคิดเห็นหรือรูปวาด โปรแกรมจะบันทึกชื่อผู้เขียนลงในไฟล์ PDF ตามปกติของโปรแกรม PDF ทั่วไป ค่าเริ่มต้นคือชื่อบัญชี Windows ของคุณ เปลี่ยนได้ที่ ตั้งค่า → ความเป็นส่วนตัวและความปลอดภัย → ชื่อผู้เขียนความคิดเห็น</p>
-  <p><strong>ไฟล์ชั่วคราว:</strong> ระหว่างทำงาน <span class="nowrap">โปรแกรม</span>อาจเก็บสำเนาชั่วคราวไว้ในโฟลเดอร์ Temp ของ Windows เช่น สำหรับย้อนกลับ (undo) หรือแปลงไฟล์ DWG</p>
-  <ul>
-  <li>ไฟล์ที่มีรหัสผ่านจะไม่ถูกเขียนลงไฟล์ชั่วคราวแบบไม่เข้ารหัส</li>
-  <li>สำเนาชั่วคราวจะถูกลบเมื่อปิด<span class="nowrap">โปรแกรม</span> หรือเมื่อเปิด<span class="nowrap">โปรแกรม</span>ครั้งถัดไปถ้าครั้งก่อนปิดไม่ปกติ</li>
-  </ul>
-  <p><strong>การลบข้อมูล:</strong> เปิดโฟลเดอร์ข้อมูลได้จาก ตั้งค่า → <span class="nowrap">ความเป็นส่วนตัว</span>และ<span class="nowrap">ความปลอดภัย</span> → &quot;เปิดโฟลเดอร์ข้อมูล&quot; แล้วลบไฟล์ที่ไม่ต้องการ</p>
-  <ul>
-  <li>รุ่นที่ดาวน์โหลดจากเว็บไซต์: ถึงรุ่น 1.2.7 การถอนการติดตั้งจะไม่ลบโฟลเดอร์นี้ ตั้งแต่รุ่น 1.2.8 ตัวถอนการติดตั้งจะถามก่อน โดยค่าเริ่มต้นคือเก็บข้อมูลไว้ ถ้าต้องการลบทั้งหมดให้ลบโฟลเดอร์ <code>%LOCALAPPDATA%\YRK\EasyPdf</code> เอง</li>
-  <li>รุ่นจาก Microsoft Store: การถอนการติดตั้งอาจลบข้อมูลของโปรแกรม ควรสำรองข้อมูลก่อน</li>
-  </ul>
-  <h3>เว็บไซต์นี้</h3>
-  <ul>
-  <li>หน้าเว็บนี้อยู่บน GitHub Pages ซึ่งอาจเก็บข้อมูลการเข้าชมตามนโยบายของ GitHub</li>
-  <li>หน้าเว็บไม่ใช้คุกกี้ ไม่มีตัวติดตาม และไม่โหลดทรัพยากรจากเว็บอื่น</li>
-  <li>แบบฟอร์มส่งความเห็นใช้ Google Forms ข้อมูลที่คุณกรอกจะไปที่ Google ตามนโยบายของ Google และ YRK LAB ใช้เพื่อตอบกลับและปรับปรุง<span class="nowrap">โปรแกรม</span>เท่านั้น</li>
-  <li>ปุ่ม<span class="nowrap">สนับสนุน</span><span class="nowrap">ผู้พัฒนา</span>พาไปยัง GitHub Sponsors, Ko-fi หรือแสดง QR <span class="nowrap">พร้อมเพย์</span> การชำระเงินเป็นไปตามเงื่อนไขของผู้ให้บริการนั้น</li>
-  <li>ถ้าคุณขอให้ใส่ชื่อในรายชื่อผู้สนับสนุน เราแสดงเฉพาะชื่อที่คุณให้มา และลบเมื่อคุณขอ</li>
-  </ul>
-  <h3>เมื่อคุณส่งอีเมลถึงเรา</h3>
-  <p>อีเมลที่ส่งถึง support@yrklab.com ผ่านผู้ให้บริการ 3 ราย ดังนี้</p>
-  <ul>
-  <li>Cloudflare รับอีเมลที่ส่งถึงโดเมน yrklab.com แล้วส่งต่อไปยังกล่องจดหมาย Gmail ของ YRK LAB</li>
-  <li>Google (Gmail) เก็บอีเมลของคุณและอีเมลที่เราตอบกลับ</li>
-  <li>Brevo (ผู้ให้บริการส่งอีเมล) ส่งอีเมลตอบกลับจากเราไปถึงคุณ จึงเห็นที่อยู่อีเมล หัวเรื่อง และเนื้อหาของอีเมลตอบกลับ</li>
-  </ul>
-  <p>ข้อมูลที่เราได้รับ: ที่อยู่อีเมลและชื่อที่แสดงของคุณ เนื้อหาอีเมล และไฟล์ที่คุณแนบมา</p>
-  <p>เราใช้ข้อมูลนี้เพื่อตอบคำถาม แก้ปัญหา และปรับปรุง<span class="nowrap">โปรแกรม</span>เท่านั้น ไม่ส่งโฆษณา ไม่ขาย และไม่ให้ข้อมูลแก่ผู้อื่น นอกจากผู้ให้บริการข้างต้นที่จำเป็นต่อการรับส่งอีเมล</p>
-  <ul>
-  <li>Brevo นับการเปิดอ่านและการคลิกลิงก์ในอีเมลตอบกลับแบบไม่ระบุตัวบุคคล (ไม่ผูกกับที่อยู่อีเมลของคุณ) ซึ่งปิดไม่ได้ เราไม่ใช้ข้อมูลนี้ติดตามคุณ</li>
-  <li>อย่าแนบเอกสารที่มีข้อมูลส่วนตัวหรือข้อมูลลับ ถ้าต้องส่งตัวอย่างไฟล์ ให้ใช้ไฟล์ที่ไม่มีข้อมูลจริง</li>
-  <li>เราเก็บอีเมลไว้ไม่เกิน 2 ปีนับจากการติดต่อครั้งล่าสุด แล้วลบออกจากกล่องจดหมายของเรา</li>
-  <li>ขอให้ลบอีเมลของคุณได้ โดยส่งอีเมลถึง support@yrklab.com เราจะลบออกจากกล่องจดหมายของเรา ส่วนบันทึกการส่งที่ผู้ให้บริการเก็บไว้เป็นไปตามนโยบายของผู้ให้บริการนั้น</li>
-  <li>แต่ละผู้ให้บริการมีนโยบาย<span class="nowrap">ความเป็นส่วนตัว</span>ของตัวเอง</li>
-  </ul>
-  <h3>การติดต่อ</h3>
-  <ul>
-  <li>อีเมล: support@yrklab.com</li>
-  <li>แจ้งปัญหาด้าน<span class="nowrap">ความปลอดภัย</span>: ทาง GitHub Security Advisory ของโครงการ หรืออีเมลที่มีคำว่า &quot;Security&quot; ในหัวเรื่อง</li>
-  </ul>
-  <h3>การเปลี่ยนแปลงนโยบาย</h3>
-  <p>ถ้า<span class="nowrap">โปรแกรม</span>รุ่นใหม่เปลี่ยนวิธีจัดการข้อมูล เราจะแก้หน้านี้และแจ้งไว้ในบันทึกการปล่อยรุ่น</p>
-  <p>นโยบายนี้จัดทำเพื่อความโปร่งใส ไม่ใช่คำรับรองทางกฎหมาย</p>
+  <a class="btn primary" href="{{home}}privacy/">อ่านนโยบายฉบับเต็ม</a>
 </section>
 
 <section class="wrap final" id="download">
@@ -508,12 +401,12 @@
       <img src="{{img:icon.png}}" alt="" width="128" height="128" loading="lazy" decoding="async">
       <h2>พร้อมลองแล้วหรือยัง</h2>
       <p>ไม่ต้องสมัคร เปิดไฟล์แล้วเริ่มใช้ได้เลย</p>
-      <a class="btn" href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Setup.exe"><span class="nowrap">ดาวน์โหลด</span>ฟรี</a>
-      <a class="btn dark" href="https://apps.microsoft.com/detail/9NSVPM7NG1QW">ติดตั้งจาก <span class="nowrap">Microsoft Store</span></a>
-      <a class="btn ghost" href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Portable.zip">แบบ zip ไม่ต้องติดตั้ง</a>
+      <a class="btn" href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Setup.exe"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg> <span class="nowrap">ดาวน์โหลด</span>ฟรี</a>
+      <a class="btn dark" href="https://apps.microsoft.com/detail/9NSVPM7NG1QW"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l1 13H4L5 8zM9 9V6a3 3 0 0 1 6 0v3"/></svg> ติดตั้งจาก <span class="nowrap">Microsoft Store</span></a>
+      <p class="final-meta"><a href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Portable.zip">แบบ zip ไม่ต้องติดตั้ง</a></p>
       <p class="final-meta"><span class="nowrap">ตัวติดตั้ง .exe</span> · Windows 10 / 11 · {{release:size}} MB · zip สำหรับ USB หรือเครื่องที่จำกัดสิทธิ์ ·<a href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases"><span class="nowrap">ทุกรุ่น</span></a> · <a href="{{home}}compare/">เทียบทุกรุ่น</a></p>
     </div>
-    <div class="final-photo"><img src="{{img:people-office.jpg}}" alt="คนทำงานในออฟฟิศใช้โปรแกรมบนคอมพิวเตอร์" width="1100" height="619" loading="lazy" decoding="async"></div>
+    <div class="final-monitor"><img src="{{img:home.jpg}}" alt="หน้าจอ Home ของโปรแกรม YRK PDF" width="1280" height="820" loading="lazy" decoding="async"></div>
   </div>
 </section>
 </main>
@@ -525,7 +418,7 @@
   <div class="wrap">
     <img src="{{img:icon.png}}" alt="" width="128" height="128" loading="lazy" decoding="async">
     <div class="name">YRK PDF<small>สำหรับ Windows 10 และ 11</small></div>
-    <a class="btn primary" tabindex="-1" href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Setup.exe"><span class="nowrap">ดาวน์โหลด</span></a>
+    <a class="btn primary" tabindex="-1" href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Setup.exe"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg> <span class="nowrap">ดาวน์โหลด</span></a>
   </div>
 </div>
 
@@ -610,13 +503,73 @@
     }).observe(end);
   })();
 
-  // A link to one question (#faq-check) opens that answer, not just the list.
+  // Keep every question in HTML and enhance the list when JavaScript is available.
   (function () {
+    var faq = document.getElementById("faq");
+    var nav = faq.querySelector(".faq-nav");
+    var all = nav.querySelector(".faq-all");
+    var more = faq.querySelector(".faq-more");
+    var questions = Array.from(faq.querySelectorAll("details"));
+    var groups = Array.from(faq.querySelectorAll("h3"));
+    var filters = [all];
+    var current = "", expanded = false, topic;
+    groups.forEach(function (heading) {
+      var link = nav.querySelector('a[href="#' + heading.id + '"]');
+      var button = document.createElement("button");
+      button.type = "button";
+      button.innerHTML = link.innerHTML;
+      button.dataset.topic = heading.id;
+      link.replaceWith(button);
+      filters.push(button);
+    });
+    faq.querySelectorAll("h3, details").forEach(function (item) {
+      if (item.tagName === "H3") topic = item.id;
+      else item.dataset.topic = topic;
+    });
+    function render() {
+      questions.forEach(function (question, index) {
+        question.hidden = current ? question.dataset.topic !== current : !expanded && index >= 6;
+      });
+      groups.forEach(function (heading) {
+        heading.hidden = !questions.some(function (question) {
+          return !question.hidden && question.dataset.topic === heading.id;
+        });
+      });
+      filters.forEach(function (filter) {
+        filter.setAttribute("aria-pressed", String((filter.dataset.topic || "") === current));
+      });
+      more.hidden = !!current || questions.length <= 6;
+      more.textContent = expanded ? nav.dataset.less : nav.dataset.more + " (" + questions.length + ")";
+      more.setAttribute("aria-expanded", String(expanded));
+    }
+    filters.forEach(function (filter) {
+      filter.addEventListener("click", function () {
+        current = filter.dataset.topic || "";
+        expanded = !current;
+        render();
+      });
+    });
+    more.addEventListener("click", function () {
+      expanded = !expanded;
+      render();
+    });
     function openTarget() {
       var target = location.hash && document.getElementById(location.hash.slice(1));
-      if (target && target.tagName === "DETAILS") { target.open = true; target.scrollIntoView(); }
+      if (target && faq.contains(target)) {
+        current = "";
+        expanded = true;
+        render();
+        if (target.tagName === "DETAILS") target.open = true;
+        target.scrollIntoView();
+      }
     }
+    all.hidden = false;
+    render();
     window.addEventListener("hashchange", openTarget);
+    document.addEventListener("click", function (event) {
+      var link = event.target.closest("a[href^='#faq-']");
+      if (link && link.hash === location.hash) openTarget();
+    });
     openTarget();
   })();
 </script>

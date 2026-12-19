@@ -237,7 +237,11 @@
 9. **ปุ่ม Store**: ไม่ใส่โลโก้ Windows (เครื่องหมายการค้าของ Microsoft) · ใช้ไอคอนเส้นทั่วไป (ถุงช้อปปิ้ง/ร้านค้า) แบบ inline SVG aria-hidden ข้างข้อความ · ปุ่มตัวติดตั้งใช้ไอคอนดาวน์โหลด · ถ้า Ken ส่งไฟล์ badge ทางการ "Get it from Microsoft" มา ค่อยเปลี่ยนเป็น badge ภายหลัง
 - ทดสอบ: build (ข้อมูลจำลองได้), 6+2 หน้าไม่มีลิงก์เสีย, `/#privacy` และ `/en/#privacy-data` ไปหน้าใหม่ถูก, ไม่มี JS ยังเห็นคำถามครบ, `git diff --check`
 - Claude ตรวจในเบราว์เซอร์ 1280 / 375 สว่างและมืด, วัดความสูงหน้าแรก (เป้า: เดสก์ท็อป < 10,500 px)
-- ค้างให้ Ken: ยืนยันที่มาและสิทธิ์ภาพ `people-office.jpg` · หลังปล่อย 2.0.1 ค่อยเปลี่ยนลิงก์นโยบายใน Store listing/แอป/README เป็น `/privacy/`
+- **รอบแก้ 2 (2026-12-19)** เพิ่มไฟล์ที่แก้ได้: `build/export-privacy.ps1`, `_parts/header.th.html`, `_parts/header.en.html`
+  a. `export-privacy.ps1` อ่านนโยบายจาก `site-src/privacy/index.html` และ `en/privacy/index.html` แทนหน้าแรก (section `id="privacy"` เดิม) ผลต้องตรงกับ `Assets/Privacy/privacy.*.txt` เดิมทุกตัวอักษร (`-Check` ผ่าน ห้ามแก้ไฟล์ txt)
+  b. ลิงก์ "ความเป็นส่วนตัว"/"Privacy" ใน header ชี้ `{{home}}privacy/`
+  c. ข้อ 10 (Ken อนุมัติ): เลิกใช้ภาพ `people-office.jpg` (ภาพ AI) ในส่วนดาวน์โหลดท้ายหน้าทั้งสองภาษา แทนด้วยภาพหน้าจอจริง `img/home.jpg` (อังกฤษใช้ภาพใน `img/en/` ถ้ามีชื่อเดียวกัน) ในกรอบจอคอมที่วาดด้วย CSS ล้วน (ขอบจอเข้ม มุมโค้ง ขาตั้งเล็ก) ไม่เพิ่มไฟล์ภาพใหม่ คง width/height, lazy loading, alt บอกว่าเป็นหน้าจอ Home ของโปรแกรม ดูดีทั้งโหมดสว่างและมืด · ห้ามลบไฟล์ people-office.jpg (Claude จะลบเอง)
+- หลังปล่อย 2.0.1 ค่อยเปลี่ยนลิงก์นโยบายใน Store listing/แอป/README เป็น `/privacy/`
 
 ## ขั้น 12: ปิดงาน — Claude
 - อัปเดตสถานะใน `docs/audit/findings.md` (B-090–B-093, B-095, B-097, B-098, N-026)
@@ -281,7 +285,7 @@
   - รุ่น Store: ลง 2.0.0.0 จากแอป Store จริงใน VM (SignatureKind Store) แล้ว `Add-AppxPackage` ตัว `-TestSign` 2.0.1.0 (`83c6447b…`, layout จาก commit เดียวกัน) อัปทับได้ ชื่อแพ็กเกจเดิม, About ขึ้น 2.0.1 + "Updates are managed through Microsoft Store", ลงทะเบียนชนิดไฟล์ .pdf/.dwg/.dxf/.ai ครบ ✓ (เปิดครั้งแรกหลังอัปช้ากว่า 15 วินาที)
   - ลบ feed ทดสอบและแพ็กเกจ TESTSIGNED ในโฟลเดอร์ทดสอบแล้ว
 - [x] 11v ส่วนวิดีโอโปรโมตบนเว็บไซต์ (รอบแก้ 1–4 ผ่าน, Codex ตรวจรอบสุดท้ายผ่าน 2026-12-19; แก้การ์ด bento และ FAQ แตกช่องเพิ่ม; ภาพปกแชร์ og-th/og-en; ยังไม่อัปโหลดเว็บ รอพร้อมปล่อย 2.0.1)
-- [ ] 11w ปรับหน้าแรกตามผลตรวจดีไซน์
+- [x] 11w ปรับหน้าแรกตามผลตรวจดีไซน์
 - [ ] 11 ส่ง Store และปล่อย
   - Submission 4 (2.0.1.0) ส่งตรวจ 2026-12-19 ~16:00: Claude กรอกผ่าน Chrome ของ Ken ตามคำสั่ง Ken (What's new ไทย/อังกฤษ, Notes for certification ซึ่งย้ายไปหน้า Additional Testing Information, เหตุผล runFullTrust ที่ Store ขอใหม่, Don't publish until I select Publish now, ไม่ติ๊ก purchases), Ken ลากไฟล์ .msixupload เอง (เกินขนาดที่เครื่องมือส่งได้), 2.0.0.0 ถูกแทนที่; สถานะ In certification รอผล แล้วปล่อย GitHub + เว็บ + Publish now วันเดียวกัน
 - [ ] 12 ปิดงาน
