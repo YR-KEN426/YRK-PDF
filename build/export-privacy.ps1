@@ -11,8 +11,8 @@ function Get-InlineText($node) {
 function Add-Blocks($node, $lines, [int]$depth = 0) {
     foreach ($child in $node.ChildNodes) {
         switch ($child.LocalName) {
-            { $_ -in 'h2', 'h3', 'p' } {
-                $prefix = switch ($child.LocalName) { 'h2' { '# ' } 'h3' { '## ' } default { '' } }
+            { $_ -in 'h1', 'h2', 'p' } {
+                $prefix = switch ($child.LocalName) { 'h1' { '# ' } 'h2' { '## ' } default { '' } }
                 $lines.Add($prefix + (Get-InlineText $child))
                 $lines.Add('')
             }
