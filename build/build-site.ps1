@@ -150,7 +150,7 @@ foreach ($location in $locations) {
     $url = $location.InnerText.Trim()
     if (-not $builtUrls.Contains($url)) { throw "Sitemap URL has no built page: $url" }
 }
-foreach ($name in @('sitemap.xml', 'robots.txt')) {
+foreach ($name in @('sitemap.xml', 'robots.txt', 'og-th.jpg', 'og-en.jpg')) {
     Copy-Item -LiteralPath (Join-Path $source $name) -Destination $site
 }
 

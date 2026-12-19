@@ -183,6 +183,44 @@
 - **เว็บไซต์:** อัปโหลดเว็บไซต์ใหม่ทั้งชุด ทั้งหน้าแบบหลายหน้าที่ทำเสร็จแล้วบน main และหน้านโยบายใหม่จากขั้น 7 ตามแผนเว็บไซต์ขั้น 6–7 (ตรวจก่อน แล้ว Ken ยืนยันก่อนอัปโหลด)
 - **Claude ตรวจ:** หน้า release, feed และหน้า Store
 
+
+## ขั้น 11v: ส่วนวิดีโอโปรโมตบนเว็บไซต์ (แบบ B) — Codex (`gpt-6.2-sol` · medium), Ken อนุมัติแบบ 2026-12-19
+แบบดีไซน์: https://claude.ai/artifact/Tdp3swV3moNZrtHecmqHtN (artboard "เดสก์ท็อป" และ "มือถือ")
+- **ไฟล์ที่แก้:** `docs/release-repo/site-src/index.html`, `docs/release-repo/site-src/en/index.html`, `docs/release-repo/site-src/style.css` เท่านั้น ไฟล์วิดีโอเตรียมไว้แล้วใน `site-src/img/video/` (ห้ามแก้หรือสร้างไฟล์วิดีโอใหม่)
+  - ไทย: `th-preview.mp4` (คลิปตัวอย่าง 8 วิ ไม่มีเสียง), `th.mp4` (คลิปเต็ม 0:38 720p มีเสียง), `th-poster.jpg`, `th-ch1.jpg`…`th-ch7.jpg`; อังกฤษใช้ `en-…` ชุดเดียวกัน
+  - อ้างไฟล์ด้วย `{{img:video/<ชื่อไฟล์>}}` (build-site.ps1 คัดลอกและใส่ hash ให้)
+- **ตำแหน่ง:** section ใหม่ `id="video"` ต่อจาก `<div class="wrap trust">…</div>` ก่อน section `#tasks` ทั้งสองภาษา
+- **โครงสร้าง:**
+  1. หัวข้อ: eyebrow สีแดง "ดูการใช้งานจริง" / "See it in action", h2 "เห็นภาพใน 38 วินาที" / "See it work in 38 seconds", ย่อหน้า "ภาพทั้งหมดอัดจากหน้าจอโปรแกรมจริง เปิดแบบ DWG แก้ข้อความไทย เซ็นเอกสาร ออกใบกำกับภาษี และ OCR" / "Everything is recorded from the real app: open DWG drawings, edit text, sign, stamp, OCR and redact." (ไม่ต้องมีปุ่มสลับภาษา แต่ละหน้าใช้คลิปภาษาของตัวเอง)
+  2. กรอบ 16:9 ขอบมน 20px เงาแบบในดีไซน์ มี `<video>` คลิปตัวอย่าง: `muted loop playsinline preload="none" poster=…` ไม่ใส่ autoplay; สคริปต์เริ่มเล่นเมื่อกรอบเข้ามาในจอ ≥35% (IntersectionObserver) และหยุดเมื่อออกจากจอ; video นี้ `aria-hidden="true"` `tabindex="-1"`
+     - ป้ายมุมซ้ายบน "ตัวอย่างสั้น ไม่มีเสียง" / "Short preview, no sound"
+     - ปุ่มกลางสีแดงแบบเม็ดยา (วงกลมขาวมีสามเหลี่ยมแดง) "ดูคลิปพร้อมเสียง 0:38" / "Watch with sound 0:38" เป็น `<a href="{{img:video/th.mp4}}">` เพื่อให้ไม่มี JS ก็ยังเปิดไฟล์ได้ สคริปต์ดักคลิกแล้วเปิด dialog แทน
+     - ปุ่มหยุด/เล่นวงกลม 44px มุมซ้ายล่าง สลับไอคอนและ aria-label ("หยุดคลิปตัวอย่าง"/"เล่นคลิปตัวอย่าง", "Pause preview"/"Play preview"); ซ่อนปุ่มนี้ถ้าไม่มี JS
+     - `prefers-reduced-motion: reduce` → ไม่เล่นเอง (แสดงภาพปก) จนกว่าผู้ใช้กดปุ่มเล่น และฟังการเปลี่ยนค่า
+  3. แถวบทย่อย 7 ปุ่ม (grid 7 คอลัมน์ บนจอแคบ <720px เป็นแถวเลื่อนแนวนอน การ์ดกว้าง ~136px) แต่ละปุ่มมีภาพ `-chN.jpg` (`loading="lazy"`, alt ว่าง), เวลา, ชื่อ; กดแล้วเปิด dialog และเริ่มที่วินาทีนั้น
+     - ไทย: 0:05 เปิดแบบ DWG / DXF (5.5), 0:12 เปิดไฟล์ .ai (12), 0:15 แก้ข้อความไทย (15.5), 0:18 ตรา สำเนาถูกต้อง (18.8), 0:22 ลายมือชื่อดิจิทัล (22.1), 0:25 ใบกำกับภาษี e-Tax (25.4), 0:28 OCR ภาษาไทย (28.7)
+     - อังกฤษ: 0:05 Open DWG / DXF, 0:12 Open .ai files, 0:15 Edit text, 0:18 Stamps and signatures, 0:22 Digital signatures, 0:25 Scans to searchable text, 0:28 True redaction (วินาทีเดียวกัน)
+     - aria-label ของปุ่ม: "ดูคลิปพร้อมเสียง เริ่มที่ <ชื่อ> (<เวลา>)" / "Watch with sound from <name> (<time>)"
+  4. แถวล่าง: ไอคอนกุญแจเขียว "วิดีโออยู่บนเว็บนี้เอง ไม่ติดตามการดู คลิปเต็มโหลดเมื่อคุณกดเล่นเท่านั้น" / "The video is hosted on this site, with no tracking. The full clip loads only when you press play." และลิงก์ "ดาวน์โหลดฟรี →" / "Download free →" ไปที่ `#download` (ไม่มีลิงก์คลิป 76 วินาที)
+  5. `<dialog>` (showModal) พื้นหลัง rgba(8,10,14,.86), กว้าง min(1120px, 92vw), แถบบน "YRK PDF · คลิปแนะนำ 0:38" + ปุ่ม "ปิด"/"Close" (44px); `<video controls playsinline>` ใส่ `src` ตอนเปิดเท่านั้น (ก่อนเปิดไม่มี src จึงไม่โหลด) แล้ว play(); ตั้ง currentTime ใน loadedmetadata; ปิด (Esc/ปุ่ม/คลิกพื้นหลัง) → pause และหยุดคลิปตัวอย่างขณะ dialog เปิด แล้วเล่นต่อเมื่อปิด (ถ้าผู้ใช้ไม่ได้กดหยุดไว้); คืนโฟกัสไปที่ปุ่มที่เปิด
+- **สไตล์:** ใช้ตัวแปรสีใน style.css (`--text`, `--muted`, `--line`, `--bg-soft`, `--red`, `--green`, ฯลฯ) ให้รองรับโหมดมืด; ปุ่มแดงใช้ `--accent` ตัวอักษรขาว; class ขึ้นต้น `pv-`; ไม่ใช้ฟอนต์หรือไฟล์จากโดเมนอื่น; transition ปิดใน reduced-motion
+- **สคริปต์:** inline `<script>` ท้ายหน้าเหมือนสคริปต์ที่มีอยู่ ห้ามเรียกเครือข่ายอื่น ห้าม analytics
+- **ทดสอบ:** รัน `build\build-site.ps1` ต้องผ่านไม่มี token ค้าง; ตรวจว่า `site/index.html` และ `site/en/index.html` มี section `#video` และอ้าง `assets/img/video/...` ถูกต้อง (ห้ามแก้ไฟล์ใน `site/` เอง)
+- **รอบแก้ 2 (Claude ตรวจในเบราว์เซอร์ 2026-12-19):** ไฟล์ที่แก้ได้: `site-src/index.html`, `site-src/en/index.html`, `site-src/style.css`, `site-src/compare/index.html`, `site-src/en/compare/index.html`, `site-src/guide/index.html`, `site-src/en/guide/index.html`, `site-src/_parts/*.html`
+  1. ไอคอนในส่วนวิดีโอ: เปลี่ยนตัวอักษร ▶ และ Ⅱ เป็น SVG แบบเดียวกับไอคอนอื่นในหน้า (สามเหลี่ยมทึบ / แท่งคู่) เพราะ ▶ บางเครื่อง (iPhone) แสดงเป็นอีโมจิ
+  2. กรอบวิดีโอ แถวบทย่อย และแถวล่าง กว้างไม่เกิน 960px อยู่กลาง (ให้กรอบทั้งหมดอยู่ในจอสูง 800px ได้พร้อมหัวข้อ); เพิ่มเส้นขอบบาง `0 0 0 1px var(--line)` ร่วมกับเงาที่ชัดขึ้น เพื่อแยกกรอบออกจากพื้นขาว (คลิปมีพื้นสว่าง); เพิ่ม span ทับวิดีโอ (pointer-events: none) ไล่เงาแบบ radial ให้ขอบมืดลงเล็กน้อย ให้ปุ่มแดงเด่นขึ้น
+  3. จอแคบกว่า 720px: ซ่อนป้าย "ตัวอย่างสั้น ไม่มีเสียง"; ย้ายปุ่ม "ดูคลิปพร้อมเสียง" ออกมาใต้กรอบเป็นปุ่มเต็มความกว้าง สูงอย่างน้อย 48px (ใช้ปุ่มเดียวกัน จัดด้วย CSS เช่น position: static) ในกรอบเหลือแค่ปุ่มหยุด/เล่น
+  4. ความเร็วทั้งเว็บ: ทุก `<img>` ที่ไม่อยู่ในจอแรก (ทุกหน้าที่ระบุ) ใส่ `loading="lazy" decoding="async"` และ `width`/`height` ตามขนาดจริงของไฟล์ (อ่านขนาดจากไฟล์ใน `site-src/img/`) กัน layout shift; ภาพในส่วน hero (main.jpg, dwg-chip.jpg, sign-draw.jpg) โหลดทันทีเหมือนเดิม และใส่ `fetchpriority="high"` ที่ main.jpg; ไอคอนในหัวเว็บโหลดทันทีได้แต่ต้องมี width/height
+  5. หน้าไทย: `<h4>ในประเทศไทย</h4>` อยู่ใต้ h2 โดยตรง เปลี่ยนเป็น h3 หน้าตาเท่าเดิม (ปรับ CSS ถ้าจำเป็น)
+- **รอบแก้ 3: ภาพปกตอนแชร์ลิงก์ (Ken สั่ง 2026-12-19):** ภาพเตรียมไว้แล้วที่ `site-src/og-th.jpg` และ `site-src/og-en.jpg` (1200×630)
+  1. `build/build-site.ps1`: เพิ่ม `og-th.jpg`, `og-en.jpg` ในรายการไฟล์ที่คัดลอกไปรากเว็บ (บรรทัด `foreach ($name in @('sitemap.xml', 'robots.txt'))`) URL จะเป็น `https://pdf.yrklab.com/og-th.jpg` คงที่
+  2. ทั้ง 6 หน้า (`index.html`, `en/index.html`, `compare/index.html`, `en/compare/index.html`, `guide/index.html`, `en/guide/index.html` ใน site-src) ใส่ใน `<head>` ต่อจาก canonical/hreflang: `og:type` website, `og:site_name` YRK PDF, `og:locale` (th_TH / en_US), `og:title` และ `og:description` ใช้ข้อความเดียวกับ `<title>` และ meta description ของหน้านั้น, `og:url` เท่ากับ canonical, `og:image` URL เต็มตามภาษา, `og:image:width` 1200, `og:image:height` 630, `og:image:alt` (ไทย: "YRK PDF อ่าน แก้ไข และเซ็น PDF ด้วยเมนูภาษาไทย ฟรีสำหรับ Windows" / อังกฤษ: "YRK PDF: read, edit and sign PDFs, free on Windows"), และ `twitter:card` summary_large_image
+- **รอบแก้ 4 (จากผลตรวจ Codex read-only):** แก้ได้เฉพาะ `site-src/index.html`, `site-src/en/index.html`, `site-src/style.css`
+  1. ปุ่มเล่นคลิปตัวอย่าง: ถ้าผู้ใช้กดเล่นเอง ให้เล่นได้แม้กรอบอยู่ในจอไม่ถึง 35% (เงื่อนไขการเล่นอัตโนมัติยังต้องเห็นกรอบ ≥35% เหมือนเดิม และหยุดเมื่อกรอบออกจากจอทั้งหมด)
+  2. หยุดคลิปตัวอย่างเมื่อแท็บถูกซ่อน (`visibilitychange`) และเล่นต่อเมื่อกลับมา ถ้ายังเข้าเงื่อนไข
+  3. วิดีโอใน dialog: ใส่ `aspect-ratio: 16 / 9` กันกรอบกระตุกตอนโหลด
+  4. หัวข้อย่อยในส่วนสนับสนุน: ทุกหัวข้อที่เป็น h4 ใต้ h2 ใน `#support` ทั้งสองภาษา เปลี่ยนเป็น h3 หน้าตาเท่าเดิม
+  (คำบรรยายใต้ภาพไม่ต้องทำ เพราะคลิปมีแต่ดนตรี ไม่มีเสียงพูด และข้อความอยู่บนภาพแล้ว)
 ## ขั้น 12: ปิดงาน — Claude
 - อัปเดตสถานะใน `docs/audit/findings.md` (B-090–B-093, B-095, B-097, B-098, N-026)
 - อัปเดต PROJECT_NOTES.md (2.0.1 และบทเรียน) และ memory
@@ -224,6 +262,7 @@
   - VM `StoreReady` ลง 2.0.0 จาก release จริง (Setup `A7E97B1E…`) ใหม่ทุกรอบ, feed ทดสอบผ่านสคริปต์ UIA ในเครื่องทดสอบ: แก้ Update.exe → "not signed by YRK… deleted" ไม่มีปุ่มรีสตาร์ท รุ่นยัง 2.0.0 hash `Update.exe` `08DA5386…` เท่าเดิม ไม่มีแพ็กเกจ 2.0.1 ค้าง ✓; แก้ลายเซ็น → เหมือนกัน ✓; feed ถูกต้อง → "2.0.1 is ready" กดรีสตาร์ทจาก Home ได้ 2.0.1 ✓; เปิด PDF แล้วกดจากแท็บเอกสาร ได้ 2.0.1 ✓ (ไม่ได้ลองตัดเน็ตกลางทาง เพราะ feed เป็นโฟลเดอร์ในเครื่อง)
   - รุ่น Store: ลง 2.0.0.0 จากแอป Store จริงใน VM (SignatureKind Store) แล้ว `Add-AppxPackage` ตัว `-TestSign` 2.0.1.0 (`83c6447b…`, layout จาก commit เดียวกัน) อัปทับได้ ชื่อแพ็กเกจเดิม, About ขึ้น 2.0.1 + "Updates are managed through Microsoft Store", ลงทะเบียนชนิดไฟล์ .pdf/.dwg/.dxf/.ai ครบ ✓ (เปิดครั้งแรกหลังอัปช้ากว่า 15 วินาที)
   - ลบ feed ทดสอบและแพ็กเกจ TESTSIGNED ในโฟลเดอร์ทดสอบแล้ว
+- [x] 11v ส่วนวิดีโอโปรโมตบนเว็บไซต์ (รอบแก้ 1–4 ผ่าน, Codex ตรวจรอบสุดท้ายผ่าน 2026-12-19; แก้การ์ด bento และ FAQ แตกช่องเพิ่ม; ภาพปกแชร์ og-th/og-en; ยังไม่อัปโหลดเว็บ รอพร้อมปล่อย 2.0.1)
 - [ ] 11 ส่ง Store และปล่อย
   - Submission 4 (2.0.1.0) ส่งตรวจ 2026-12-19 ~16:00: Claude กรอกผ่าน Chrome ของ Ken ตามคำสั่ง Ken (What's new ไทย/อังกฤษ, Notes for certification ซึ่งย้ายไปหน้า Additional Testing Information, เหตุผล runFullTrust ที่ Store ขอใหม่, Don't publish until I select Publish now, ไม่ติ๊ก purchases), Ken ลากไฟล์ .msixupload เอง (เกินขนาดที่เครื่องมือส่งได้), 2.0.0.0 ถูกแทนที่; สถานะ In certification รอผล แล้วปล่อย GitHub + เว็บ + Publish now วันเดียวกัน
 - [ ] 12 ปิดงาน
