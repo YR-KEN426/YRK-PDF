@@ -167,9 +167,12 @@ public partial class ScanDialog : Window
 
     private async Task FindAsync()
     {
+        var current = Devices.SelectedItem as ScanDevice;
         var devices = await _scanner.ListDevicesAsync(_cancel!.Token);
         Devices.ItemsSource = devices;
-        Devices.SelectedItem = devices.FirstOrDefault(d => d.Name == _saved.ScanDeviceName) ?? (devices.Count == 0 ? null : devices[0]);
+        // Keep the scanner the user picked if it is still there; otherwise the last one that scanned, then the first.
+        Devices.SelectedItem = (current is null ? null : devices.FirstOrDefault(d => d.Id == current.Id))
+            ?? devices.FirstOrDefault(d => d.Name == _saved.ScanDeviceName) ?? (devices.Count == 0 ? null : devices[0]);
         if (Devices.SelectedItem is null) Message.Text = Loc.T("No scanner found. Connect your scanner and try again.");
     }
 

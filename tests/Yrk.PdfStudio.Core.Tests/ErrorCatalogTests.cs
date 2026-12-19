@@ -65,9 +65,24 @@ public sealed class ErrorCatalogTests
     public void Every_scanner_kind_and_feeder_variant_has_its_own_catalogue_entry()
     {
         // A cancel with no pages yet reuses YRK-SCN-006 with wording that does not claim pages were kept.
-        Assert.Equal(ErrorCatalog.ScannerCancelled.Code, ErrorCatalog.ForScanner(ScannerErrorKind.Cancelled).Code);
+        // Busy and jam work the same way (for example a busy scanner while finding scanners).
+        (ScannerErrorKind Kind, ErrorInfo WithPages)[] kept =
+        [
+            (ScannerErrorKind.Cancelled, ErrorCatalog.ScannerCancelled),
+            (ScannerErrorKind.DeviceBusy, ErrorCatalog.ScannerDeviceBusy),
+            (ScannerErrorKind.PaperJam, ErrorCatalog.ScannerPaperJam),
+        ];
+        var keptVariants = kept.Select(k => k.Kind).ToArray();
+        foreach (var (kind, withPages) in kept)
+        {
+            var noPages = ErrorCatalog.ForScanner(kind);
+            Assert.Same(withPages, ErrorCatalog.ForScanner(kind, hasPages: true));
+            Assert.Equal(withPages.Code, noPages.Code);
+            Assert.DoesNotContain("kept", noPages.Message + noPages.NextStep);
+            Assert.Contains("Scanned pages have been kept.", ErrorCatalog.ForScanner(kind, hasPages: true).Message);
+        }
         var errors = Enum.GetValues<ScannerErrorKind>()
-            .Select(kind => ErrorCatalog.ForScanner(kind, hasPages: kind == ScannerErrorKind.Cancelled)).ToList();
+            .Select(kind => ErrorCatalog.ForScanner(kind, hasPages: keptVariants.Contains(kind))).ToList();
         errors.Add(ErrorCatalog.ForScanner(ScannerErrorKind.FeederEmpty, hasPages: true));
 
         Assert.Equal(9, errors.Count);

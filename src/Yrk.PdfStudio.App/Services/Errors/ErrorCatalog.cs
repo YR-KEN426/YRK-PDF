@@ -32,6 +32,13 @@ public static class ErrorCatalog
     public static ErrorInfo ScannerPaperJam { get; } = new("YRK-SCN-003",
         "Paper is jammed. Scanned pages have been kept.", "Clear the paper and try Scan more.");
 
+    // Busy or jammed before any page arrived (for example while finding scanners): nothing was kept.
+    internal static ErrorInfo ScannerDeviceBusyNoPages { get; } = new(ScannerDeviceBusy.Code,
+        "The scanner is busy.", "Wait and try again.");
+
+    internal static ErrorInfo ScannerPaperJamNoPages { get; } = new(ScannerPaperJam.Code,
+        "Paper is jammed.", "Clear the paper and try again.");
+
     public static ErrorInfo ScannerFeederEmpty { get; } = new("YRK-SCN-004",
         "The feeder is empty.", "Put paper in the feeder and try again.");
 
@@ -233,8 +240,8 @@ public static class ErrorCatalog
     public static ErrorInfo ForScanner(ScannerErrorKind kind, bool hasPages = false) => kind switch
     {
         ScannerErrorKind.NoDevice => ScannerNoDevice,
-        ScannerErrorKind.DeviceBusy => ScannerDeviceBusy,
-        ScannerErrorKind.PaperJam => ScannerPaperJam,
+        ScannerErrorKind.DeviceBusy => hasPages ? ScannerDeviceBusy : ScannerDeviceBusyNoPages,
+        ScannerErrorKind.PaperJam => hasPages ? ScannerPaperJam : ScannerPaperJamNoPages,
         ScannerErrorKind.FeederEmpty => hasPages ? ScannerFeederEmptyWithPages : ScannerFeederEmpty,
         ScannerErrorKind.Cancelled => hasPages ? ScannerCancelled : ScannerCancelledNoPages,
         ScannerErrorKind.Unavailable => ScannerUnavailable,
