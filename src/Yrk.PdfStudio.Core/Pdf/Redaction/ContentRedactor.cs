@@ -29,7 +29,8 @@ internal sealed class ContentRedactor(CosDocument document, CosIncrementalUpdate
 
     public Result Redact(byte[] content, CosDictionary? resources, PdfMatrix ctm, int depth = 0)
     {
-        var operations = ContentTokenizer.Parse(content);
+        var operations = ContentTokenizer.Parse(content,
+            name => ContentTokenizer.ResolveNamedColorSpaceComponents(document, resources, name));
         var output = new List<byte[]>(operations.Count);
         var replacements = new Dictionary<string, CosObject>(StringComparer.Ordinal);
         var formUses = new Dictionary<string, CosObject?>(StringComparer.Ordinal);
@@ -552,7 +553,8 @@ internal sealed class ContentRedactor(CosDocument document, CosIncrementalUpdate
         void Read(byte[] bytes, int depth)
         {
             if (depth > MaxFormDepth) { uncertain = true; return; }
-            foreach (var op in ContentTokenizer.Parse(bytes))
+            foreach (var op in ContentTokenizer.Parse(bytes,
+                name => ContentTokenizer.ResolveNamedColorSpaceComponents(document, resources, name)))
             {
                 if (--budget < 0) { uncertain = true; return; }
                 if (op.Operator is "BDC" or "DP" && op.Operands.Count >= 2 && op.Operands[1] is CosName name) used.Add(name.Value);

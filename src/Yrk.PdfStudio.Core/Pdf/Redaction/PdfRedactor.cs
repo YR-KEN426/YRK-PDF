@@ -1043,7 +1043,8 @@ public static class PdfRedactor
                 foreach (var value in shadings.Entries.Values)
                     if (document.Resolve(value) is not (CosDictionary or CosStream)) throw Unproven();
             var stack = new Stack<CosDictionary?>();
-            foreach (var op in ContentTokenizer.Parse(bytes))
+            foreach (var op in ContentTokenizer.Parse(bytes,
+                name => ContentTokenizer.ResolveNamedColorSpaceComponents(document, scope, name)))
             {
                 if (--budget < 0) throw Unproven();
                 switch (op.Operator)

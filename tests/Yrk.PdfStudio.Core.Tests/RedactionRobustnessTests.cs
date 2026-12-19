@@ -59,6 +59,50 @@ public sealed class RedactionRobustnessTests : IDisposable
         await AssertRedacted(result.Output);
     }
 
+    [Fact]
+    public async Task Named_inline_image_samples_cannot_mark_an_unused_form_as_painted()
+    {
+        var image = "BI /W 8 /H 1 /BPC 8 /CS /CS0 ID " + " EI /X Do ".PadRight(24) + " EI";
+        var fixture = new Fixture("/X Do", $"q 15 0 0 15 5 5 cm {image} Q " + Text("KEEP", 5, 25));
+        fixture.Resources["ColorSpace"] = new CosDictionary().Set("CS0", new CosArray([
+            new CosName("CalRGB"), new CosDictionary().Set("WhitePoint", CosArray.FromNumbers(.95047, 1, 1.08883))]));
+        fixture.Resources["XObject"] = new CosDictionary().Set("X", fixture.Form(MarkedText(Secret, 40, 50), fixture.Resources.Clone()));
+        var input = fixture.Build();
+        var document = CosDocument.Load(input);
+        var resources = document.Resolve(document.GetPages()[1].Resources) as CosDictionary;
+        var operations = Yrk.PdfStudio.Core.Pdf.Redaction.ContentTokenizer.Parse(Encoding.ASCII.GetBytes(image),
+            name => Yrk.PdfStudio.Core.Pdf.Redaction.ContentTokenizer.ResolveNamedColorSpaceComponents(document, resources, name));
+        Assert.Equal("BI", Assert.Single(operations).Operator);
+        Assert.Equal(image.Length, operations[0].End);
+
+        var result = await Redact(input);
+        AssertSecretAbsent(result.Output);
+        await AssertUnchanged(input, result.Output, 1);
+        await AssertRedacted(result.Output);
+    }
+
+    [Fact]
+    public void Unknown_named_inline_image_color_space_preserves_ei_scan()
+    {
+        var document = CosDocument.Load(new Fixture("").Build());
+        var resources = document.Resolve(document.GetPages()[0].Resources) as CosDictionary;
+        var image = Encoding.ASCII.GetBytes("BI /W 8 /H 1 /BPC 8 /CS /CS0 ID " + " EI /X Do ".PadRight(24) + " EI Q");
+        var operations = Yrk.PdfStudio.Core.Pdf.Redaction.ContentTokenizer.Parse(image,
+            name => Yrk.PdfStudio.Core.Pdf.Redaction.ContentTokenizer.ResolveNamedColorSpaceComponents(document, resources, name));
+        Assert.Equal(["BI", "Do", "EI", "Q"], operations.Select(op => op.Operator));
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(int.MinValue)]
+    [InlineData(int.MaxValue)]
+    public void Invalid_or_oversized_inline_image_components_preserve_ei_scan(int components)
+    {
+        var image = Encoding.ASCII.GetBytes("BI /W 2147483647 /H 1 /BPC 16 /CS /CS0 ID  EI /X Do EI");
+        var operations = Yrk.PdfStudio.Core.Pdf.Redaction.ContentTokenizer.Parse(image, _ => components);
+        Assert.Equal(["BI", "Do", "EI"], operations.Select(op => op.Operator));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

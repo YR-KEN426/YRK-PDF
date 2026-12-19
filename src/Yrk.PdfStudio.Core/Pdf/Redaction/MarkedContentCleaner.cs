@@ -106,7 +106,7 @@ internal sealed class MarkedContentCleaner(CosDocument document)
         {
             // Parse the array together so that BDC and EMC can sit in different streams.
             var content = Read(() => new CosPageEdit(document, page).ReadContent(), bytes =>
-                page.Dictionary["Contents"] = document.AddObject(CosPageEdit.Stream(bytes)));
+                page.Dictionary["Contents"] = document.AddObject(CosPageEdit.Stream(bytes)), resources);
             Inspect(content, resources);
         }
         else if (contents is CosReference reference && document.Resolve(reference) is CosStream stream
@@ -128,7 +128,7 @@ internal sealed class MarkedContentCleaner(CosDocument document)
         }
         else
         {
-            VisitStream(contents, resources, 0, useOwnResources: false);
+            VisitStream(contents, resources, 0, useOwnResources: false, useFallbackColorSpace: true);
         }
         VisitResources(resources, 0);
         if (document.Resolve(page.Dictionary["Annots"]) is not CosArray annotations) return;
@@ -182,26 +182,30 @@ internal sealed class MarkedContentCleaner(CosDocument document)
             VisitStream(glyph, scope, depth, useOwnResources: false);
     }
 
-    private void VisitStream(CosObject? value, CosDictionary? fallback, int depth, bool useOwnResources = true, bool onlyNew = false)
+    private void VisitStream(CosObject? value, CosDictionary? fallback, int depth, bool useOwnResources = true,
+        bool onlyNew = false, bool useFallbackColorSpace = false)
     {
         if (depth >= MaxDepth || value is not CosReference reference || document.Resolve(reference) is not CosStream stream)
             return;
-        var resources = (useOwnResources ? Dictionary(stream.Dictionary["Resources"]) : null) ?? fallback;
+        var ownResources = useOwnResources ? Dictionary(stream.Dictionary["Resources"]) : null;
+        var resources = ownResources ?? fallback;
         if (onlyNew && _inspected.Contains(stream)) return;
         if (!_visitedStreams.Add((stream, resources))) return;
         _inspected.Add(stream);
-        Inspect(ReadStream(stream, reference), resources);
+        // Cached operations can be inspected under multiple calling scopes. Use the fallback
+        // color spaces only for page content known to be unshared.
+        Inspect(ReadStream(stream, reference, ownResources ?? (useFallbackColorSpace ? fallback : null)), resources);
         VisitResources(resources, depth);
     }
 
-    private Content? ReadStream(CosStream stream, CosReference reference)
+    private Content? ReadStream(CosStream stream, CosReference reference, CosDictionary? colorSpaceResources = null)
     {
         if (!_streams.TryGetValue(stream, out var content))
         {
             content = Read(() => CosFilters.Decode(stream, document.Resolve), bytes =>
             {
                 document.Replace(reference.Id, RewrittenStream(stream, bytes));
-            });
+            }, colorSpaceResources);
             _streams.Add(stream, content);
         }
         return content;
@@ -214,12 +218,13 @@ internal sealed class MarkedContentCleaner(CosDocument document)
         return CosPageEdit.Stream(bytes, dictionary);
     }
 
-    private Content? Read(Func<byte[]> decode, Action<byte[]> save)
+    private Content? Read(Func<byte[]> decode, Action<byte[]> save, CosDictionary? resources)
     {
         try
         {
             var data = decode();
-            var operations = ContentTokenizer.Parse(data);
+            var operations = ContentTokenizer.Parse(data, resources is null ? null
+                : name => ContentTokenizer.ResolveNamedColorSpaceComponents(document, resources, name));
             var hasProperties = operations.Any(op => op.Operator is "BDC" or "DP");
             var content = new Content(hasProperties ? data : [], operations, save);
             if (hasProperties) _contents.Add(content);
@@ -307,7 +312,8 @@ internal sealed class MarkedContentCleaner(CosDocument document)
             || Dictionary(resources["XObject"])?[name.Value] is not CosReference reference
             || document.Resolve(reference) is not CosStream stream || !IsForm(stream)) return false;
 
-        var scope = Dictionary(stream.Dictionary["Resources"]) ?? resources;
+        var ownResources = Dictionary(stream.Dictionary["Resources"]);
+        var scope = ownResources ?? resources;
         var key = (stream, scope);
         if (_text.TryGetValue(key, out var cached)) return cached;
         if (depth >= MaxDepth) return null;
@@ -318,7 +324,7 @@ internal sealed class MarkedContentCleaner(CosDocument document)
             skipped = true;
             return false;
         }
-        var content = ReadStream(stream, reference);
+        var content = ReadStream(stream, reference, ownResources);
         if (content is null) return null;
         if (content.Operations.Any(ShowsText)) return _text[key] = true;
         var uncertain = false;
@@ -430,7 +436,7 @@ internal static class ContentTokenizer
     // The redaction namespace uses this tokenizer for both rewriting and resource-use proof.
     // Keep the ordinary tokenizer's operand and offset semantics, with exact inline-image extents
     // so binary samples cannot impersonate marked content, text or XObject invocations.
-    public static List<ContentOperation> Parse(byte[] content)
+    public static List<ContentOperation> Parse(byte[] content, Func<string, int>? namedColorSpaceComponents = null)
     {
         var operations = new List<ContentOperation>();
         var parser = new CosParser(content);
@@ -455,7 +461,7 @@ internal static class ContentTokenizer
                     case "true": operands.Add(new CosBoolean(true)); continue;
                     case "false": operands.Add(new CosBoolean(false)); continue;
                     case "null": operands.Add(CosNull.Instance); continue;
-                    case "BI": operations.Add(ReadInlineImage(content, parser, start)); break;
+                    case "BI": operations.Add(ReadInlineImage(content, parser, start, namedColorSpaceComponents)); break;
                     default: operations.Add(new ContentOperation(keyword, operands.ToArray(), start, parser.Position)); break;
                 }
                 operands.Clear();
@@ -470,7 +476,8 @@ internal static class ContentTokenizer
         return operations;
     }
 
-    private static ContentOperation ReadInlineImage(byte[] content, CosParser parser, int start)
+    private static ContentOperation ReadInlineImage(byte[] content, CosParser parser, int start,
+        Func<string, int>? namedColorSpaceComponents)
     {
         var dictionary = new CosDictionary();
         while (true)
@@ -490,8 +497,8 @@ internal static class ContentTokenizer
             var dataStart = parser.Position + 1;
             // Accept a CRLF separator as well as the usual single whitespace after ID.
             var end = content[parser.Position] == '\r' && dataStart < content.Length && content[dataStart] == '\n'
-                ? ExactImageEnd(content, dictionary, dataStart + 1) : null;
-            end ??= ExactImageEnd(content, dictionary, dataStart);
+                ? ExactImageEnd(content, dictionary, dataStart + 1, namedColorSpaceComponents) : null;
+            end ??= ExactImageEnd(content, dictionary, dataStart, namedColorSpaceComponents);
             if (end is { } exact)
             {
                 parser.Position = exact;
@@ -513,7 +520,8 @@ internal static class ContentTokenizer
         return new ContentOperation("BI", [dictionary], start, content.Length);
     }
 
-    private static int? ExactImageEnd(byte[] content, CosDictionary image, int start)
+    private static int? ExactImageEnd(byte[] content, CosDictionary image, int start,
+        Func<string, int>? namedColorSpaceComponents)
     {
         CosObject? Field(string abbreviation, string fullName) => image[abbreviation] ?? image[fullName];
         if (Field("F", "Filter") is not (null or CosNull or CosArray { Count: 0 })
@@ -525,11 +533,13 @@ internal static class ContentTokenizer
         var bpc = Field("BPC", "BitsPerComponent");
         var bits = bpc is CosInteger integer ? integer.Value : isMask && bpc is null ? 1 : 0;
         if (bits is not (1 or 2 or 4 or 8 or 16) || isMask && bits != 1) return null;
-        var components = isMask ? 1 : Components(Field("CS", "ColorSpace"));
-        if (components == 0) return null;
+        var components = isMask ? 1 : Components(Field("CS", "ColorSpace"), namedColorSpaceComponents);
+        if (components <= 0) return null;
         // Decode (/D) changes sample values, not their size. Each row is independently byte-padded.
-        var rowBytes = (width.Value * components * bits + 7) / 8;
-        if (rowBytes > (content.Length - start) / height.Value) return null;
+        var rowSamples = width.Value * components;
+        var maxRowBytes = (content.Length - start) / height.Value;
+        if (rowSamples > maxRowBytes * 8 / bits) return null;
+        var rowBytes = (rowSamples * bits + 7) / 8;
         var end = start + (int)(rowBytes * height.Value);
         if (end >= content.Length || !CosParser.IsWhitespace(content[end])) return null;
         while (end < content.Length && CosParser.IsWhitespace(content[end])) end++;
@@ -537,14 +547,38 @@ internal static class ContentTokenizer
             && IsTokenEnd(content, end + 2) ? end + 2 : null;
     }
 
-    private static int Components(CosObject? colorSpace) => colorSpace switch
+    private static int Components(CosObject? colorSpace, Func<string, int>? namedColorSpaceComponents) => colorSpace switch
     {
         CosName { Value: "G" or "DeviceGray" } => 1,
         CosName { Value: "RGB" or "DeviceRGB" } => 3,
         CosName { Value: "CMYK" or "DeviceCMYK" } => 4,
+        CosName { Value: "I" } => 0, // Indexed requires its array parameters.
+        CosName name => namedColorSpaceComponents?.Invoke(name.Value) ?? 0,
         CosArray { Count: 4 } array when array[0] is CosName { Value: "I" or "Indexed" } => 1,
         _ => 0,
     };
+
+    internal static int ResolveNamedColorSpaceComponents(CosDocument document, CosDictionary? resources, string name)
+    {
+        var colorSpaces = document.Resolve(resources?["ColorSpace"]) as CosDictionary;
+        return document.Resolve(colorSpaces?[name]) switch
+        {
+            CosName { Value: "DeviceGray" } => 1,
+            CosName { Value: "DeviceRGB" } => 3,
+            CosName { Value: "DeviceCMYK" } => 4,
+            CosArray { Count: > 1 } array => document.Resolve(array[0]) switch
+            {
+                CosName { Value: "ICCBased" } when document.Resolve(array[1]) is CosStream profile
+                    && document.Resolve(profile.Dictionary["N"]) is CosInteger { Value: 1 or 3 or 4 } n => (int)n.Value,
+                CosName { Value: "CalGray" or "Indexed" or "Separation" } => 1,
+                CosName { Value: "CalRGB" or "Lab" } => 3,
+                CosName { Value: "DeviceN" } when document.Resolve(array[1]) is CosArray { Count: > 0 } names
+                    && names.Items.All(item => document.Resolve(item) is CosName) => names.Count,
+                _ => 0,
+            },
+            _ => 0,
+        };
+    }
 
     private static bool IsTokenEnd(byte[] content, int end) => end >= content.Length
         || CosParser.IsWhitespace(content[end]) || CosParser.IsDelimiter(content[end]);
