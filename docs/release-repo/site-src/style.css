@@ -509,6 +509,7 @@
   .support-band .platform-chips .in-progress { color: #b9d5ff; border-color: #91baff; }
   .support-band .platform-chips .needs-support { color: #c5cad3; border: 1px dashed #9da5b2; }
   .support-band .final-text > p.support-band-note { margin-top: 16px; }
+  .support-band .final-text > p.support-band-fine { margin: 16px auto 0; max-width: 60ch; font-size: 13px; color: #a9b0bc; }
   .guide-card { text-decoration: none; }
   .guide-card h2 { text-decoration: underline; text-underline-offset: 3px; }
   .guide-card span { margin-top: 4px; font-size: 14px; color: var(--muted-2); }
