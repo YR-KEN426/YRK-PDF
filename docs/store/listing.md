@@ -188,6 +188,22 @@ PNG, 1920×1080 (ไม่ต่ำกว่า 1366×768), ภาษาละ 6
 - ผู้สนับสนุนไม่ได้อะไรตอบแทน (ไม่มีฟีเจอร์ปลดล็อก) จึงไม่ต้องใช้ระบบซื้อในแอปของ Microsoft
 - **ไม่ติ๊ก** "This product allows users to make purchases, but does not use the Microsoft Store commerce system" (ตัดสินใจ 2026-12-17): ถ้าติ๊ก Store จะขึ้นป้าย "Offers in-app purchases" ทั้งที่รุ่น Store ไม่มีการจ่ายเงินในแอป ปุ่มสนับสนุนแค่เปิดเว็บ; อธิบายใน certification notes ด้านล่างแทน
 
+## รุ่น 2.0.1 (ส่ง 2026-12-19)
+
+### มีอะไรใหม่ (ไทย)
+
+รุ่นแก้ไขข้อผิดพลาด ไม่มีฟีเจอร์ใหม่ ข้อความไทยที่เพิ่มในโปรแกรมและที่กรอกในช่องฟอร์มคัดลอกและค้นหาได้โดยไม่มีช่องว่างแทรกกลางคำ (ไฟล์ที่สร้างด้วยรุ่นก่อนต้องเพิ่มข้อความนั้นใหม่) เลือกข้อความไทยไม่ตัดสระหรือวรรณยุกต์ หน้าต่างสแกนเปิดได้เร็วขึ้นเมื่อเครื่องสแกนเครือข่ายที่เคยใช้ไม่พร้อมใช้งาน และจำเครื่องที่สแกนสำเร็จล่าสุด เมื่อเลือกแนวกระดาษอัตโนมัติ ไฟล์ที่มีทั้งหน้าตั้งและหน้านอนจะพิมพ์แต่ละหน้าตามแนวของหน้านั้น ปิดทับข้อมูลได้ครบขึ้นในไฟล์ที่มีโครงสร้างพิเศษ ตั้ง YRK PDF เป็นโปรแกรมเปิดไฟล์ .pdf .dwg .dxf และ .ai ได้ คู่มือ PDF มีบุ๊กมาร์ก ออกจากโหมด Snapshot ด้วย Esc ได้ และนโยบายความเป็นส่วนตัวเพิ่มหัวข้อเมื่อคุณส่งอีเมลถึงเรา
+
+### What's new (English)
+
+This release fixes bugs and adds no new features. Thai text added in the app or typed into form fields now copies and searches without spaces inserted within words (text in files made with earlier versions must be added again). Selecting Thai text no longer separates vowels or tone marks. The scan window opens faster when a previously used network scanner is unavailable, and it remembers the last scanner that scanned successfully. With automatic paper orientation selected, files with both portrait and landscape pages print each page in its own orientation. Redaction is more complete in files with unusual structures. You can now set YRK PDF as the app for .pdf, .dwg, .dxf and .ai files. The PDF guide has bookmarks, Esc leaves Snapshot mode, and the privacy policy has a new section about emailing us.
+
+### Notes for certification (แทนย่อหน้า "This is the first public submission…" ในชุดด้านล่าง)
+
+```
+This package (2.0.1.0) is a bug-fix update to 2.0.0.0. There are no new features. It adds file type associations (.pdf, .dwg, .dxf, .ai) so users can choose YRK PDF in Default apps or Open with.
+```
+
 ## Certification notes (ภาษาอังกฤษ ใส่ในช่อง Notes for certification)
 
 ```
