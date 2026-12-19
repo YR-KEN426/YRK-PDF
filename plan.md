@@ -80,7 +80,7 @@
   - กด Cancel ระหว่างสแกนหน้า 2: ข้อความ Cancelling แล้วเปลี่ยนเป็น "Scanning cancelled. Scanned pages have been kept." หน้า 1 ยังอยู่: ผ่าน
   - ปิดหน้าต่างมีถามหน้าที่ยังไม่บันทึก: ผ่าน
   - ยกเลิกระหว่าง "ค้นหาเครื่อง" ทดสอบด้วยมือไม่ได้ (ค้นหาเสร็จไม่ถึงครึ่งวินาที) อาศัยการตรวจโค้ดของ Codex
-  - ข้อสังเกตเล็ก (ยังไม่แก้ รอ Ken ตัดสิน): (1) กด Find scanners again กับ TOSHIBA ครั้งที่สองขึ้น "The scanner is busy. Scanned pages have been kept." (YRK-SCN-002) ทั้งที่ยังไม่มีหน้า ข้อความ busy ใน `ErrorCatalog.cs:30` ใส่ "pages kept" ตายตัว (2) กด Find scanners again ตอนเลือก EPSON อยู่ รายการกลับไปเลือก TOSHIBA (เครื่องที่จำไว้) แทนเครื่องที่เลือกอยู่
+  - ข้อสังเกตเล็ก (Ken ให้แก้ใน 2.0.1, แก้แล้ว `1b9f704`, Codex ตรวจผ่าน): (1) กด Find scanners again กับ TOSHIBA ครั้งที่สองขึ้น "The scanner is busy. Scanned pages have been kept." (YRK-SCN-002) ทั้งที่ยังไม่มีหน้า ข้อความ busy ใน `ErrorCatalog.cs:30` ใส่ "pages kept" ตายตัว (2) กด Find scanners again ตอนเลือก EPSON อยู่ รายการกลับไปเลือก TOSHIBA (เครื่องที่จำไว้) แทนเครื่องที่เลือกอยู่
 
 ## ขั้น 4: พิมพ์หน้าหลายแนว และสถานะเมื่อยกเลิก (B-098) — implementer (`gpt-6.2-sol` · medium)
 - **(ก) แนวกระดาษ:** `PdfPrinting.Print` ตั้งแนวกระดาษครั้งเดียวจากหน้าแรก แต่ตัวอย่างคิดทีละหน้า ให้งานพิมพ์ตั้งแนวทีละหน้าเหมือนตัวอย่าง (เช่นผ่าน `QueryPageSettings`) และใช้เฉพาะเมื่อเลือก "อัตโนมัติ"
