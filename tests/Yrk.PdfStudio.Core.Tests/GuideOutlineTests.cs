@@ -26,7 +26,12 @@ public sealed class GuideOutlineTests
         var path = Path.Combine(root.FullName, "src", "Yrk.PdfStudio.App", "Assets", "Guide", $"YRK-PDF-Guide-{language}.pdf");
         using var engine = new PdfiumEngine();
         await using var document = await engine.OpenAsync(path);
-        var bookmarks = Flatten(await document.GetBookmarksAsync()).ToList();
+        var top = await document.GetBookmarksAsync();
+        // The title heading spans two lines (<br>). Edge drops ordinary spaces at the break, so the HTML
+        // puts &nbsp; before <br>; the bookmark must keep a space (normal or no-break) before "YRK PDF".
+        Assert.True(top.Any(bookmark => bookmark.Title.Length > 8 && bookmark.Title.EndsWith("YRK PDF", StringComparison.Ordinal) && char.IsWhiteSpace(bookmark.Title[^8])),
+            "Top bookmarks: [" + string.Join("], [", top.Select(b => b.Title)) + "]");
+        var bookmarks = Flatten(top).ToList();
         Assert.True(bookmarks.Count >= links.Count,
             $"{language} guide has {bookmarks.Count} bookmarks for {links.Count} TOC links.");
 
