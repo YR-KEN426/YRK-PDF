@@ -33,8 +33,22 @@ Ken อนุมัติ 2026-12-20 · **เริ่มหลัง 2.0.2 เ�
 - build ผ่าน, JSON-LD อ่านได้ทุกหน้า, ลิงก์ไม่เสีย, ไม่มีคำขอไปโดเมนอื่น, ดูจอคอมและมือถือ, Lighthouse ไม่ต่ำกว่าเดิม (มือถือ 98, คอม 100)
 - สรุปไฟล์ที่แก้ให้ Ken ตรวจก่อนอัปโหลด
 
+## เครื่องมือ (Ken อนุมัติ 2026-12-20)
+| เครื่องมือ | ใช้เมื่อไร | เงื่อนไข |
+|---|---|---|
+| GEO Optimizer (`Auriti-Labs/geo-optimizer-skill`, MIT) | ก่อนเริ่มขั้น 1 และหลังอัปโหลด เทียบกัน | ใช้หน้าเว็บ geoready.dev กับ URL สาธารณะเท่านั้น; ไม่ใช้ `geo fix --apply`; ไม่แก้เว็บเพื่อไล่คะแนน |
+| Schema Markup Validator และ Rich Results Test | ขั้น 4 (วางโค้ด) และหลังอัปโหลด | JSON-LD ต้องไม่มีข้อผิดพลาด; ไม่มีรีวิวจริงจึงไม่คาดหวังดาวในผลค้นหา |
+| lychee (`lycheeverse/lychee`, Apache-2.0) | ขั้น 4 | ตรวจลิงก์เสียทุกหน้า |
+| Lighthouse | ขั้น 4 | ตามเกณฑ์ในขั้น 4 |
+| Bing Webmaster Tools | หลังอัปโหลด | ดูรายงาน AI Performance ว่า Copilot อ้างถึงหน้าไหน |
+| GSC MCP (`Suganthan-Mohanadasan/Suganthans-GSC-MCP`, Apache-2.0) | เมื่อมีข้อมูล Search Console 2–4 สัปดาห์ | เริ่มจาก CSV ก่อน; ถ้าติดตั้ง ให้ตรวจโค้ด ล็อกเลขรุ่น ตั้ง `GSC_SCOPES=readonly` และขอ Ken ก่อน; กุญแจไม่อยู่ใน repo หรือแชต |
+
+- เครื่องมือใช้ตรวจเท่านั้น ไม่ฝังลงหน้าเว็บ และไม่ลง SEO/GEO skill ซ้ำหลายตัว
+- เอกสาร Google (ตรวจ 2026-12-20): llms.txt ไม่จำเป็นและ Search ไม่ใช้; ถอดเอกสาร FAQ rich result แล้ว จึงทำ `FAQPage` และ llms.txt ไว้ให้ระบบอื่น และให้น้ำหนักกับเนื้อหาและหน้าย่อยมากกว่า
+
 ## Ken ทำเอง
 - Search Console: เพิ่ม `https://pdf.yrklab.com/` แบบ URL prefix → HTML tag → ส่งโค้ดให้ Claude; หลังอัปโหลดกด Verify แล้วส่ง `sitemap.xml`
+- Bing Webmaster Tools: เพิ่มเว็บและยืนยันเอง ถ้า Bing ให้โค้ดยืนยัน ให้ส่งในแชต แล้วใส่ใน `<head>` พร้อมโค้ดของ Google (Codex ใส่, Claude ตรวจ)
 
 ## สถานะ
 - [ ] 1 หน้าแรก
