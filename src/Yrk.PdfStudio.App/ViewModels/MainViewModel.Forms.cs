@@ -154,7 +154,7 @@ public sealed partial class MainViewModel
     {
         if (_fieldChanges.Count > 0)
         {
-            _contentRemoved = true;
+            _contentRemoved = _nonPageContentRemoved = _formChanged = true;
             pdf = PdfFormBuilder.ChangeFields(pdf, _fieldChanges.Values.Select(c => c.Change).ToList());
             foreach (var change in _fieldChanges.Values.Select(c => c.Change).Where(c => c.NewName is not null))
             {

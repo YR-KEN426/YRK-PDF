@@ -56,7 +56,7 @@ public sealed partial class MainViewModel
             return;
         }
 
-        var saved = await TransformToFileAsync(targetPath, "Protecting…", async (doc, input, cancellationToken) =>
+        var saved = await TransformWithWarningsAsync(targetPath, "Protecting…", async (doc, input, cancellationToken) =>
         {
             var protectedBytes = await Task.Run(() =>
                 PdfSecurity.Protect(PdfSecurity.RemoveProtection(input, doc.OpenPassword), protection), cancellationToken);
@@ -64,7 +64,7 @@ public sealed partial class MainViewModel
             // Reopen as the owner, who keeps every right.
             _password = protection.OwnerPassword ?? protection.UserPassword;
             return protectedBytes;
-        });
+        }, removesSignatures: true);
         if (saved is not null)
         {
             StatusMessage = Loc.F("Protected and saved {0}", Path.GetFileName(saved));

@@ -306,7 +306,7 @@ public sealed partial class MainViewModel
             e.Page.Index,
             e.Line.Bounds,
             replaced.IndexOf(e) is >= 0 and var i ? blocks[i] : null)).ToList();
-        _contentRemoved = true;
+        _contentRemoved = _nonPageContentRemoved = true;
         return PdfTextEditor.Apply(pdf, edits, _document?.OpenPassword);
     }
 

@@ -122,7 +122,7 @@ public sealed partial class MainViewModel
                                     await candidate.SetPageItemOpacityAsync((await ResolveAsync()).Reference,
                                         alpha, options: options);
                             }
-                            _contentRemoved = true;
+                            _contentRemoved = _nonPageContentRemoved = true;
                         }
                         catch (Exception ex) when (ex is PdfException or InvalidOperationException or NotSupportedException or ArgumentException)
                         {

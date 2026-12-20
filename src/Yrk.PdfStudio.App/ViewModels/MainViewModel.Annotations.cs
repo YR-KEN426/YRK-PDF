@@ -534,7 +534,7 @@ public sealed partial class MainViewModel
             return looks;
         }
 
-        _contentRemoved = true;
+        _contentRemoved = _nonPageContentRemoved = true;
         // Steps that name annotations by place no longer fit (if saving fails, the document stays open).
         if (ReferenceEquals(document, _document))
         {
@@ -717,7 +717,7 @@ public sealed partial class MainViewModel
         try
         {
             await change();
-            if (removesContent) _contentRemoved = true;
+            if (removesContent) _contentRemoved = _nonPageContentRemoved = true;
             _documentModified = true;
             OnEditsChanged();
         }

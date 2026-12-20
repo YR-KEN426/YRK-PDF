@@ -90,7 +90,7 @@ public sealed partial class MainViewModel
         }
 
         PageSnapshot? removed = null;
-        await RunPageToolAsync("Cleaning up…", async d =>
+        var cleaned = await RunPageToolAsync("Cleaning up…", async d =>
         {
             removed = deletes.Length > 0 ? await SnapshotPagesAsync(d, deletes) : null;
             await Forward(d);
@@ -120,7 +120,8 @@ public sealed partial class MainViewModel
                 }, 0, keepRedactionMarks: keepMarks),
                 () => _ = RunPageToolAsync("Cleaning up…", Forward, 0, keepRedactionMarks: keepMarks),
                 pageStep: true);
-        }, 0, commitFirst: true, keepRedactionMarks: keepMarks);
+        }, 0, commitFirst: true, keepRedactionMarks: keepMarks, deletingPages: deletes.Length > 0);
+        if (!cleaned) return;
 
         var done = new List<string>();
         if (turns.Count > 0)

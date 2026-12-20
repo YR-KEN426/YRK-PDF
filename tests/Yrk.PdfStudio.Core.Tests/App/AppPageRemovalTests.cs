@@ -360,7 +360,7 @@ public sealed class AppPageRemovalTests
             {
                 Clean(bytes, marker);
                 return operation == "sign"
-                    ? await PdfSigner.SignAsync(bytes, new PdfSignRequest(cert))
+                    ? await PdfSigner.SignAsync(bytes, new PdfSignRequest(cert), CancellationToken.None)
                     : (await PdfRedactor.RedactAsync(bytes, [new PdfRedactionArea(0, new(.7, .7, .1, .1))], app.Engine)).Output;
             }), operation == "redact")!;
         Assert.Equal(output, result);
@@ -655,7 +655,7 @@ public sealed class AppPageRemovalTests
         Assert.Contains("KEEP_PAGE", await Document(app).GetPageTextAsync(0));
     }
 
-    private static byte[] FormSource(string value, string kind = "text")
+    internal static byte[] FormSource(string value, string kind = "text")
     {
         var doc = CosDocument.Load(PageRemovalTests.CreatePdf(false));
         var page = doc.GetPages()[0];
@@ -865,7 +865,7 @@ public sealed class AppPageRemovalTests
         }
         var source = await OpenAsync(app, Format(original, format));
         Assert.Contains("OLDPIXELS123", PageRemovalTests.RawText(File.ReadAllBytes(source), format == "encrypted" ? "" : null));
-        var item = Assert.Single((await Document(app).GetPageItemsAsync(0)).Where(i => i.Kind == YrkMarkKind.Image));
+        var item = Assert.Single(await Document(app).GetPageItemsAsync(0), i => i.Kind == YrkMarkKind.Image);
         Assert.True(await app.Model.TrySelectSavedItemAsync(app.Model.Pages[0], item.Bounds.X + item.Bounds.Width / 2,
             item.Bounds.Y + item.Bounds.Height / 2));
         app.Model.DeleteSelectedCommand.Execute(null);

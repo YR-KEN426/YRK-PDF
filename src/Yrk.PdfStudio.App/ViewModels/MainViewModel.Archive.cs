@@ -28,6 +28,9 @@ public sealed partial class MainViewModel
         }
 
         CommitEditsRequested?.Invoke(this, EventArgs.Empty);
+        // Saving first forgets what was removed, but a signed file still has the old content after that save.
+        var contentRemoved = _contentRemoved;
+        var removed = CaptureRemovedContent();
         if (HasUnsavedOverlays
             && _dialogs.AskYesNo("Signatures, added text, form entries and text edits go into the PDF/A copy once they are saved.\n\nSave the document first?")
             && !await SaveCurrentAsync())
@@ -52,17 +55,21 @@ public sealed partial class MainViewModel
         try
         {
             byte[] bytes;
-            if (_contentRemoved)
+            var signed = false;
+            if (contentRemoved)
             {
                 await using var copy = await _engine.OpenBytesAsync(await document.SaveToBytesAsync(),
                     document.FilePath, document.OpenPassword);
                 await copy.PurgeDeletedAnnotationsAsync();
                 bytes = await copy.SaveDecryptedAsync();
-                bytes = await FinishPageRemovalAsync(bytes, document.FilePath, null, document.PageCount);
+                signed = await Task.Run(() => PdfPageRemoval.HasSignatures(bytes));
+                bytes = await FinishPageRemovalAsync(bytes, document.FilePath, null, document.PageCount, removeSignatures: true, removed);
             }
             else bytes = await document.SaveDecryptedAsync();
             var title = Path.GetFileNameWithoutExtension(source);
             var result = await Task.Run(() => PdfA.Convert(bytes, new WpfPdfAFontSource(), title));
+            if (signed) // Already taken out above, so the conversion did not see them.
+                result = result with { Changes = [.. result.Changes, new("Removed digital signatures, which a converted copy can no longer keep valid")] };
             if (ConfirmDocumentWrite(new(path)) is not { } destination)
             {
                 StatusMessage = string.Empty;

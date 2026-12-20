@@ -34,11 +34,19 @@ public sealed partial class MainViewModel
     /// result from <paramref name="targetPath"/>. The transform returns null when there is nothing to write.
     /// </summary>
     /// <returns>The path written, or null when nothing was written.</returns>
-    private async Task<string?> TransformToFileAsync(
+    private Task<string?> TransformToFileAsync(
         string targetPath,
         string busyText,
         Func<IPdfDocument, byte[], CancellationToken, Task<byte[]?>> transform,
-        bool appliesRedactions = false)
+        bool appliesRedactions = false) =>
+        TransformWithWarningsAsync(targetPath, busyText, transform, appliesRedactions, removesSignatures: appliesRedactions);
+
+    private async Task<string?> TransformWithWarningsAsync(
+        string targetPath,
+        string busyText,
+        Func<IPdfDocument, byte[], CancellationToken, Task<byte[]?>> transform,
+        bool appliesRedactions = false,
+        bool removesSignatures = false)
     {
         if (_document is not { } document || IsBusy || (!appliesRedactions && !ConfirmUnappliedRedactions()))
         {
@@ -49,8 +57,19 @@ public sealed partial class MainViewModel
         if (ConfirmDocumentWrite(new(targetPath)) is not { } target) return null;
         targetPath = target.Path;
         CommitEditsRequested?.Invoke(this, EventArgs.Empty);
+        IsBusy = true; // Nothing else may change the document between the question and the work.
+        var saveAllowed = false;
+        try
+        {
+            saveAllowed = await ConfirmRemovedContentSaveAsync(document, removesSignatures) && document == _document;
+        }
+        finally
+        {
+            if (!saveAllowed) IsBusy = false;
+        }
+
+        if (!saveAllowed) return null;
         EndPlacement();
-        IsBusy = true;
         _operation = new CancellationTokenSource();
         OnPropertyChanged(nameof(IsOperationRunning));
         OperationText = busyText;
@@ -103,6 +122,10 @@ public sealed partial class MainViewModel
                     return null;
                 }
 
+                // A signed input could not be cleaned above. This copy loses its signatures, so it can be now.
+                if (removesSignatures && _contentRemoved)
+                    output = await FinishPageRemovalAsync(output, document.FilePath, _password, document.PageCount, removeSignatures: true);
+
                 await PdfTemporaryFiles.WriteDurableAsync(tempPath, output);
                 if (await ConfirmStagedDocumentWriteAsync(target, tempPath, cancellationToken: _operation.Token) is not { } staged)
                 {
@@ -146,6 +169,7 @@ public sealed partial class MainViewModel
                 try { File.Move(tempPath, savedPath); }
                 catch (Exception moveError) when (moveError is IOException or UnauthorizedAccessException)
                 {
+                    _password = originalPassword; // Nothing was replaced.
                     error = ErrorCatalog.FileSaveIncomplete;
                     failure = moveError;
                     failurePath = tempPath;

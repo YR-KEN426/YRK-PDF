@@ -745,7 +745,7 @@ public sealed partial class MainViewModel
                 _ => field.Field.Value.Length > 0 || field.Field.SelectedIndex >= 0,
             }))
         {
-            _contentRemoved = true;
+            _contentRemoved = _nonPageContentRemoved = true;
             _replacedFormValues.TryAdd(field.Field.Name, field.Field.Value);
         }
 
@@ -763,6 +763,9 @@ public sealed partial class MainViewModel
 
     private bool _contentRemoved;
     private bool _pagesRemoved;
+    private bool _nonPageContentRemoved;
+    private bool _signedPageDeletionConfirmed;
+    private bool _formChanged;
     private readonly Dictionary<string, string> _replacedFormValues = new(StringComparer.Ordinal);
     private bool ContentRemovalPending => _contentRemoved || HasTextEdits || _fieldChanges.Count > 0;
 
@@ -772,6 +775,9 @@ public sealed partial class MainViewModel
         {
             _contentRemoved = false;
             _pagesRemoved = false;
+            _nonPageContentRemoved = false;
+            _signedPageDeletionConfirmed = false;
+            _formChanged = false;
             _replacedFormValues.Clear();
         }
         if (!_keepVersions) _pastedCuts.Clear();
@@ -856,6 +862,7 @@ public sealed partial class MainViewModel
         if (_fieldEdits.Count > 0)
         {
             await document.ApplyFormEditsAsync(_fieldEdits.Values.ToList());
+            _formChanged = true;
             if (commitToOpenDocument)
             {
                 _fieldEdits.Clear();
@@ -935,14 +942,26 @@ public sealed partial class MainViewModel
             return false;
         }
 
-        if (_document is not { } document)
+        if (_document is not { } document || IsBusy)
         {
             return false;
         }
 
+        IsBusy = true; // Nothing else may change the document between the question and the work.
+        var saveAllowed = false;
+        try
+        {
+            saveAllowed = await ConfirmRemovedContentSaveAsync(document) && document == _document;
+        }
+        finally
+        {
+            if (!saveAllowed) IsBusy = false;
+        }
+
+        if (!saveAllowed) return false;
+
         targetPath = target.Path;
         EndPlacement();
-        IsBusy = true;
         StatusMessage = "Saving…";
         var restore = CaptureViewState();
         var readingMarksPath = document.FilePath;
@@ -1091,14 +1110,17 @@ public sealed partial class MainViewModel
             : (await TrimSaveAsync(document.FilePath, bytes), signed);
     }
 
-    private async Task<byte[]> FinishPageRemovalAsync(byte[] bytes, string path, string? password, int pageCount)
+    private (bool Pages, Dictionary<string, string> FormValues) CaptureRemovedContent() =>
+        (_pagesRemoved, new(_replacedFormValues, StringComparer.Ordinal));
+
+    private async Task<byte[]> FinishPageRemovalAsync(byte[] bytes, string path, string? password, int pageCount,
+        bool removeSignatures = false, (bool Pages, Dictionary<string, string> FormValues)? removed = null)
     {
         try
         {
-            var pagesRemoved = _pagesRemoved;
-            var replacedFormValues = new Dictionary<string, string>(_replacedFormValues, StringComparer.Ordinal);
-            var finished = await Task.Run(() => PdfPageRemoval.HasSignatures(bytes, password)
-                ? bytes : PdfPageRemoval.Finish(bytes, password, pagesRemoved, replacedFormValues));
+            var (pagesRemoved, replacedFormValues) = removed ?? CaptureRemovedContent();
+            var finished = await Task.Run(() => !removeSignatures && PdfPageRemoval.HasSignatures(bytes, password)
+                ? bytes : PdfPageRemoval.Finish(bytes, password, pagesRemoved, replacedFormValues, removeSignatures));
             if (ReferenceEquals(finished, bytes)) return bytes;
 
             await using var verified = await _engine.OpenBytesAsync(finished, path, password);

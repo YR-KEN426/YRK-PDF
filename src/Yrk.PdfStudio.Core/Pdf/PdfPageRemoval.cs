@@ -1,18 +1,23 @@
 using Yrk.PdfStudio.Core.Pdf.Cos;
 
 using Yrk.PdfStudio.Core.Pdf.Redaction;
+using Yrk.PdfStudio.Core.Pdf.Signatures;
 
 namespace Yrk.PdfStudio.Core.Pdf;
 
 /// <summary>Removes the remaining references to deleted pages before a whole-file rewrite.</summary>
 public static class PdfPageRemoval
 {
+    /// <param name="removeSignatures">
+    /// Takes the signature values out first, for a copy that loses its signatures anyway. Otherwise a signed file is refused.
+    /// </param>
     public static byte[] Finish(byte[] pdf, string? password = null, bool pagesRemoved = true,
-        IReadOnlyDictionary<string, string>? replacedFormValues = null)
+        IReadOnlyDictionary<string, string>? replacedFormValues = null, bool removeSignatures = false)
     {
         try
         {
             var document = Open(pdf, password);
+            if (removeSignatures) RemoveSignatureValues(document);
             if (HasSignatures(document))
                 throw new PdfException("A signed PDF cannot be rewritten after removing pages.");
             if (document.GetPages().Count == 0)
@@ -143,6 +148,16 @@ public static class PdfPageRemoval
         }
     }
 
+    public static (bool HasXfa, bool HasUsageRights) GetFormFeatures(byte[] pdf, string? password = null)
+    {
+        var document = Open(pdf, password);
+        var form = document.Resolve(document.Catalog["AcroForm"]) as CosDictionary;
+        var permissions = document.Resolve(document.Catalog["Perms"]) as CosDictionary;
+        return (form is not null && document.Resolve(form["XFA"]) is CosArray or CosStream,
+            permissions is not null && (document.Resolve(permissions["UR"]) is CosDictionary
+                || document.Resolve(permissions["UR3"]) is CosDictionary));
+    }
+
     public static int CountRevisions(byte[] pdf)
     {
         try
@@ -195,18 +210,25 @@ public static class PdfPageRemoval
         }
         // An incremental deletion can leave a populated signature field outside /Fields.
         // It still signed bytes in the input, even if its widget is no longer displayed.
-        foreach (var id in document.ObjectIds)
-        {
-            if (document.GetObject(id) is not CosDictionary field || document.Resolve(field["V"]) is not CosDictionary) continue;
-            var parents = new HashSet<CosDictionary>();
-            for (var node = field; node is not null && parents.Add(node); node = document.Resolve(node["Parent"]) as CosDictionary)
-            {
-                if (document.Resolve(node["FT"]) is not CosName type) continue;
-                if (type.Value == "Sig") return true;
-                break;
-            }
-        }
+        return document.ObjectIds.Any(id => document.GetObject(id) is CosDictionary field && IsSignedField(document, field));
+    }
+
+    private static bool IsSignedField(CosDocument document, CosDictionary field)
+    {
+        if (document.Resolve(field["V"]) is not CosDictionary) return false;
+        var parents = new HashSet<CosDictionary>();
+        for (var node = field; node is not null && parents.Add(node); node = document.Resolve(node["Parent"]) as CosDictionary)
+            if (document.Resolve(node["FT"]) is CosName type) return type.Value == "Sig"; // A field can inherit its type.
         return false;
+    }
+
+    private static void RemoveSignatureValues(CosDocument document)
+    {
+        PdfSignatureValues.Remove(document);
+        // Fields no longer listed in /Fields, for example on a deleted page.
+        foreach (var id in document.ObjectIds)
+            if (document.GetObject(id) is CosDictionary field && IsSignedField(document, field))
+                field["V"] = null;
     }
 
     internal static void Detach(CosDocument document, bool pagesRemoved) => new Detacher(document, pagesRemoved).Run();

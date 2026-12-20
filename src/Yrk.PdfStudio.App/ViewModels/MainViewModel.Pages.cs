@@ -111,10 +111,7 @@ public sealed partial class MainViewModel
         }
 
         var label = pages.Count == 1 ? Loc.F("page {0}", pages[0] + 1) : Loc.F("{0} pages ({1})", pages.Count, FormatPageList(pages));
-        if (confirm && !_dialogs.Confirm(Loc.F("Delete {0}?\n\nUndo (Ctrl+Z) brings the pages back. Nothing changes on disk until you save.", label)))
-        {
-            return false;
-        }
+        var deletionQuestion = confirm ? Loc.F("Delete {0}?\n\nUndo (Ctrl+Z) brings the pages back. Nothing changes on disk until you save.", label) : null;
 
         var sorted = pages.Distinct().Order().ToArray();
         var focus = Math.Max(0, sorted[0] - 1);
@@ -137,7 +134,7 @@ public sealed partial class MainViewModel
                     if (cutPath is not null) clipboard.MarkCut(cutPath);
                 }, focus),
                 pageStep: true);
-        }, focus, commitFirst: true);
+        }, focus, commitFirst: true, deletingPages: true, deletionQuestion: deletionQuestion);
     }
 
     /// <summary>Moves <paramref name="pages"/> so they start at <paramref name="destination"/> (index after removal).</summary>
@@ -208,6 +205,7 @@ public sealed partial class MainViewModel
                     () => _ = RunPageToolAsync("Removing inserted pages…", async d =>
                     {
                         copy ??= await SnapshotPagesAsync(d, inserted);
+                        _nonPageContentRemoved = true; // Undoing an insertion has no deletion confirmation.
                         removedMarks = await DeletePagesWithReadingMarksAsync(d, inserted);
                     }, Math.Max(0, insertIndex - 1)),
                     () => _ = RunPageToolAsync("Inserting pages…", async d =>
@@ -564,9 +562,9 @@ public sealed partial class MainViewModel
     /// <paramref name="focusPage"/>. Overlays are committed first because page numbers change.
     /// </summary>
     private async Task<bool> RunPageToolAsync(string busyText, Func<IPdfDocument, Task> change, int focusPage, bool commitFirst = false,
-        bool keepRedactionMarks = true)
+        bool keepRedactionMarks = true, bool deletingPages = false, string? deletionQuestion = null)
     {
-        if (!ConfirmFirstEdit() || !await EnsureAllowedAsync(Core.Pdf.Security.PdfPermissions.Assemble, "rearrange its pages") || _document is not { } document)
+        if (IsBusy || !ConfirmFirstEdit() || !await EnsureAllowedAsync(Core.Pdf.Security.PdfPermissions.Assemble, "rearrange its pages") || _document is not { } document)
         {
             return false;
         }
@@ -586,13 +584,22 @@ public sealed partial class MainViewModel
         if (commitFirst)
         {
             await _signatureFirstPassTask;
-            if (document != _document) return false;
-            if (HasSignatures && !_dialogs.Confirm(Loc.T("Editing this item will make digital signatures show that the document was changed after signing. Continue?")))
+            if (document != _document || IsBusy) return false;
+            if (!deletingPages && HasSignatures && !_dialogs.Confirm(Loc.T("Editing this item will make digital signatures show that the document was changed after signing. Continue?")))
                 return false;
         }
 
+        var declined = false;
         return await RunBusyAsync(busyText, async () =>
         {
+            // Asked while busy: another page command in between would shift the page numbers.
+            if (commitFirst && deletingPages
+                && (!await ConfirmPageDeletionAsync(document, deletionQuestion) || document != _document))
+            {
+                declined = true;
+                return;
+            }
+
             try
             {
                 if (commitFirst)
@@ -610,7 +617,7 @@ public sealed partial class MainViewModel
                     RebuildPages(focusPage, keepRedactionMarks); // Also after a failure: PDFium may have changed part of the structure.
                 }
             }
-        });
+        }) && !declined;
     }
 
     // --- Copies of removed pages, for undo -------------------------------------------------------

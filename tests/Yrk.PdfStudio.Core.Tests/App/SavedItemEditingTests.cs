@@ -503,7 +503,17 @@ public sealed partial class SavedItemEditingTests
         {
             app.Model.ChangeItemOpacity(Frame(app), .5); await EditFinished(app);
             Assert.Single(app.Dialogs.Named("Confirm"));
-            var target = app.PathFor("signed-edited.pdf"); Assert.True(await app.SaveToAsync(target));
+            // The old content stays in a signed file: asked again when saving, also from a working copy made by the edit
+            // and when the file on disk has been replaced by an unsigned one.
+            File.Copy(path, source, overwrite: true);
+            app.Model.UndoCommand.Execute(null); await Idle(app);
+            app.Model.RedoCommand.Execute(null); await Idle(app);
+            app.Dialogs.Answer("Confirm", false, true);
+            var target = app.PathFor("signed-edited.pdf"); Assert.False(await app.SaveToAsync(target));
+            Assert.False(File.Exists(target)); Assert.True(app.Model.IsDirty);
+            Assert.True(await app.SaveToAsync(target));
+            Assert.Equal(3, app.Dialogs.Named("Confirm").Length);
+            Assert.All(app.Dialogs.Named("Confirm")[1..], c => Assert.Contains("the old content you changed or deleted stays inside the file", (string)c.Arguments[0]!));
             var signature = Assert.Single(PdfSignatureVerifier.Verify(File.ReadAllBytes(target), new(CheckRevocation: false)));
             Assert.True(signature.IsIntact); Assert.True(signature.ModifiedAfterSigning);
         }

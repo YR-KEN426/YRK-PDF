@@ -612,7 +612,7 @@ public sealed class PageRemovalTests : IDisposable
     {
         var doc = CosDocument.Load(bytes, password);
         var offsets = Regex.Matches(Encoding.Latin1.GetString(bytes), @"(?m)^(\d+) 0 obj\b")
-            .ToDictionary(match => int.Parse(match.Groups[1].Value), match => match.Index);
+            .ToDictionary(match => int.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture), match => match.Index);
         using var output = new MemoryStream();
         if (compressObject is int removedNumber)
         {
