@@ -267,6 +267,9 @@
     <li>You can also copy a PDF in File Explorer, then return and press <kbd>Ctrl</kbd>+<kbd>V</kbd> on the thumbnail list to insert all its pages.</li>
   </ol>
   <p>Press <kbd>Delete</kbd> on the thumbnail list to remove selected pages. <kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>X</kbd>/<kbd>V</kbd> act on pages only while the thumbnail list has focus; in text fields they continue to copy, cut and paste text.</p>
+  <p>When you save, deleted pages, text and images you changed or deleted, deleted comments and replaced form values are really removed from the file. The exception is the part trimmed by the scan clean-up, which stays in the file.</p>
+  <div class="tip warn"><b>Digitally signed files:</b> the old content stays in the file and can be recovered, so that the signatures can still be checked. The app warns you first. If you deleted pages and will send the file to someone else, use <span class="path">Extract pages…</span> to make a new file with only the pages you want. The new file does not keep the signatures.</div>
+  <p>XFA forms keep a second copy of their values that the app does not change. When you replace a saved value, the old one may stay in the file; the app warns you when you save.</p>
   <div class="tip warn"><b>Pages waiting to be pasted:</b> the app warns when you close it or copy over cut pages that have not been pasted. Paste and save the destination before closing. To restore cut pages, press <kbd>Ctrl</kbd>+<kbd>Z</kbd> in the <b>source file</b>, because Undo is separate for each file. Undo in the destination removes only the pasted pages.</div>
   <p>PDF permissions apply: the source must allow copying or extracting pages, and the destination must allow page changes. Signatures from the source do not travel with copied pages. If copied pages are no longer available, copy them again from the source.</p>
   <h3 id="watermark">Multi-line watermarks</h3>

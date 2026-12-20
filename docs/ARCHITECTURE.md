@@ -52,8 +52,9 @@ Rules:
 
 | Situation | Method |
 |---|---|
-| Annotations, form filling, signing | Incremental update (§7.5.6), so existing signatures stay valid |
-| Save As, optimize, page deletion | Full rewrite |
+| New annotations, first-time form filling, signing | Incremental update (§7.5.6), so existing signatures stay valid |
+| Optimize; removed or replaced content (pages, text, images, comments, saved form values) | Full rewrite to one revision, checked before it replaces the file |
+| The same in a digitally signed file | Incremental update with a warning: the old content stays recoverable |
 | Always | Write to a temporary file, then replace atomically |
 
 ## E-signatures
