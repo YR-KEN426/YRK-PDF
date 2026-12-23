@@ -10,14 +10,19 @@ internal sealed class MarkedContentCleaner(CosDocument document)
     private readonly HashSet<CosDictionary> _visitedResources = new(ReferenceEqualityComparer.Instance);
     // COS streams and dictionaries have reference identity. The same stream without its own
     // resources can be called with different /Properties or /XObject dictionaries.
-    private readonly HashSet<(CosStream, CosDictionary?)> _visitedStreams = [];
+    private readonly HashSet<(CosStream, CosDictionary?, bool?)> _visitedStreams = [];
+    private readonly List<(CosReference Reference, CosDictionary? Scope, CosStream Stream)> _deferredForms = [];
+    private readonly HashSet<(CosStream, CosDictionary?)> _deferredScopes = [];
+    private readonly HashSet<CosStream> _deferredStreams = new(ReferenceEqualityComparer.Instance);
+    private readonly Queue<(CosReference Reference, CosDictionary? Resources, bool? FontSet)> _formCalls = [];
+    private readonly HashSet<(CosStream, CosDictionary?, bool?)> _scheduledForms = [];
     private readonly Dictionary<(CosStream, CosDictionary?), Content?> _streams = [];
     private readonly Dictionary<CosStream, Content?> _firstParse = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<CosStream, HashSet<int>> _streamPages = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<CosStream> _uncertainStreams = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<int> _uncertainPages = [];
     private int? _pageIndex;
-    private readonly Dictionary<(CosStream, CosDictionary?), bool> _text = [];
+    private readonly Dictionary<(CosStream, CosDictionary?, bool?), bool> _text = [];
     private readonly Dictionary<CosDictionary, NamedProperty> _properties = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<Content> _contents = [];
     private readonly HashSet<CosStream> _inspected = new(ReferenceEqualityComparer.Instance);
@@ -47,7 +52,20 @@ internal sealed class MarkedContentCleaner(CosDocument document)
         cleaner.FindSharedPageStreams(pages);
         foreach (var page in pages)
             cleaner.VisitPage(page);
+        cleaner.VisitFormCalls();
         cleaner.VisitDocumentStreams();
+        cleaner.VisitFormCalls();
+        // Resource dictionaries also contain unused forms. Inspect those with unknown initial
+        // state, but do not let that speculative context override an actual invocation.
+        for (var i = 0; i < cleaner._deferredForms.Count; i++)
+        {
+            var (reference, scope, stream) = cleaner._deferredForms[i];
+            if (cleaner._visitedStreams.Contains((stream, scope, true))
+                || cleaner._visitedStreams.Contains((stream, scope, false))
+                || cleaner._visitedStreams.Contains((stream, scope, null))) continue;
+            cleaner.VisitStream(reference, scope, 0);
+            cleaner.VisitFormCalls();
+        }
 
         foreach (var (dictionary, use) in cleaner._properties)
         {
@@ -92,12 +110,18 @@ internal sealed class MarkedContentCleaner(CosDocument document)
         // inspected with its page's resources is not inspected again without them (that would keep ActualText).
         foreach (var id in document.ObjectIds)
         {
-            var value = document.GetObject(id);
-            if (value is CosDictionary annotation)
+            if (document.GetObject(id) is CosDictionary annotation)
                 VisitAppearance(annotation, null, onlyNew: true); // Appearance streams need not say /Subtype /Form.
-            else if (IsForm(value) || IsTilingPattern(value)
+        }
+        VisitFormCalls();
+        // Recognize appearances before considering otherwise unreferenced form-like streams.
+        foreach (var id in document.ObjectIds)
+        {
+            var value = document.GetObject(id);
+            if (IsForm(value) || IsTilingPattern(value)
                 || value is CosStream { Dictionary: var form } && form["BBox"] is not null && form["Subtype"] is null)
-                VisitStream(new CosReference(id), null, 0, onlyNew: true);
+                VisitStream(new CosReference(id), null, 0, onlyNew: true,
+                    fontSet: IsTilingPattern(value) ? false : null, deferForm: IsForm(value));
         }
     }
 
@@ -110,11 +134,11 @@ internal sealed class MarkedContentCleaner(CosDocument document)
             if (Dictionary(value) is { } states)
             {
                 foreach (var state in states.Entries.Values)
-                    VisitStream(state, resources, 0, onlyNew: onlyNew);
+                    VisitStream(state, resources, 0, onlyNew: onlyNew, fontSet: false, appearance: true);
             }
             else
             {
-                VisitStream(value, resources, 0, onlyNew: onlyNew);
+                VisitStream(value, resources, 0, onlyNew: onlyNew, fontSet: false, appearance: true);
             }
         }
     }
@@ -136,7 +160,7 @@ internal sealed class MarkedContentCleaner(CosDocument document)
             var content = Read(() => new CosPageEdit(document, page).ReadContent(), bytes =>
                 page.Dictionary["Contents"] = document.AddObject(CosPageEdit.Stream(bytes)), resources);
             if (content is { Data.Length: > 0 }) _contents.Add(content);
-            Inspect(content, resources);
+            Inspect(content, resources, false);
         }
         else if (contents is CosReference reference && document.Resolve(reference) is CosStream stream
             && _sharedPageStreams.Contains(stream))
@@ -145,19 +169,19 @@ internal sealed class MarkedContentCleaner(CosDocument document)
             // Keep the original whole-stream inspection for other aliases, but use a page-local
             // copy on rewrite so one page's non-text span cannot erase another page's ActualText.
             // If an array uses this stream, only its combined content can determine span boundaries.
-            if (!_arrayPageStreams.Contains(stream)) VisitStream(contents, resources, 0, useOwnResources: false);
+            if (!_arrayPageStreams.Contains(stream)) VisitStream(contents, resources, 0, useOwnResources: false, fontSet: false);
             if (ReadStream(stream, reference, resources) is { } original)
             {
                 var local = new Content(original.Data, original.Operations, bytes =>
                     page.Dictionary["Contents"] = document.AddObject(RewrittenStream(stream, bytes)));
                 if (local.Data.Length > 0) _contents.Add(local);
-                Inspect(local, resources);
+                Inspect(local, resources, false);
             }
-            else Inspect(null, resources);
+            else Inspect(null, resources, false);
         }
         else
         {
-            VisitStream(contents, resources, 0, useOwnResources: false);
+            VisitStream(contents, resources, 0, useOwnResources: false, fontSet: false);
         }
         VisitResources(resources, 0);
         if (document.Resolve(page.Dictionary["Annots"]) is not CosArray annotations) return;
@@ -176,13 +200,13 @@ internal sealed class MarkedContentCleaner(CosDocument document)
         if (Dictionary(resources["XObject"]) is { } xobjects)
         {
             foreach (var value in xobjects.Entries.Values)
-                if (IsForm(document.Resolve(value))) VisitStream(value, resources, depth + 1);
+                if (IsForm(document.Resolve(value))) VisitStream(value, resources, depth + 1, deferForm: true);
         }
         if (Dictionary(resources["Pattern"]) is { } patterns)
         {
             foreach (var value in patterns.Entries.Values)
                 if (IsTilingPattern(document.Resolve(value)))
-                    VisitStream(value, resources, depth + 1);
+                    VisitStream(value, resources, depth + 1, fontSet: false);
         }
         if (Dictionary(resources["Font"]) is { } fonts)
         {
@@ -208,24 +232,45 @@ internal sealed class MarkedContentCleaner(CosDocument document)
             || Dictionary(font?["CharProcs"]) is not { } glyphs) return;
         var scope = Dictionary(font?["Resources"]) ?? resources;
         foreach (var glyph in glyphs.Entries.Values)
-            VisitStream(glyph, scope, depth, useOwnResources: false);
+            VisitStream(glyph, scope, depth, useOwnResources: false, fontSet: false);
     }
 
     private void VisitStream(CosObject? value, CosDictionary? fallback, int depth, bool useOwnResources = true,
-        bool onlyNew = false)
+        bool onlyNew = false, bool? fontSet = null, bool deferForm = false, bool appearance = false)
     {
         if (depth >= MaxDepth || value is not CosReference reference || document.Resolve(reference) is not CosStream stream)
             return;
         var ownResources = useOwnResources ? Dictionary(stream.Dictionary["Resources"]) : null;
         var resources = ownResources ?? fallback;
-        if (onlyNew && _inspected.Contains(stream)) return;
-        if (!_visitedStreams.Add((stream, resources))) return;
-        _inspected.Add(stream);
-        Inspect(ReadStream(stream, reference, resources), resources);
+        if (onlyNew && (_inspected.Contains(stream) || deferForm && _deferredStreams.Contains(stream))) return;
+        if (deferForm && _pageIndex is null)
+        {
+            if (!_deferredScopes.Add((stream, resources))) return;
+            _deferredStreams.Add(stream);
+            _deferredForms.Add((reference, resources, stream));
+        }
+        else
+        {
+            if (!_visitedStreams.Add((stream, resources, fontSet))) return;
+            _inspected.Add(stream);
+            Inspect(ReadStream(stream, reference, resources, appearance), resources, fontSet);
+        }
         VisitResources(resources, depth);
     }
 
-    private Content? ReadStream(CosStream stream, CosReference reference, CosDictionary? colorSpaceResources)
+    private void VisitFormCalls()
+    {
+        while (_formCalls.TryDequeue(out var call))
+            VisitStream(call.Reference, call.Resources, 0, fontSet: call.FontSet);
+    }
+
+    private void ScheduleForm(CosReference reference, CosStream stream, CosDictionary? resources, bool? fontSet)
+    {
+        var scope = Dictionary(stream.Dictionary["Resources"]) ?? resources;
+        if (_scheduledForms.Add((stream, scope, fontSet))) _formCalls.Enqueue((reference, scope, fontSet));
+    }
+
+    private Content? ReadStream(CosStream stream, CosReference reference, CosDictionary? colorSpaceResources, bool appearance = false)
     {
         var key = (stream, Dictionary(colorSpaceResources?["ColorSpace"]));
         if (_pageIndex is { } index)
@@ -239,7 +284,8 @@ internal sealed class MarkedContentCleaner(CosDocument document)
             content = Read(() => CosFilters.Decode(stream, document.Resolve), bytes =>
             {
                 document.Replace(reference.Id, RewrittenStream(stream, bytes));
-            }, colorSpaceResources);
+            }, colorSpaceResources, stream.Dictionary["Subtype"] is null
+                && (appearance || stream.Dictionary["BBox"] is not null && !IsTilingPattern(stream)));
             if (_firstParse.TryGetValue(stream, out var first))
             {
                 if (!SameParse(first, content)) _uncertainStreams.Add(stream);
@@ -275,18 +321,30 @@ internal sealed class MarkedContentCleaner(CosDocument document)
         return CosPageEdit.Stream(bytes, dictionary);
     }
 
-    private Content? Read(Func<byte[]> decode, Action<byte[]> save, CosDictionary? resources)
+    private Content? Read(Func<byte[]> decode, Action<byte[]> save, CosDictionary? resources, bool boundedAppearance = false)
     {
+        var tooLarge = false;
         try
         {
             var data = decode();
+            // Exact operator spellings are ASCII. A raw negative scan is sufficient even in
+            // malformed content; matches inside strings/comments merely require the full parser.
+            if (data.AsSpan().IndexOf("BDC"u8) < 0 && data.AsSpan().IndexOf("DP"u8) < 0
+                && !ContentTokenizer.MayShowTextOrInvokeFormOrContainImage(data))
+                return new Content([], [], save);
+            if (boundedAppearance)
+            {
+                tooLarge = true; // Only this refusal may stop the save; a damaged stream is kept as before.
+                ContentTokenizer.RequireBoundedAppearance(data);
+                tooLarge = false;
+            }
             var operations = ContentTokenizer.Parse(data, resources is null ? null
                 : name => ContentTokenizer.ResolveNamedColorSpaceComponents(document, resources, name), stopOnUncertain: true);
             var hasProperties = operations.Any(op => op.Operator is "BDC" or "DP");
             return new Content(hasProperties ? data : [], operations, save);
         }
-        catch (Exception ex) when (ex is PdfException or IOException or InvalidDataException or FormatException
-            or OverflowException or ArgumentOutOfRangeException or IndexOutOfRangeException)
+        catch (Exception ex) when (!tooLarge && ex is (PdfException or IOException or InvalidDataException or FormatException
+            or OverflowException or ArgumentOutOfRangeException or IndexOutOfRangeException))
         {
             // Keep the original stream or page array, including its encoding, when inspection fails.
             return null;
@@ -302,7 +360,7 @@ internal sealed class MarkedContentCleaner(CosDocument document)
         return property;
     }
 
-    private void Inspect(Content? content, CosDictionary? resources)
+    private void Inspect(Content? content, CosDictionary? resources, bool? fontSet)
     {
         if (content?.Operations.Any(op => !op.InlineImageEndCertain) == true)
         {
@@ -317,11 +375,15 @@ internal sealed class MarkedContentCleaner(CosDocument document)
             if (properties is not null)
                 foreach (var value in properties.Entries.Values)
                     if (GetProperty(value) is { } property) property.WithText = true;
+            // The unreadable consumer may also invoke any form with an inherited font.
+            if (Dictionary(resources?["XObject"]) is { } xobjects)
+                foreach (var value in xobjects.Entries.Values)
+                    if (value is CosReference reference && document.Resolve(reference) is CosStream stream && IsForm(stream))
+                        ScheduleForm(reference, stream, resources, null);
             return;
         }
-        if (content.Data.Length == 0) return;
-
         var spans = new Stack<(RedactionContentOperation Start, int TextCount)>();
+        var fonts = new Stack<bool?>();
         var textCount = 0;
         void EndSpan()
         {
@@ -341,6 +403,9 @@ internal sealed class MarkedContentCleaner(CosDocument document)
 
         foreach (var op in content.Operations)
         {
+            fontSet = UpdateFont(op, resources, fontSet, fonts);
+            if (FindForm(op, resources) is { } form)
+                ScheduleForm(form.Reference, form.Stream, resources, fontSet);
             if (op.Operator is "BMC" or "BDC") spans.Push((op, textCount));
             else if (op.Operator == "EMC") EndSpan();
             else if (op.Operator == "DP")
@@ -348,13 +413,31 @@ internal sealed class MarkedContentCleaner(CosDocument document)
                 spans.Push((op, textCount)); // A marked point: its alternate text covers no drawing.
                 EndSpan();
             }
-            else if (spans.Count > 0 && (ShowsText(op) || FormShowsText(op, resources, 0, null, out _) != false))
+            else if (spans.Count > 0 && (ShowsText(op, fontSet) || FormShowsText(op, resources, fontSet, 0, null, out _) != false))
                 textCount++; // All currently open spans include this drawing.
         }
         while (spans.Count > 0) EndSpan();
     }
 
-    private static bool ShowsText(RedactionContentOperation op) => op.Operator switch
+    private bool? UpdateFont(RedactionContentOperation op, CosDictionary? resources, bool? fontSet, Stack<bool?> fonts)
+    {
+        switch (op.Operator)
+        {
+            case "q": fonts.Push(fontSet); break;
+            case "Q": return fonts.TryPop(out var saved) ? saved : null;
+            // PDFium substitutes a default font even when a named font resource is missing.
+            case "Tf": return op.Operands is [.., CosName, CosInteger or CosReal] ? true : null;
+            case "gs":
+                if (op.Operands is not [.., CosName name]
+                    || Dictionary(Dictionary(resources?["ExtGState"])?[name.Value]) is not { } state) return null;
+                if (state["Font"] is null) break;
+                return document.Resolve(state["Font"]) is CosArray { Count: 2 } font
+                    && Dictionary(font[0]) is not null && document.Resolve(font[1]) is CosInteger or CosReal ? true : null;
+        }
+        return fontSet;
+    }
+
+    private static bool ShowsText(RedactionContentOperation op, bool? fontSet) => fontSet != false && op.Operator switch
     {
         // PDFium shows the last operand, even when there are extra ones before it.
         "Tj" or "'" or "\"" => op.Operands is [.., CosString { Bytes.Length: > 0 }],
@@ -363,19 +446,26 @@ internal sealed class MarkedContentCleaner(CosDocument document)
     };
 
     // Unknown forms may show text. Keep ActualText when decoding or bounded traversal can't tell.
-    private bool? FormShowsText(RedactionContentOperation op, CosDictionary? resources, int depth,
-        HashSet<(CosStream, CosDictionary?)>? visited, out bool skipped)
+    private (CosReference Reference, CosStream Stream)? FindForm(RedactionContentOperation op, CosDictionary? resources)
+    {
+        if (op.Operator == "Do" && op.Operands is [.., CosName name]
+            && Dictionary(resources?["XObject"])?[name.Value] is CosReference reference
+            && document.Resolve(reference) is CosStream stream && IsForm(stream)) return (reference, stream);
+        return null;
+    }
+
+    private bool? FormShowsText(RedactionContentOperation op, CosDictionary? resources, bool? fontSet, int depth,
+        HashSet<(CosStream, CosDictionary?, bool?)>? visited, out bool skipped)
     {
         skipped = false;
         if (op.Operator != "Do") return false;
         if (resources is null) return null;
-        if (op.Operands is not [CosName name]
-            || Dictionary(resources["XObject"])?[name.Value] is not CosReference reference
-            || document.Resolve(reference) is not CosStream stream || !IsForm(stream)) return false;
+        if (FindForm(op, resources) is not { } form) return false;
+        var (reference, stream) = form;
 
         var ownResources = Dictionary(stream.Dictionary["Resources"]);
         var scope = ownResources ?? resources;
-        var key = (stream, scope);
+        var key = (stream, scope, fontSet);
         if (_text.TryGetValue(key, out var cached)) return cached;
         if (depth >= MaxDepth) return null;
         var isRoot = visited is null;
@@ -387,11 +477,13 @@ internal sealed class MarkedContentCleaner(CosDocument document)
         }
         var content = ReadStream(stream, reference, scope);
         if (content is null) return null;
-        if (content.Operations.Any(ShowsText)) return _text[key] = true;
         var uncertain = false;
+        var fonts = new Stack<bool?>();
         foreach (var child in content.Operations)
         {
-            var result = FormShowsText(child, scope, depth + 1, visited, out var childSkipped);
+            fontSet = UpdateFont(child, scope, fontSet, fonts);
+            if (ShowsText(child, fontSet)) return _text[key] = true;
+            var result = FormShowsText(child, scope, fontSet, depth + 1, visited, out var childSkipped);
             if (result == true) return _text[key] = true;
             uncertain |= result is null;
             skipped |= childSkipped;
@@ -498,6 +590,24 @@ internal sealed record RedactionContentOperation(string Operator, IReadOnlyList<
 /// <summary>Tokenizes redaction content without interpreting inline-image samples as PDF operators.</summary>
 internal static class ContentTokenizer
 {
+    // A decoded appearance can contain millions of tiny operators. Bound the input to the
+    // allocating tokenizer after the cheap scan; a larger ambiguous appearance must fail closed.
+    internal static void RequireBoundedAppearance(ReadOnlySpan<byte> data)
+    {
+        const int maxParseBytes = 4 * 1024 * 1024;
+        if (data.Length > maxParseBytes)
+            throw new PdfException("An appearance stream is too large to verify, so nothing was saved.");
+    }
+
+    // No lexical parsing or allocations. False positives (e.g. a comment) are fine.
+    internal static bool MayShowTextOrInvokeFormOrContainImage(ReadOnlySpan<byte> data) =>
+        data.IndexOf("BI"u8) >= 0 || data.IndexOf("Do"u8) >= 0 || data.IndexOf("Tj"u8) >= 0
+        || data.IndexOf("TJ"u8) >= 0 || data.IndexOfAny((byte)'\'', (byte)'"') >= 0;
+
+    internal static bool MayUseResources(ReadOnlySpan<byte> data) =>
+        MayShowTextOrInvokeFormOrContainImage(data) || data.IndexOf("Tf"u8) >= 0 || data.IndexOf("gs"u8) >= 0
+        || data.IndexOf("scn"u8) >= 0 || data.IndexOf("SCN"u8) >= 0;
+
     // The redaction namespace uses this tokenizer for both rewriting and resource-use proof.
     // Keep the ordinary tokenizer's operand and offset semantics, with exact inline-image extents
     // so binary samples cannot impersonate marked content, text or XObject invocations.

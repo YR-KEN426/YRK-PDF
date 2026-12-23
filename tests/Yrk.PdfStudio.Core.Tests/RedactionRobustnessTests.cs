@@ -12,7 +12,7 @@ using Yrk.PdfStudio.Core.Pdf.Redaction;
 namespace Yrk.PdfStudio.Core.Tests;
 
 [Collection("Corpus")]
-public sealed class RedactionRobustnessTests : IDisposable
+public sealed class RedactionRobustnessTests(Xunit.Abstractions.ITestOutputHelper testOutput) : IDisposable
 {
     private const string Secret = "PRIVATE-N026";
     private static readonly NormalizedRect Area = new(.35, .35, .6, .3);
@@ -23,6 +23,189 @@ public sealed class RedactionRobustnessTests : IDisposable
     {
         _engine.Dispose();
         _folder.Delete(true);
+    }
+
+    [Theory]
+    [InlineData("() (ABC) Tj")]
+    [InlineData("(ABC) '")]
+    [InlineData("0 0 (ABC) \"")]
+    [InlineData("[(ABC)] TJ")]
+    public async Task Fontless_text_operators_do_not_draw_or_keep_actual_text(string show)
+    {
+        var fixture = new Fixture($"BT 5 25 Td {show} ET", $"BT /Missing 8 Tf 5 25 Td {show} ET",
+            $"/Span << /ActualText ({Secret}) >> BDC BT 5 25 Td {show} ET EMC",
+            $"/Span << /ActualText (Replacement) >> BDC BT /Missing 8 Tf 5 25 Td {show} ET EMC");
+        var input = fixture.Build();
+        await using var pdf = await Open(input);
+        Assert.Empty((await pdf.GetPageTextAsync(0)).Trim());
+        Assert.Contains("ABC", await pdf.GetPageTextAsync(1), StringComparison.Ordinal);
+        var document = CosDocument.Load(input);
+        MarkedContentCleaner.Clean(document);
+        AssertSecretAbsent(CosCompactWriter.Write(document));
+        Assert.Contains("Replacement", Encoding.Latin1.GetString(new CosPageEdit(document, document.GetPages()[3]).ReadContent()));
+    }
+
+    [Fact]
+    public async Task Font_state_is_saved_restored_and_set_by_extgstate()
+    {
+        var fixture = new Fixture($"q BT /F1 8 Tf ET Q /Span << /ActualText ({Secret}) >> BDC BT 5 25 Td (ABC) Tj ET EMC",
+            "/GS gs q Q /Span << /ActualText (Replacement) >> BDC BT 5 25 Td (ABC) Tj ET EMC");
+        var fonts = (CosDictionary)fixture.Resources["Font"]!;
+        fixture.Resources["ExtGState"] = new CosDictionary().Set("GS", new CosDictionary()
+            .Set("Font", new CosArray([fixture.Add(fonts["F1"]!), new CosInteger(8)])));
+        var input = fixture.Build();
+        await using var pdf = await Open(input);
+        Assert.Empty((await pdf.GetPageTextAsync(0)).Trim());
+        Assert.Equal("Replacement", (await pdf.GetPageTextAsync(1)).Trim());
+        var document = CosDocument.Load(input);
+        MarkedContentCleaner.Clean(document);
+        AssertSecretAbsent(CosCompactWriter.Write(document));
+        Assert.Contains("Replacement", Encoding.Latin1.GetString(new CosPageEdit(document, document.GetPages()[1]).ReadContent()));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Form_inherits_font_and_cache_distinguishes_callers(bool setFirst)
+    {
+        var unset = $"/Span << /ActualText ({Secret}) >> BDC /X Do EMC";
+        var set = "BT /F1 8 Tf ET /Span << /ActualText (Replacement) >> BDC /X Do EMC";
+        var fixture = new Fixture(setFirst ? set : unset, setFirst ? unset : set);
+        var form = fixture.Form("/Span << /ActualText (InsideForm) >> BDC BT 5 25 Td (ABC) Tj ET EMC", null);
+        fixture.Resources["XObject"] = new CosDictionary().Set("X", form);
+        var input = fixture.Build();
+        await using var pdf = await Open(input);
+        Assert.Empty((await pdf.GetPageTextAsync(setFirst ? 1 : 0)).Trim());
+        Assert.NotEmpty((await pdf.GetPageTextAsync(setFirst ? 0 : 1)).Trim());
+        var document = CosDocument.Load(input);
+        MarkedContentCleaner.Clean(document);
+        AssertSecretAbsent(CosCompactWriter.Write(document));
+        Assert.Contains("Replacement", Encoding.Latin1.GetString(new CosPageEdit(document, document.GetPages()[setFirst ? 0 : 1]).ReadContent()));
+        Assert.Contains("InsideForm", Encoding.Latin1.GetString(CosFilters.Decode((CosStream)document.Resolve(form)!, document.Resolve)));
+    }
+
+    [Fact]
+    public void Form_called_only_without_font_loses_its_own_actual_text()
+    {
+        var fixture = new Fixture("/X Do");
+        fixture.Resources["XObject"] = new CosDictionary().Set("X", fixture.Form(
+            $"/Span << /ActualText ({Secret}) >> BDC BT (ABC) Tj ET EMC", null));
+        var document = CosDocument.Load(fixture.Build());
+        MarkedContentCleaner.Clean(document);
+        AssertSecretAbsent(CosCompactWriter.Write(document));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Glyph_and_pattern_begin_with_their_own_font_state(bool glyph)
+    {
+        var fixture = new Fixture("BT /F1 8 Tf ET");
+        var content = $"/Span << /ActualText ({Secret}) >> BDC BT (ABC) Tj ET EMC " +
+            "/Span << /ActualText (Replacement) >> BDC BT /F1 8 Tf (ABC) Tj ET EMC";
+        CosReference reference;
+        if (glyph)
+        {
+            reference = fixture.Glyph(content);
+            ((CosDictionary)fixture.Resources["Font"]!)["F3"] = new CosDictionary()
+                .Set("Subtype", new CosName("Type3")).Set("CharProcs", new CosDictionary().Set("A", reference));
+        }
+        else
+        {
+            reference = fixture.Add(CosPageEdit.Stream(Encoding.ASCII.GetBytes(content), new CosDictionary()
+                .Set("PatternType", new CosInteger(1)).Set("BBox", CosArray.FromNumbers(0, 0, 100, 100))));
+            fixture.Resources["Pattern"] = new CosDictionary().Set("P", reference);
+        }
+        var document = CosDocument.Load(fixture.Build());
+        MarkedContentCleaner.Clean(document);
+        AssertSecretAbsent(CosCompactWriter.Write(document));
+        Assert.Contains("Replacement", Encoding.Latin1.GetString(CosFilters.Decode((CosStream)document.Resolve(reference)!, document.Resolve)));
+    }
+
+    [Fact]
+    public void Unknown_font_state_keeps_actual_text()
+    {
+        var fixture = new Fixture("/Unresolved gs /Span << /ActualText (Replacement) >> BDC BT (ABC) Tj ET EMC");
+        var document = CosDocument.Load(fixture.Build());
+        MarkedContentCleaner.Clean(document);
+        Assert.Contains("Replacement", Encoding.Latin1.GetString(new CosPageEdit(document, document.GetPages()[0]).ReadContent()));
+    }
+
+    [Fact]
+    public async Task Fontless_actual_text_is_removed_by_redaction_on_another_page()
+    {
+        var fixture = new Fixture(Text("REMOVE", 40, 50),
+            $"/Span << /ActualText ({Secret}) >> BDC BT 5 25 Td (ABC) Tj ET EMC " +
+            "/Span << /ActualText (Replacement) >> BDC BT /F1 8 Tf 5 25 Td (ABC) Tj ET EMC");
+        var input = fixture.Build();
+        var result = await Redact(input);
+        AssertSecretAbsent(result.Output);
+        await AssertUnchanged(input, result.Output, 1);
+    }
+
+    [Fact]
+    public void Large_untyped_appearance_without_marked_content_has_bounded_allocation()
+    {
+        // 50 MiB decoded, with 204,800 short pairs of path operators and whitespace.
+        const int size = 50 * 1024 * 1024;
+        var data = new byte[size];
+        Array.Fill(data, (byte)' ');
+        for (var i = 0; i < size; i += 256) "0 0 1 1 re f\n"u8.CopyTo(data.AsSpan(i));
+        var document = UntypedAppearance(data);
+        MarkedContentCleaner.Clean(UntypedAppearance("0 0 1 1 re f"u8.ToArray())); // Warm up.
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        MarkedContentCleaner.Clean(document);
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        testOutput.WriteLine($"Decoded: {size:N0} bytes; cleaner allocated: {allocated:N0} bytes");
+        PdfRedactor.PrunePageResources(UntypedAppearance("0 0 1 1 re f"u8.ToArray())); // Warm up resource proof.
+        before = GC.GetAllocatedBytesForCurrentThread();
+        PdfRedactor.PrunePageResources(document);
+        var pruningAllocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        testOutput.WriteLine($"Resource proof allocated: {pruningAllocated:N0} bytes");
+        Assert.True(allocated < size + 8 * 1024 * 1024, $"Allocated {allocated:N0} bytes");
+        Assert.True(pruningAllocated < size + 8 * 1024 * 1024, $"Resource proof allocated {pruningAllocated:N0} bytes");
+    }
+
+    [Fact]
+    public void Large_untyped_appearance_requiring_parse_fails_closed()
+    {
+        var data = new byte[5 * 1024 * 1024];
+        Array.Fill(data, (byte)' ');
+        Encoding.ASCII.GetBytes($"/Span << /ActualText ({Secret}) >> BDC 0 0 1 1 re f EMC").CopyTo(data.AsSpan(data.Length - 128));
+        Assert.Throws<PdfException>(() => MarkedContentCleaner.Clean(UntypedAppearance(data)));
+    }
+
+    [Fact]
+    public void Small_unreadable_untyped_appearance_does_not_stop_cleaning()
+    {
+        var document = UntypedAppearance("(ABC) Tj"u8.ToArray());
+        var appearance = document.ObjectIds.Select(id => document.GetObject(id)).OfType<CosStream>()
+            .Single(stream => stream.Dictionary["BBox"] is not null);
+        appearance.Dictionary["Filter"] = new CosName("NoSuchFilter");
+
+        Assert.Null(Record.Exception(() => MarkedContentCleaner.Clean(document)));
+    }
+
+    [Fact]
+    public void Large_untyped_appearance_with_resource_use_cannot_prove_page_resources()
+    {
+        var data = new byte[5 * 1024 * 1024];
+        Array.Fill(data, (byte)' ');
+        "/X Do"u8.CopyTo(data.AsSpan(data.Length - 128));
+        Assert.Throws<PdfUnverifiedResourcesException>(() => PdfRedactor.PrunePageResources(UntypedAppearance(data, withXObject: true)));
+    }
+
+    private static CosDocument UntypedAppearance(byte[] content, bool withXObject = false)
+    {
+        var fixture = new Fixture("");
+        if (withXObject)
+            fixture.Resources["XObject"] = new CosDictionary().Set("X", fixture.Form("0 0 1 1 re f", null));
+        var appearance = fixture.Add(new CosStream(new CosDictionary().Set("BBox", CosArray.FromNumbers(0, 0, 10, 10)), content));
+        fixture.Pages[0]["Annots"] = new CosArray([fixture.Add(new CosDictionary().Set("Subtype", new CosName("Widget"))
+            .Set("Rect", CosArray.FromNumbers(0, 0, 10, 10)).Set("AP", new CosDictionary().Set("N", appearance)))]);
+        var document = CosDocument.Load(fixture.Build());
+        foreach (var id in document.ObjectIds) document.GetObject(id); // Measure inspection, not lazy COS loading.
+        return document;
     }
 
     [Theory]
@@ -438,6 +621,8 @@ public sealed class RedactionRobustnessTests : IDisposable
         }
 
         public CosReference Glyph(string content) => _document.Add(CosPageEdit.Stream(Encoding.ASCII.GetBytes(content)));
+
+        public CosReference Add(CosObject value) => _document.Add(value);
 
         public byte[] Build() => _document.Build(_root);
     }

@@ -757,7 +757,8 @@ public static class PdfRedactor
                         if (value is CosDictionary appearances)
                             foreach (var entry in appearances.Entries.Values) pending.Push(entry);
                         else if (value is CosStream appearance && appearance.Dictionary["Resources"] is null)
-                            PaintedImages(document, CosFilters.Decode(appearance, document.Resolve), resources, null, painted, consumers);
+                            PaintedImages(document, CosFilters.Decode(appearance, document.Resolve), resources, null, painted, consumers,
+                                boundedAppearance: appearance.Dictionary["Subtype"] is null);
                     }
                 }
 
@@ -1014,7 +1015,8 @@ public static class PdfRedactor
     }
 
     private static void PaintedImages(CosDocument document, byte[] content, CosDictionary resources,
-        HashSet<string>? hashes, HashSet<CosStream>? painted = null, HashSet<CosObject>? consumers = null)
+        HashSet<string>? hashes, HashSet<CosStream>? painted = null, HashSet<CosObject>? consumers = null,
+        bool boundedAppearance = false)
     {
         var budget = 100000;
         var active = new HashSet<CosStream>(ReferenceEqualityComparer.Instance);
@@ -1103,7 +1105,7 @@ public static class PdfRedactor
             }
         }
 
-        void Read(byte[] bytes, CosDictionary scope, CosDictionary? font, int depth)
+        void Read(byte[] bytes, CosDictionary scope, CosDictionary? font, int depth, bool boundAppearance = false)
         {
             if (depth > 32) throw Unproven();
             _ = Category(scope, "XObject");
@@ -1127,6 +1129,13 @@ public static class PdfRedactor
             if (Category(scope, "Shading") is { } shadings)
                 foreach (var value in shadings.Entries.Values)
                     if (document.Resolve(value) is not (CosDictionary or CosStream)) throw Unproven();
+            if (boundAppearance)
+            {
+                // The operation budget below is checked only after tokenization. Prove that
+                // a path-only appearance uses none of these resources without allocating objects.
+                if (!ContentTokenizer.MayUseResources(bytes)) return;
+                ContentTokenizer.RequireBoundedAppearance(bytes);
+            }
             var stack = new Stack<CosDictionary?>();
             foreach (var op in ContentTokenizer.Parse(bytes,
                 name => ContentTokenizer.ResolveNamedColorSpaceComponents(document, scope, name), stopOnUncertain: true))
@@ -1206,7 +1215,7 @@ public static class PdfRedactor
             }
         }
 
-        Read(content, resources, null, 0);
+        Read(content, resources, null, 0, boundedAppearance);
     }
 
     internal static async Task VerifyRenderedAreasAsync(IPdfDocument document, int page, IReadOnlyList<NormalizedRect> rects, CancellationToken cancellationToken)
