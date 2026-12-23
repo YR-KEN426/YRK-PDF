@@ -41,7 +41,7 @@
       <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
     </a>
     <h1>Read, edit <span class="nowrap">and sign PDFs</span><br><span class="accent">free for Windows</span></h1>
-    <p class="lead"><span class="nowrap">PDF tools, everyday documents</span> <span class="nowrap">and drawing review</span><br><span class="nowrap">— all in one app</span></p>
+    <p class="lead">YRK PDF (formerly YRK Easy PDF) is free PDF software for Windows that handles PDF tasks, everyday documents and drawing review in one app.</p>
     <div class="cta" id="hero-cta">
       <a href="https://apps.microsoft.com/detail/9NSVPM7NG1QW" class="store-badge">
         <picture>
@@ -49,7 +49,7 @@
           <img src="{{img:badge/store-en-dark.svg}}" alt="Get it from Microsoft" width="161" height="44">
         </picture>
       </a>
-      <p class="meta">Windows 10 / 11 · or get the <a href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Setup.exe">.exe</a> ({{release:size}} MB) · <a href="#download">portable</a></p>
+      <p class="meta">Windows 10 / 11 (64-bit) · or get the <a href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Setup.exe">.exe</a> v{{release:version}} ({{release:size}} MB) · <a href="#download">portable</a></p>
     </div>
     <p class="hero-privacy"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Your files stay on your computer</p>
   </div>
@@ -185,6 +185,25 @@
     <summary>See everything else it does</summary>
     <p>Search text · OCR for scans · Copy part of a page as a picture · Highlights and comments · Create forms · Passwords · Edit, sign and redact password-protected files · Permanent redaction · Split by bookmarks · Convert to PowerPoint · Compress · PDF/A · Compare documents · Watermarks · Page numbers · Many files at once · Digital ID signatures · Rubber stamps · Amounts in words · Several pages a sheet and booklets · Recovery of unsaved work</p>
   </details>
+  <div class="features-scroll" role="region" aria-labelledby="features-caption" tabindex="0">
+    <table class="features-table">
+      <caption id="features-caption">Features at a glance</caption>
+      <thead>
+        <tr><th scope="col">Task</th><th scope="col">What it does</th><th scope="col">Good to know</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Combine, split and organise</th><td>Merge files, split by bookmarks, rotate and reorder pages, compress files</td><td>—</td></tr>
+        <tr><th scope="row">Edit text</th><td>Edit Thai and English text, choose the font and size</td><td>For fixing words or short lines, not for laying out a whole page again</td></tr>
+        <tr><th scope="row">Sign and certify</th><td>Draw, type or use a signature image, Digital ID, rubber stamps, certified copies</td><td>—</td></tr>
+        <tr><th scope="row">Convert files</th><td>Word, Excel, PowerPoint, PDF/A</td><td>Scanned files need OCR first</td></tr>
+        <tr><th scope="row">OCR</th><td>Make scanned files searchable</td><td>OCR can misread. Check names, numbers, dates and amounts.</td></tr>
+        <tr><th scope="row">Review drawings</th><td>Open DWG, measure length and area</td><td>No AutoCAD needed</td></tr>
+        <tr><th scope="row">e-Tax Invoice</th><td>Create PDF/A-3 with XML</td><td>—</td></tr>
+        <tr><th scope="row">Security</th><td>Add passwords, permanently redact sensitive content</td><td>—</td></tr>
+        <tr><th scope="row">Batch work</th><td>Process many files at once</td><td>—</td></tr>
+      </tbody>
+    </table>
+  </div>
 </section>
 
 <section class="wrap bento" aria-label="Highlights">
@@ -215,32 +234,46 @@
 </section>
 
 <section class="wrap section" id="install">
-  <h2>Install in 3 steps</h2>
-  <p class="sub">At step 2 Windows shows a blue screen. That is normal for free programs from small developers.</p>
+  <h2>Install in 2 steps</h2>
   <ol class="steps">
     <li>
       <span class="num">Step 1</span>
-      <div><p class="title">Click Download</p><p class="desc">You get YRK.EasyPdf-win-Setup.exe in your Downloads folder.</p></div>
-      <div class="file"><img src="{{img:icon.png}}" alt="" width="128" height="128" loading="lazy" decoding="async"><div><p>YRK.EasyPdf-win-Setup.exe</p><p>{{release:size}} MB · double-click to open</p></div></div>
+      <p class="title">Click the Microsoft Store button above, then Get.</p>
     </li>
     <li>
       <span class="num">Step 2</span>
-      <div><p class="title">If a blue screen appears</p><p class="desc">Click <strong>More info</strong>, then <strong>Run anyway</strong>.</p><p class="desc">Prefer to skip this screen? <a href="https://apps.microsoft.com/detail/9NSVPM7NG1QW">Install from Microsoft Store</a>.</p></div>
-      <div class="smartscreen" aria-hidden="true">
-        <p class="head">Windows protected your PC</p>
-        <p class="info">Microsoft Defender SmartScreen prevented an unrecognized app from starting…</p>
-        <p><span class="mark">① More info</span></p>
-        <p class="app">App: YRK.EasyPdf-win-Setup.exe<br>Publisher: Unknown publisher</p>
-        <div class="buttons"><span class="mark">② Run anyway</span><span>Don't run</span></div>
-      </div>
-    </li>
-    <li>
-      <span class="num">Step 3</span>
-      <div><p class="title">It opens, ready to use</p><p class="desc">There is an icon on your desktop. Pick a task on the start page.</p></div>
-      <img src="{{img:en/home.jpg}}" alt="The YRK PDF start page with tool cards such as Combine PDF and Split PDF" width="1280" height="820" loading="lazy" decoding="async">
+      <p class="title">Open YRK PDF from the Start menu.</p>
     </li>
   </ol>
-  <p class="after">The blue screen does not mean a virus, but download only from this page · <a href="#faq-smartscreen">Why it appears</a> · <a href="#faq-check">How to check the file</a> · <a href="https://apps.microsoft.com/detail/9NSVPM7NG1QW">or install from the Microsoft Store</a></p>
+  <details class="install-exe">
+    <summary>Install from the .exe instead<span class="chev" aria-hidden="true">+</span></summary>
+    <h3>Install in 3 steps</h3>
+    <p class="sub">At step 2 Windows shows a blue screen. That is normal for free programs from small developers.</p>
+    <ol class="steps">
+      <li>
+        <span class="num">Step 1</span>
+        <div><p class="title">Click Download</p><p class="desc">You get YRK.EasyPdf-win-Setup.exe in your Downloads folder.</p></div>
+        <div class="file"><img src="{{img:icon.png}}" alt="" width="128" height="128" loading="lazy" decoding="async"><div><p>YRK.EasyPdf-win-Setup.exe</p><p>{{release:size}} MB · double-click to open</p></div></div>
+      </li>
+      <li>
+        <span class="num">Step 2</span>
+        <div><p class="title">If a blue screen appears</p><p class="desc">Click <strong>More info</strong>, then <strong>Run anyway</strong>.</p></div>
+        <div class="smartscreen" aria-hidden="true">
+          <p class="head">Windows protected your PC</p>
+          <p class="info">Microsoft Defender SmartScreen prevented an unrecognized app from starting…</p>
+          <p><span class="mark">① More info</span></p>
+          <p class="app">App: YRK.EasyPdf-win-Setup.exe<br>Publisher: Unknown publisher</p>
+          <div class="buttons"><span class="mark">② Run anyway</span><span>Don't run</span></div>
+        </div>
+      </li>
+      <li>
+        <span class="num">Step 3</span>
+        <div><p class="title">It opens, ready to use</p><p class="desc">There is an icon on your desktop. Pick a task on the start page.</p></div>
+        <img src="{{img:en/home.jpg}}" alt="The YRK PDF start page with tool cards such as Combine PDF and Split PDF" width="1280" height="820" loading="lazy" decoding="async">
+      </li>
+    </ol>
+    <p class="after">The blue screen does not mean a virus, but download only from this page · <a href="#faq-smartscreen">Why it appears</a> · <a href="#faq-check">How to check the file</a> · <a href="https://apps.microsoft.com/detail/9NSVPM7NG1QW">or install from the Microsoft Store</a></p>
+  </details>
 </section>
 
 <section class="wrap section faq" id="faq">
@@ -395,7 +428,7 @@
         </a>
       </div>
       <p class="final-meta"><a href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Portable.zip">Portable version (no install)</a></p>
-      <p class="final-meta">.exe installer · Windows 10 / 11 · {{release:size}} MB · <a href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases">Previous versions</a> · <a href="{{home}}compare/">Compare download options</a></p>
+      <p class="final-meta">.exe installer · Windows 10 / 11 (64-bit) · {{release:size}} MB · <a href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases">Previous versions</a> · <a href="{{home}}compare/">Compare download options</a></p>
     </div>
     <div class="final-monitor"><img src="{{img:en/home.jpg}}" alt="The Home screen of YRK PDF" width="1280" height="820" loading="lazy" decoding="async"></div>
   </div>
@@ -479,7 +512,7 @@
     var mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) ||
       (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) || (data && data.mobile);
     if (windows || !mobile) return;
-    var strings = ["Send link to your computer","For Windows 10 / 11 · ","Direct download (.exe)","Link copied. Send it to your Windows computer.","Copy this link to open on your Windows computer"];
+    var strings = ["Send link to your computer","For Windows 10 / 11 (64-bit) · ","Direct download (.exe)","Link copied. Send it to your Windows computer.","Copy this link to open on your Windows computer"];
     var url = "https://pdf.yrklab.com/en/";
     var notice = document.createElement("p"), direct = document.createElement("a");
     notice.className = "mobile-handoff meta";
