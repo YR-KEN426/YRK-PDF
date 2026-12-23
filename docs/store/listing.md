@@ -188,6 +188,22 @@ PNG, 1920×1080 (ไม่ต่ำกว่า 1366×768), ภาษาละ 6
 - ผู้สนับสนุนไม่ได้อะไรตอบแทน (ไม่มีฟีเจอร์ปลดล็อก) จึงไม่ต้องใช้ระบบซื้อในแอปของ Microsoft
 - **ไม่ติ๊ก** "This product allows users to make purchases, but does not use the Microsoft Store commerce system" (ตัดสินใจ 2026-12-17): ถ้าติ๊ก Store จะขึ้นป้าย "Offers in-app purchases" ทั้งที่รุ่น Store ไม่มีการจ่ายเงินในแอป ปุ่มสนับสนุนแค่เปิดเว็บ; อธิบายใน certification notes ด้านล่างแทน
 
+## รุ่น 2.0.2 (ยังไม่ส่ง)
+
+### มีอะไรใหม่ (ไทย)
+
+รุ่นแก้ไขข้อผิดพลาด ไม่มีฟีเจอร์ใหม่ แนะนำให้ทุกคนอัปเดต ในรุ่นก่อน เมื่อลบหน้า แก้ข้อความ ลบรูปหรือความคิดเห็น หรือเปลี่ยนค่าในฟอร์มแล้วบันทึก เนื้อหาเดิมอาจยังอยู่ภายในไฟล์และกู้คืนได้ รุ่นนี้เอาเนื้อหาเดิมออกเมื่อบันทึก และเตือนถ้าตรวจบางหน้าไม่ได้ ส่วนไฟล์ที่บันทึกด้วยรุ่นก่อน ควรทำใหม่จากต้นฉบับ หรือเลือกทุกหน้าแล้วใช้ "แยกหน้าออก" ก่อนส่งให้ผู้อื่น ไฟล์ที่มีลายเซ็นดิจิทัลยังเก็บเนื้อหาเดิมไว้เพื่อรักษาลายเซ็น และโปรแกรมจะเตือน โปรแกรมอื่นอาจแสดงว่าลายเซ็นไม่ถูกต้องหลังลบหน้า การลบข้อมูลถาวรครบขึ้นในไฟล์โครงสร้างพิเศษ ช่องฟอร์มอ่านง่ายในโหมดมืด และอัปเดต PDFium เพื่อความปลอดภัย
+
+### What's new (English)
+
+This release fixes issues and adds no new features. We recommend it for everyone. In earlier versions, after you deleted pages, edited text, deleted pictures or comments, or changed form values and saved, the old content could still be inside the file and could be recovered. This version takes the old content out when you save, and warns you if some pages cannot be checked. For files saved with earlier versions, make them again from the original, or select all pages and use Extract pages, before sending them to someone else. Files with digital signatures still keep the old content so the signatures are preserved, and the app warns you; other programs may show the signatures as invalid after pages are deleted. Redaction is more complete in files with unusual structures, form fields are easy to read in dark mode, and PDFium is updated for security.
+
+### Notes for certification (แทนย่อหน้า "This is the first public submission…" ในชุดด้านล่าง)
+
+```
+This package (2.0.2.0) is a bug-fix update to 2.0.1.0. There are no new features. Saving a PDF now takes deleted or replaced content out of the file and warns when some content may remain. The PDF engine (PDFium) is updated to 161.0.8218.
+```
+
 ## รุ่น 2.0.1 (ส่ง 2026-12-19)
 
 ### มีอะไรใหม่ (ไทย)
