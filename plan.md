@@ -78,6 +78,10 @@ Kimi (Core) 5 ข้อ, DeepSeek (App) 7 ข้อ ค่าใช้จ่า�
 - [x] 8 ลิงก์นโยบาย, Dependabot #13, gitleaks (2026-12-23, a05facd; ผล gitleaks บน GitHub รู้ได้หลัง push; หน้า Store จริงรอ Ken)
 - [x] 9 ลองตัวทดลองในหน้าต่างจริงและ Acrobat แล้วแก้ B-105, B-106 (2026-12-23; เทสต์ทั้งชุด 4,657 ผ่าน 11 ข้าม; Codex ตรวจ ไม่พบปัญหาค้าง)
 - [ ] 10 ปล่อยรุ่น: เลขรุ่น บันทึกรุ่น และข้อความ Store พร้อมแล้ว (2026-12-23); เหลือ push, build + เซ็น, ทดสอบอัปเดต, เปิด release, Store, เว็บ — Ken ยืนยันทีละขั้น
+  - push 2026-12-23 ถึง `833ba43`; GitHub: gitleaks, BinSkim, CodeQL, แพ็กเกจ ผ่านครบ; ปิด Dependabot #12, #13
+  - build + เซ็น 2026-12-23 (Ken ใส่รหัสเอง) เทสต์ 4657/0/11, Snapshot: full.nupkg `E528A0F6…`, Setup `879EF4E5…`, Portable `28330373…`, .sig `9196D1A7…`, .content.sig `1E751737…`; โค้ดโปรแกรมเท่ากับ `833ba43`
+  - VM `StoreReady` ลง 2.0.1 จาก release จริง: แก้ Update.exe และแก้ลายเซ็น → "not signed by YRK… deleted" รุ่นยัง 2.0.1 ไม่มีแพ็กเกจค้าง ✓; feed ถูกต้อง → อัปเป็น 2.0.2 จาก Home ✓ และตอนเปิด PDF ✓ (3 กรณีแรกรันต่อกันในการเปิดเครื่องครั้งเดียว); ลบ feed ทดสอบแล้ว
+  - LTV ใบทดสอบ + DigiCert จริง ผ่าน; ยังไม่ได้ทำ: Upload draft, ติดตั้ง Setup 2.0.2 ใหม่บน VM สะอาด, แพ็กเกจ Store + WACK
 
 ---
 
