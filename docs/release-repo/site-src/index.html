@@ -6,6 +6,7 @@
 <title>YRK PDF – โปรแกรม PDF ฟรี ภาษาไทย แก้ไข รวม แยก เซ็น PDF</title>
 <meta name="description" content="YRK PDF โปรแกรม PDF ฟรีสำหรับ Windows แก้ข้อความไทยและอังกฤษ รวม/แยกหน้า เซ็นเอกสาร เปิด DWG และทำงานในเครื่องโดยไม่อัปโหลดเอกสาร">
 <link rel="icon" type="image/png" href="{{img:icon.png}}">
+<meta name="google-site-verification" content="BLOYOehsbeFhuZFK0j_hlPPC2OTW9Ryad4FF1iaf9Q4">
 <link rel="canonical" href="https://pdf.yrklab.com/">
 <link rel="alternate" hreflang="th" href="https://pdf.yrklab.com/">
 <link rel="alternate" hreflang="en" href="https://pdf.yrklab.com/en/">
@@ -23,6 +24,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <!-- Source of the Thai download page (the English one is en\index.html). build\build-site.ps1 puts in the
      shared style.css and the pictures, and writes docs\release-repo\site\index.html for GitHub Pages. -->
+<link rel="preload" as="font" type="font/woff2" href="{{font:IBMPlexSansThai-Regular.woff2}}" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="{{font:IBMPlexSansThai-Bold.woff2}}" crossorigin>
 <style>
 {{include:style.css}}</style>
 <script>if (/^#privacy(?:-|$)/.test(location.hash)) location.replace("/privacy/" + location.hash);</script>
@@ -84,12 +87,12 @@
 
   <div class="hero-slideshow">
     <div class="hero-frame">
-      <img src="{{img:dwg-measure.jpg}}" alt="หน้าต่าง YRK PDF วัดพื้นที่บนแบบบ้าน DWG" width="1280" height="820" fetchpriority="high" aria-hidden="false">
-      <img src="{{img:hero/edit.jpg}}" alt="แก้ข้อความไทยและเลือกฟอนต์ในเอกสาร" width="1280" height="820" loading="lazy" decoding="async" aria-hidden="true">
-      <img src="{{img:hero/copy.jpg}}" alt="หน้าต่างประทับตราสำเนาถูกต้อง" width="1280" height="820" loading="lazy" decoding="async" aria-hidden="true">
-      <img src="{{img:hero/etax.jpg}}" alt="หน้าต่างใบกำกับภาษี e-Tax" width="1280" height="820" loading="lazy" decoding="async" aria-hidden="true">
-      <img src="{{img:hero/sign.jpg}}" alt="หน้าต่างเซ็นเอกสารด้วย Digital ID" width="1280" height="820" loading="lazy" decoding="async" aria-hidden="true">
-      <img src="{{img:home.jpg}}" alt="หน้าแรก YRK PDF พร้อมรายการเครื่องมือ" width="1280" height="820" loading="lazy" decoding="async" aria-hidden="true">
+      <img src="{{img:dwg-measure.jpg}}" srcset="{{img:dwg-measure-720.jpg}} 720w, {{img:dwg-measure.jpg}} 1280w" sizes="(max-width: 720px) calc(100vw - 42px), (width < 960px) calc(100vw - 50px), (min-width: 1200px) and (max-height: 700px) 669px, (min-width: 1408px) 824px, calc(62vw - 49.12px)" alt="หน้าต่าง YRK PDF วัดพื้นที่บนแบบบ้าน DWG" width="1280" height="820" fetchpriority="high" aria-hidden="false">
+      <img data-src="{{img:hero/edit.jpg}}" data-srcset="{{img:hero/edit-720.jpg}} 720w, {{img:hero/edit.jpg}} 1280w" sizes="(max-width: 720px) calc(100vw - 42px), (width < 960px) calc(100vw - 50px), (min-width: 1200px) and (max-height: 700px) 669px, (min-width: 1408px) 824px, calc(62vw - 49.12px)" alt="แก้ข้อความไทยและเลือกฟอนต์ในเอกสาร" width="1280" height="820" decoding="async" aria-hidden="true">
+      <img data-src="{{img:hero/copy.jpg}}" data-srcset="{{img:hero/copy-720.jpg}} 720w, {{img:hero/copy.jpg}} 1280w" sizes="(max-width: 720px) calc(100vw - 42px), (width < 960px) calc(100vw - 50px), (min-width: 1200px) and (max-height: 700px) 669px, (min-width: 1408px) 824px, calc(62vw - 49.12px)" alt="หน้าต่างประทับตราสำเนาถูกต้อง" width="1280" height="820" decoding="async" aria-hidden="true">
+      <img data-src="{{img:hero/etax.jpg}}" data-srcset="{{img:hero/etax-720.jpg}} 720w, {{img:hero/etax.jpg}} 1280w" sizes="(max-width: 720px) calc(100vw - 42px), (width < 960px) calc(100vw - 50px), (min-width: 1200px) and (max-height: 700px) 669px, (min-width: 1408px) 824px, calc(62vw - 49.12px)" alt="หน้าต่างใบกำกับภาษี e-Tax" width="1280" height="820" decoding="async" aria-hidden="true">
+      <img data-src="{{img:hero/sign.jpg}}" data-srcset="{{img:hero/sign-720.jpg}} 720w, {{img:hero/sign.jpg}} 1280w" sizes="(max-width: 720px) calc(100vw - 42px), (width < 960px) calc(100vw - 50px), (min-width: 1200px) and (max-height: 700px) 669px, (min-width: 1408px) 824px, calc(62vw - 49.12px)" alt="หน้าต่างเซ็นเอกสารด้วย Digital ID" width="1280" height="820" decoding="async" aria-hidden="true">
+      <img data-src="{{img:home.jpg}}" data-srcset="{{img:home-720.jpg}} 720w, {{img:home.jpg}} 1280w" sizes="(max-width: 720px) calc(100vw - 42px), (width < 960px) calc(100vw - 50px), (min-width: 1200px) and (max-height: 700px) 669px, (min-width: 1408px) 824px, calc(62vw - 49.12px)" alt="หน้าแรก YRK PDF พร้อมรายการเครื่องมือ" width="1280" height="820" decoding="async" aria-hidden="true">
     </div>
     <div class="hero-description">
       <button type="button" class="hero-toggle" aria-label="หยุดสไลด์" data-pause="หยุดสไลด์" data-play="เล่นสไลด์">
@@ -123,7 +126,8 @@
   <p class="sub">ภาพทั้งหมดอัดจากหน้าจอโปรแกรมจริง เปิดแบบ DWG แก้ข้อความไทย เซ็นเอกสาร ออกใบกำกับภาษี และ OCR</p>
   <div class="pv-player">
     <div class="pv-frame">
-      <video class="pv-preview" src="{{img:video/th-preview.mp4}}" poster="{{img:video/th-poster.jpg}}" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+      <video class="pv-preview" src="{{img:video/th-preview.mp4}}" data-poster="{{img:video/th-poster.jpg}}" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+      <noscript><img class="pv-poster" src="{{img:video/th-poster.jpg}}" width="1280" height="720" alt="" loading="lazy"></noscript>
       <span class="pv-badge">ตัวอย่างสั้น ไม่มีเสียง</span>
       <span class="pv-vignette" aria-hidden="true"></span>
       <button type="button" class="pv-toggle" aria-label="เล่นคลิปตัวอย่าง" data-play="เล่นคลิปตัวอย่าง" data-pause="หยุดคลิปตัวอย่าง" hidden>
@@ -490,16 +494,56 @@
     var narrow = matchMedia("(width < 720px)");
     var reduced = matchMedia("(prefers-reduced-motion: reduce)");
     var index = 0, playing = !narrow.matches && !reduced.matches, hovering = false, timer;
+    var request = 0, autoRun = 0, pendingManual = false;
+    var loaded = document.readyState === "complete";
+    function canPlay() {
+      return playing && !narrow.matches && !reduced.matches && !document.hidden &&
+        !hovering && !slider.contains(document.activeElement);
+    }
+    function loadImage(next) {
+      var image = images[next];
+      if (!image.hasAttribute("src")) {
+        image.srcset = image.dataset.srcset;
+        image.src = image.dataset.src;
+      }
+      return image.decode().catch(function (error) {
+        // Allow a failed deferred image to be requested again.
+        if (image.dataset.src && next !== index && !image.naturalWidth) {
+          image.removeAttribute("srcset");
+          image.removeAttribute("src");
+        }
+        throw error;
+      });
+    }
     function schedule() {
       clearTimeout(timer);
+      var run = ++autoRun;
       toggle.setAttribute("aria-label", playing ? toggle.dataset.pause : toggle.dataset.play);
       toggle.classList.toggle("paused", !playing);
-      if (playing && !narrow.matches && !reduced.matches && !document.hidden &&
-          !hovering && !slider.contains(document.activeElement)) {
-        timer = setTimeout(function () { show((index + 1) % images.length, false); }, 6000);
+      if (loaded && canPlay() && !pendingManual) {
+        var next = (index + 1) % images.length;
+        loadImage(next).catch(function () {});
+        timer = setTimeout(function () { show(next, false, run); }, 6000);
       }
     }
-    function show(next, manual) {
+    async function show(next, manual, run) {
+      var currentRequest = ++request;
+      if (manual) {
+        playing = false;
+        pendingManual = true;
+        schedule();
+      }
+      try {
+        await loadImage(next);
+      } catch (error) {
+        if (currentRequest === request && (manual || run === autoRun)) {
+          pendingManual = false;
+          schedule();
+        }
+        return;
+      }
+      if (currentRequest !== request || (!manual && (run !== autoRun || !canPlay()))) return;
+      pendingManual = false;
       index = next;
       images.forEach(function (image, i) {
         image.setAttribute("aria-hidden", String(i !== index));
@@ -508,7 +552,6 @@
       caption.setAttribute("aria-live", manual ? "polite" : "off");
       caption.textContent = buttons[index].dataset.caption;
       if (manual) {
-        playing = false;
         // Scroll only the row of buttons sideways, never the page.
         var row = buttons[index].parentNode, b = buttons[index];
         if (b.offsetLeft < row.scrollLeft || b.offsetLeft + b.offsetWidth > row.scrollLeft + row.clientWidth)
@@ -516,6 +559,7 @@
       }
       schedule();
     }
+    window.addEventListener("load", function () { loaded = true; schedule(); }, { once: true });
     buttons.forEach(function (button, i) {
       button.addEventListener("click", function () { show(i, true); });
     });
@@ -647,6 +691,20 @@
     var userPlayed = false;
     var opener;
     var startTime = 0;
+
+    function loadPoster() {
+      preview.poster = preview.dataset.poster;
+    }
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries, observer) {
+        if (entries[0].isIntersecting) {
+          loadPoster();
+          observer.disconnect();
+        }
+      }, { rootMargin: '200px' }).observe(frame);
+    } else {
+      loadPoster();
+    }
 
     function updatePreview() {
       var shouldPlay = !document.hidden && visible && !dialog.open && !userPaused &&
