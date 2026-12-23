@@ -1,0 +1,1 @@
+["Send link to your computer","For Windows 10 / 11 (64-bit) · ","Direct download (.exe)","Link copied. Send it to your Windows computer.","Copy this link to open on your Windows computer"]

@@ -64,6 +64,38 @@ function Get-SitePages($directory) {
     }
 }
 
+function Convert-FaqText([string]$markup) {
+    $markup = [regex]::Replace($markup, '(?is)<(button|script|svg|style)\b[^>]*>.*?</\1\s*>', '')
+    $markup = [regex]::Replace($markup, '(?is)<\/?(?:p|li|ul|ol|div|br|h[1-6])\b[^>]*>', ' ')
+    $markup = [regex]::Replace($markup, '(?s)<[^>]+>', '')
+    $markup = [Net.WebUtility]::HtmlDecode($markup)
+    return ([regex]::Replace($markup, '\s+', ' ')).Trim()
+}
+
+function New-FaqJsonLd([string]$html) {
+    $faq = [regex]::Match($html, '(?is)<section\b[^>]*\bid\s*=\s*["'']faq["''][^>]*>(.*?)</section\s*>')
+    $entries = @([regex]::Matches($faq.Groups[1].Value, '(?is)<details\b[^>]*>(.*?)</details\s*>'))
+    if (-not $faq.Success -or $entries.Count -eq 0) { throw 'FAQ token requires details in #faq' }
+    $questions = @(
+        foreach ($entry in $entries) {
+            $body = $entry.Groups[1].Value
+            $summary = [regex]::Match($body, '(?is)<summary\b[^>]*>(.*?)</summary\s*>')
+            $questionMarkup = [regex]::Replace($summary.Groups[1].Value, '(?is)<span\b[^>]*\bclass\s*=\s*["''][^"'']*\bchev\b[^"'']*["''][^>]*>.*?</span\s*>', '')
+            $question = Convert-FaqText $questionMarkup
+            $answer = Convert-FaqText ($body.Remove($summary.Index, $summary.Length))
+            if (-not $summary.Success -or -not $question -or -not $answer) { throw 'Empty FAQ question or answer' }
+            [ordered]@{
+                '@type' = 'Question'
+                name = $question
+                acceptedAnswer = [ordered]@{ '@type' = 'Answer'; text = $answer }
+            }
+        }
+    )
+    $schema = [ordered]@{ '@context' = 'https://schema.org'; '@type' = 'FAQPage'; mainEntity = $questions }
+    $json = ConvertTo-Json -InputObject $schema -Depth 8
+    return '<script type="application/ld+json">' + $json.Replace('<', '\u003c') + '</script>'
+}
+
 $assetUrls = @{}
 $assetToken = '\{\{(font|img):([^}]+)\}\}'
 $partToken = '\{\{part:([^}]+)\}\}'
@@ -130,6 +162,9 @@ foreach ($file in Get-SitePages $source) {
         }
         $pageRoot + $assetUrls[$key]
     })
+    if ($html.Contains('{{faq:jsonld}}')) {
+        $html = $html.Replace('{{faq:jsonld}}', (New-FaqJsonLd $html))
+    }
     if ($html -match '(?s)\{\{.*?\}\}') { throw "Unresolved token in ${page}: $($Matches[0])" }
     $output = Join-Path $site $page
     New-Item -ItemType Directory -Force (Split-Path $output) | Out-Null
@@ -150,7 +185,7 @@ foreach ($location in $locations) {
     $url = $location.InnerText.Trim()
     if (-not $builtUrls.Contains($url)) { throw "Sitemap URL has no built page: $url" }
 }
-foreach ($name in @('sitemap.xml', 'robots.txt', 'og-th.jpg', 'og-en.jpg')) {
+foreach ($name in @('sitemap.xml', 'robots.txt', 'llms.txt', 'og-th.jpg', 'og-en.jpg')) {
     Copy-Item -LiteralPath (Join-Path $source $name) -Destination $site
 }
 
