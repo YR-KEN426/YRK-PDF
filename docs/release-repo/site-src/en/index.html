@@ -292,6 +292,10 @@
     <p>If your work PC can't run .exe files, try the <a href="https://apps.microsoft.com/detail/9NSVPM7NG1QW">Microsoft Store</a> or the portable version. Some companies block both, so check with your IT team first.</p></details>
   <details><summary>Does it work on a Mac or a phone?<span class="chev" aria-hidden="true">+</span></summary>
     <p>For now it runs only on 64-bit Windows 10 and 11.</p></details>
+  <details id="faq-acrobat"><summary>How is it different from Adobe Acrobat?<span class="chev" aria-hidden="true">+</span></summary>
+    <p>Adobe Acrobat Reader is free for viewing, commenting, filling in forms and signing. Editing text, exporting PDFs to Word or Excel, and combining files need Acrobat Standard or Acrobat Pro, which are sold as monthly or annual subscriptions.</p>
+    <p>YRK PDF does these for free, with no subscription, and works on your computer without uploading your files. It runs on Windows only for now, while Acrobat is also on Mac, mobile and the web, and YRK PDF does not have every Acrobat feature.</p>
+    <p>Adobe details checked on Adobe's website in December 2026 and may change. Adobe and Acrobat are trademarks of Adobe. YRK PDF is not affiliated with Adobe.</p></details>
   <details><summary>Does it need the internet?<span class="chev" aria-hidden="true">+</span></summary>
     <p>No. Everything works offline, except OCR in a language not on your computer yet, which downloads that language once. Otherwise it goes online only to check for updates (if you allow it) and to timestamp a digital signature (if you choose to).</p></details>
   <details><summary>Which download should I choose?<span class="chev" aria-hidden="true">+</span></summary>
@@ -441,8 +445,8 @@
 <div class="sticky" id="sticky" aria-hidden="true">
   <div class="wrap">
     <img src="{{img:icon.png}}" alt="" width="128" height="128" loading="lazy" decoding="async">
-    <div class="name">YRK PDF<small>For Windows 10 and 11</small></div>
-    <a class="btn primary" tabindex="-1" href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Setup.exe"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg> Download</a>
+    <div class="name">YRK PDF<small>For Windows 10 and 11 (64-bit)</small></div>
+    <a class="btn primary" tabindex="-1" href="https://apps.microsoft.com/detail/9NSVPM7NG1QW">Get it from Store</a>
   </div>
 </div>
 
@@ -545,7 +549,7 @@
         else window.prompt(strings[4], url);
       }
     }
-    document.querySelectorAll('#hero-cta .store-badge, a.btn[href$="/YRK.EasyPdf-win-Setup.exe"]').forEach(function (link) {
+    document.querySelectorAll('#hero-cta .store-badge, a.btn[href$="/YRK.EasyPdf-win-Setup.exe"], a.btn[href^="https://apps.microsoft.com/"]').forEach(function (link) {
       var button = document.createElement("button");
       button.type = "button";
       button.className = (link.matches("#hero-cta .store-badge") ? "btn primary big" : link.className) + " handoff-button";

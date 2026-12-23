@@ -286,13 +286,17 @@
   </nav>
 
   <h3 id="faq-general">ทั่วไป</h3>
-  <details><summary>ฟรีจริงไหม มีค่าใช้จ่ายแอบแฝงหรือเปล่า</span><span class="chev" aria-hidden="true">+</span></summary>
+  <details><summary>ฟรีจริงไหม มีค่าใช้จ่ายแอบแฝงหรือเปล่า<span class="chev" aria-hidden="true">+</span></summary>
     <p>ฟรีจริงทุกความสามารถ ไม่มีรุ่นเสียเงิน ไม่มีรุ่นทดลองที่หมดอายุ ไม่มีโฆษณา และไม่ต้องใส่บัตรเครดิตหรือสมัครบัญชี</p></details>
   <details><summary>ใช้ในบริษัทหรือในงานได้ไหม<span class="chev" aria-hidden="true">+</span></summary>
     <p>ได้ ใช้ได้ฟรีทั้งส่วนตัว ในงาน และในบริษัท ติดตั้งได้ไม่จำกัดจำนวนเครื่อง</p>
     <p>ถ้าเครื่องบริษัทติดตั้งไฟล์ .exe ไม่ได้ ลองติดตั้งจาก <a href="https://apps.microsoft.com/detail/9NSVPM7NG1QW"><span class="nowrap">Microsoft Store</span></a> หรือใช้รุ่นพกพา (Portable) บางบริษัทปิดทั้งสองทาง ให้ถามฝ่าย IT ก่อน</p></details>
   <details><summary>ใช้กับ Mac หรือมือถือได้ไหม<span class="chev" aria-hidden="true">+</span></summary>
     <p>ตอนนี้รองรับเฉพาะ<span class="nowrap">คอมพิวเตอร์</span> Windows 10 และ 11 แบบ 64 บิต</p></details>
+  <details id="faq-acrobat"><summary>ต่างจาก Adobe Acrobat อย่างไร<span class="chev" aria-hidden="true">+</span></summary>
+    <p>Adobe Acrobat Reader ใช้ฟรี อ่าน คอมเมนต์ กรอกฟอร์ม และเซ็นเอกสารได้ ส่วนการแก้ข้อความ แปลง PDF เป็น Word หรือ Excel และรวมไฟล์ ต้องใช้ Acrobat Standard หรือ Acrobat Pro ซึ่งเป็นแบบสมัครสมาชิกรายเดือนหรือรายปี</p>
+    <p>YRK PDF ทำงานเหล่านี้ได้ฟรี ไม่ต้องสมัครสมาชิก และทำงานในเครื่องโดยไม่อัปโหลดเอกสาร แต่ตอนนี้ใช้ได้เฉพาะ Windows ขณะที่ Acrobat มีบน Mac มือถือ และเว็บด้วย และ YRK PDF ไม่ได้มีทุกความสามารถของ Acrobat</p>
+    <p>ข้อมูลของ Adobe ตรวจจากหน้าเว็บของ Adobe เมื่อธันวาคม 2569 อาจเปลี่ยนได้ · Adobe และ Acrobat เป็นเครื่องหมายการค้าของ Adobe · YRK PDF ไม่เกี่ยวข้องกับ Adobe</p></details>
   <details><summary><span>ต้องต่อ<span class="nowrap">อินเทอร์เน็ต</span>ไหม</span><span class="chev" aria-hidden="true">+</span></summary>
     <p>ไม่ต้อง ทุกความสามารถใช้แบบออฟไลน์ได้ ยกเว้น OCR ภาษาที่ยังไม่มีในเครื่อง ซึ่งต้องต่อ<span class="nowrap">อินเทอร์เน็ต</span>ครั้งแรกเพื่อ<span class="nowrap">ดาวน์โหลด</span>ไฟล์ภาษา นอกจากนั้นใช้<span class="nowrap">อินเทอร์เน็ต</span>เฉพาะตอนตรวจอัปเดต (ถ้าอนุญาต) และประทับเวลา<span class="nowrap">ลายเซ็น</span>ดิจิทัล (ถ้าเลือก)</p></details>
   <details><summary>ติดตั้งแบบไหนดี<span class="chev" aria-hidden="true">+</span></summary>
@@ -442,8 +446,8 @@
 <div class="sticky" id="sticky" aria-hidden="true">
   <div class="wrap">
     <img src="{{img:icon.png}}" alt="" width="128" height="128" loading="lazy" decoding="async">
-    <div class="name">YRK PDF<small>สำหรับ Windows 10 และ 11</small></div>
-    <a class="btn primary" tabindex="-1" href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Setup.exe"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg> <span class="nowrap">ดาวน์โหลด</span></a>
+    <div class="name">YRK PDF<small>สำหรับ Windows 10 และ 11 (64 บิต)</small></div>
+    <a class="btn primary" tabindex="-1" href="https://apps.microsoft.com/detail/9NSVPM7NG1QW">ติดตั้งจาก Store</a>
   </div>
 </div>
 
@@ -546,7 +550,7 @@
         else window.prompt(strings[4], url);
       }
     }
-    document.querySelectorAll('#hero-cta .store-badge, a.btn[href$="/YRK.EasyPdf-win-Setup.exe"]').forEach(function (link) {
+    document.querySelectorAll('#hero-cta .store-badge, a.btn[href$="/YRK.EasyPdf-win-Setup.exe"], a.btn[href^="https://apps.microsoft.com/"]').forEach(function (link) {
       var button = document.createElement("button");
       button.type = "button";
       button.className = (link.matches("#hero-cta .store-badge") ? "btn primary big" : link.className) + " handoff-button";
