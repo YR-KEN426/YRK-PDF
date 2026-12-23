@@ -315,11 +315,12 @@
 งานถัดไป: **รุ่นเว็บ YRK PDF Web** ตาม `docs/web-plan.md` เริ่มที่ขั้น 2 (ดูหัวข้อ "ส่งต่อ" ท้ายไฟล์นั้น)
 
 ต้องทำ (2.0.2 หรือรอบส่ง Store ถัดไป):
-- [ ] N-026 ข้อ (4)–(5) ปิดทับข้อมูลลับกรณีขอบ: `Tj` ที่ยังไม่ตั้งฟอนต์ทำให้ `/ActualText` ค้าง และ appearance stream ใหญ่ใช้หน่วยความจำมาก (`docs/audit/findings.md`) ทำเป็นข้อแรก
-- [ ] เปลี่ยนลิงก์นโยบายจาก `#privacy` เป็นหน้า `/privacy/` และ `/en/privacy/`: `README.md`, `docs/release-repo/README.md`, `docs/guide/{th,en}.html`, `docs/store/listing.md` และหน้า Store จริง (ลิงก์เดิมยังส่งต่อให้ ไม่เร่ง)
+- [x] (2.0.2, 11827d0) N-026 ข้อ (4)–(5) ปิดทับข้อมูลลับกรณีขอบ: `Tj` ที่ยังไม่ตั้งฟอนต์ทำให้ `/ActualText` ค้าง และ appearance stream ใหญ่ใช้หน่วยความจำมาก (`docs/audit/findings.md`) ทำเป็นข้อแรก
+- [ ] (ไฟล์ใน repo แก้แล้ว a05facd **เหลือหน้า Store จริง** และสร้าง PDF คู่มือใหม่ตอนปล่อยรุ่น) เปลี่ยนลิงก์นโยบายจาก `#privacy` เป็นหน้า `/privacy/` และ `/en/privacy/`: `README.md`, `docs/release-repo/README.md`, `docs/guide/{th,en}.html`, `docs/store/listing.md` และหน้า Store จริง (ลิงก์เดิมยังส่งต่อให้ ไม่เร่ง)
 - [ ] ใส่คลิปโปรโมตเป็น trailer ในหน้า Store ตรวจข้อกำหนดของ Partner Center ตอนนั้น
 - [ ] ช่วง 2 สัปดาห์แรก: ดูรีวิวและแครชใน Partner Center, อีเมล support, แบบฟอร์มคำติชม และ GitHub issues
-- [ ] ตรวจ PR ของ Dependabot (PDFium, NuGet, GitHub Actions) ก่อนออก 2.0.2; PDFium อ่านไฟล์จากภายนอก ควรตามรุ่นให้ทัน
+- [x] ตรวจ PR ของ Dependabot ก่อนออก 2.0.2: รับ PDFium 161.0.8218 (มีประกาศช่องโหว่ของ 159: CVE-2026-153142 สูง, 147964, 147995, 147868, 148027) และ CodeQL actions 4.39.7; หลัง push ปิด PR #12, #13
+- [ ] เฝ้าดูเทสต์ `Replacing_value_committed_by_page_tool_rewrites`: พัง 1 ครั้ง 2026-12-23 จาก exception ใน `RunBusyAsync` รันซ้ำ 119 ครั้งและทั้งชุดผ่านหมด ยังไม่รู้สาเหตุ สงสัยจังหวะเวลาเพราะ `AppTestHarness` ไม่มี SynchronizationContext ถ้าพังอีกให้เก็บ log เต็ม
 - [ ] หลังรุ่นเว็บเปิดใช้จริง: ใส่ลิงก์รุ่นเว็บหนึ่งบรรทัดใน About และแก้ป้าย "กำลังพัฒนา" ในหน้า `/compare/`
 
 ควรทำ (ไม่เร่ง):
@@ -423,7 +424,7 @@
   - ผลรอบแรก: ประวัติ git ไม่มีความลับ (310 commit), CodeQL 0, BinSkim 0 (สแกน `YrkEasyPdf.exe/.dll`, `Yrk.PdfStudio.Core.dll`), แพ็กเกจไม่มีช่องโหว่; analyzers เตือน 234 ข้อ → **1.2.6** (CA2101 ใน `PdfiumNative.cs` 5 จุด, CA1806 64, CA1859 33 ฯลฯ; MD5 ใน `CosCrypt.cs` และ SHA1 ใน `PdfSignatureVerifier.cs:1323` เป็นของมาตรฐาน PDF เก่า ให้ suppress พร้อมเหตุผลตอนแก้ และดู SHA1 ละเอียดในชั้น 3)
   - ~~PR ของ Dependabot~~ merge แล้วตอนต้น 1.2.2 (เทสต์ทั้งชุดผ่าน, Ken เปิด PDF ที่มีลายเซ็นและ DWG ได้ปกติ): #1 กลุ่ม minor/patch (Pkcs 10.0.15, ACadSharp 3.8.35, Mvvm 8.4.2, ชุดเทสต์), #2 PDFium 159, #3 Test SDK 18, #5 xunit runner 4; #4 Pkcs 11.0.0 ไม่รับ (อยู่สาย .NET 10 LTS; ตั้ง ignore major ของ `System.*` แล้ว)
   - PR ที่แตะ Velopack, `System.Security.Cryptography.Pkcs` หรือ PDFium ต้องให้ Claude ตรวจก่อน merge ทุกครั้ง
-  - **PDFium 161 (Dependabot #12) พักไว้ทำหลัง 2.0.0** (Ken 2026-12-11): เปลี่ยนเครื่องวาดหน้า + HarfBuzz (จัดข้อความไทย) ต้องตรวจ corpus/B-041/B-049/license/ภาพหน้าจอใหม่ ยกเว้นมีประกาศช่องโหว่ของ 159 ให้รับทันที; รับ #7 (CodeQL) + #11 (ACadSharp 3.8.67, Pkcs 10.0.16, ชุดเทสต์) เข้า 1.2.8
+  - (ทำแล้วใน 2.0.2 เป็นรุ่น 161.0.8218) **PDFium 161 (Dependabot #12) พักไว้ทำหลัง 2.0.0** (Ken 2026-12-11): เปลี่ยนเครื่องวาดหน้า + HarfBuzz (จัดข้อความไทย) ต้องตรวจ corpus/B-041/B-049/license/ภาพหน้าจอใหม่ ยกเว้นมีประกาศช่องโหว่ของ 159 ให้รับทันที; รับ #7 (CodeQL) + #11 (ACadSharp 3.8.67, Pkcs 10.0.16, ชุดเทสต์) เข้า 1.2.8
   - Settings → Advanced Security (Ken เปิดครบ 2026-11-13): Dependabot alerts, Malware alerts, Dependabot security updates (Grouped ปิดไว้ ให้ตรวจทีละแพ็กเกจ), Secret scanning + Push protection, Private vulnerability reporting, Copilot Autofix; ปิดไว้: AI Scan, Agentic autofix (ใช้เครดิต), Automatic dependency submission; CodeQL = Advanced setup (ใช้ workflow ของเรา)
 - ชั้น 2 เทสต์เชิงลึก (1.2.6): SharpFuzz กับตัวอ่าน PDF ตัวตรวจลายเซ็น ตัวนำเข้า `.yrkbackup` และไฟล์ตั้งค่า; Stryker.NET (mutation testing) เฉพาะส่วนอัปเดต การเข้ารหัส และการปิดทับข้อมูลลับ
 - ชั้น 3 ตรวจด้วยคนทีละส่วน (Claude ตรวจ + Codex read-only อีกมุมแยกส่วน): อัปเดต, ไฟล์สำรองเข้ารหัส, ปิดทับข้อมูลลับ (ข้อความใต้กล่องต้องหายจริง), ไฟล์ที่มีรหัสผ่าน, ลายเซ็น/LTV/CRL, ลบ/เขียนทับไฟล์, ไฟล์ temp; ใช้ `UiDriver` เปิดทุกหน้าต่างใน Release
