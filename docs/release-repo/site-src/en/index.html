@@ -34,6 +34,7 @@
 
 <main id="main">
 <section class="hero" id="top">
+  <div class="hero-layout">
   <div class="hero-text">
     <a class="news" href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest">
       <span class="ver">Version {{release:version}}</span> See what's new
@@ -42,52 +43,42 @@
     <h1>Read, edit <span class="nowrap">and sign PDFs</span><br><span class="accent">free for Windows</span></h1>
     <p class="lead"><span class="nowrap">PDF tools, everyday documents</span> <span class="nowrap">and drawing review</span><br><span class="nowrap">— all in one app</span></p>
     <div class="cta" id="hero-cta">
-      <a class="btn primary big" href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Setup.exe">
-        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>
-        Download free
-      </a>
       <a href="https://apps.microsoft.com/detail/9NSVPM7NG1QW" class="store-badge">
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="{{img:badge/store-en-light.svg}}">
           <img src="{{img:badge/store-en-dark.svg}}" alt="Get it from Microsoft" width="161" height="44">
         </picture>
       </a>
-      <p class="meta">Windows 10 / 11 · {{release:size}} MB · <a href="#download">Other options</a></p>
+      <p class="meta">Windows 10 / 11 · or get the <a href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Setup.exe">.exe</a> ({{release:size}} MB) · <a href="#download">portable</a></p>
     </div>
+    <p class="hero-privacy"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Your files stay on your computer</p>
   </div>
 
-  <div class="stage">
-    <img class="shot" src="{{img:en/main.jpg}}" alt="The YRK PDF window showing a quotation" width="1280" height="820" fetchpriority="high">
-
-    <div class="float-chip pill">
-      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7ee2a0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-      Documents stay on your computer
+  <div class="hero-slideshow">
+    <div class="hero-frame">
+      <img src="{{img:en/dwg-measure.jpg}}" alt="Measuring areas on a DWG house plan" width="1280" height="820" fetchpriority="high" aria-hidden="false">
+      <img src="{{img:hero/edit.jpg}}" alt="Editing Thai text and choosing a font" width="1280" height="820" loading="lazy" decoding="async" aria-hidden="true">
+      <img src="{{img:en/hero/stamp.jpg}}" alt="Rubber stamp selection in YRK PDF" width="1280" height="820" loading="lazy" decoding="async" aria-hidden="true">
+      <img src="{{img:hero/etax.jpg}}" alt="Thai e-Tax invoice in YRK PDF" width="1280" height="820" loading="lazy" decoding="async" aria-hidden="true">
+      <img src="{{img:en/hero/sign.jpg}}" alt="Document signing in YRK PDF" width="1280" height="820" loading="lazy" decoding="async" aria-hidden="true">
+      <img src="{{img:en/home.jpg}}" alt="YRK PDF start screen with its tools" width="1280" height="820" loading="lazy" decoding="async" aria-hidden="true">
     </div>
-
-    <div class="float-chip left red c1"><span class="ico"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v6H8z"/><path d="M4 14h7v6H4zM13 14h7v6h-7z"/><path d="M12 10v2"/></svg></span>
-      <span><b>Combine PDFs</b><small>3 files → 1 file</small></span></div>
-
-    <div class="float-chip right blue c4"><span class="ico"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/></svg></span>
-      <span><b>PDF → Word / Excel</b><small>Tables stay tables</small></span></div>
-    <div class="float-chip right blue c6"><span class="ico"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3"/><path d="M8 10h8M8 14h5"/></svg></span>
-      <span><b>OCR for scans</b><small>Make text searchable</small></span></div>
-
-    <div class="float-chip card green c7">
-      <span class="ico"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M4 12h8V4"/><path d="M12 12v8"/></svg></span>
-      <div class="crop"><img src="{{img:en/dwg-chip.jpg}}" alt="" width="520" height="256"></div>
-      <b>Check .dwg drawings</b><small>Measure lengths and areas, no AutoCAD needed</small>
+    <div class="hero-description">
+      <button type="button" class="hero-toggle" aria-label="Pause slideshow" data-pause="Pause slideshow" data-play="Play slideshow">
+        <svg class="pause-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="9.5" y="2" width="3.5" height="12" rx="1"/></svg>
+        <svg class="play-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2v12l10-6z"/></svg>
+      </button>
+      <p class="hero-caption" aria-live="off">Open DWG drawings to measure lengths and areas and count items. No AutoCAD needed.</p>
     </div>
-    <div class="float-chip card blue c10">
-      <span class="ico"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17c3 0 4-8 7-8s2 6 5 6 3-3 6-3"/><path d="M3 21h18"/></svg></span>
-      <div class="crop"><img src="{{img:en/sign-draw.jpg}}" alt="" width="566" height="614"></div>
-      <b>Sign with the mouse</b><small>Place it anywhere on the page</small>
+    <div class="hero-pills" role="group" aria-label="Choose a slideshow image">
+      <button type="button" aria-pressed="true" data-caption="Open DWG drawings to measure lengths and areas and count items. No AutoCAD needed.">DWG drawings</button>
+      <button type="button" aria-pressed="false" data-caption="Edit words or short lines in Thai documents. Vowels and tone marks stay in place.">Thai text</button>
+      <button type="button" aria-pressed="false" data-caption="Ready-made stamps such as APPROVED, PAID and COPY, or make your own.">Rubber stamps</button>
+      <button type="button" aria-pressed="false" data-caption="Create Thai e-Tax invoices as PDF/A-3 with the XML inside.">Thai e-Tax invoice</button>
+      <button type="button" aria-pressed="false" data-caption="Sign by hand or with a digital ID, then check the file hasn't changed since.">Sign</button>
+      <button type="button" aria-pressed="false" data-caption="Merge, split, convert, OCR and more, all from the start screen.">All tools</button>
     </div>
   </div>
-
-  <div class="legend">
-    <span><i class="dot-red"></i><strong>PDF tasks</strong> combine, split, compress</span>
-    <span><i class="dot-blue"></i><strong>Documents</strong> sign, stamp, convert, OCR</span>
-    <span><i class="dot-green"></i><strong>Drawing review</strong> DWG, measure, layers</span>
   </div>
 </section>
 
@@ -423,6 +414,64 @@
 </div>
 
 <script>
+  // Enhance the screenshot slideshow only when JavaScript is available.
+  (function () {
+    var slider = document.querySelector(".hero-slideshow");
+    var frame = slider.querySelector(".hero-frame");
+    var images = frame.querySelectorAll("img");
+    var buttons = slider.querySelectorAll(".hero-pills button");
+    var caption = slider.querySelector(".hero-caption");
+    var toggle = slider.querySelector(".hero-toggle");
+    var narrow = matchMedia("(width < 720px)");
+    var reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    var index = 0, playing = !narrow.matches && !reduced.matches, hovering = false, timer;
+    function schedule() {
+      clearTimeout(timer);
+      toggle.setAttribute("aria-label", playing ? toggle.dataset.pause : toggle.dataset.play);
+      toggle.classList.toggle("paused", !playing);
+      if (playing && !narrow.matches && !reduced.matches && !document.hidden &&
+          !hovering && !slider.contains(document.activeElement)) {
+        timer = setTimeout(function () { show((index + 1) % images.length, false); }, 6000);
+      }
+    }
+    function show(next, manual) {
+      index = next;
+      images.forEach(function (image, i) {
+        image.setAttribute("aria-hidden", String(i !== index));
+        buttons[i].setAttribute("aria-pressed", String(i === index));
+      });
+      caption.setAttribute("aria-live", manual ? "polite" : "off");
+      caption.textContent = buttons[index].dataset.caption;
+      if (manual) {
+        playing = false;
+        // Scroll only the row of buttons sideways, never the page.
+        var row = buttons[index].parentNode, b = buttons[index];
+        if (b.offsetLeft < row.scrollLeft || b.offsetLeft + b.offsetWidth > row.scrollLeft + row.clientWidth)
+          row.scrollLeft = b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2;
+      }
+      schedule();
+    }
+    buttons.forEach(function (button, i) {
+      button.addEventListener("click", function () { show(i, true); });
+    });
+    toggle.addEventListener("click", function () { playing = !playing; schedule(); });
+    frame.addEventListener("pointerenter", function (event) {
+      if (event.pointerType === "mouse") { hovering = true; schedule(); }
+    });
+    frame.addEventListener("pointerleave", function () { hovering = false; schedule(); });
+    slider.addEventListener("focusin", schedule);
+    slider.addEventListener("focusout", function () { setTimeout(schedule, 0); });
+    document.addEventListener("visibilitychange", schedule);
+    [narrow, reduced].forEach(function (query) {
+      query.addEventListener("change", function () {
+        if (query.matches) playing = false;
+        schedule();
+      });
+    });
+    slider.classList.add("enhanced");
+    schedule();
+  })();
+
   // Offer a Windows handoff on non-Windows phones/tablets without loading any services.
   (function () {
     var ua = navigator.userAgent, data = navigator.userAgentData;
@@ -435,7 +484,7 @@
     var notice = document.createElement("p"), direct = document.createElement("a");
     notice.className = "mobile-handoff meta";
     notice.append(document.createTextNode(strings[1]));
-    direct.href = document.querySelector("#hero-cta .btn").href;
+    direct.href = document.querySelector('#hero-cta a[href$="/YRK.EasyPdf-win-Setup.exe"]').href;
     direct.textContent = strings[2];
     notice.append(direct);
     var status = document.createElement("p");
@@ -463,10 +512,10 @@
         else window.prompt(strings[4], url);
       }
     }
-    document.querySelectorAll('a.btn[href$="/YRK.EasyPdf-win-Setup.exe"]').forEach(function (link) {
+    document.querySelectorAll('#hero-cta .store-badge, a.btn[href$="/YRK.EasyPdf-win-Setup.exe"]').forEach(function (link) {
       var button = document.createElement("button");
       button.type = "button";
-      button.className = link.className + " handoff-button";
+      button.className = (link.matches("#hero-cta .store-badge") ? "btn primary big" : link.className) + " handoff-button";
       button.textContent = strings[0];
       if (link.hasAttribute("tabindex")) button.tabIndex = link.tabIndex;
       button.addEventListener("click", async function () {
@@ -484,7 +533,7 @@
   // The bar at the bottom appears once the big download button has scrolled out of view, and goes again at the
   // last section, which has its own button: otherwise it would cover the footer.
   (function () {
-    var bar = document.getElementById("sticky"), cta = document.getElementById("hero-cta"), end = document.querySelector(".final");
+    var bar = document.getElementById("sticky"), cta = document.querySelector("#hero-cta > .store-badge, #hero-cta > .handoff-button"), end = document.querySelector(".final");
     var past = false, atEnd = false;
     function update() {
       var shown = past && !atEnd;

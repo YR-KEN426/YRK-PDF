@@ -1,5 +1,4 @@
-  /* Design B: light hero with floating feature chips in three colours (PDF tasks red, documents blue,
-     drawing review green), task cards, two picture boxes, install steps, grouped FAQ, dark closing band. */
+  /* Split home hero, task cards, install steps, grouped FAQ and closing band. */
   /* IBM Plex Sans Thai (SIL Open Font License, fonts\IBM-Plex-OFL.txt), served with the site assets. */
   @font-face { font-family: "IBM Plex Sans Thai"; font-weight: 400; font-display: swap; src: url("{{font:IBMPlexSansThai-Regular.woff2}}") format("woff2"); }
   @font-face { font-family: "IBM Plex Sans Thai"; font-weight: 500; font-display: swap; src: url("{{font:IBMPlexSansThai-Medium.woff2}}") format("woff2"); }
@@ -13,7 +12,6 @@
     --muted: #4a5160;        /* 8.1:1 on white */
     --muted-2: #5b6270;      /* 6.4:1 on white */
     --line: #eceef1;
-    --chip-line: #f0edea;
     --link: #2e343e;
     --accent: #c62828;       /* white text on it: 5.6:1 */
     --red: #c62828;  --red-soft: #fdecec;
@@ -41,7 +39,6 @@
       --muted: #c3c9d2;      /* Secondary text on dark cards. */
       --muted-2: #b6bec8;    /* Small text on dark cards; exceeds 4.5:1 on #1f2328. */
       --line: #313740;
-      --chip-line: #353b44;
       --link: #d5dae1;
       --red: #ff8a80;  --red-soft: rgba(198, 40, 40, 0.2);
       --blue: #9ab8ff; --blue-soft: rgba(29, 78, 216, 0.24);
@@ -64,7 +61,6 @@
   html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
   body { margin: 0; background: var(--bg); color: var(--text); font-size: 17px; line-height: 1.65;
     font-family: "IBM Plex Sans Thai", "Leelawadee UI", "Segoe UI", "Noto Sans Thai", Tahoma, sans-serif; }
-  /* A safety net only: the chips are placed inside the stage and never rely on this. */
   .page { overflow-x: hidden; overflow-x: clip; }
   a { color: var(--link); }
   a:focus-visible, summary:focus-visible, button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 6px; }
@@ -178,73 +174,59 @@
   .cta .meta a { color: var(--muted-2); }
   .cta .meta.zip a { color: var(--accent); font-weight: 600; }
 
-  /* The screenshot with chips around it. The stage's padding is the room the chips use: every chip sits inside
-     it (left/right 0-16px, bottom 8-44px), overlapping the picture but never past the edge of the screen. */
-  .stage { position: relative; max-width: 1240px; margin: 24px auto 0; padding: 36px clamp(96px, 11vw, 150px) 112px; }
-  .stage > .shot { position: relative; z-index: 1; display: block; width: 100%; height: auto; border-radius: 16px;
-    border: 1px solid rgba(14, 17, 22, 0.08); box-shadow: 0 40px 80px -30px rgba(60, 20, 20, 0.35), 0 8px 20px -8px rgba(14, 17, 22, 0.12); }
-  .float-chip { position: absolute; z-index: 2; display: flex; align-items: center; gap: 10px; text-align: left; background: var(--surface);
-    border: 1px solid var(--chip-line); border-radius: 14px; padding: 10px 14px 10px 10px; box-shadow: var(--shadow-chip); }
-  .float-chip .ico { flex: none; width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
-  .float-chip b { display: block; font-weight: 600; font-size: 14px; line-height: 1.3; }
-  .float-chip small { display: block; font-size: 12px; color: var(--muted-2); line-height: 1.3; }
-  .float-chip.left { width: 196px; }
-  .float-chip.right { width: 212px; }
-  .float-chip.pill { z-index: 3; top: 12px; left: 50%; transform: translateX(-50%); gap: 8px; background: #0e1116; color: #ffffff; border: 0;
-    border-radius: 999px; padding: 8px 16px; font-size: 14px; font-weight: 500; white-space: nowrap; box-shadow: 0 12px 28px -10px rgba(14, 17, 22, 0.5); }
-  .float-chip.card { z-index: 3; display: block; padding: 10px; border-radius: 16px; box-shadow: 0 24px 48px -16px rgba(14, 17, 22, 0.3); }
-  .float-chip.card .crop { position: relative; }
-  .float-chip.card img { display: block; width: 100%; height: 118px; object-fit: cover; border-radius: 10px; }
-  .float-chip.card b { margin: 8px 4px 0; }
-  .float-chip.card small { margin: 0 4px 2px; line-height: 1.4; }
-  .c1 { left: 0; top: 11%; transform: rotate(-3deg); }
-  .c2 { left: 16px; top: 30%; transform: rotate(2deg); }
-  .c3 { left: 4px; top: 49%; transform: rotate(-2deg); }
-  .c4 { right: 0; top: 10%; transform: rotate(2deg); }
-  .c5 { right: 16px; top: 29%; transform: rotate(-2deg); }
-  .c6 { right: 4px; top: 48%; transform: rotate(2deg); }
-  .c7 { left: 2%; bottom: 8px; width: 260px; transform: rotate(2deg); }
-  .c7 img { object-position: 30% 50%; }
-  .c8 { left: 31%; bottom: 44px; width: 186px; transform: rotate(-2deg); }
-  .c9 { left: 52%; bottom: 36px; width: 176px; transform: rotate(2deg); }
-  .c10 { right: 2%; bottom: 8px; width: 220px; transform: rotate(-2deg); }
-  .c10 img { object-position: 50% 55%; }
+  .hero-layout { max-width: 1360px; margin-inline: auto; display: grid; gap: 28px; }
+  .hero-privacy { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 18px 0 0; font-size: 15px; color: var(--muted); }
+  .hero-privacy svg { color: var(--green); }
+  .hero-slideshow { min-width: 0; }
+  .hero-frame { position: relative; aspect-ratio: 1280 / 820; overflow: hidden; border-radius: 16px;
+    background: var(--surface); border: 1px solid rgba(14, 17, 22, 0.08);
+    box-shadow: 0 40px 80px -30px rgba(60, 20, 20, 0.35), 0 8px 20px -8px rgba(14, 17, 22, 0.12); }
+  .hero-frame img { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+    opacity: 1; transition: opacity 400ms ease; }
+  .hero-frame img[aria-hidden="true"] { opacity: 0; pointer-events: none; }
+  .hero-description { display: flex; align-items: center; gap: 12px; margin-top: 12px; min-height: 52px; }
+  .hero-caption { margin: 0; font-size: 16px; line-height: 1.5; color: var(--text); }
+  .hero-toggle, .hero-pills button { font: inherit; cursor: pointer; color: var(--text); }
+  .hero-toggle { display: none; flex: none; width: 44px; height: 44px; padding: 0; border: 1px solid var(--muted-2);
+    border-radius: 50%; background: transparent; place-items: center; }
+  .hero-toggle .play-icon, .hero-toggle.paused .pause-icon { display: none; }
+  .hero-toggle.paused .play-icon { display: block; }
+  .hero-pills { position: relative; display: none; gap: 4px; margin-top: 8px; padding: 4px; overflow-x: auto; }
+  .hero-slideshow.enhanced .hero-pills { display: flex; }
+  .hero-pills button { flex: none; border: 1px solid transparent; min-height: 44px; border-radius: 999px;
+    padding: 0 12px; background: transparent; font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .hero-pills button[aria-pressed="true"] { background: var(--dark-btn); color: var(--dark-btn-text); }
+  @media (min-width: 720px) and (prefers-reduced-motion: no-preference) {
+    .hero-slideshow.enhanced .hero-toggle { display: grid; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero-frame img { transition: none; }
+  }
+  @media (min-width: 960px) {
+    .hero { padding-top: 100px; }
+    .hero-layout { grid-template-columns: minmax(0, 38fr) minmax(0, 62fr); align-items: center; }
+    .hero-text { text-align: left; margin: 0 0 112px; }
+    .hero h1 { font-size: clamp(32px, 3.3vw, 46px); }
+    .hero .lead .nowrap { white-space: normal; }
+    #hero-cta { align-items: flex-start; }
+    .hero-privacy { justify-content: flex-start; }
+    .hero-pills { flex-wrap: wrap; }
+  }
+  @media (min-width: 1200px) and (max-height: 700px) {
+    .hero { padding-top: 92px; }
+    .hero-layout { max-width: 1110px; }
+    .hero-pills button { padding-inline: 8px; }
+  }
+  @media (width < 960px) {
+    /* Room for three lines, so the page below does not jump as captions change. */
+    .hero-description { min-height: 76px; }
+    .hero-caption { text-align: center; width: 100%; }
+    .hero .lead .nowrap { white-space: normal; }
+  }
+
   .red .ico, .ico.red { background: var(--red-soft); } .red svg, .ico.red svg { stroke: var(--red); }
   .blue .ico, .ico.blue { background: var(--blue-soft); } .blue svg, .ico.blue svg { stroke: var(--blue); }
   .green .ico, .ico.green { background: var(--green-soft); } .green svg, .ico.green svg { stroke: var(--green); }
-  .float-chip.card .ico { display: none; } /* Only in the small layout below, where the picture is left out. */
-  /* Smaller laptops: the same chips, smaller, with the name only. */
-  @media (min-width: 960px) and (max-width: 1199px) {
-    .float-chip { gap: 8px; padding: 7px 12px 7px 7px; }
-    .float-chip .ico { width: 30px; height: 30px; }
-    .float-chip.left, .float-chip.right { width: auto; }
-    .float-chip b { white-space: nowrap; }
-    .float-chip small { display: none; }
-    .c7 { width: 200px; } .c10 { width: 176px; } .c8, .c9 { width: auto; }
-    .float-chip.card { padding: 8px; }
-    .float-chip.card img { height: 84px; }
-    .float-chip.card b { margin: 6px 2px 0; font-size: 13px; }
-  }
-  /* Tablets and phones: no room around the picture, so the chips line up under it, grouped by colour
-     (PDF tasks, documents, drawings), with the "stays on your computer" pill above it. */
-  @media (max-width: 959px) {
-    .stage { padding: 8px 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-    .stage > .shot { flex: 0 0 100%; order: 0; margin: 8px 0 12px; }
-    .stage .float-chip { position: static; transform: none; width: auto; max-width: 100%; gap: 8px;
-      padding: 6px 14px 6px 6px; border-radius: 999px; box-shadow: none; }
-    .stage .float-chip small, .stage .float-chip.card .crop { display: none; }
-    .stage .float-chip b { margin: 0; font-size: 14px; }
-    .stage .float-chip .ico { display: flex; width: 30px; height: 30px; border-radius: 999px; }
-    .stage .float-chip.card { display: flex; align-items: center; }
-    .stage .float-chip.pill { order: -1; padding: 8px 16px; box-shadow: none; }
-    .stage .red { order: 1; } .stage .blue { order: 2; } .stage .green { order: 3; }
-    .legend { margin-top: 20px; }
-  }
-  .legend { max-width: 1160px; margin: 24px auto 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 32px; font-size: 15px; color: var(--link); }
-  .legend span { display: inline-flex; align-items: center; gap: 8px; }
-  .legend i { width: 10px; height: 10px; border-radius: 5px; }
-  .legend strong { font-weight: 600; }
-  .dot-red { background: #c62828; } .dot-blue { background: #1d4ed8; } .dot-green { background: #1b7f3b; }
 
   /* What it promises */
   .trust { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding-top: 32px; }
@@ -566,13 +548,7 @@
   }
 
   /* Compact home page */
-  @media (min-width: 720px) {
-    #hero-cta { flex-direction: row; flex-wrap: wrap; justify-content: center; }
-    #hero-cta > .btn { min-height: 56px; }
-    #hero-cta > .meta, #hero-cta > .handoff-status { flex-basis: 100%; }
-  }
   @media (max-width: 719px) {
-    .stage .c6, .legend { display: none; }
     .trust { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .trust span { border-radius: 16px; padding: 10px; font-size: 14px; }
     .trust svg { flex: none; }
