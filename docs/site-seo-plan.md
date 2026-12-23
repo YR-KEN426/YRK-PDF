@@ -59,6 +59,6 @@ Ken อนุมัติ 2026-12-20 · **ทำคู่กับ 2.0.2 แล�
 
 ## สถานะ
 - [ ] 1 หน้าแรก (ยังไม่จบ ทำแล้วบางส่วน 2026-12-23, commit c4fb5fe: Hero แบบ B ไทยและอังกฤษ โหมดสว่างและมืด สไลด์ 6 ภาพจากหน้าจอจริงพร้อมการสลับตามที่กำหนด ปุ่ม Store เป็นหลักและ .exe/รุ่นพกพาเป็นลิงก์รอง ขนาดไฟล์ระบุว่าเป็นของ .exe ปุ่มส่งลิงก์บนมือถือยังทำงาน; ต่อมา commit eb2ff77: ประโยคแรก, เลขรุ่น .exe และ 64 บิตติดปุ่ม, ขั้นตอนติดตั้งเริ่มจาก Store, ตารางฟีเจอร์; ต่อมา commit 421a664: FAQ เทียบ Adobe Acrobat (ตรวจจาก adobe.com 2026-12-23), ปุ่มบนแถบเมนูและแถบล่างชี้ Store; เหลือ: จับภาพสไลด์ใหม่จาก 2.0.2 ให้เป็นหน้าต่างเต็มทุกภาพ รวมสไลด์แก้ข้อความไทยที่ใช้คำสระซ้อน เช่น "น้ำ" "ปั๊ม" "ผู้อนุมัติ" และสไลด์ e-Tax)
-- [ ] 2 SEO และ GEO (เหลือข้อเดียวคือโค้ดยืนยัน; ทำแล้ว 2026-12-23 branch site-step23: title/description, JSON-LD SoftwareApplication และ FAQPage ที่สร้างจาก FAQ บนหน้าตอน build, robots.txt, llms.txt; `google-site-verification` รอโค้ดจาก Ken)
+- [x] 2 SEO และ GEO (2026-12-23 branch site-step23: title/description, JSON-LD SoftwareApplication และ FAQPage ที่สร้างจาก FAQ บนหน้าตอน build, robots.txt, llms.txt; `google-site-verification` ใส่แล้วใน branch site-step4 ห้ามเอาออก; หลังอัปโหลด Ken กดยืนยันและส่ง `sitemap.xml`)
 - [x] 3 หน้าย่อย (2026-12-23 branch site-step23: `/dwg-viewer/` และ `/pdf-editor/` ไทยและอังกฤษ, ลิงก์จากหน้าแรก, sitemap)
-- [ ] 4 ตรวจ
+- [ ] 4 ตรวจ (รอบแรก 2026-12-23 branch site-step4: Lighthouse 4 หน้า มือถือ 98–99 คอม 100, ลิงก์ภายในไม่เสีย, JSON-LD อ่านได้, ไม่โหลดจากโดเมนอื่น, จอ 375/768/1366 ไม่ล้น; เหลือ: วางโค้ดใน Schema Markup Validator และ Rich Results Test, ตรวจซ้ำหลังเปลี่ยนภาพสไลด์จาก 2.0.2 ซึ่งต้องทำรุ่น `-720.jpg` ด้วย)

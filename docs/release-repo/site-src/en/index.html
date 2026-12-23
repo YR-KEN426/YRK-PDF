@@ -6,6 +6,7 @@
 <title>YRK PDF – Free PDF Editor for Windows: Edit, Merge, Split, Sign</title>
 <meta name="description" content="Free PDF editor for Windows. Edit Thai and English text, merge and split pages, sign PDFs and open DWG files locally without uploading documents.">
 <link rel="icon" type="image/png" href="{{img:icon.png}}">
+<meta name="google-site-verification" content="BLOYOehsbeFhuZFK0j_hlPPC2OTW9Ryad4FF1iaf9Q4">
 <link rel="canonical" href="https://pdf.yrklab.com/en/">
 <link rel="alternate" hreflang="th" href="https://pdf.yrklab.com/">
 <link rel="alternate" hreflang="en" href="https://pdf.yrklab.com/en/">
@@ -22,6 +23,8 @@
 <meta property="og:image:alt" content="YRK PDF: read, edit and sign PDFs, free on Windows">
 <meta name="twitter:card" content="summary_large_image">
 <!-- Source of the English download page; the Thai one is ..\index.html. Keep the two in step. -->
+<link rel="preload" as="font" type="font/woff2" href="{{font:IBMPlexSansThai-Regular.woff2}}" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="{{font:IBMPlexSansThai-Bold.woff2}}" crossorigin>
 <style>
 {{include:style.css}}</style>
 <script>if (/^#privacy(?:-|$)/.test(location.hash)) location.replace("/en/privacy/" + location.hash);</script>
@@ -83,12 +86,12 @@
 
   <div class="hero-slideshow">
     <div class="hero-frame">
-      <img src="{{img:en/dwg-measure.jpg}}" alt="Measuring areas on a DWG house plan" width="1280" height="820" fetchpriority="high" aria-hidden="false">
-      <img src="{{img:hero/edit.jpg}}" alt="Editing Thai text and choosing a font" width="1280" height="820" loading="lazy" decoding="async" aria-hidden="true">
-      <img src="{{img:en/hero/stamp.jpg}}" alt="Rubber stamp selection in YRK PDF" width="1280" height="820" loading="lazy" decoding="async" aria-hidden="true">
-      <img src="{{img:hero/etax.jpg}}" alt="Thai e-Tax invoice in YRK PDF" width="1280" height="820" loading="lazy" decoding="async" aria-hidden="true">
-      <img src="{{img:en/hero/sign.jpg}}" alt="Document signing in YRK PDF" width="1280" height="820" loading="lazy" decoding="async" aria-hidden="true">
-      <img src="{{img:en/home.jpg}}" alt="YRK PDF start screen with its tools" width="1280" height="820" loading="lazy" decoding="async" aria-hidden="true">
+      <img src="{{img:en/dwg-measure.jpg}}" srcset="{{img:en/dwg-measure-720.jpg}} 720w, {{img:en/dwg-measure.jpg}} 1280w" sizes="(max-width: 720px) calc(100vw - 42px), (width < 960px) calc(100vw - 50px), (min-width: 1200px) and (max-height: 700px) 669px, (min-width: 1408px) 824px, calc(62vw - 49.12px)" alt="Measuring areas on a DWG house plan" width="1280" height="820" fetchpriority="high" aria-hidden="false">
+      <img data-src="{{img:hero/edit.jpg}}" data-srcset="{{img:hero/edit-720.jpg}} 720w, {{img:hero/edit.jpg}} 1280w" sizes="(max-width: 720px) calc(100vw - 42px), (width < 960px) calc(100vw - 50px), (min-width: 1200px) and (max-height: 700px) 669px, (min-width: 1408px) 824px, calc(62vw - 49.12px)" alt="Editing Thai text and choosing a font" width="1280" height="820" decoding="async" aria-hidden="true">
+      <img data-src="{{img:en/hero/stamp.jpg}}" data-srcset="{{img:en/hero/stamp-720.jpg}} 720w, {{img:en/hero/stamp.jpg}} 1280w" sizes="(max-width: 720px) calc(100vw - 42px), (width < 960px) calc(100vw - 50px), (min-width: 1200px) and (max-height: 700px) 669px, (min-width: 1408px) 824px, calc(62vw - 49.12px)" alt="Rubber stamp selection in YRK PDF" width="1280" height="820" decoding="async" aria-hidden="true">
+      <img data-src="{{img:hero/etax.jpg}}" data-srcset="{{img:hero/etax-720.jpg}} 720w, {{img:hero/etax.jpg}} 1280w" sizes="(max-width: 720px) calc(100vw - 42px), (width < 960px) calc(100vw - 50px), (min-width: 1200px) and (max-height: 700px) 669px, (min-width: 1408px) 824px, calc(62vw - 49.12px)" alt="Thai e-Tax invoice in YRK PDF" width="1280" height="820" decoding="async" aria-hidden="true">
+      <img data-src="{{img:en/hero/sign.jpg}}" data-srcset="{{img:en/hero/sign-720.jpg}} 720w, {{img:en/hero/sign.jpg}} 1280w" sizes="(max-width: 720px) calc(100vw - 42px), (width < 960px) calc(100vw - 50px), (min-width: 1200px) and (max-height: 700px) 669px, (min-width: 1408px) 824px, calc(62vw - 49.12px)" alt="Document signing in YRK PDF" width="1280" height="820" decoding="async" aria-hidden="true">
+      <img data-src="{{img:en/home.jpg}}" data-srcset="{{img:en/home-720.jpg}} 720w, {{img:en/home.jpg}} 1280w" sizes="(max-width: 720px) calc(100vw - 42px), (width < 960px) calc(100vw - 50px), (min-width: 1200px) and (max-height: 700px) 669px, (min-width: 1408px) 824px, calc(62vw - 49.12px)" alt="YRK PDF start screen with its tools" width="1280" height="820" decoding="async" aria-hidden="true">
     </div>
     <div class="hero-description">
       <button type="button" class="hero-toggle" aria-label="Pause slideshow" data-pause="Pause slideshow" data-play="Play slideshow">
@@ -122,7 +125,8 @@
   <p class="sub">Everything is recorded from the real app: open DWG drawings, edit text, sign, stamp, OCR and redact.</p>
   <div class="pv-player">
     <div class="pv-frame">
-      <video class="pv-preview" src="{{img:video/en-preview.mp4}}" poster="{{img:video/en-poster.jpg}}" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+      <video class="pv-preview" src="{{img:video/en-preview.mp4}}" data-poster="{{img:video/en-poster.jpg}}" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+      <noscript><img class="pv-poster" src="{{img:video/en-poster.jpg}}" width="1280" height="720" alt="" loading="lazy"></noscript>
       <span class="pv-badge">Short preview, no sound</span>
       <span class="pv-vignette" aria-hidden="true"></span>
       <button type="button" class="pv-toggle" aria-label="Play preview" data-play="Play preview" data-pause="Pause preview" hidden>
@@ -489,16 +493,56 @@
     var narrow = matchMedia("(width < 720px)");
     var reduced = matchMedia("(prefers-reduced-motion: reduce)");
     var index = 0, playing = !narrow.matches && !reduced.matches, hovering = false, timer;
+    var request = 0, autoRun = 0, pendingManual = false;
+    var loaded = document.readyState === "complete";
+    function canPlay() {
+      return playing && !narrow.matches && !reduced.matches && !document.hidden &&
+        !hovering && !slider.contains(document.activeElement);
+    }
+    function loadImage(next) {
+      var image = images[next];
+      if (!image.hasAttribute("src")) {
+        image.srcset = image.dataset.srcset;
+        image.src = image.dataset.src;
+      }
+      return image.decode().catch(function (error) {
+        // Allow a failed deferred image to be requested again.
+        if (image.dataset.src && next !== index && !image.naturalWidth) {
+          image.removeAttribute("srcset");
+          image.removeAttribute("src");
+        }
+        throw error;
+      });
+    }
     function schedule() {
       clearTimeout(timer);
+      var run = ++autoRun;
       toggle.setAttribute("aria-label", playing ? toggle.dataset.pause : toggle.dataset.play);
       toggle.classList.toggle("paused", !playing);
-      if (playing && !narrow.matches && !reduced.matches && !document.hidden &&
-          !hovering && !slider.contains(document.activeElement)) {
-        timer = setTimeout(function () { show((index + 1) % images.length, false); }, 6000);
+      if (loaded && canPlay() && !pendingManual) {
+        var next = (index + 1) % images.length;
+        loadImage(next).catch(function () {});
+        timer = setTimeout(function () { show(next, false, run); }, 6000);
       }
     }
-    function show(next, manual) {
+    async function show(next, manual, run) {
+      var currentRequest = ++request;
+      if (manual) {
+        playing = false;
+        pendingManual = true;
+        schedule();
+      }
+      try {
+        await loadImage(next);
+      } catch (error) {
+        if (currentRequest === request && (manual || run === autoRun)) {
+          pendingManual = false;
+          schedule();
+        }
+        return;
+      }
+      if (currentRequest !== request || (!manual && (run !== autoRun || !canPlay()))) return;
+      pendingManual = false;
       index = next;
       images.forEach(function (image, i) {
         image.setAttribute("aria-hidden", String(i !== index));
@@ -507,7 +551,6 @@
       caption.setAttribute("aria-live", manual ? "polite" : "off");
       caption.textContent = buttons[index].dataset.caption;
       if (manual) {
-        playing = false;
         // Scroll only the row of buttons sideways, never the page.
         var row = buttons[index].parentNode, b = buttons[index];
         if (b.offsetLeft < row.scrollLeft || b.offsetLeft + b.offsetWidth > row.scrollLeft + row.clientWidth)
@@ -515,6 +558,7 @@
       }
       schedule();
     }
+    window.addEventListener("load", function () { loaded = true; schedule(); }, { once: true });
     buttons.forEach(function (button, i) {
       button.addEventListener("click", function () { show(i, true); });
     });
@@ -646,6 +690,20 @@
     var userPlayed = false;
     var opener;
     var startTime = 0;
+
+    function loadPoster() {
+      preview.poster = preview.dataset.poster;
+    }
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries, observer) {
+        if (entries[0].isIntersecting) {
+          loadPoster();
+          observer.disconnect();
+        }
+      }, { rootMargin: '200px' }).observe(frame);
+    } else {
+      loadPoster();
+    }
 
     function updatePreview() {
       var shouldPlay = !document.hidden && visible && !dialog.open && !userPaused &&
