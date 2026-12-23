@@ -32,7 +32,7 @@ public sealed partial class MainViewModel
             if (!await Task.Run(() => PdfPageRemoval.HasSignatures(bytes, document.OpenPassword)))
                 return ordinaryQuestion is null || _dialogs.Confirm(ordinaryQuestion);
 
-            if (!_dialogs.Confirm(Loc.T("This document has digital signatures. To keep them, the deleted pages stay inside the file and can be recovered, and the signatures will show that the document was changed after signing.\n\nIf you will send the file to someone else, use Extract pages to make a new file with only the pages you want.\n\nDelete the pages?")))
+            if (!_dialogs.Confirm(Loc.T("This document has digital signatures. To keep them, the deleted pages stay inside the file and can be recovered. YRK PDF will show that the document was changed after signing, and other programs such as Adobe Acrobat may show the signatures as invalid.\n\nIf you will send the file to someone else, use Extract pages to make a new file with only the pages you want.\n\nDelete the pages?")))
                 return false;
 
             _signedPageDeletionConfirmed = true;

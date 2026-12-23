@@ -13,7 +13,7 @@ namespace Yrk.PdfStudio.Core.Tests;
 /// <summary>The questions asked before old content stays in a file, or a form loses its Adobe Reader rights.</summary>
 public sealed class AppRemovalWarningTests
 {
-    private const string DeleteSigned = "This document has digital signatures. To keep them, the deleted pages stay inside the file and can be recovered, and the signatures will show that the document was changed after signing.\n\nIf you will send the file to someone else, use Extract pages to make a new file with only the pages you want.\n\nDelete the pages?";
+    private const string DeleteSigned = "This document has digital signatures. To keep them, the deleted pages stay inside the file and can be recovered. YRK PDF will show that the document was changed after signing, and other programs such as Adobe Acrobat may show the signatures as invalid.\n\nIf you will send the file to someone else, use Extract pages to make a new file with only the pages you want.\n\nDelete the pages?";
     private const string Signed = "This document has digital signatures. To keep them, the old content you changed or deleted stays inside the file and can be recovered.";
     private const string Xfa = "This form also keeps its values in a second format (XFA) that YRK PDF does not change. The old values may still be in the file.";
     private const string Rights = "This form has special rights for Adobe Reader. Saving removes them, so it may no longer be possible to fill in or save the form in Adobe Reader.";

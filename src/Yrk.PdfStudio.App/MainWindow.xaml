@@ -150,26 +150,59 @@
             </Grid>
         </DataTemplate>
 
+        <!-- Fields sit on white paper, so they keep the light colors in the dark theme. High Contrast keeps the system colors. -->
+        <Style x:Key="PaperCheckBox" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+            <Style.Resources>
+                <ResourceDictionary Source="Themes/Colors.Light.xaml" />
+            </Style.Resources>
+        </Style>
+        <Style x:Key="PaperRadioButton" TargetType="RadioButton" BasedOn="{StaticResource {x:Type RadioButton}}">
+            <Style.Resources>
+                <ResourceDictionary Source="Themes/Colors.Light.xaml" />
+            </Style.Resources>
+        </Style>
+        <Style x:Key="PaperComboBox" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+            <Style.Resources>
+                <ResourceDictionary Source="Themes/Colors.Light.xaml" />
+            </Style.Resources>
+        </Style>
+
         <DataTemplate x:Key="CheckBoxFieldTemplate" DataType="{x:Type vm:FormFieldViewModel}">
             <Border Width="{Binding Width}" Height="{Binding Height}" Background="{DynamicResource FieldBrush}">
                 <Viewbox Margin="1">
-                    <CheckBox IsChecked="{Binding IsChecked}" AutomationProperties.Name="{Binding AccessibilityName}" />
+                    <CheckBox x:Name="Field" Style="{StaticResource PaperCheckBox}" IsChecked="{Binding IsChecked}" AutomationProperties.Name="{Binding AccessibilityName}" />
                 </Viewbox>
             </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True">
+                    <Setter TargetName="Field" Property="Style" Value="{StaticResource {x:Type CheckBox}}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
         </DataTemplate>
 
         <DataTemplate x:Key="RadioFieldTemplate" DataType="{x:Type vm:FormFieldViewModel}">
             <Border Width="{Binding Width}" Height="{Binding Height}" Background="{DynamicResource FieldBrush}">
                 <Viewbox Margin="1">
-                    <RadioButton GroupName="{Binding GroupName}" IsChecked="{Binding IsChecked}" AutomationProperties.Name="{Binding AccessibilityName}" />
+                    <RadioButton x:Name="Field" Style="{StaticResource PaperRadioButton}" GroupName="{Binding GroupName}" IsChecked="{Binding IsChecked}" AutomationProperties.Name="{Binding AccessibilityName}" />
                 </Viewbox>
             </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True">
+                    <Setter TargetName="Field" Property="Style" Value="{StaticResource {x:Type RadioButton}}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
         </DataTemplate>
 
         <DataTemplate x:Key="ChoiceFieldTemplate" DataType="{x:Type vm:FormFieldViewModel}">
-            <ComboBox Width="{Binding Width}" Height="{Binding Height}" FontSize="{Binding FontSize}" Padding="2,0"
+            <ComboBox x:Name="Field" Style="{StaticResource PaperComboBox}"
+                      Width="{Binding Width}" Height="{Binding Height}" FontSize="{Binding FontSize}" Padding="2,0"
                       VerticalContentAlignment="Center" FontFamily="Leelawadee UI, Segoe UI"
                       ItemsSource="{Binding Options}" SelectedIndex="{Binding SelectedIndex}" AutomationProperties.Name="{Binding AccessibilityName}" />
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True">
+                    <Setter TargetName="Field" Property="Style" Value="{StaticResource {x:Type ComboBox}}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
         </DataTemplate>
 
         <ctrl:FormFieldTemplateSelector x:Key="FieldTemplates"

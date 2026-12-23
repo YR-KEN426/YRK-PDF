@@ -4,11 +4,15 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Media;
+using System.Windows.Shapes;
 using Microsoft.Win32;
 using Yrk.PdfStudio.App;
 using Yrk.PdfStudio.App.Localization;
 using Yrk.PdfStudio.App.Services;
+using Yrk.PdfStudio.App.ViewModels;
+using Yrk.PdfStudio.Core.Pdf;
 using Yrk.PdfStudio.Testing;
 
 namespace Yrk.PdfStudio.Core.Tests;
@@ -208,6 +212,84 @@ public sealed class ThemeManagerTests
             return true;
         });
     }
+
+    /// <summary>Fields lie on white paper: an empty check box must not look filled in the dark theme.</summary>
+    [Theory]
+    [InlineData("light")]
+    [InlineData("dark")]
+    public void Form_fields_on_the_page_keep_light_colors_in_every_theme(string theme) => Sta.Run(() =>
+    {
+        using var wpf = new WpfTestApp("en", theme);
+        var app = new AppTestHarness();
+        try
+        {
+            var main = new MainWindow(app.Model, () => throw new NotSupportedException());
+            var panel = new StackPanel();
+            // Windows High Contrast must win over the paper colors, so each field goes back to the ordinary style.
+            foreach (var (key, type) in new[]
+                     {
+                         ("CheckBoxFieldTemplate", typeof(CheckBox)), ("RadioFieldTemplate", typeof(RadioButton)),
+                         ("ChoiceFieldTemplate", typeof(ComboBox)),
+                     })
+            {
+                var trigger = Assert.IsType<DataTrigger>(Assert.Single(((DataTemplate)main.FindResource(key)).Triggers));
+                Assert.Same(typeof(SystemParameters).GetProperty(nameof(SystemParameters.HighContrast)),
+                    Assert.Single(((Binding)trigger.Binding).Path.PathParameters));
+                Assert.True(Convert.ToBoolean(trigger.Value, System.Globalization.CultureInfo.InvariantCulture));
+                var setter = Assert.IsType<Setter>(Assert.Single(trigger.Setters));
+                Assert.Equal("Field", setter.TargetName);
+                Assert.Same(FrameworkElement.StyleProperty, setter.Property);
+                Assert.Same(main.FindResource(type), setter.Value);
+            }
+            if (SystemParameters.HighContrast) return true; // The colors below are the ones without High Contrast.
+            foreach (var (type, key) in new[]
+                     {
+                         (PdfFormFieldType.CheckBox, "CheckBoxFieldTemplate"), (PdfFormFieldType.RadioButton, "RadioFieldTemplate"),
+                         (PdfFormFieldType.ComboBox, "ChoiceFieldTemplate"),
+                     })
+            {
+                var field = new PdfFormField(0, 0, key, type, new NormalizedRect(0, 0, .5, .1), "One", false, false, false, false, false,
+                    ["One", "Two"], 0, 12);
+                panel.Children.Add(new ContentPresenter
+                {
+                    Content = new FormFieldViewModel(field, 400, 400, _ => { }),
+                    ContentTemplate = (DataTemplate)main.FindResource(key),
+                });
+            }
+            var window = new Window { Content = panel, ShowActivated = false, ShowInTaskbar = false, Left = -32000, Top = -32000 };
+            window.Show();
+            WpfTestApp.Layout(window);
+            var light = new ResourceDictionary { Source = new Uri("/YrkEasyPdf;component/Themes/Colors.Light.xaml", UriKind.Relative) };
+            Color Expected(string key) => ((SolidColorBrush)light[key]).Color;
+            static Color Actual(Brush brush) => ((SolidColorBrush)brush).Color;
+
+            var check = WpfTestApp.Descendants(panel).OfType<CheckBox>().Single();
+            var mark = (Border)check.Template.FindName("Mark", check);
+            Assert.Equal(Expected("SurfaceBrush"), Actual(mark.Background));
+            check.IsChecked = true;
+            WpfTestApp.Pump();
+            Assert.Equal(Expected("AccentBrush"), Actual(mark.Background));
+
+            var radio = WpfTestApp.Descendants(panel).OfType<RadioButton>().Single();
+            Assert.Equal(Expected("SurfaceBrush"), Actual(((Ellipse)radio.Template.FindName("Mark", radio)).Fill));
+
+            var combo = WpfTestApp.Descendants(panel).OfType<ComboBox>().Single();
+            Assert.Equal(Expected("SurfaceBrush"), Actual(combo.Background));
+            Assert.Equal(Expected("TextBrush"), Actual(combo.Foreground));
+            combo.IsDropDownOpen = true;
+            WpfTestApp.Pump();
+            Assert.Equal(Expected("SurfaceBrush"), Actual(((Border)combo.Template.FindName("PopupChrome", combo)).Background));
+            var item = (ComboBoxItem)combo.ItemContainerGenerator.ContainerFromIndex(1);
+            Assert.Equal(Expected("TextBrush"), Actual(item.Foreground));
+            combo.IsDropDownOpen = false;
+
+            window.Close();
+            main.Close();
+            Assert.True(wpf.Errors.Count == 0, string.Join(Environment.NewLine, wpf.Errors));
+            return true;
+        }
+        finally { WpfTestApp.Await(app.DisposeAsync().AsTask()); }
+    });
 
     private sealed class SystemSource : IThemeSystemSource
     {
