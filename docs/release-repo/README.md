@@ -61,7 +61,7 @@ English:
 
 [License](https://github.com/YR-KEN426/YRK-PDF/blob/main/LICENSE) ·
 [Third-party notices](https://github.com/YR-KEN426/YRK-PDF/blob/main/THIRD-PARTY-NOTICES.md) ·
-[นโยบายความเป็นส่วนตัว](https://pdf.yrklab.com/#privacy) / [Privacy policy](https://pdf.yrklab.com/en/#privacy)
+[นโยบายความเป็นส่วนตัว](https://pdf.yrklab.com/privacy/) / [Privacy policy](https://pdf.yrklab.com/en/privacy/)
 
 ## สนับสนุนผู้พัฒนา / Support
 

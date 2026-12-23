@@ -16,7 +16,7 @@
 | ตลาด | ทุกประเทศ (ค่าเริ่มต้น) |
 | Website | https://pdf.yrklab.com/ (อังกฤษ: https://pdf.yrklab.com/en/) |
 | Support contact | support@yrklab.com |
-| Privacy policy URL | https://pdf.yrklab.com/#privacy (อังกฤษ: https://pdf.yrklab.com/en/#privacy) — ต้องเปิดได้โดยไม่ล็อกอิน และเป็นฉบับที่รวมรุ่น Store แล้ว |
+| Privacy policy URL | https://pdf.yrklab.com/privacy/ (อังกฤษ: https://pdf.yrklab.com/en/privacy/) — ต้องเปิดได้โดยไม่ล็อกอิน และเป็นฉบับที่รวมรุ่น Store แล้ว |
 | ระบบ | Windows 10/11 x64 |
 | Short title | YRK PDF |
 
@@ -227,7 +227,7 @@ Optional features, not needed for the main functions:
 
 Donations: no in-app purchases; donating unlocks nothing. The Support menu item only opens our website (pdf.yrklab.com/#support) in the browser, where voluntary donations go through Ko-fi, GitHub Sponsors or a Thai PromptPay QR code.
 
-Privacy: no account, analytics, ads or tracking. Privacy policy: https://pdf.yrklab.com/en/#privacy
+Privacy: no account, analytics, ads or tracking. Privacy policy: https://pdf.yrklab.com/en/privacy/
 Support: support@yrklab.com
 ```
 

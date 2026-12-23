@@ -9,7 +9,7 @@
 | ชื่อ | รุ่น | ตรง/transitive | รุ่นที่ส่ง | License จาก nuspec | ต้องแสดง notice ไหม | อยู่ใน notices ไหม |
 |---|---|---|---|---|---|---|
 | ACadSharp | 3.8.67 | Core ตรง · App transitive | ทั้งสอง | MIT | ใช่ | รุ่นเก่า 3.8.0 |
-| bblanchon.PDFium.Win32 | 159.0.8152 | Core ตรง · App transitive | ทั้งสอง | Apache-2.0 | ใช่ | รุ่นเก่า 157.0.8100 / chromium/8100 |
+| bblanchon.PDFium.Win32 | 161.0.8218 | Core ตรง · App transitive | ทั้งสอง | Apache-2.0 | ใช่ | 2.0.2 (เดิม 159.0.8152) |
 | CommunityToolkit.Mvvm | 8.4.2 | App ตรง | ทั้งสอง | MIT | ใช่ | รุ่นเก่า 8.4.0 |
 | Microsoft.Extensions.DependencyInjection.Abstractions | 8.0.2 | Core และ App transitive | ทั้งสอง | MIT | ใช่ | มี 8.0.2 |
 | Microsoft.Extensions.Logging.Abstractions | 8.0.3 | Core และ App transitive | ทั้งสอง | MIT | ใช่ | มี 8.0.3 |
@@ -38,8 +38,8 @@
 
 | รายการ | ที่มา | License | ต้องแสดง notice ไหม | อยู่ใน notices ไหม |
 |---|---|---|---|---|
-| `pdfium.dll` | bblanchon.PDFium.Win32 159.0.8152 · ทั้งสองสาย | PDFium BSD-3-Clause / Apache-2.0 · แพ็กเกจ Apache-2.0 | ใช่ | รุ่นเก่า 157.0.8100 |
-| โค้ดที่รวมใน `pdfium.dll` | notices เดิมและ `licenses/pdfium/` ระบุ Abseil, AGG 2.3, BigInt, Dragonbox, fast_float, FreeType, ICU, Little CMS, libc++, libjpeg-turbo, OpenJPEG, libpng, LLVM libc, simdutf และ zlib | Apache-2.0, Apache-2.0 WITH LLVM-exception, BSD, BSL-1.0, FTL, IJG, Unicode, MIT, Zlib และเงื่อนไขเฉพาะตามไฟล์แต่ละชิ้น · รายการของไบนารี 159 ยังต้องเทียบกับต้นทาง | ใช่ | มี รายการจากรุ่นเดิม |
+| `pdfium.dll` | bblanchon.PDFium.Win32 161.0.8218 · ทั้งสองสาย | PDFium BSD-3-Clause / Apache-2.0 · แพ็กเกจ Apache-2.0 | ใช่ | ตรงกัน 2.0.2 |
+| โค้ดที่รวมใน `pdfium.dll` | notices เดิมและ `licenses/pdfium/` ระบุ Abseil, AGG 2.3, BigInt, Brotli, Dragonbox, fast_float, FreeType, HarfBuzz, Highway, ICU, Little CMS, libc++, libjpeg-turbo, OpenJPEG, libpng, libyuv, LLVM libc, simdutf และ zlib | Apache-2.0, Apache-2.0 WITH LLVM-exception, BSD, BSL-1.0, FTL, IJG, Unicode, MIT, Zlib และเงื่อนไขเฉพาะตามไฟล์แต่ละชิ้น · เทียบกับแพ็กจริงของ 161.0.8218 แล้ว 2026-12-23 (ดู `notices-check.md`) | ใช่ | มี ครบ |
 | `tesseract50.dll` | Tesseract 5.0.0 ผ่านแพ็กเกจ Tesseract 5.2.0 · ทั้งสองสาย | Apache-2.0 | ใช่ | มี |
 | `leptonica-1.82.0.dll` และโค้ดภายใน | Tesseract 5.2.0 · ทั้งสองสาย · notices ระบุ libpng 1.6.37, zlib 1.2.13, libjpeg-turbo 2.1.4 และ libtiff 4.4.0 | Leptonica แบบ BSD-2-Clause, libpng, Zlib, IJG/BSD-3-Clause และ libtiff ตาม `licenses/leptonica/` | ใช่ | มี |
 | DLL native ของ .NET runtime `coreclr.dll`, `clrjit.dll`, `hostfxr.dll`, `hostpolicy.dll`, `msquic.dll`, `Microsoft.DiaSymReader.Native.amd64.dll`, `System.IO.Compression.Native.dll`, `clretwrc.dll`, `clrgc.dll`, `clrgcexp.dll`, `mscordaccore.dll`, `mscordaccore_amd64_amd64_10.0.1326.50504.dll`, `mscordbi.dll`, `mscorrc.dll` และ `createdump.exe` | .NET runtime pack 10.0.13 · ทั้งสองสาย | MIT ของแพ็กเกจและเงื่อนไขของส่วนประกอบตาม Microsoft notices | ใช่ | มี กลุ่ม .NET runtime |

@@ -501,7 +501,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design and roadmap, and
 - You are responsible for having the rights to the documents, signatures and stamps you use with this program.
 
 The user guide (F1) has a chapter with all legal notes and limitations.
-The privacy policy is on the [website](https://pdf.yrklab.com/en/#privacy).
+The privacy policy is on the [website](https://pdf.yrklab.com/en/privacy/).
 
 ## Support
 

@@ -1,6 +1,6 @@
 {
   "ACadSharp": { "3.8.67": "MIT" },
-  "bblanchon.PDFium.Win32": { "159.0.8152": "Apache-2.0" },
+  "bblanchon.PDFium.Win32": { "161.0.8218": "Apache-2.0" },
   "CommunityToolkit.Mvvm": { "8.4.2": "MIT" },
   "Microsoft.Extensions.DependencyInjection.Abstractions": { "8.0.2": "MIT" },
   "Microsoft.Extensions.Logging.Abstractions": { "8.0.3": "MIT" },

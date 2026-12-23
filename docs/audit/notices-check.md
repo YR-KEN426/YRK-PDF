@@ -33,3 +33,9 @@
 - [x] **Windows SDK (`Microsoft.Windows.SDK.NET.dll`, `WinRT.Runtime.dll`) 10.0.19041.57:** เพิ่มข้อความสิทธิ์ตามข้อ 2.a แล้ว
 - [x] **IBM Plex Sans Thai (OFL 1.1):** คู่มือ PDF ฝังฟอนต์นี้ เพิ่มแถวและ `licenses/ibm-plex-sans-thai/OFL.txt` แล้ว
 - [x] Velopack ระบุว่ามีเฉพาะรุ่นเว็บ/GitHub; `osd.traineddata` อยู่ในแถว Tesseract; NOTICE จัดบรรทัดใหม่ให้อ่านใน About ได้
+
+## ผลตรวจ 2.0.2 ขั้น 7 (Claude, 2026-12-23)
+- [x] **PDFium 8218 เทียบกับแพ็กจริง** (Ken อนุญาตให้ดาวน์โหลด): `pdfium-win-x64.tgz` ของ `chromium/8218` มี SHA-256 ตรงกับที่ GitHub แจ้ง และ `pdfium.dll` ในแพ็กตรงกับตัวใน NuGet 161.0.8218 ทุกไบต์
+- [x] ไลบรารีใหม่ 2 ตัว: Brotli (MIT) และ libyuv (BSD-3-Clause) → เพิ่มไฟล์ใน `licenses/pdfium/` และชื่อใน `THIRD-PARTY-NOTICES.md` แล้ว; `zlib.txt` เปลี่ยนเลขรุ่นในหัวไฟล์เป็น 1.4; ไฟล์อื่นในแพ็กข้อความเหมือนเดิม
+- [x] แพ็กมี `rust-library.html` (2.6 MB) แต่ไม่ได้แนบ: build นี้ปิด XFA, Skia, Fontations และตัวถอด JPEG/BMP แบบ Rust ส่วน PNG แบบ Rust ใช้เฉพาะเมื่อเปิด XFA และไม่พบข้อความของโค้ด Rust ใน `pdfium.dll` ถ้ารุ่นหน้าเปิดตัวเลือกใดตัวเลือกหนึ่ง ต้องแนบสัญญาของ Rust และ crate ที่ใช้
+- [x] คงไฟล์ BigInt, libpng และ libc++ ไว้ แม้แพ็กนี้ไม่ได้แนบมา (แนบเกินไม่เสียหาย)
