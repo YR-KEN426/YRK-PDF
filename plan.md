@@ -81,7 +81,9 @@ Kimi (Core) 5 ข้อ, DeepSeek (App) 7 ข้อ ค่าใช้จ่า�
   - push 2026-12-23 ถึง `833ba43`; GitHub: gitleaks, BinSkim, CodeQL, แพ็กเกจ ผ่านครบ; ปิด Dependabot #12, #13
   - build + เซ็น 2026-12-23 (Ken ใส่รหัสเอง) เทสต์ 4657/0/11, Snapshot: full.nupkg `E528A0F6…`, Setup `879EF4E5…`, Portable `28330373…`, .sig `9196D1A7…`, .content.sig `1E751737…`; โค้ดโปรแกรมเท่ากับ `833ba43`
   - VM `StoreReady` ลง 2.0.1 จาก release จริง: แก้ Update.exe และแก้ลายเซ็น → "not signed by YRK… deleted" รุ่นยัง 2.0.1 ไม่มีแพ็กเกจค้าง ✓; feed ถูกต้อง → อัปเป็น 2.0.2 จาก Home ✓ และตอนเปิด PDF ✓ (3 กรณีแรกรันต่อกันในการเปิดเครื่องครั้งเดียว); ลบ feed ทดสอบแล้ว
-  - LTV ใบทดสอบ + DigiCert จริง ผ่าน; Upload + VerifyDraft ผ่าน 2026-12-23 (draft, ไฟล์ออนไลน์ hash ตรง Snapshot); ยังไม่ได้ทำ: Open, ติดตั้ง Setup 2.0.2 ใหม่บน VM สะอาด, แพ็กเกจ Store + WACK
+  - LTV ใบทดสอบ + DigiCert จริง ผ่าน; Upload + VerifyDraft ผ่าน 2026-12-23 (draft, ไฟล์ออนไลน์ hash ตรง Snapshot); Setup 2.0.2 จาก draft ลงบน VM สะอาด (ไม่มี VC++) เปิด PDF ได้ ✓
+  - Store 2.0.2.0 build 2026-12-23 ที่ `1110936`, สคริปต์ไม่พบ Velopack/feed; SHA-256 `.msixupload` `f34a0da7…`, `.msix` `69bd82d4…`; ของ 2.0.1 เก็บไว้ที่ `msix-store/2.0.1`
+  - ยังไม่ได้ทำ: Open, WACK, ส่ง Store (ยังไม่ได้ลองอัปเดตรุ่น Store 2.0.1 → 2.0.2 บน VM)
 
 ---
 
