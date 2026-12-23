@@ -1,0 +1,25 @@
+# YRK PDF
+
+> YRK PDF (formerly YRK Easy PDF) is free software for Windows 10 and 11 (64-bit). Documents are processed locally without uploading them.
+
+Merge, split, rotate, reorder and delete PDF pages; edit Thai and English text, sign documents, convert PDFs to Word or Excel, and recognize scanned text with OCR. Open DWG and DXF drawings, toggle layers, measure distances and areas at scale, count items and save as PDF.
+
+Windows only. DWG files can be viewed and measured but cannot be edited. PDF text editing is suited to words or short lines; scanned documents need OCR before they can be searched or converted.
+
+โปรแกรม PDF ฟรีสำหรับ Windows ใช้งานในเครื่อง ไม่อัปโหลดเอกสาร เปิดและวัดแบบ DWG ได้
+
+## English
+- [Home](https://pdf.yrklab.com/en/)
+- [DWG viewer](https://pdf.yrklab.com/en/dwg-viewer/)
+- [PDF editor](https://pdf.yrklab.com/en/pdf-editor/)
+- [User guide](https://pdf.yrklab.com/en/guide/)
+- [Download options](https://pdf.yrklab.com/en/compare/)
+- [Privacy policy](https://pdf.yrklab.com/en/privacy/)
+
+## Thai
+- [หน้าแรก](https://pdf.yrklab.com/)
+- [เปิด DWG](https://pdf.yrklab.com/dwg-viewer/)
+- [แก้ไข PDF](https://pdf.yrklab.com/pdf-editor/)
+- [คู่มือ](https://pdf.yrklab.com/guide/)
+- [ตัวเลือกดาวน์โหลด](https://pdf.yrklab.com/compare/)
+- [ความเป็นส่วนตัว](https://pdf.yrklab.com/privacy/)

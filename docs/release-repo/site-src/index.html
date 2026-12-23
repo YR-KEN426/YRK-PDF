@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>YRK PDF – โปรแกรม PDF ฟรีสำหรับ Windows</title>
-<meta name="description" content="YRK PDF โปรแกรมฟรีสำหรับ Windows ใช้อ่าน เซ็น กรอกฟอร์ม และจัดการ PDF รวมถึงออกใบกำกับภาษี e-Tax และเปิดแบบ DWG ได้">
+<title>YRK PDF – โปรแกรม PDF ฟรี ภาษาไทย แก้ไข รวม แยก เซ็น PDF</title>
+<meta name="description" content="YRK PDF โปรแกรม PDF ฟรีสำหรับ Windows แก้ข้อความไทยและอังกฤษ รวม/แยกหน้า เซ็นเอกสาร เปิด DWG และทำงานในเครื่องโดยไม่อัปโหลดเอกสาร">
 <link rel="icon" type="image/png" href="{{img:icon.png}}">
 <link rel="canonical" href="https://pdf.yrklab.com/">
 <link rel="alternate" hreflang="th" href="https://pdf.yrklab.com/">
@@ -13,8 +13,8 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="YRK PDF">
 <meta property="og:locale" content="th_TH">
-<meta property="og:title" content="YRK PDF – โปรแกรม PDF ฟรีสำหรับ Windows">
-<meta property="og:description" content="YRK PDF โปรแกรมฟรีสำหรับ Windows ใช้อ่าน เซ็น กรอกฟอร์ม และจัดการ PDF รวมถึงออกใบกำกับภาษี e-Tax และเปิดแบบ DWG ได้">
+<meta property="og:title" content="YRK PDF – โปรแกรม PDF ฟรี ภาษาไทย แก้ไข รวม แยก เซ็น PDF">
+<meta property="og:description" content="YRK PDF โปรแกรม PDF ฟรีสำหรับ Windows แก้ข้อความไทยและอังกฤษ รวม/แยกหน้า เซ็นเอกสาร เปิด DWG และทำงานในเครื่องโดยไม่อัปโหลดเอกสาร">
 <meta property="og:url" content="https://pdf.yrklab.com/">
 <meta property="og:image" content="https://pdf.yrklab.com/og-th.jpg">
 <meta property="og:image:width" content="1200">
@@ -26,6 +26,33 @@
 <style>
 {{include:style.css}}</style>
 <script>if (/^#privacy(?:-|$)/.test(location.hash)) location.replace("/privacy/" + location.hash);</script>
+<script type="application/ld+json">
+{
+    "@context":  "https://schema.org",
+    "@type":  "SoftwareApplication",
+    "name":  "YRK PDF",
+    "alternateName":  "YRK Easy PDF",
+    "applicationCategory":  "BusinessApplication",
+    "operatingSystem":  "Windows 10, Windows 11 (64-bit)",
+    "softwareVersion":  "{{release:version}}",
+    "downloadUrl":  "https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Setup.exe",
+    "installUrl":  "https://apps.microsoft.com/detail/9NSVPM7NG1QW",
+    "offers":  {
+                   "@type":  "Offer",
+                   "price":  "0",
+                   "priceCurrency":  "THB"
+               },
+    "url":  "https://pdf.yrklab.com/",
+    "image":  "https://pdf.yrklab.com/og-th.jpg",
+    "inLanguage":  "th",
+    "description":  "YRK PDF โปรแกรม PDF ฟรีสำหรับ Windows แก้ข้อความไทยและอังกฤษ รวม/แยกหน้า เซ็นเอกสาร เปิด DWG และทำงานในเครื่องโดยไม่อัปโหลดเอกสาร",
+    "publisher":  {
+                      "@type":  "Organization",
+                      "name":  "YRK LAB"
+                  }
+}
+</script>
+{{faq:jsonld}}
 </head>
 <body data-page="home">
 <a class="skip" href="#main">ข้ามไปที่เนื้อหา</a>
@@ -164,7 +191,7 @@
   <p class="sub">เปิด<span class="nowrap">โปรแกรม</span> เลือกงานจากหน้าแรก แล้วเลือกไฟล์ ไม่ต้องหาเมนู</p>
   <div class="tasks">
     <div class="task red"><span class="ico"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="9" rx="1"/><rect x="14" y="4" width="7" height="9" rx="1"/><path d="M6.5 17v3M17.5 17v3M6.5 20h11"/></svg></span>
-      <h3>รวม แยก หรือจัดหน้า</h3><p>รวมไฟล์ หมุนและสลับหน้า</p></div>
+      <h3>รวม แยก หรือจัดหน้า</h3><p>รวมไฟล์ หมุนและสลับหน้า</p><a class="task-link" href="{{home}}pdf-editor/">ดูวิธีใช้</a></div>
     <div class="task blue"><span class="ico"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17c3 0 4-8 7-8s2 6 5 6 3-3 6-3"/><path d="M3 21h18"/></svg></span>
       <h3>เซ็นชื่อบนเอกสาร</h3><p>วาด พิมพ์ หรือใช้รูปลายเซ็น</p></div>
     <div class="task blue"><span class="ico"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="12" rx="2"/><path d="M8 11h8M9 14h6"/></svg></span>
@@ -174,7 +201,7 @@
     <div class="task blue"><span class="ico"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></span>
       <h3>กรอกฟอร์ม แก้คำผิด</h3><p>กรอกฟอร์มและแก้ข้อความ</p></div>
     <div class="task green"><span class="ico"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M4 12h8V4"/><path d="M12 12v8"/></svg></span>
-      <h3>ตรวจ<span class="nowrap">งานเขียนแบบ</span></h3><p>เปิด DWG วัดระยะและพื้นที่</p></div>
+      <h3>ตรวจ<span class="nowrap">งานเขียนแบบ</span></h3><p>เปิด DWG วัดระยะและพื้นที่</p><a class="task-link" href="{{home}}dwg-viewer/">ดูวิธีใช้</a></div>
     <div class="task blue"><span class="ico"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span>
       <h3>ออก<span class="nowrap">ใบกำกับภาษี</span> e-Tax</h3><p>สร้าง PDF/A-3 พร้อม XML</p></div>
     <div class="task blue"><span class="ico"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v15h15"/><path d="M3 6h15v15"/></svg></span>
@@ -510,63 +537,7 @@
     schedule();
   })();
 
-  // Offer a Windows handoff on non-Windows phones/tablets without loading any services.
-  (function () {
-    var ua = navigator.userAgent, data = navigator.userAgentData;
-    var windows = /Windows/i.test(ua) || (data && data.platform === "Windows");
-    var mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) ||
-      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) || (data && data.mobile);
-    if (windows || !mobile) return;
-    var strings = ["ส่งลิงก์ไปเปิดบนคอม","โปรแกรมสำหรับ Windows 10 / 11 (64 บิต) · ","ดาวน์โหลดตรง (.exe)","คัดลอกลิงก์แล้ว ส่งไปเปิดบนคอม Windows ได้เลย","คัดลอกลิงก์นี้ไปเปิดบนคอม Windows"];
-    var url = "https://pdf.yrklab.com/";
-    var notice = document.createElement("p"), direct = document.createElement("a");
-    notice.className = "mobile-handoff meta";
-    notice.append(document.createTextNode(strings[1]));
-    direct.href = document.querySelector('#hero-cta a[href$="/YRK.EasyPdf-win-Setup.exe"]').href;
-    direct.textContent = strings[2];
-    notice.append(direct);
-    var status = document.createElement("p");
-    status.className = "handoff-status";
-    status.setAttribute("role", "status");
-    document.getElementById("hero-cta").append(notice, status);
-    async function copyLink() {
-      try {
-        await navigator.clipboard.writeText(url);
-        status.textContent = strings[3];
-      } catch (_) {
-        // Fall back when Clipboard API permission or a secure context is unavailable.
-        var field = document.createElement("textarea");
-        field.value = url;
-        field.setAttribute("readonly", "");
-        field.setAttribute("aria-label", strings[4]);
-        field.className = "handoff-copy";
-        document.body.append(field);
-        field.select();
-        field.setSelectionRange(0, url.length);
-        var ok = false;
-        try { ok = document.execCommand("copy"); } catch (_) {}
-        field.remove();
-        if (ok) status.textContent = strings[3];
-        else window.prompt(strings[4], url);
-      }
-    }
-    document.querySelectorAll('#hero-cta .store-badge, a.btn[href$="/YRK.EasyPdf-win-Setup.exe"], a.btn[href^="https://apps.microsoft.com/"]').forEach(function (link) {
-      var button = document.createElement("button");
-      button.type = "button";
-      button.className = (link.matches("#hero-cta .store-badge") ? "btn primary big" : link.className) + " handoff-button";
-      button.textContent = strings[0];
-      if (link.hasAttribute("tabindex")) button.tabIndex = link.tabIndex;
-      button.addEventListener("click", async function () {
-        if (navigator.share) {
-          try { await navigator.share({ title: "YRK PDF", url: url }); return; }
-          catch (error) { if (error.name === "AbortError") return; }
-        }
-        await copyLink();
-      });
-      link.replaceWith(button);
-    });
-    document.documentElement.classList.add("mobile-handoff-enabled");
-  })();
+{{part:handoff.js}}
 
   // The bar at the bottom appears once the big download button has scrolled out of view, and goes again at the
   // last section, which has its own button: otherwise it would cover the footer.

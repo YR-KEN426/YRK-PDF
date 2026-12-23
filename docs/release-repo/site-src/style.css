@@ -597,3 +597,13 @@
   @media (max-width: 719px) {
     #video .pv-chapters { grid-auto-columns: 116px; }
   }
+
+  /* Feature landing pages */
+  .task-link { grid-column: 2; font-size: 13px; color: var(--accent); overflow-wrap: anywhere; }
+  .feature-page .cta { align-items: flex-start; }
+  .feature-platform { margin: 0; color: var(--muted); font-size: 14px; }
+  .feature-screenshot { display: block; width: 100%; max-width: 960px; height: auto; margin: 24px 0; border: 1px solid var(--line); border-radius: 12px; }
+  .feature-section { margin-top: 28px; }
+  .feature-section h2 { font-size: 24px; margin: 0 0 12px; }
+  .feature-section li { margin-bottom: 6px; }
+  .feature-related { margin-top: 24px; overflow-wrap: anywhere; }
