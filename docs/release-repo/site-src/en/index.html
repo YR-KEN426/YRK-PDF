@@ -493,11 +493,11 @@
     var narrow = matchMedia("(width < 720px)");
     var reduced = matchMedia("(prefers-reduced-motion: reduce)");
     var index = 0, playing = !narrow.matches && !reduced.matches, hovering = false, timer;
-    var request = 0, autoRun = 0, pendingManual = false;
+    var request = 0, autoRun = 0, pendingManual = false, holdUntil = 0;
     var loaded = document.readyState === "complete";
     function canPlay() {
       return playing && !narrow.matches && !reduced.matches && !document.hidden &&
-        !hovering && !slider.contains(document.activeElement);
+        !hovering && !slider.querySelector(":focus-visible");
     }
     function loadImage(next) {
       var image = images[next];
@@ -522,13 +522,12 @@
       if (loaded && canPlay() && !pendingManual) {
         var next = (index + 1) % images.length;
         loadImage(next).catch(function () {});
-        timer = setTimeout(function () { show(next, false, run); }, 6000);
+        timer = setTimeout(function () { show(next, false, run); }, Math.max(6000, holdUntil - Date.now()));
       }
     }
     async function show(next, manual, run) {
       var currentRequest = ++request;
       if (manual) {
-        playing = false;
         pendingManual = true;
         schedule();
       }
@@ -551,6 +550,7 @@
       caption.setAttribute("aria-live", manual ? "polite" : "off");
       caption.textContent = buttons[index].dataset.caption;
       if (manual) {
+        holdUntil = Date.now() + 12000;
         // Scroll only the row of buttons sideways, never the page.
         var row = buttons[index].parentNode, b = buttons[index];
         if (b.offsetLeft < row.scrollLeft || b.offsetLeft + b.offsetWidth > row.scrollLeft + row.clientWidth)
@@ -562,7 +562,11 @@
     buttons.forEach(function (button, i) {
       button.addEventListener("click", function () { show(i, true); });
     });
-    toggle.addEventListener("click", function () { playing = !playing; schedule(); });
+    toggle.addEventListener("click", function () {
+      playing = !playing;
+      if (playing) holdUntil = 0;
+      schedule();
+    });
     frame.addEventListener("pointerenter", function (event) {
       if (event.pointerType === "mouse") { hovering = true; schedule(); }
     });
