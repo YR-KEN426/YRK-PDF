@@ -12,7 +12,8 @@ public static class PdfPageRemoval
     /// Takes the signature values out first, for a copy that loses its signatures anyway. Otherwise a signed file is refused.
     /// </param>
     public static byte[] Finish(byte[] pdf, string? password = null, bool pagesRemoved = true,
-        IReadOnlyDictionary<string, string>? replacedFormValues = null, bool removeSignatures = false)
+        IReadOnlyDictionary<string, string>? replacedFormValues = null, bool removeSignatures = false,
+        bool allowUnverifiedResources = false)
     {
         try
         {
@@ -27,7 +28,7 @@ public static class PdfPageRemoval
             else DropUsageRights(document);
             RemovePurgedComments(document);
             if (replacedFormValues is { Count: > 0 }) RemoveObsoleteFormValues(document, replacedFormValues);
-            PdfRedactor.PrunePageResources(document);
+            PdfRedactor.PrunePageResources(document, allowUnverifiedResources);
             return CosCompactWriter.Write(document, document.Crypt);
         }
         catch (Exception ex) when (ex is not PdfException)
@@ -96,6 +97,19 @@ public static class PdfPageRemoval
         var seen = new HashSet<CosObject>();
         Visit(form["Fields"], "", null, 0);
 
+        bool ContainsValue(CosObject? value, string expected) => document.Resolve(value) switch
+        {
+            CosArray array => array.Items.Any(item => Matches(item, expected)),
+            _ => Matches(value, expected),
+        };
+
+        bool Matches(CosObject? value, string expected) => document.Resolve(value) switch
+        {
+            CosString text => text.ToText() == expected,
+            CosName state => state.Value == expected,
+            _ => false,
+        };
+
         void Visit(CosObject? value, string prefix, string? replacedValue, int depth)
         {
             if (depth > 500) throw new PdfException("The PDF contains a deeply nested form.");
@@ -110,23 +124,11 @@ public static class PdfPageRemoval
                 var name = own is null ? prefix : prefix.Length == 0 ? own : prefix + "." + own;
                 if (own is not null)
                 {
-                    var current = document.Resolve(field["V"]) switch
-                    {
-                        CosString text => text.ToText(),
-                        CosName state => state.Value,
-                        _ => "",
-                    };
-                    replacedValue = replaced.TryGetValue(name, out var old) && current != old ? old : null;
+                    replacedValue = replaced.TryGetValue(name, out var old) && !ContainsValue(field["V"], old) ? old : null;
                 }
                 if (replacedValue is not null)
                 {
-                    var defaultValue = document.Resolve(field["DV"]) switch
-                    {
-                        CosString text => text.ToText(),
-                        CosName state => state.Value,
-                        _ => null,
-                    };
-                    if (defaultValue == replacedValue) field["DV"] = null;
+                    if (ContainsValue(field["DV"], replacedValue)) field["DV"] = null;
                     field["RV"] = null;
                     // A single choice can be restored from /V without stale selection indices.
                     if (document.Resolve(field["V"]) is not CosArray) field["I"] = null;

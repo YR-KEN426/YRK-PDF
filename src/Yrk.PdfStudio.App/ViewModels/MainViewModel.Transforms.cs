@@ -91,16 +91,20 @@ public sealed partial class MainViewModel
                 byte[] input;
                 byte[] openedRevision;
                 var signed = false;
+                var consent = new PageRemovalConsent();
+                var (candidate, nativeRevision) = await PrepareRemovalCandidateAsync(document, removesSignatures);
+                await using var copy = candidate;
+                var working = copy ?? document;
                 if (IsDirty)
                 {
                     var realText = CanWriteRealText;
                     var fieldLooks = BuildFieldLooks(); // Before the fields are committed and reloaded.
-                    await CommitOverlaysAsync(document, keepText: realText);
-                    fieldLooks = await PurgeDeletedCommentsAsync(document, fieldLooks);
-                    if (document.IsEncrypted) openedRevision = await document.SaveToBytesAsync();
+                    await CommitOverlaysAsync(working, keepText: realText);
+                    fieldLooks = await PurgeDeletedCommentsAsync(working, fieldLooks);
+                    if (working.IsEncrypted) openedRevision = await working.SaveToBytesAsync();
                     else
                     {
-                        await document.SaveAsync(editsPath);
+                        await working.SaveAsync(editsPath);
                         openedRevision = await File.ReadAllBytesAsync(editsPath);
                         File.Delete(editsPath);
                     }
@@ -115,8 +119,8 @@ public sealed partial class MainViewModel
                         ?? await document.SaveToBytesAsync(_operation.Token);
                 }
 
-                if (!signed) input = await FinishPageRemovalAsync(document, input);
-                var output = await transform(document, input, _operation.Token);
+                if (!signed) input = await FinishPageRemovalAsync(working, input, consent);
+                var output = await transform(working, input, _operation.Token);
                 if (output is null)
                 {
                     return null;
@@ -124,7 +128,8 @@ public sealed partial class MainViewModel
 
                 // A signed input could not be cleaned above. This copy loses its signatures, so it can be now.
                 if (removesSignatures && _contentRemoved)
-                    output = await FinishPageRemovalAsync(output, document.FilePath, _password, document.PageCount, removeSignatures: true);
+                    output = await FinishPageRemovalAsync(output, document.FilePath, _password, document.PageCount,
+                        removeSignatures: true, consent: consent);
 
                 await PdfTemporaryFiles.WriteDurableAsync(tempPath, output);
                 if (await ConfirmStagedDocumentWriteAsync(target, tempPath, cancellationToken: _operation.Token) is not { } staged)
@@ -136,7 +141,7 @@ public sealed partial class MainViewModel
 
                 reopening = true;
                 BeginDocumentReopen(); // Each overlapping operation releases only its own reopen scope.
-                if (await ReleaseAndConfirmDocumentWriteAsync(target, tempPath, readingMarksPath, openedRevision,
+                if (await ReleaseAndConfirmDocumentWriteAsync(target, tempPath, readingMarksPath, nativeRevision ?? openedRevision,
                     restore, originalPassword, _operation.Token) is not { } confirmed) return null;
                 (target, tempPath) = confirmed;
             }

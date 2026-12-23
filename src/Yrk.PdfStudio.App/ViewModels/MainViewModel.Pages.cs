@@ -268,32 +268,54 @@ public sealed partial class MainViewModel
 
     private async Task ExtractUserPagesAsync(IPdfDocument document, IReadOnlyList<int> pages, string path)
     {
-        await using var prepared = await PrepareExtractionSourceAsync(document);
-        await ExtractPreparedPagesAsync(document, prepared, pages, path);
+        var consent = new PageRemovalConsent();
+        var (copy, signed) = await PrepareExtractionSourceAsync(document, consent);
+        await using var prepared = copy;
+        await ExtractPreparedPagesAsync(document, prepared, pages, path, signed, consent);
     }
 
-    private async Task<IPdfDocument?> PrepareExtractionSourceAsync(IPdfDocument document)
+    private async Task<(IPdfDocument? Copy, bool Signed)> PrepareExtractionSourceAsync(IPdfDocument document, PageRemovalConsent consent)
     {
         if (!ContentRemovalPending && _placedItems.Count == 0 && _fieldEdits.Count == 0 && _fieldLooks.Count == 0)
-            return null;
+        {
+            var original = await ReadOriginalDiskBytesAsync(document.FilePath) ?? await ReadForWarningsAsync(document);
+            return (null, await MayHaveSignaturesAsync(original, document.OpenPassword));
+        }
 
         // Preserve the hidden annotations and the undo steps in the open document.
-        await using var copy = await _engine.OpenBytesAsync(await document.SaveToBytesAsync(), document.FilePath, document.OpenPassword);
-        var (edited, _) = await WriteProtectedChangesAsync(copy, finish: true);
-        return await _engine.OpenBytesAsync(edited, document.FilePath, document.OpenPassword);
+        var native = await document.SaveToBytesAsync();
+        var signed = await MayHaveSignaturesAsync(native, document.OpenPassword);
+        await using var copy = await _engine.OpenBytesAsync(native, document.FilePath, document.OpenPassword);
+        var (edited, _) = await WriteProtectedChangesAsync(copy, finish: true, consent);
+        return (await _engine.OpenBytesAsync(edited, document.FilePath, document.OpenPassword), signed);
     }
 
-    private async Task ExtractPreparedPagesAsync(IPdfDocument document, IPdfDocument? prepared, IReadOnlyList<int> pages, string path)
+    /// <summary>PDFium can open some damaged files that cannot be checked here. Their extracted pages are cleaned as if signed.</summary>
+    private static Task<bool> MayHaveSignaturesAsync(byte[] pdf, string? password) => Task.Run(() =>
     {
-        if (prepared is null)
+        try
+        {
+            return PdfPageRemoval.HasSignatures(pdf, password);
+        }
+        catch (PdfException)
+        {
+            return true;
+        }
+    });
+
+    private async Task ExtractPreparedPagesAsync(IPdfDocument document, IPdfDocument? prepared, IReadOnlyList<int> pages,
+        string path, bool signed, PageRemovalConsent consent)
+    {
+        if (prepared is null && !signed)
         {
             await document.ExtractPagesAsync(pages, path);
             return;
         }
 
-        var extracted = await prepared.ExtractPagesToBytesAsync(pages);
-        if (_contentRemoved)
-            extracted = await FinishPageRemovalAsync(extracted, path, null, pages.Count);
+        var extracted = await (prepared ?? document).ExtractPagesToBytesAsync(pages);
+        if (_contentRemoved || signed)
+            extracted = await FinishPageRemovalAsync(extracted, path, null, pages.Count, removeSignatures: signed,
+                removed: (signed || _pagesRemoved, new(_replacedFormValues, StringComparer.Ordinal)), consent: consent);
         var temp = path + "." + Guid.NewGuid().ToString("N") + ".yrk-writing";
         try
         {
@@ -356,12 +378,22 @@ public sealed partial class MainViewModel
 
         await RunBusyAsync("Splitting…", async () =>
         {
-            await using var prepared = await PrepareExtractionSourceAsync(document);
-            for (var i = 0; i < plan.Parts.Count; i++)
+            var consent = new PageRemovalConsent();
+            var (copy, signed) = await PrepareExtractionSourceAsync(document, consent);
+            await using var prepared = copy;
+            // Check all parts before publishing any of them, so declining the resource warning
+            // on a later part leaves every destination untouched.
+            var staged = outputs.Select(path => path + "." + Guid.NewGuid().ToString("N") + ".yrk-writing").ToList();
+            try
             {
-                StatusMessage = Loc.T("Splitting…") + $" {i + 1}/{plan.Parts.Count}";
-                await ExtractPreparedPagesAsync(document, prepared, plan.Parts[i], outputs[i]);
+                for (var i = 0; i < plan.Parts.Count; i++)
+                {
+                    StatusMessage = Loc.T("Splitting…") + $" {i + 1}/{plan.Parts.Count}";
+                    await ExtractPreparedPagesAsync(document, prepared, plan.Parts[i], staged[i], signed, consent);
+                }
+                for (var i = 0; i < outputs.Count; i++) File.Move(staged[i], outputs[i], overwrite: true);
             }
+            finally { foreach (var path in staged) TryDelete(path); }
 
             StatusMessage = Loc.F("Saved {0} files to {1}", outputs.Count, plan.Folder);
         });
@@ -748,6 +780,11 @@ public sealed partial class MainViewModel
         {
             await work();
             return true;
+        }
+        catch (OperationCanceledException)
+        {
+            StatusMessage = string.Empty;
+            return false;
         }
         catch (Exception ex) when (ex is PdfException or IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
         {

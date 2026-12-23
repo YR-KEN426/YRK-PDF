@@ -13,6 +13,12 @@ public class PdfException : Exception
     }
 }
 
+public sealed class PdfUnverifiedResourcesException(int pageCount)
+    : PdfException("Some pages' resource use could not be verified.")
+{
+    public int PageCount { get; } = pageCount;
+}
+
 public sealed class PdfPasswordRequiredException : PdfException
 {
     public PdfPasswordRequiredException(bool passwordWasWrong)

@@ -31,11 +31,14 @@ public sealed partial class MainViewModel
         // Saving first forgets what was removed, but a signed file still has the old content after that save.
         var contentRemoved = _contentRemoved;
         var removed = CaptureRemovedContent();
+        var consent = new PageRemovalConsent();
         if (HasUnsavedOverlays
-            && _dialogs.AskYesNo("Signatures, added text, form entries and text edits go into the PDF/A copy once they are saved.\n\nSave the document first?")
-            && !await SaveCurrentAsync())
+            && _dialogs.AskYesNo("Signatures, added text, form entries and text edits go into the PDF/A copy once they are saved.\n\nSave the document first?"))
         {
-            return;
+            contentRemoved = ContentRemovalPending;
+            // Keep the map that saving updates with renamed fields before ClearEdits replaces it.
+            removed = (_pagesRemoved, _replacedFormValues);
+            if (!await SaveCurrentWithConsentAsync(consent, checkSignatureRemovingCopy: contentRemoved)) return;
         }
 
         if (_document is not { } document || !ConfirmUnappliedRedactions())
@@ -63,7 +66,8 @@ public sealed partial class MainViewModel
                 await copy.PurgeDeletedAnnotationsAsync();
                 bytes = await copy.SaveDecryptedAsync();
                 signed = await Task.Run(() => PdfPageRemoval.HasSignatures(bytes));
-                bytes = await FinishPageRemovalAsync(bytes, document.FilePath, null, document.PageCount, removeSignatures: true, removed);
+                bytes = await FinishPageRemovalAsync(bytes, document.FilePath, null, document.PageCount,
+                    removeSignatures: true, removed, consent);
             }
             else bytes = await document.SaveDecryptedAsync();
             var title = Path.GetFileNameWithoutExtension(source);
@@ -92,6 +96,10 @@ public sealed partial class MainViewModel
             StatusMessage = Loc.F("Saved as PDF/A: {0}", Path.GetFileName(target));
             _dialogs.ShowInfo(Loc.F("Saved as PDF/A-2b: {0}", Path.GetFileName(target))
                 + (result.Changes.Count > 0 ? "\n\n" + Loc.T("Adjusted for the standard:") + "\n" + Describe(result.Changes) : string.Empty));
+        }
+        catch (OperationCanceledException)
+        {
+            StatusMessage = string.Empty;
         }
         catch (PdfAException ex)
         {

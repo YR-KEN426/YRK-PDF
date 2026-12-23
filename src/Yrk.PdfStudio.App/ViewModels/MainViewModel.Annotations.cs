@@ -696,7 +696,7 @@ public sealed partial class MainViewModel
                 {
                     await document.SetDrawingStyleAsync(reference, style);
                     changed = true;
-                }, keepSelectionId: SelectedComment?.Reference == reference ? reference.Id : null);
+                }, keepSelectionId: SelectedComment?.Reference == reference ? reference.Id : null, removesContent: true);
                 return changed;
             }
             finally

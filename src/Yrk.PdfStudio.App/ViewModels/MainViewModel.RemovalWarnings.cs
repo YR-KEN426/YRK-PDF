@@ -51,7 +51,8 @@ public sealed partial class MainViewModel
 
     private async Task<bool> ConfirmRemovedContentSaveAsync(IPdfDocument document, bool removesSignatures = false)
     {
-        if (!ContentRemovalPending) return true;
+        var contentRemovalPending = ContentRemovalPending;
+        if (!contentRemovalPending && !removesSignatures) return true;
 
         try
         {
@@ -65,7 +66,7 @@ public sealed partial class MainViewModel
                 warnings.Add(Loc.T("This document has digital signatures. To keep them, the old content you changed or deleted stays inside the file and can be recovered."));
             }
 
-            if (features.HasXfa && (_formChanged || _fieldEdits.Count > 0 || _fieldLooks.Count > 0 || _fieldChanges.Count > 0))
+            if (contentRemovalPending && features.HasXfa && (_formChanged || _fieldEdits.Count > 0 || _fieldLooks.Count > 0 || _fieldChanges.Count > 0))
                 warnings.Add(Loc.T("This form also keeps its values in a second format (XFA) that YRK PDF does not change. The old values may still be in the file."));
 
             if ((!signed || removesSignatures) && features.HasUsageRights)

@@ -155,14 +155,19 @@ public sealed partial class MainViewModel
         if (_fieldChanges.Count > 0)
         {
             _contentRemoved = _nonPageContentRemoved = _formChanged = true;
-            pdf = PdfFormBuilder.ChangeFields(pdf, _fieldChanges.Values.Select(c => c.Change).ToList());
-            foreach (var change in _fieldChanges.Values.Select(c => c.Change).Where(c => c.NewName is not null))
+            var renamedFields = new Dictionary<string, string>(StringComparer.Ordinal);
+            pdf = PdfFormBuilder.ChangeFields(pdf, _fieldChanges.Values.Select(c => c.Change).ToList(), renamedFields);
+            // Use the actual names written to the file, including sanitized names and suffixes for duplicates.
+            foreach (var (name, oldValue) in _replacedFormValues.ToArray())
             {
-                var prefix = change.FullName[..(change.FullName.LastIndexOf('.') + 1)];
-                var renamed = prefix + change.NewName;
-                foreach (var (name, oldValue) in _replacedFormValues.ToArray())
-                    if (name == change.FullName || name.StartsWith(change.FullName + ".", StringComparison.Ordinal))
-                        _replacedFormValues.TryAdd(renamed + name[change.FullName.Length..], oldValue);
+                var parts = name.Split('.');
+                var original = string.Empty;
+                for (var i = 0; i < parts.Length; i++)
+                {
+                    original = i == 0 ? parts[i] : original + "." + parts[i];
+                    if (renamedFields.TryGetValue(original, out var renamed)) parts[i] = renamed;
+                }
+                _replacedFormValues.TryAdd(string.Join(".", parts), oldValue);
             }
         }
 

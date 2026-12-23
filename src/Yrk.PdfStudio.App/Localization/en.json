@@ -4,6 +4,7 @@
   "This form also keeps its values in a second format (XFA) that YRK PDF does not change. The old values may still be in the file.": "This form also keeps its values in a second format (XFA) that YRK PDF does not change. The old values may still be in the file.",
   "This form has special rights for Adobe Reader. Saving removes them, so it may no longer be possible to fill in or save the form in Adobe Reader.": "This form has special rights for Adobe Reader. Saving removes them, so it may no longer be possible to fill in or save the form in Adobe Reader.",
   "Save anyway?": "Save anyway?",
+  "Some pages could not be checked, so old content may still be in the file.": "Some pages could not be checked, so old content may still be in the file.",
   "Menus": "Menus",
   "User guide": "User guide",
   "File": "File",

@@ -1,4 +1,5 @@
 using Yrk.PdfStudio.Core.Pdf;
+using Yrk.PdfStudio.Core.Pdf.Cos;
 using Yrk.PdfStudio.Core.Pdf.Forms;
 using Yrk.PdfStudio.Core.Pdf.Pdfium;
 
@@ -135,6 +136,51 @@ public sealed class FormBuilderTests : IDisposable
         Assert.Equal(3, ((Pdf.Cos.CosArray)cos.Resolve(form["Fields"])!).Count);
 
         Assert.Throws<PdfException>(() => PdfFormBuilder.ChangeFields(original, [new PdfFieldChange("No such field", Delete: true)]));
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void Step5_Changing_choice_options_validates_indirect_and_array_values(bool multiple, bool valid)
+    {
+        var doc = CosDocument.Load(PdfFormBuilder.AddFields(PageRemovalTests.CreatePdf(false),
+            [new(0, NameBox, PdfNewFieldKind.Dropdown, "Choice", ["KEEP", "GONE"])]));
+        var field = ReadField(doc);
+        field["Opt"] = new CosArray([
+            new CosArray([CosString.FromText("KEEP"), CosString.FromText("Keep label")]),
+            new CosArray([CosString.FromText("OTHER"), CosString.FromText("Other label")]),
+            new CosArray([CosString.FromText("GONE"), CosString.FromText("Gone label")])]);
+        var selected = doc.AddObject(CosString.FromText(valid ? "OTHER" : "GONE"));
+        var value = multiple ? doc.AddObject(new CosArray([CosString.FromText("KEEP"), selected])) : selected;
+        if (multiple) field["Ff"] = new CosInteger(1 << 21);
+        field["V"] = value;
+        field["DV"] = value;
+        field["I"] = new CosArray([new CosInteger(valid ? 0 : 1)]);
+        var changed = PdfFormBuilder.ChangeFields(CosCompactWriter.Write(doc), [new("Choice", Options: ["KEEP", "OTHER"])]);
+        var output = CosDocument.Load(changed);
+        var result = ReadField(output);
+        Assert.Equal(["KEEP", "OTHER"], Assert.IsType<CosArray>(output.Resolve(result["Opt"])).Items.Select(item => Assert.IsType<CosString>(item).ToText()));
+        if (valid)
+        {
+            Assert.NotNull(output.Resolve(result["V"]));
+            Assert.NotNull(output.Resolve(result["DV"]));
+        }
+        else
+        {
+            Assert.Null(result["V"]);
+            Assert.Null(result["DV"]);
+            Assert.Null(result["I"]);
+            Assert.Null(result["AP"]);
+        }
+
+        static CosDictionary ReadField(CosDocument document)
+        {
+            var form = Assert.IsType<CosDictionary>(document.Resolve(document.Catalog["AcroForm"]));
+            var fields = Assert.IsType<CosArray>(document.Resolve(form["Fields"]));
+            return Assert.IsType<CosDictionary>(document.Resolve(Assert.Single(fields.Items)));
+        }
     }
 
     [Fact]

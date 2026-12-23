@@ -136,7 +136,8 @@ public static class PdfFormBuilder
     /// takes the field out of the form and its widgets off their pages.
     /// </summary>
     /// <exception cref="PdfException">The PDF is encrypted, has no form, or a field is not found.</exception>
-    public static byte[] ChangeFields(byte[] pdf, IReadOnlyList<PdfFieldChange> changes)
+    public static byte[] ChangeFields(byte[] pdf, IReadOnlyList<PdfFieldChange> changes,
+        IDictionary<string, string>? renamedFields = null)
     {
         if (changes.Count == 0)
         {
@@ -238,12 +239,14 @@ public static class PdfFormBuilder
                 var unique = Unique(newName, siblings);
                 names.Add(prefix + unique);
                 changed["T"] = CosString.FromText(unique);
+                if (renamedFields is not null) renamedFields[change.FullName] = unique;
             }
 
             if (change.Options is { } options)
             {
-                changed["Opt"] = new CosArray(options.Where(o => o.Length > 0).Select(o => (CosObject)CosString.FromText(o)));
-                if (changed["V"] is CosString value && !options.Contains(value.ToText()))
+                var choices = options.Where(o => o.Length > 0).ToArray();
+                changed["Opt"] = new CosArray(choices.Select(o => (CosObject)CosString.FromText(o)));
+                if (InvalidChoice(changed["V"]))
                 {
                     changed.Entries.Remove("V");
                     changed.Entries.Remove("I");
@@ -264,8 +267,15 @@ public static class PdfFormBuilder
                                 Put(widget, cleared);
                             }
                 }
-                if (changed["DV"] is CosString defaultValue && !options.Contains(defaultValue.ToText()))
+                if (InvalidChoice(changed["DV"]))
                     changed.Entries.Remove("DV");
+
+                bool InvalidChoice(CosObject? value) => document.Resolve(value) switch
+                {
+                    CosString text => !choices.Contains(text.ToText()),
+                    CosArray array => array.Items.Any(item => document.Resolve(item) is not CosString text || !choices.Contains(text.ToText())),
+                    _ => false,
+                };
             }
 
             if (change.Required is { } required)

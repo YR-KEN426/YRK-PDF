@@ -396,6 +396,276 @@ public sealed class AppPageRemovalTests
         Assert.True(Assert.Single(PdfSignatureVerifier.Verify(saved, new(CheckRevocation: false))).IsIntact);
     }
 
+    private static byte[] SharedRemovedResource(bool uncertain = false, byte[]? source = null)
+    {
+        var doc = CosDocument.Load(source ?? PageRemovalTests.CreatePdf(false));
+        var pages = doc.GetPages();
+        var resources = (CosDictionary)doc.Resolve(pages[0].Resources)!;
+        var images = (CosDictionary)doc.Resolve(resources["XObject"])!;
+        images["Gone"] = doc.AddObject(new CosStream(new CosDictionary()
+            .Set("Type", new CosName("XObject")).Set("Subtype", new CosName("Form"))
+            .Set("BBox", CosArray.FromNumbers(0, 0, 100, 100)).Set("Resources", resources.Clone()),
+            "BT /F 8 Tf 5 50 Td (GONE_CONTENT) Tj ET"u8.ToArray()));
+        // The form has its own font scope, without a circular XObject reference.
+        var form = (CosStream)doc.Resolve(images["Gone"])!;
+        ((CosDictionary)form.Dictionary["Resources"]!)["XObject"] = null;
+        var content = (CosArray)pages[1].Dictionary["Contents"]!;
+        content.Items.Add(doc.AddObject(new CosStream(new(), "/Gone Do"u8.ToArray())));
+        if (uncertain)
+            ((CosArray)pages[0].Dictionary["Contents"]!).Items.Add(doc.AddObject(new CosStream(new(), "Q"u8.ToArray())));
+        return CosCompactWriter.Write(doc);
+    }
+
+    [Theory]
+    [InlineData("before-save")]
+    [InlineData("after-save")]
+    [InlineData("reopened")]
+    [InlineData("split")]
+    public async Task Step5_Signed_extract_removes_old_page_and_signature(string operation)
+    {
+        await using var app = new AppTestHarness();
+        using var rsa = RSA.Create(2048);
+        var request = new CertificateRequest("CN=Page removal", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        using var cert = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+        var appearance = new PdfSignatureAppearance(0, new(.1, .1, .3, .2), new PdfImage(1, 1, [0, 0, 0, 255]));
+        var signed = await PdfSigner.SignAsync(SharedRemovedResource(), new PdfSignRequest(cert, appearance));
+        var source = await OpenAsync(app, signed);
+        await DeleteAsync(app, 1);
+        if (operation is "after-save" or "reopened")
+        {
+            Assert.True(await app.SaveToAsync(source));
+            var saved = File.ReadAllBytes(source);
+            Assert.True(saved.AsSpan().StartsWith(signed));
+            Assert.True(PdfPageRemoval.HasSignatures(saved));
+            Assert.True(Assert.Single(PdfSignatureVerifier.Verify(saved, new(CheckRevocation: false))).IsIntact);
+            if (operation == "reopened") Assert.True(await app.OpenAsync(source));
+        }
+
+        var target = app.PathFor(operation == "split" ? "source (part 1).pdf" : "extracted.pdf");
+        if (operation == "split")
+        {
+            app.Dialogs.Answer("AskSplit", new SplitPlan(app.Folder, new IReadOnlyList<int>[] { new[] { 0 } }));
+            await app.Model.SplitCommand.ExecuteAsync(null);
+        }
+        else
+        {
+            app.Dialogs.Answer("PickSavePdfFile", target);
+            await app.Model.ExtractPagesAsync([0]);
+        }
+        Assert.Empty(app.Dialogs.Named("ShowError"));
+        var output = File.ReadAllBytes(target);
+        Clean(output, Gone);
+        Assert.False(PdfPageRemoval.HasSignatures(output));
+        await using var extracted = await app.Engine.OpenAsync(target);
+        Assert.Equal(1, extracted.PageCount);
+        Assert.Contains("KEEP_PAGE", await extracted.GetPageTextAsync(0));
+    }
+
+    [Fact]
+    public async Task Step5_Unsigned_extract_without_removals_keeps_direct_path()
+    {
+        await using var app = new AppTestHarness();
+        await OpenAsync(app, PageRemovalTests.CreatePdf(false));
+        var document = Document(app);
+        var revision = typeof(PdfiumDocument).GetField("_revision", Private)!;
+        var before = (int)revision.GetValue(document)!;
+        var target = app.PathFor("extracted.pdf");
+        app.Dialogs.Answer("PickSavePdfFile", target);
+        await app.Model.ExtractPagesAsync([0]);
+        Assert.Equal(before, (int)revision.GetValue(document)!);
+        Assert.Empty(app.Dialogs.Named("ShowError"));
+        await using var extracted = await app.Engine.OpenAsync(target);
+        Assert.Equal(1, extracted.PageCount);
+    }
+
+    [Theory]
+    [InlineData("save")]
+    [InlineData("save-as")]
+    [InlineData("transform")]
+    [InlineData("extract")]
+    [InlineData("split")]
+    [InlineData("pdfa")]
+    public async Task Step5_Unverified_resources_cancel_without_writing(string operation)
+    {
+        await using var app = new AppTestHarness();
+        var original = SharedRemovedResource(uncertain: true);
+        var source = await OpenAsync(app, original);
+        app.Dialogs.Answer("Confirm", true);
+        await app.Model.DeletePagesAsync([1]);
+        app.Dialogs.Answer("Confirm", false);
+        var target = app.PathFor(operation == "split" ? "source (part 1).pdf" : "result.pdf");
+        switch (operation)
+        {
+            case "save": Assert.False(await app.SaveToAsync(source)); break;
+            case "save-as": Assert.False(await app.SaveToAsync(target)); break;
+            case "transform": Assert.Null(await app.TransformToAsync(target)); break;
+            case "extract":
+                app.Dialogs.Answer("PickSavePdfFile", target);
+                await app.Model.ExtractPagesAsync([0]);
+                break;
+            case "split":
+                app.Dialogs.Answer("AskSplit", new SplitPlan(app.Folder, new IReadOnlyList<int>[] { new[] { 0 } }));
+                await app.Model.SplitCommand.ExecuteAsync(null);
+                break;
+            case "pdfa":
+                app.Dialogs.Answer("PickSavePdfFile", target);
+                await (Task)Invoke(app, "SaveAsPdfAAsync")!;
+                break;
+        }
+        Assert.Equal(2, app.Dialogs.Named("Confirm").Length);
+        Assert.Empty(app.Dialogs.Named("ShowError"));
+        Assert.False(File.Exists(target));
+        Assert.Equal(original, File.ReadAllBytes(source));
+        Assert.True(app.Model.IsDirty);
+        Assert.True(app.Model.UndoCommand.CanExecute(null));
+        Assert.True((bool)typeof(MainViewModel).GetField("_contentRemoved", Private)!.GetValue(app.Model)!);
+        app.Dialogs.Answer("Confirm", true);
+        Assert.True(await app.SaveToAsync(source));
+        Assert.Equal(3, app.Dialogs.Named("Confirm").Length);
+        Assert.Contains(Gone, PageRemovalTests.RawText(File.ReadAllBytes(source)));
+    }
+
+    [Fact]
+    public async Task Step5_Unverified_recovery_flags_possible_residual_content_without_question()
+    {
+        using var recoveryLock = RecoveryFolderLock.Enter();
+        await using var app = new AppTestHarness();
+        var previous = RecoveryStore.Folder;
+        RecoveryStore.Folder = app.PathFor("recovery");
+        try
+        {
+            await OpenAsync(app, SharedRemovedResource(uncertain: true));
+            app.Dialogs.Answer("Confirm", true);
+            await app.Model.DeletePagesAsync([1]);
+            await app.Model.WriteRecoveryAsync();
+            var entry = JsonSerializer.Deserialize<RecoveryEntry>(File.ReadAllText(Assert.Single(Directory.GetFiles(RecoveryStore.Folder, "*.json"))))!;
+            Assert.True(entry.ContentMayRemain);
+            Assert.Single(app.Dialogs.Named("Confirm"));
+            Assert.Empty(app.Dialogs.Named("ShowError"));
+            Assert.True(app.Model.UndoCommand.CanExecute(null));
+            Assert.Equal(1, PdfPageRemoval.CountRevisions(File.ReadAllBytes(entry.PdfPath)));
+        }
+        finally { RecoveryStore.DeleteWritten(); RecoveryStore.Folder = previous; }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Step5_Unverified_resources_cancel_preserves_pending_fields_and_comment_undo(bool transform)
+    {
+        await using var app = new AppTestHarness();
+        var doc = CosDocument.Load(SharedRemovedResource(uncertain: true, FormSource(Value)));
+        var page = doc.GetPages()[0];
+        var comment = doc.AddObject(new CosDictionary().Set("Type", new CosName("Annot"))
+            .Set("Subtype", new CosName("Text")).Set("Rect", CosArray.FromNumbers(50, 50, 65, 65))
+            .Set("Contents", CosString.FromText(Comment)).Set("P", new CosReference(page.Id)));
+        ((CosArray)doc.Resolve(page.Dictionary["Annots"])!).Items.Add(comment);
+        var original = CosCompactWriter.Write(doc);
+        var source = await OpenAsync(app, original);
+        await app.Model.DeleteCommentAsync(await LoadCommentAsync(app));
+        var field = Assert.Single(await Document(app).GetFormFieldsAsync(0));
+        new FormFieldViewModel(field, 100, 100, f => Invoke(app, "OnFieldChanged", f)).Text = "NEW";
+        var target = app.PathFor("transformed.pdf");
+        app.Dialogs.Answer("Confirm", false);
+        if (transform) Assert.Null(await app.TransformToAsync(target));
+        else Assert.False(await app.SaveToAsync(source));
+        Assert.Equal(original, File.ReadAllBytes(source));
+        Assert.False(File.Exists(target));
+        Assert.Empty(app.Dialogs.Named("ShowError"));
+        Assert.Single(app.Dialogs.Named("Confirm"));
+        Assert.True(app.Model.IsDirty);
+        Assert.True(app.Model.UndoCommand.CanExecute(null));
+        app.Model.UndoCommand.Execute(null);
+        await WaitForCommentsAsync(app, 1);
+        Assert.Equal(Comment, Assert.Single(app.Model.Comments).EditText);
+        app.Dialogs.Answer("Confirm", true);
+        Assert.True(await app.SaveToAsync(source));
+        Assert.Equal("NEW", Assert.Single(await Document(app).GetFormFieldsAsync(0)).Value);
+    }
+
+    [Fact]
+    public async Task Step5_Unverified_pdfa_save_first_cancel_does_not_save_signed_source()
+    {
+        await using var app = new AppTestHarness();
+        using var rsa = RSA.Create(2048);
+        var request = new CertificateRequest("CN=Page removal", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        using var cert = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+        var original = await PdfSigner.SignAsync(SharedRemovedResource(uncertain: true, FormSource(Value)), new PdfSignRequest(cert));
+        var source = await OpenAsync(app, original);
+        var field = (await Document(app).GetFormFieldsAsync(0)).Single(f => f.Name == "TextField");
+        new FormFieldViewModel(field, 100, 100, f => Invoke(app, "OnFieldChanged", f)).Text = "NEW";
+        app.Dialogs.Answer("AskYesNo", true);
+        // Accept the ordinary signed-file warning, decline the resource warning.
+        app.Dialogs.Answer("Confirm", (Func<object?[], object?>)(args =>
+            !((string)args[0]!).StartsWith("Some pages could not be checked", StringComparison.Ordinal)),
+            (Func<object?[], object?>)(args => !((string)args[0]!).StartsWith("Some pages could not be checked", StringComparison.Ordinal)));
+        var target = app.PathFor("archive.pdf");
+        app.Dialogs.Answer("PickSavePdfFile", target);
+        await (Task)Invoke(app, "SaveAsPdfAAsync")!;
+        Assert.Contains(app.Dialogs.Named("Confirm"), call => ((string)call.Arguments[0]!).StartsWith("Some pages could not be checked", StringComparison.Ordinal));
+        Assert.Equal(original, File.ReadAllBytes(source));
+        Assert.False(File.Exists(target));
+        Assert.True(app.Model.IsDirty);
+        Assert.Empty(app.Dialogs.Named("ShowError"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Step5_Split_checks_all_parts_and_asks_only_once(bool accept)
+    {
+        await using var app = new AppTestHarness();
+        using var rsa = RSA.Create(2048);
+        var request = new CertificateRequest("CN=Page removal", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        using var cert = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+        var original = await PdfSigner.SignAsync(SharedRemovedResource(uncertain: true), new PdfSignRequest(cert));
+        var source = await OpenAsync(app, original);
+        // The first part has provable resources, the second and third do not.
+        app.Dialogs.Answer("AskSplit", new SplitPlan(app.Folder, new IReadOnlyList<int>[] { new[] { 1 }, new[] { 0 }, new[] { 0 } }));
+        app.Dialogs.Answer("Confirm", accept);
+        await app.Model.SplitCommand.ExecuteAsync(null);
+        Assert.Single(app.Dialogs.Named("Confirm"));
+        Assert.Empty(app.Dialogs.Named("ShowError"));
+        Assert.Equal(original, File.ReadAllBytes(source));
+        for (var part = 1; part <= 3; part++)
+        {
+            var path = app.PathFor($"source (part {part}).pdf");
+            Assert.Equal(accept, File.Exists(path));
+            if (accept)
+            {
+                Assert.Equal(1, PdfPageRemoval.CountRevisions(File.ReadAllBytes(path)));
+                await using var opened = await app.Engine.OpenAsync(path);
+                Assert.Equal(1, opened.PageCount);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task Step5_Signing_cancel_stops_before_the_signer_receives_input()
+    {
+        await using var app = new AppTestHarness();
+        var original = SharedRemovedResource(uncertain: true);
+        var source = await OpenAsync(app, original);
+        app.Dialogs.Answer("Confirm", true);
+        await app.Model.DeletePagesAsync([1]);
+        app.Dialogs.Answer("Confirm", false);
+        var target = app.PathFor("signed.pdf");
+        var signerCalled = false;
+        var result = await (Task<string?>)Invoke(app, "TransformToFileAsync", target, "Signing",
+            (Func<IPdfDocument, byte[], CancellationToken, Task<byte[]?>>)((_, _, _) =>
+            {
+                signerCalled = true;
+                return Task.FromResult<byte[]?>(null);
+            }), false)!;
+        Assert.Null(result);
+        Assert.False(signerCalled);
+        Assert.False(File.Exists(target));
+        Assert.Equal(original, File.ReadAllBytes(source));
+        Assert.Equal(2, app.Dialogs.Named("Confirm").Length);
+        Assert.Empty(app.Dialogs.Named("ShowError"));
+        Assert.True(app.Model.UndoCommand.CanExecute(null));
+    }
+
     [Fact]
     public async Task Extract_excludes_hidden_comment_and_preserves_undo()
     {

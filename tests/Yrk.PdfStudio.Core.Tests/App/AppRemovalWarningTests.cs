@@ -270,6 +270,50 @@ public sealed class AppRemovalWarningTests
         Assert.Contains("NEW", text);
     }
 
+    [Theory]
+    [InlineData(true, "RenamedField", "RenamedField")]
+    [InlineData(false, "RenamedField", "RenamedField")]
+    [InlineData(true, "Renamed.Field", "Renamed_Field")]
+    public async Task Step5_Pdfa_copy_respects_save_first_when_replacing_value_and_renaming_field(
+        bool saveFirst, string requestedName, string actualName)
+    {
+        await using var app = new AppTestHarness();
+        var (path, original) = await OpenAsync(app, "OLD_VALUE", signed: true, xfa: false, rights: false);
+        var field = (await Document(app).GetFormFieldsAsync(0)).Single(f => f.Name == "TextField");
+        await FillAsync(app, "NEW_VALUE");
+        app.Dialogs.Answer("AskFormField", new Yrk.PdfStudio.App.Services.FormFieldAnswer(requestedName, null, false));
+        await (Task)Invoke(app, "EditFieldAtAsync", app.Model.Pages[0],
+            new NormalizedPoint(field.Bounds.X + field.Bounds.Width / 2, field.Bounds.Y + field.Bounds.Height / 2))!;
+        var target = app.PathFor("archive.pdf");
+        app.Dialogs.Answer("AskYesNo", saveFirst);
+        if (saveFirst) app.Dialogs.Answer("Confirm", true);
+        app.Dialogs.Answer("PickSavePdfFile", target);
+
+        await (Task)Invoke(app, "SaveAsPdfAAsync")!;
+
+        Assert.Empty(app.Dialogs.Named("ShowError"));
+        var bytes = File.ReadAllBytes(target);
+        Assert.False(PdfPageRemoval.HasSignatures(bytes));
+        var text = PageRemovalTests.RawText(bytes);
+        await using var copy = await app.Engine.OpenAsync(target);
+        var copiedField = (await copy.GetFormFieldsAsync(0)).Single(f => f.Name == (saveFirst ? actualName : "TextField"));
+        Assert.Equal(saveFirst ? "NEW_VALUE" : "OLD_VALUE", copiedField.Value);
+        if (saveFirst)
+        {
+            Assert.DoesNotContain("OLD_VALUE", text);
+            Assert.Contains("NEW_VALUE", text);
+            Assert.True(File.ReadAllBytes(path).AsSpan().StartsWith(original));
+            AssertIntact(File.ReadAllBytes(path));
+        }
+        else
+        {
+            Assert.Contains("OLD_VALUE", text);
+            Assert.DoesNotContain("NEW_VALUE", text);
+            Assert.Equal(original, File.ReadAllBytes(path));
+            Assert.True(app.Model.IsDirty);
+        }
+    }
+
     [Fact]
     public async Task Losing_signatures_and_reader_rights_together_still_asks_about_the_rights()
     {
@@ -280,6 +324,23 @@ public sealed class AppRemovalWarningTests
         Func<IPdfDocument, byte[], CancellationToken, Task<byte[]?>> transform = (_, input, _) => Task.FromResult<byte[]?>(input);
         Assert.Null(await (Task<string?>)Invoke(app, "TransformWithWarningsAsync", app.PathFor("target.pdf"), "Working…", transform, false, true)!);
         Assert.Equal(Rights + "\n\n" + SaveAnyway, Assert.Single(Questions(app)));
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task Step5_Removing_signatures_without_removed_content_only_warns_about_reader_rights(bool hasSignature, bool rights)
+    {
+        await using var app = new AppTestHarness();
+        await OpenAsync(app, "", hasSignature, xfa: true, rights);
+        await FillAsync(app, "FIRST_FILL"); // No previously saved value was removed.
+        if (rights) app.Dialogs.Answer("Confirm", false);
+
+        Assert.Equal(!rights, await (Task<bool>)Invoke(app, "ConfirmRemovedContentSaveAsync", Document(app), true)!);
+        Assert.Equal(rights ? new[] { Rights + "\n\n" + SaveAnyway } : Array.Empty<string>(), Questions(app));
+        Assert.Empty(app.Dialogs.Named("ShowError"));
     }
 
     [Fact]
@@ -362,8 +423,20 @@ public sealed class AppRemovalWarningTests
             var texts = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(
                 Path.Combine(root.FullName, "src", "Yrk.PdfStudio.App", "Localization", language + ".json")),
                 LanguageFile)!;
-            foreach (var key in new[] { DeleteSigned, Signed, Xfa, Rights, SaveAnyway })
+            foreach (var key in new[] { DeleteSigned, Signed, Xfa, Rights, SaveAnyway,
+                "Some pages could not be checked, so old content may still be in the file." })
                 Assert.Equal(language == "en", texts[key] == key);
         }
+    }
+
+    [Fact]
+    public void Step5_Thai_signed_warning_uses_the_actual_extract_menu_name()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(root.FullName, "plan.md"))) root = root.Parent!;
+        var texts = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(
+            Path.Combine(root.FullName, "src", "Yrk.PdfStudio.App", "Localization", "th.json")), LanguageFile)!;
+
+        Assert.Contains($"\"{texts["Extract pages…"].TrimEnd('…')}\"", texts[DeleteSigned]);
     }
 }

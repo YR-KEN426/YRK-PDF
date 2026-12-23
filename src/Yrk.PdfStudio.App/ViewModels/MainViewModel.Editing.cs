@@ -766,7 +766,7 @@ public sealed partial class MainViewModel
     private bool _nonPageContentRemoved;
     private bool _signedPageDeletionConfirmed;
     private bool _formChanged;
-    private readonly Dictionary<string, string> _replacedFormValues = new(StringComparer.Ordinal);
+    private Dictionary<string, string> _replacedFormValues = new(StringComparer.Ordinal);
     private bool ContentRemovalPending => _contentRemoved || HasTextEdits || _fieldChanges.Count > 0;
 
     private void ClearEdits()
@@ -778,7 +778,7 @@ public sealed partial class MainViewModel
             _nonPageContentRemoved = false;
             _signedPageDeletionConfirmed = false;
             _formChanged = false;
-            _replacedFormValues.Clear();
+            _replacedFormValues = new(StringComparer.Ordinal);
         }
         if (!_keepVersions) _pastedCuts.Clear();
         if (!_keepVersions) ClearWorkingReadingMarks();
@@ -901,10 +901,12 @@ public sealed partial class MainViewModel
 
     // --- Saving -------------------------------------------------------------------------------
 
-    private Task<bool> SaveCurrentAsync() =>
+    private Task<bool> SaveCurrentAsync() => SaveCurrentWithConsentAsync(new());
+
+    private Task<bool> SaveCurrentWithConsentAsync(PageRemovalConsent consent, bool checkSignatureRemovingCopy = false) =>
         _document is null ? Task.FromResult(false)
         : _convertedFrom is not null ? SaveDrawingAsPdfAsync()
-        : IsDirty ? SaveToAsync(_document.FilePath) : Task.FromResult(ConfirmUnappliedRedactions());
+        : IsDirty ? SaveToWithConsentAsync(_document.FilePath, consent, checkSignatureRemovingCopy) : Task.FromResult(ConfirmUnappliedRedactions());
 
     private async Task SaveAsAsync()
     {
@@ -928,7 +930,10 @@ public sealed partial class MainViewModel
     /// verified update, then swaps the file in and reopens it. The original is only replaced once
     /// the new file is completely written.
     /// </summary>
-    private async Task<bool> SaveToAsync(string targetPath)
+    private Task<bool> SaveToAsync(string targetPath) => SaveToWithConsentAsync(targetPath, new());
+
+    private async Task<bool> SaveToWithConsentAsync(string targetPath, PageRemovalConsent consent,
+        bool checkSignatureRemovingCopy = false)
     {
         if (_document is null || IsBusy || !ConfirmUnappliedRedactions()
             || ConfirmDocumentWrite(new(targetPath)) is not { } target)
@@ -980,7 +985,19 @@ public sealed partial class MainViewModel
                     if (!ConfirmPassword(SavePermission, "save changes to it", openedRevision: openedRevision).Confirmed)
                         return false;
                 }
-                var openedRevisionForRetry = await WriteChangesAsync(document, tempPath);
+                var (candidate, nativeRevision) = await PrepareRemovalCandidateAsync(document, removeSignatures: checkSignatureRemovingCopy);
+                await using var copy = candidate;
+                var openedRevisionForRetry = await WriteChangesWithConsentAsync(copy ?? document, tempPath, finish: true, consent);
+                if (nativeRevision is not null) openedRevisionForRetry = nativeRevision;
+                // PDF/A may save the signed source first, then remove its signatures in the copy.
+                // Obtain resource consent before publishing the source, while cancellation can still keep all edits.
+                if (checkSignatureRemovingCopy && !consent.AllowUnverifiedResources)
+                {
+                    var proposed = await File.ReadAllBytesAsync(tempPath);
+                    if (await Task.Run(() => PdfPageRemoval.HasSignatures(proposed, document.OpenPassword)))
+                        await FinishPageRemovalAsync(proposed, document.FilePath, document.OpenPassword, document.PageCount,
+                            removeSignatures: true, consent: consent);
+                }
                 if (await ConfirmStagedDocumentWriteAsync(target, tempPath) is not { } staged) return false;
                 (target, tempPath) = staged;
 
@@ -989,6 +1006,11 @@ public sealed partial class MainViewModel
                 if (await ReleaseAndConfirmDocumentWriteAsync(target, tempPath, readingMarksPath, openedRevisionForRetry,
                     restore, _password) is not { } confirmed) return false;
                 (target, tempPath) = confirmed;
+            }
+            catch (OperationCanceledException)
+            {
+                TryDelete(tempPath);
+                return false;
             }
             catch (Exception ex)
             {
@@ -1041,13 +1063,30 @@ public sealed partial class MainViewModel
         }
     }
 
+    // Committing overlays or purging annotations in the open document would discard undo
+    // steps before the user could decline a rewrite with unverified resources.
+    private async Task<(IPdfDocument? Copy, byte[]? NativeRevision)> PrepareRemovalCandidateAsync(
+        IPdfDocument document, bool removeSignatures = false)
+    {
+        if (!ContentRemovalPending || (_placedItems.Count == 0 && _fieldEdits.Count == 0 && !_nonPageContentRemoved))
+            return (null, null);
+        var nativeRevision = await document.SaveToBytesAsync();
+        if (!removeSignatures && await Task.Run(() => PdfPageRemoval.HasSignatures(nativeRevision, document.OpenPassword)))
+            return (null, null);
+        var copy = await _engine.OpenBytesAsync(nativeRevision, document.FilePath, document.OpenPassword);
+        return (copy, nativeRevision);
+    }
+
     /// <summary>Writes the document with every change not saved yet to <paramref name="path"/>.</summary>
     /// <returns>The native revision to reopen if publication is cancelled after releasing the source.</returns>
-    private async Task<byte[]> WriteChangesAsync(IPdfDocument document, string path, bool finish = true)
+    private Task<byte[]> WriteChangesAsync(IPdfDocument document, string path, bool finish = true) =>
+        WriteChangesWithConsentAsync(document, path, finish, new());
+
+    private async Task<byte[]> WriteChangesWithConsentAsync(IPdfDocument document, string path, bool finish, PageRemovalConsent consent)
     {
         if (document.IsEncrypted)
         {
-            var (output, openedRevision) = await WriteProtectedChangesAsync(document, finish);
+            var (output, openedRevision) = await WriteProtectedChangesAsync(document, finish, consent);
             await PdfTemporaryFiles.WriteDurableAsync(path, output);
             return openedRevision;
         }
@@ -1069,7 +1108,7 @@ public sealed partial class MainViewModel
             saved = ApplyNewFields(ApplyLayerDefaults(ApplyTextEdits(ApplyPlacedText(ApplyFieldLooks(saved, fieldLooks)))));
         }
 
-        if (finish && !signed) saved = await FinishPageRemovalAsync(document, saved);
+        if (finish && !signed) saved = await FinishPageRemovalAsync(document, saved, consent);
         await PdfTemporaryFiles.WriteDurableAsync(path, saved);
         return openedRevisionForRetry;
     }
@@ -1078,7 +1117,8 @@ public sealed partial class MainViewModel
         (await WriteProtectedChangesAsync(document, finish: false)).Output;
 
     // The same pipeline as the file path, with no intermediate writes for protected documents.
-    private async Task<(byte[] Output, byte[] OpenedRevision)> WriteProtectedChangesAsync(IPdfDocument document, bool finish)
+    private async Task<(byte[] Output, byte[] OpenedRevision)> WriteProtectedChangesAsync(IPdfDocument document, bool finish,
+        PageRemovalConsent? consent = null)
     {
         var realText = CanWriteRealText;
         var fieldLooks = BuildFieldLooks();
@@ -1088,14 +1128,14 @@ public sealed partial class MainViewModel
         var saved = openedRevision; // The incremental trimmer leaves encrypted revisions intact.
         if (HasTextEdits || _layerDefaultsChanged || _newFields.Count > 0 || _fieldChanges.Count > 0 || (realText && HasPlacedText) || fieldLooks.Count > 0)
             saved = ApplyNewFields(ApplyLayerDefaults(ApplyTextEdits(ApplyPlacedText(ApplyFieldLooks(saved, fieldLooks)))));
-        if (finish) saved = await FinishPageRemovalAsync(document, saved);
+        if (finish) saved = await FinishPageRemovalAsync(document, saved, consent);
         return (saved, openedRevision);
     }
 
-    private async Task<byte[]> FinishPageRemovalAsync(IPdfDocument document, byte[] bytes)
+    private async Task<byte[]> FinishPageRemovalAsync(IPdfDocument document, byte[] bytes, PageRemovalConsent? consent = null)
     {
         if (!_contentRemoved) return bytes;
-        return await FinishPageRemovalAsync(bytes, document.FilePath, document.OpenPassword, document.PageCount);
+        return await FinishPageRemovalAsync(bytes, document.FilePath, document.OpenPassword, document.PageCount, consent: consent);
     }
 
     // A rewrite needs PDFium's untrimmed objects. A signed document must use the
@@ -1113,14 +1153,33 @@ public sealed partial class MainViewModel
     private (bool Pages, Dictionary<string, string> FormValues) CaptureRemovedContent() =>
         (_pagesRemoved, new(_replacedFormValues, StringComparer.Ordinal));
 
+    private sealed class PageRemovalConsent(bool recovery = false)
+    {
+        public bool Recovery { get; } = recovery;
+        public bool AllowUnverifiedResources { get; set; }
+    }
+
     private async Task<byte[]> FinishPageRemovalAsync(byte[] bytes, string path, string? password, int pageCount,
-        bool removeSignatures = false, (bool Pages, Dictionary<string, string> FormValues)? removed = null)
+        bool removeSignatures = false, (bool Pages, Dictionary<string, string> FormValues)? removed = null,
+        PageRemovalConsent? consent = null)
     {
         try
         {
             var (pagesRemoved, replacedFormValues) = removed ?? CaptureRemovedContent();
-            var finished = await Task.Run(() => !removeSignatures && PdfPageRemoval.HasSignatures(bytes, password)
-                ? bytes : PdfPageRemoval.Finish(bytes, password, pagesRemoved, replacedFormValues, removeSignatures));
+            consent ??= new();
+            byte[] Finish() => !removeSignatures && PdfPageRemoval.HasSignatures(bytes, password)
+                ? bytes : PdfPageRemoval.Finish(bytes, password, pagesRemoved, replacedFormValues, removeSignatures,
+                    consent.AllowUnverifiedResources);
+            byte[] finished;
+            try { finished = await Task.Run(Finish); }
+            catch (PdfUnverifiedResourcesException)
+            {
+                if (!consent.Recovery && !_dialogs.Confirm(Loc.T("Some pages could not be checked, so old content may still be in the file.")
+                    + "\n\n" + Loc.T("Save anyway?")))
+                    throw new OperationCanceledException();
+                consent.AllowUnverifiedResources = true;
+                finished = await Task.Run(Finish);
+            }
             if (ReferenceEquals(finished, bytes)) return bytes;
 
             await using var verified = await _engine.OpenBytesAsync(finished, path, password);
@@ -1128,7 +1187,7 @@ public sealed partial class MainViewModel
                 throw new PdfException("The rewritten PDF could not be verified.");
             return finished;
         }
-        catch (Exception ex) when (ex is not PdfException)
+        catch (Exception ex) when (ex is not (PdfException or OperationCanceledException))
         {
             throw new PdfException("The rewritten PDF could not be verified.", ex);
         }

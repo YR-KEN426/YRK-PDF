@@ -296,6 +296,50 @@ public sealed class EditingToolTests
     }
 
     [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task Step5_Changing_saved_drawing_style_rewrites_the_file(int undoRedo)
+    {
+        await using var app = new AppTestHarness();
+        var path = app.CreatePdf();
+        Assert.True(await app.OpenAsync(path));
+        var model = app.Model;
+        model.CurrentTool = AnnotationTool.Ellipse;
+        Assert.True(model.BeginPageGesture(model.Pages[0], Start));
+        await model.EndPageGesture(End);
+        Assert.True(await app.SaveToAsync(path));
+
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        while (model.Comments.Count == 0) await Task.Delay(10, timeout.Token);
+        model.CurrentTool = AnnotationTool.Select;
+        model.SelectedComment = Assert.Single(model.Comments);
+        var original = model.SelectedComment.Annotation.DrawingStyle!.Value;
+        model.StrokeWidth = 4;
+        await model.DrawingStyleChangeTask;
+        var changed = original with { Width = 4 };
+        Assert.Equal(changed, model.SelectedComment!.Annotation.DrawingStyle);
+
+        if (undoRedo > 0)
+        {
+            model.UndoCommand.Execute(null);
+            await model.DrawingStyleChangeTask;
+            Assert.Equal(original, model.SelectedComment!.Annotation.DrawingStyle);
+        }
+
+        if (undoRedo == 2)
+        {
+            model.RedoCommand.Execute(null);
+            await model.DrawingStyleChangeTask;
+            Assert.Equal(changed, model.SelectedComment!.Annotation.DrawingStyle);
+        }
+
+        Assert.True(await app.SaveToAsync(path));
+        Assert.Equal(1, PdfPageRemoval.CountRevisions(File.ReadAllBytes(path)));
+        Assert.Empty(app.Dialogs.Named("ShowError"));
+    }
+
+    [Theory]
     [InlineData(PdfAnnotationKind.Ink, PdfInkKind.Line, "Line", "เส้น")]
     [InlineData(PdfAnnotationKind.Ink, PdfInkKind.Arrow, "Arrow", "ลูกศร")]
     [InlineData(PdfAnnotationKind.Ink, PdfInkKind.Pen, "Pen", "ปากกา")]

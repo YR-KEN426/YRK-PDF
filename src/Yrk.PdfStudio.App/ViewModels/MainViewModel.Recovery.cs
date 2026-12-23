@@ -87,8 +87,9 @@ public sealed partial class MainViewModel
                 {
                     try
                     {
-                        var finished = await FinishPageRemovalAsync(document, bytes);
-                        contentMayRemain = ReferenceEquals(bytes, finished);
+                        var consent = new PageRemovalConsent(recovery: true);
+                        var finished = await FinishPageRemovalAsync(document, bytes, consent);
+                        contentMayRemain = consent.AllowUnverifiedResources || ReferenceEquals(bytes, finished);
                         bytes = finished;
                     }
                     catch (PdfException ex)

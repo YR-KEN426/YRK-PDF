@@ -726,9 +726,10 @@ public static class PdfRedactor
     }
 
     /// <summary>Materializes per-page resource scopes and prunes only resources whose use can be proved.</summary>
-    internal static void PrunePageResources(CosDocument document)
+    internal static void PrunePageResources(CosDocument document, bool allowUnverifiedResources = false)
     {
         var pages = document.GetPages();
+        var unverified = 0;
         foreach (var page in pages)
         {
             if (document.Resolve(page.Resources) is not CosDictionary resources)
@@ -766,8 +767,22 @@ public static class PdfRedactor
             catch (Exception ex) when (ex is PdfException or InvalidDataException or NotSupportedException
                 or ArgumentException or IndexOutOfRangeException or OverflowException)
             {
+                if (MayContainRemovedContent(resources)) unverified++;
                 page.Dictionary["Resources"] = resources.Clone();
             }
+        }
+
+        if (unverified > 0 && !allowUnverifiedResources)
+            throw new PdfUnverifiedResourcesException(unverified);
+
+        bool MayContainRemovedContent(CosDictionary resources)
+        {
+            bool HasEntries(string category) => resources[category] is not null
+                && document.Resolve(resources[category]) is not CosDictionary { Entries.Count: 0 };
+            return HasEntries("XObject") || HasEntries("Pattern")
+                || document.Resolve(resources["ExtGState"]) is CosDictionary states
+                    && states.Entries.Values.Any(value => document.Resolve(value) is CosDictionary state
+                        && state["SMask"] is not null && document.Resolve(state["SMask"]) is not CosName { Value: "None" });
         }
 
         // Capture all effective resources first. The original shared /Pages resources would
