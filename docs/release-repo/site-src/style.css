@@ -171,7 +171,7 @@
   .hero .lead { margin: 14px auto 0; max-width: 620px; font-size: 19px; color: var(--muted); }
   .cta { margin-top: 22px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
   .cta .meta { margin: 0; font-size: 14px; color: var(--muted-2); }
-  .cta .meta a { color: var(--muted-2); }
+  .cta .meta a { color: var(--muted-2); white-space: nowrap; }
   .cta .meta.zip a { color: var(--accent); font-weight: 600; }
 
   .hero-layout { max-width: 1360px; margin-inline: auto; display: grid; gap: 28px; }
@@ -185,11 +185,13 @@
     opacity: 1; transition: opacity 400ms ease; }
   .hero-frame img:not([src]) { visibility: hidden; }
   .hero-frame img[aria-hidden="true"] { opacity: 0; pointer-events: none; }
-  .hero-description { display: flex; align-items: center; gap: 12px; margin-top: 12px; min-height: 52px; }
+  .hero-description { display: flex; align-items: center; gap: 4px; margin-top: 12px; min-height: 52px; }
   .hero-caption { margin: 0; font-size: 16px; line-height: 1.5; color: var(--text); }
   .hero-toggle, .hero-pills button { font: inherit; cursor: pointer; color: var(--text); }
-  .hero-toggle { display: none; flex: none; width: 44px; height: 44px; padding: 0; border: 1px solid var(--muted-2);
-    border-radius: 50%; background: transparent; place-items: center; }
+  .hero-toggle { display: none; flex: none; width: 44px; height: 44px; padding: 0; border: 0;
+    margin-left: -18px; color: var(--muted); background: transparent; place-items: center; }
+  .hero-toggle:hover { color: var(--text); }
+  .hero-toggle svg { width: 14px; height: 14px; }
   .hero-toggle .play-icon, .hero-toggle.paused .pause-icon { display: none; }
   .hero-toggle.paused .play-icon { display: block; }
   .hero-pills { position: relative; display: none; gap: 4px; margin-top: 8px; padding: 4px; overflow-x: auto; }
