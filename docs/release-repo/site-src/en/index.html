@@ -73,15 +73,21 @@
     <h1>Read, edit <span class="nowrap">and sign PDFs</span><br><span class="accent">free for Windows</span></h1>
     <p class="lead">YRK PDF (formerly YRK Easy PDF) is free PDF software for Windows that handles PDF tasks, everyday documents and drawing review in one app.</p>
     <div class="cta" id="hero-cta">
-      <a href="https://apps.microsoft.com/detail/9NSVPM7NG1QW" class="store-badge">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="{{img:badge/store-en-light.svg}}">
-          <img src="{{img:badge/store-en-dark.svg}}" alt="Get it from Microsoft" width="161" height="44">
-        </picture>
-      </a>
-      <p class="meta">Windows 10 / 11 (64-bit) · or get the <a href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Setup.exe">.exe</a> v{{release:version}} ({{release:size}} MB) · <a href="#download">portable</a></p>
+      <div class="hero-actions">
+        <a href="https://apps.microsoft.com/detail/9NSVPM7NG1QW" class="store-badge">
+          <picture>
+            <source media="(prefers-color-scheme: dark)" srcset="{{img:badge/store-en-light.svg}}">
+            <img src="{{img:badge/store-en-dark.svg}}" alt="Get it from Microsoft" width="161" height="44">
+          </picture>
+        </a>
+        <a class="web-badge" href="https://pdfweb.yrklab.com/">
+          <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>
+          <span><small>Use it in your browser</small> <strong>Open web version</strong></span>
+        </a>
+      </div>
+      <p class="meta">Windows 10 / 11 (64-bit) · or get the <span class="dl"><a href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Setup.exe" aria-describedby="tip-exe"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>.exe</a><span class="dl-tip" id="tip-exe" role="tooltip"><strong>Installer for Windows</strong> Updates itself. You may see a blue warning screen the first time you open it.</span></span> ({{release:size}} MB) · <span class="dl"><a href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Portable.zip" aria-describedby="tip-zip"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>portable</a><span class="dl-tip" id="tip-zip" role="tooltip"><strong>.zip file, nothing to install</strong> Unzip and open it. Handy for USB drives or PCs with restricted permissions.</span></span></p>
     </div>
-    <p class="hero-web">Rather not install? <a href="https://pdfweb.yrklab.com/">Use the web version in your browser</a> <span class="nowrap">(beta)</span></p>
+    <p class="hero-web">The web version is in beta <span class="nowrap">and has fewer tools.</span></p>
     <p class="hero-privacy"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Your files stay on your computer</p>
   </div>
 
@@ -119,6 +125,36 @@
   <span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>No ads, no sign-up</span>
   <span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>Free for business, on any number of PCs</span>
 </div>
+
+<section class="wrap web-band-wrap" id="web" aria-labelledby="web-title">
+  <div class="web-band">
+    <div class="web-band-text">
+      <span class="version-badge">New · Beta</span>
+      <h2 id="web-title">On someone else’s computer? <span class="nowrap">Use your browser.</span></h2>
+      <p>Open the YRK PDF web version and choose a file. Nothing to install, no sign-up, and <span class="nowrap">files are not uploaded.</span></p>
+      <ul aria-label="Some of the tools in the web version">
+        <li>Merge PDF</li>
+        <li>Split PDF</li>
+        <li>Organize pages</li>
+        <li>Images to PDF</li>
+        <li>Add text</li>
+        <li>Signatures</li>
+        <li>Stamps</li>
+      </ul>
+      <div class="web-band-actions"><a class="btn primary" href="https://pdfweb.yrklab.com/">Open web version</a><span>For OCR or DWG drawings, <span class="nowrap">use the Windows program.</span></span></div>
+    </div>
+    <div class="web-band-art" aria-hidden="true">
+      <div class="web-doc-back"></div>
+      <div class="web-doc">
+        <p><b>Quotation</b><span>Sample</span></p>
+        <p><span>Design</span><span>800.00</span></p>
+        <p><span>Printing</span><span>450.00</span></p>
+        <p><b>Total</b><b>1,250.00</b></p>
+        <span class="web-stamp">Certified copy</span>
+      </div>
+    </div>
+  </div>
+</section>
 
 <section class="wrap section pv-section" id="video" aria-labelledby="pv-title">
   <p class="pv-eyebrow">See it in action</p>
@@ -591,7 +627,7 @@
   // The bar at the bottom appears once the big download button has scrolled out of view, and goes again at the
   // last section, which has its own button: otherwise it would cover the footer.
   (function () {
-    var bar = document.getElementById("sticky"), cta = document.querySelector("#hero-cta > .store-badge, #hero-cta > .handoff-button"), end = document.querySelector(".final");
+    var bar = document.getElementById("sticky"), cta = document.querySelector("#hero-cta .store-badge, #hero-cta .handoff-button"), end = document.querySelector(".final");
     var past = false, atEnd = false;
     function update() {
       var shown = past && !atEnd;
@@ -609,6 +645,12 @@
       update();
     }).observe(end);
   })();
+
+  // Escape hides the explanation of a download link until the pointer or focus returns.
+  document.querySelectorAll(".dl").forEach(function (item) {
+    document.addEventListener("keydown", function (event) { if (event.key === "Escape" && item.matches(":hover, :focus-within")) item.classList.add("dismissed"); });
+    ["mouseenter", "focusin"].forEach(function (name) { item.addEventListener(name, function () { item.classList.remove("dismissed"); }); });
+  });
 
   // Keep every question in HTML and enhance the list when JavaScript is available.
   (function () {
