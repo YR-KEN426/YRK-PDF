@@ -99,6 +99,21 @@ public sealed class CadTests : IDisposable
         Assert.True(dark, "The model wall is not where the viewport should show it.");
     }
 
+    [Theory]
+    [InlineData(ACadSharp.Types.Units.UnitsType.Millimeters, true)]
+    [InlineData(ACadSharp.Types.Units.UnitsType.Meters, true)]
+    [InlineData(ACadSharp.Types.Units.UnitsType.Unitless, false)]
+    public void Says_whether_the_drawing_has_a_unit(ACadSharp.Types.Units.UnitsType units, bool known)
+    {
+        var document = new CadDocument();
+        document.Header.InsUnits = units;
+        document.Entities.Add(new Line(new XYZ(0, 0, 0), new XYZ(100, 50, 0)));
+        var path = Path.Combine(_folder.FullName, "units.dxf");
+        DxfWriter.Write(path, document);
+
+        Assert.Equal(known, CadToPdf.Convert(path).UnitsKnown);
+    }
+
     [Fact]
     public void Reports_an_unreadable_file()
     {

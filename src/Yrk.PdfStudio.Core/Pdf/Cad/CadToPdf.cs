@@ -1238,6 +1238,7 @@ internal sealed class CadDrawing(CadDocument document, CadConversionOptions opti
         return new CadPdfResult(pdf.Build(catalog, info), pageInfos[0].Width, pageInfos[0].Height, texts, pageInfos[0].Scale, warnings)
         {
             Pages = pageInfos,
+            UnitsKnown = document.Header.InsUnits == UnitsType.Millimeters || UnitToMm(document.Header.InsUnits) != 1,
         };
     }
 

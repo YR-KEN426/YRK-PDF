@@ -53,6 +53,9 @@ public sealed record CadPdfResult(
 {
     /// <summary>The pages in order: "Model" first (when it has anything), then the layouts.</summary>
     public IReadOnlyList<CadPageInfo> Pages { get; init; } = [new("Model", PageWidth, PageHeight, Scale, false)];
+
+    /// <summary>False when the drawing has no unit (or a rare one): it was read as millimetres, so its scale is a guess.</summary>
+    public bool UnitsKnown { get; init; } = true;
 }
 
 /// <summary>One page of a converted drawing.</summary>

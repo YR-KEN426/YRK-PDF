@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <!-- The drawing converter for the web version (repo yrk-pdf-web). Not part of the Windows program or the solution.
+       It compiles the same source files as Yrk.PdfStudio.Core. Run build-cad-web.ps1 to build it. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>full</TrimMode>
+    <!-- The site bundles the scripts and loads the other files itself. -->
+    <WasmBundlerFriendlyBootConfig>true</WasmBundlerFriendlyBootConfig>
+    <WasmFingerprintAssets>false</WasmFingerprintAssets>
+    <CompressionEnabled>false</CompressionEnabled>
+    <DebugType>none</DebugType>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <CorePdf>../../src/Yrk.PdfStudio.Core/Pdf</CorePdf>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ACadSharp" Version="3.8.67" />
+    <Compile Include="$(CorePdf)/Cad/*.cs;$(CorePdf)/Cos/*.cs;$(CorePdf)/Security/*.cs;$(CorePdf)/Layers/*.cs" />
+    <Compile Include="$(CorePdf)/Text/PdfTextModels.cs;$(CorePdf)/Text/PdfTextWriter.cs" />
+    <Compile Include="$(CorePdf)/PdfDrawing.cs;$(CorePdf)/PdfExceptions.cs;$(CorePdf)/PdfFiles.cs;$(CorePdf)/PdfModels.cs" />
+    <Compile Include="$(CorePdf)/PdfPageItem.cs;$(CorePdf)/PdfVectorArt.cs;$(CorePdf)/YrkMark.cs" />
+  </ItemGroup>
+
+</Project>
