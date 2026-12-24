@@ -18,6 +18,18 @@
       notice.append(direct);
       cta.append(notice);
     }
+    // Where the page offers the web version, lead with it: the Windows program cannot be installed here.
+    var web = cta.querySelector(".web-badge");
+    if (web) {
+      var label = web.querySelector("strong").textContent;
+      web.className = "btn primary big";
+      web.textContent = label;
+      web.parentNode.prepend(web);
+      document.querySelectorAll('.menu > a.btn, .menu-sheet > a.btn').forEach(function (link) {
+        link.href = web.href;
+        link.textContent = label;
+      });
+    }
     var status = document.createElement("p");
     status.className = "handoff-status";
     status.setAttribute("role", "status");
@@ -46,7 +58,7 @@
     document.querySelectorAll('#hero-cta .store-badge, a.btn[href$="/YRK.EasyPdf-win-Setup.exe"], a.btn[href^="https://apps.microsoft.com/"]').forEach(function (link) {
       var button = document.createElement("button");
       button.type = "button";
-      button.className = (link.matches("#hero-cta .store-badge") ? "btn primary big" : link.className) + " handoff-button";
+      button.className = (link.matches("#hero-cta .store-badge") ? "btn big " + (web ? "outline" : "primary") : link.className) + " handoff-button";
       button.textContent = strings[0];
       if (link.hasAttribute("tabindex")) button.tabIndex = link.tabIndex;
       button.addEventListener("click", async function () {
