@@ -1,0 +1,7 @@
+is_global = true
+
+# Used by Directory.Build.props on a developer's computer only, not on GitHub.
+# These two rules follow a key or certificate through 3 calls by default, which takes minutes in this code.
+# Here they follow it through 1 call. GitHub sets CI=true and still checks all 3.
+dotnet_code_quality.CA5390.max_interprocedural_method_call_chain = 1
+dotnet_code_quality.CA5403.max_interprocedural_method_call_chain = 1
