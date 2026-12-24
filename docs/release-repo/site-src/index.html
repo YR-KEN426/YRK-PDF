@@ -74,14 +74,21 @@
     <h1>อ่าน แก้ไข <span class="nowrap">และเซ็น PDF</span><br><span class="accent">ด้วยเมนู<span class="nowrap">ภาษาไทย</span></span></h1>
     <p class="lead">YRK PDF (เดิมชื่อ YRK Easy PDF) คือ<span class="nowrap">โปรแกรม PDF</span> ฟรีสำหรับ Windows ทำงาน PDF <span class="nowrap">งานเอกสาร</span> และตรวจ<span class="nowrap">งานเขียนแบบ</span>ได้จบใน<span class="nowrap">โปรแกรมเดียว</span></p>
     <div class="cta" id="hero-cta">
-      <a href="https://apps.microsoft.com/detail/9NSVPM7NG1QW" class="store-badge">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="{{img:badge/store-th-light.svg}}">
-          <img src="{{img:badge/store-th-dark.svg}}" alt="ติดตั้งจาก Microsoft Store" width="161" height="44">
-        </picture>
-      </a>
-      <p class="meta">Windows 10 / 11 (64 บิต) · หรือโหลดไฟล์ <a href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Setup.exe">.exe</a> รุ่น {{release:version}} ({{release:size}} MB) · <a href="#download">รุ่นพกพา</a></p>
+      <div class="hero-actions">
+        <a href="https://apps.microsoft.com/detail/9NSVPM7NG1QW" class="store-badge">
+          <picture>
+            <source media="(prefers-color-scheme: dark)" srcset="{{img:badge/store-th-light.svg}}">
+            <img src="{{img:badge/store-th-dark.svg}}" alt="ติดตั้งจาก Microsoft Store" width="161" height="44">
+          </picture>
+        </a>
+        <a class="web-badge" href="https://pdfweb.yrklab.com/">
+          <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>
+          <span><small>ใช้ในเบราว์เซอร์</small> <strong>เปิดรุ่นเว็บ</strong></span>
+        </a>
+      </div>
+      <p class="meta">Windows 10 / 11 (64 บิต) · หรือโหลดไฟล์ <span class="dl"><a href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Setup.exe" aria-describedby="tip-exe"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>.exe</a><span class="dl-tip" id="tip-exe" role="tooltip"><strong>ตัวติดตั้งสำหรับ Windows</strong> โปรแกรมอัปเดตเองได้ เปิดครั้งแรกอาจเจอหน้าจอเตือนสีน้ำเงิน</span></span> ({{release:size}} MB) · <span class="dl"><a href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Portable.zip" aria-describedby="tip-zip"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>รุ่นพกพา</a><span class="dl-tip" id="tip-zip" role="tooltip"><strong>ไฟล์ .zip ไม่ต้องติดตั้ง</strong> แตกไฟล์แล้วเปิดได้เลย เหมาะกับ USB หรือเครื่องที่จำกัดสิทธิ์</span></span></p>
     </div>
+    <p class="hero-web">รุ่นเว็บเป็นรุ่นทดลอง <span class="nowrap">มีเครื่องมือน้อยกว่าโปรแกรม</span></p>
     <p class="hero-privacy"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>เอกสารอยู่ในเครื่องคุณ ไม่อัปโหลด</p>
   </div>
 
@@ -119,6 +126,36 @@
   <span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>ไม่มีโฆษณา ไม่ต้องสมัคร</span>
   <span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>ใช้ในบริษัทได้ ไม่จำกัดเครื่อง</span>
 </div>
+
+<section class="wrap web-band-wrap" id="web" aria-labelledby="web-title">
+  <div class="web-band">
+    <div class="web-band-text">
+      <span class="version-badge">ใหม่ · รุ่นทดลอง</span>
+      <h2 id="web-title">ใช้เครื่องคนอื่นอยู่? <span class="nowrap">ทำในเบราว์เซอร์ได้เลย</span></h2>
+      <p>YRK PDF รุ่นเว็บ เปิดแล้วเลือกไฟล์ได้ทันที <span class="nowrap">ไม่ต้องติดตั้ง</span> <span class="nowrap">ไม่ต้องสมัคร</span> และ<span class="nowrap">ไฟล์ไม่ถูกอัปโหลด</span></p>
+      <ul aria-label="เครื่องมือบางส่วนในรุ่นเว็บ">
+        <li>รวม PDF</li>
+        <li>แยก PDF</li>
+        <li>จัดหน้า</li>
+        <li>รูปเป็น PDF</li>
+        <li>ใส่ข้อความ</li>
+        <li>ลายเซ็น</li>
+        <li>ตรายาง</li>
+      </ul>
+      <div class="web-band-actions"><a class="btn primary" href="https://pdfweb.yrklab.com/">เปิดรุ่นเว็บ</a><span>ต้องการ OCR หรือเปิดแบบ DWG <span class="nowrap">ใช้โปรแกรม Windows</span></span></div>
+    </div>
+    <div class="web-band-art" aria-hidden="true">
+      <div class="web-doc-back"></div>
+      <div class="web-doc">
+        <p><b>ใบเสนอราคา</b><span>ตัวอย่าง</span></p>
+        <p><span>งานออกแบบ</span><span>800.00</span></p>
+        <p><span>งานพิมพ์</span><span>450.00</span></p>
+        <p><b>รวม</b><b>1,250.00</b></p>
+        <span class="web-stamp">สำเนาถูกต้อง</span>
+      </div>
+    </div>
+  </div>
+</section>
 
 <section class="wrap section pv-section" id="video" aria-labelledby="pv-title">
   <p class="pv-eyebrow">ดูการใช้งานจริง</p>
@@ -323,10 +360,11 @@
     <p>ได้ ใช้ได้ฟรีทั้งส่วนตัว ในงาน และในบริษัท ติดตั้งได้ไม่จำกัดจำนวนเครื่อง</p>
     <p>ถ้าเครื่องบริษัทติดตั้งไฟล์ .exe ไม่ได้ ลองติดตั้งจาก <a href="https://apps.microsoft.com/detail/9NSVPM7NG1QW"><span class="nowrap">Microsoft Store</span></a> หรือใช้รุ่นพกพา (Portable) บางบริษัทปิดทั้งสองทาง ให้ถามฝ่าย IT ก่อน</p></details>
   <details><summary>ใช้กับ Mac หรือมือถือได้ไหม<span class="chev" aria-hidden="true">+</span></summary>
-    <p>ตอนนี้รองรับเฉพาะ<span class="nowrap">คอมพิวเตอร์</span> Windows 10 และ 11 แบบ 64 บิต</p></details>
+    <p>ตัวโปรแกรมรองรับเฉพาะ<span class="nowrap">คอมพิวเตอร์</span> Windows 10 และ 11 แบบ 64 บิต</p>
+    <p>ถ้าใช้เครื่องอื่น ลอง<a href="https://pdfweb.yrklab.com/">รุ่นเว็บ</a> (รุ่นทดลอง) ในเบราว์เซอร์ได้ รวม แยก จัดหน้า ใส่ข้อความ <span class="nowrap">ลายเซ็น</span> และตรายางได้ แต่ทำได้น้อยกว่า<span class="nowrap">โปรแกรม</span> Windows และยังอยู่ระหว่างทดสอบบนมือถือ</p></details>
   <details id="faq-acrobat"><summary>ต่างจาก Adobe Acrobat อย่างไร<span class="chev" aria-hidden="true">+</span></summary>
     <p>Adobe Acrobat Reader ใช้ฟรี อ่าน คอมเมนต์ กรอกฟอร์ม และเซ็นเอกสารได้ ส่วนการแก้ข้อความ แปลง PDF เป็น Word หรือ Excel และรวมไฟล์ ต้องใช้ Acrobat Standard หรือ Acrobat Pro ซึ่งเป็นแบบสมัครสมาชิกรายเดือนหรือรายปี</p>
-    <p>YRK PDF ทำงานเหล่านี้ได้ฟรี ไม่ต้องสมัครสมาชิก และทำงานในเครื่องโดยไม่อัปโหลดเอกสาร แต่ตอนนี้ใช้ได้เฉพาะ Windows ขณะที่ Acrobat มีบน Mac มือถือ และเว็บด้วย และ YRK PDF ไม่ได้มีทุกความสามารถของ Acrobat</p>
+    <p>YRK PDF ทำงานเหล่านี้ได้ฟรี ไม่ต้องสมัครสมาชิก และทำงานในเครื่องโดยไม่อัปโหลดเอกสาร แต่ตัวโปรแกรมใช้ได้เฉพาะ Windows และรุ่นเว็บยังทำได้แค่บางอย่าง ขณะที่ Acrobat มีบน Mac มือถือ และเว็บด้วย และ YRK PDF ไม่ได้มีทุกความสามารถของ Acrobat</p>
     <p>ข้อมูลของ Adobe ตรวจจากหน้าเว็บของ Adobe เมื่อธันวาคม 2569 อาจเปลี่ยนได้ · Adobe และ Acrobat เป็นเครื่องหมายการค้าของ Adobe · YRK PDF ไม่เกี่ยวข้องกับ Adobe</p></details>
   <details><summary><span>ต้องต่อ<span class="nowrap">อินเทอร์เน็ต</span>ไหม</span><span class="chev" aria-hidden="true">+</span></summary>
     <p>ไม่ต้อง ทุกความสามารถใช้แบบออฟไลน์ได้ ยกเว้น OCR ภาษาที่ยังไม่มีในเครื่อง ซึ่งต้องต่อ<span class="nowrap">อินเทอร์เน็ต</span>ครั้งแรกเพื่อ<span class="nowrap">ดาวน์โหลด</span>ไฟล์ภาษา นอกจากนั้นใช้<span class="nowrap">อินเทอร์เน็ต</span>เฉพาะตอนตรวจอัปเดต (ถ้าอนุญาต) และประทับเวลา<span class="nowrap">ลายเซ็น</span>ดิจิทัล (ถ้าเลือก)</p></details>
@@ -337,7 +375,7 @@
       <li><span class="nowrap">Microsoft Store</span>: ติดตั้งผ่าน Store ไม่มี<span class="nowrap">หน้าจอเตือนสีน้ำเงิน</span> Store เป็นผู้อัปเดตให้</li>
     </ul></details>
   <details class="last"><summary>ใช้รุ่นจากเว็บอยู่แล้ว ย้ายไป Microsoft&nbsp;Store ได้ไหม<span class="chev" aria-hidden="true">+</span></summary>
-    <p>ได้ ติดตั้งรุ่น Store เพิ่มได้เลย รุ่น Store จะใช้<span class="nowrap">ลายเซ็น</span> ตรายาง และการตั้งค่าชุดเดิม ไม่ต้องตั้งใหม่ ถ้าไม่ใช้รุ่นเว็บแล้วก็ถอนออกได้ ตัวถอนการติดตั้งจะถามก่อน ให้เลือกเก็บข้อมูลไว้ จะติดตั้งไว้ทั้งสองรุ่นก็ได้ แต่จะมีไอคอน YRK PDF สองอันในเมนูเริ่ม</p></details>
+    <p>ได้ ติดตั้งรุ่น Store เพิ่มได้เลย รุ่น Store จะใช้<span class="nowrap">ลายเซ็น</span> ตรายาง และการตั้งค่าชุดเดิม ไม่ต้องตั้งใหม่ ถ้าไม่ใช้รุ่นที่ดาวน์โหลดจากเว็บนี้แล้วก็ถอนออกได้ ตัวถอนการติดตั้งจะถามก่อน ให้เลือกเก็บข้อมูลไว้ จะติดตั้งไว้ทั้งสองรุ่นก็ได้ แต่จะมีไอคอน YRK PDF สองอันในเมนูเริ่ม</p></details>
 
   <h3 id="faq-install">ติดตั้งและ<span class="nowrap">ความปลอดภัย</span></h3>
   <details id="faq-smartscreen"><summary><span>ทำไมตอนติดตั้งขึ้น<span class="nowrap">หน้าจอสีน้ำเงิน</span> “Windows ให้การปกป้องพีซีของคุณแล้ว”</span><span class="chev" aria-hidden="true">+</span></summary>
@@ -392,7 +430,7 @@
     <p>รุ่น 1.1.3 และเก่ากว่า ปุ่มนี้จะถูกหน้าแรกบังอยู่ ถ้าไม่เห็นปุ่ม ให้เปิดไฟล์ PDF สักไฟล์แล้วรอประมาณครึ่งนาที ปุ่มจะขึ้นด้านบน</p></details>
   <details><summary>ถอนการติดตั้งอย่างไร<span class="chev" aria-hidden="true">+</span></summary>
     <p>ไปที่ Windows Settings → Apps แล้วเลือก YRK PDF → Uninstall ส่วนรุ่นพกพา (Portable) ลบโฟลเดอร์ทิ้งได้เลย</p>
-    <p>รุ่นจาก <span class="nowrap">Microsoft Store</span> ถอนได้ที่เดียวกัน แต่อาจลบ<span class="nowrap">ลายเซ็น</span> ตรายาง และการตั้งค่าที่บันทึกไว้ไปด้วย ควรสำรองก่อนที่ ตั้งค่า → <span class="nowrap">ความเป็นส่วนตัวและความปลอดภัย</span> → สำรองข้อมูล (ถ้าเคยใช้รุ่นจากเว็บมาก่อน ข้อมูลจะอยู่ในโฟลเดอร์ของรุ่นเว็บและไม่ถูกลบ)</p></details>
+    <p>รุ่นจาก <span class="nowrap">Microsoft Store</span> ถอนได้ที่เดียวกัน แต่อาจลบ<span class="nowrap">ลายเซ็น</span> ตรายาง และการตั้งค่าที่บันทึกไว้ไปด้วย ควรสำรองก่อนที่ ตั้งค่า → <span class="nowrap">ความเป็นส่วนตัวและความปลอดภัย</span> → สำรองข้อมูล (ถ้าเคยใช้รุ่นที่ดาวน์โหลดจากเว็บนี้มาก่อน ข้อมูลจะอยู่ในโฟลเดอร์ของรุ่นนั้นและไม่ถูกลบ)</p></details>
   <details id="faq-support"><summary><span>อยาก<span class="nowrap">สนับสนุน</span><span class="nowrap">ผู้พัฒนา</span> ทำได้อย่างไร</span><span class="chev" aria-hidden="true">+</span></summary>
     <p>ร่วม<span class="nowrap">สนับสนุน</span>ได้ตามความสมัครใจ ด้วย<span class="nowrap">พร้อมเพย์</span>, Ko-fi หรือ GitHub Sponsors ดูช่องทางทั้งหมดที่ <a href="#support">สนับสนุน<span class="nowrap">ผู้พัฒนา</span></a></p></details>
   <details class="last"><summary>ใช้แล้วติดปัญหา หรืออยากให้เพิ่มฟีเจอร์ แจ้งที่ไหน<span class="chev" aria-hidden="true">+</span></summary>
@@ -590,7 +628,7 @@
   // The bar at the bottom appears once the big download button has scrolled out of view, and goes again at the
   // last section, which has its own button: otherwise it would cover the footer.
   (function () {
-    var bar = document.getElementById("sticky"), cta = document.querySelector("#hero-cta > .store-badge, #hero-cta > .handoff-button"), end = document.querySelector(".final");
+    var bar = document.getElementById("sticky"), cta = document.querySelector("#hero-cta .store-badge, #hero-cta .handoff-button"), end = document.querySelector(".final");
     var past = false, atEnd = false;
     function update() {
       var shown = past && !atEnd;
@@ -608,6 +646,12 @@
       update();
     }).observe(end);
   })();
+
+  // Escape hides the explanation of a download link until the pointer or focus returns.
+  document.querySelectorAll(".dl").forEach(function (item) {
+    document.addEventListener("keydown", function (event) { if (event.key === "Escape" && item.matches(":hover, :focus-within")) item.classList.add("dismissed"); });
+    ["mouseenter", "focusin"].forEach(function (name) { item.addEventListener(name, function () { item.classList.remove("dismissed"); }); });
+  });
 
   // Keep every question in HTML and enhance the list when JavaScript is available.
   (function () {
