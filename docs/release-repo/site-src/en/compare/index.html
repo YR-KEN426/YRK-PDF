@@ -64,7 +64,6 @@
   <section class="compare-details" aria-labelledby="compare-heading">
     <h2 id="compare-heading">Side by side</h2>
     <div class="compare-table-scroll" role="region" aria-labelledby="compare-heading" tabindex="0">
-      <!-- Add the web version as a 4th column once its features are settled (docs/website-multipage-plan.md). -->
       <table class="compare-table">
         <thead>
           <tr>
@@ -72,50 +71,65 @@
             <th scope="col">Microsoft Store</th>
             <th scope="col">Installer</th>
             <th scope="col">Portable</th>
+            <th scope="col">Web version</th>
           </tr>
         </thead>
         <tbody>
+          <tr>
+            <th scope="row">Works on</th>
+            <td>64-bit Windows 10/11</td>
+            <td>64-bit Windows 10/11</td>
+            <td>64-bit Windows 10/11</td>
+            <td>Browsers on computers and phones (not yet tested on a real phone)</td>
+          </tr>
           <tr>
             <th scope="row">How to install</th>
             <td>Click Install in the Store</td>
             <td>Double-click the .exe file</td>
             <td>Unzip and open it</td>
+            <td>Open the site and start. Nothing to install.</td>
           </tr>
           <tr>
             <th scope="row">Warning on first run</th>
             <td>None</td>
             <td>Blue warning screen. Click <a href="{{home}}#faq-smartscreen"><span>More info</span>, then <span>Run anyway</span></a>.</td>
             <td>“Unknown Publisher” warning. Click <span>Run</span>.</td>
+            <td>None</td>
           </tr>
           <tr>
             <th scope="row">Updates</th>
             <td>The Store handles updates</td>
             <td>The app updates itself if you allow it</td>
             <td>Updates the same way as the installer</td>
+            <td>You get the latest version when you open the page</td>
           </tr>
           <tr>
             <th scope="row">Desktop and Start menu</th>
             <td>Icons included</td>
             <td>Icons included</td>
             <td>No icons. Open the app from its folder.</td>
+            <td>No icons. Open it in your browser.</td>
           </tr>
           <tr>
             <th scope="row">Features</th>
-            <td>All features</td>
-            <td>All features</td>
-            <td>All features</td>
+            <td>All 34 tools, including OCR and DWG drawings</td>
+            <td>All 34 tools, including OCR and DWG drawings</td>
+            <td>All 34 tools, including OCR and DWG drawings</td>
+            <td>14 tools, such as merge, split, edit text, signatures and stamps</td>
           </tr>
           <tr>
             <th scope="row">Your files</th>
             <td>Stay on your PC, with no uploads</td>
             <td>Stay on your PC, with no uploads</td>
             <td>Stay on your PC, with no uploads</td>
+            <td>Stay in your browser, with no uploads</td>
           </tr>
           <tr>
             <th scope="row">Uninstall</th>
             <td>Settings → Apps (may remove signatures, stamps and settings, so back them up first)</td>
             <td>Settings → Apps</td>
             <td>Delete the folder</td>
+            <td>Nothing to uninstall. Just close the tab.</td>
           </tr>
         </tbody>
       </table>

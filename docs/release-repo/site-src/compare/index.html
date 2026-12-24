@@ -64,7 +64,6 @@
   <section class="compare-details" aria-labelledby="compare-heading">
     <h2 id="compare-heading">เทียบทีละเรื่อง</h2>
     <div class="compare-table-scroll" role="region" aria-labelledby="compare-heading" tabindex="0">
-      <!-- Add the web version as a 4th column once its features are settled (docs/website-multipage-plan.md). -->
       <table class="compare-table">
         <thead>
           <tr>
@@ -72,50 +71,65 @@
             <th scope="col">Microsoft Store</th>
             <th scope="col">ตัวติดตั้ง .exe</th>
             <th scope="col">รุ่นพกพา (Portable)</th>
+            <th scope="col">รุ่นเว็บ</th>
           </tr>
         </thead>
         <tbody>
+          <tr>
+            <th scope="row">ใช้ได้บน</th>
+            <td>Windows 10/11 แบบ 64 บิต</td>
+            <td>Windows 10/11 แบบ 64 บิต</td>
+            <td>Windows 10/11 แบบ 64 บิต</td>
+            <td>เบราว์เซอร์บนคอมและ<span class="nowrap">มือถือ</span> <span class="nowrap">(ยังไม่ได้ลองบนมือถือจริง)</span></td>
+          </tr>
           <tr>
             <th scope="row">วิธีติดตั้ง</th>
             <td>กดติดตั้งใน Store</td>
             <td>ดับเบิลคลิกไฟล์ .exe</td>
             <td>แตกไฟล์แล้วเปิด</td>
+            <td>เปิดเว็บแล้วใช้ได้เลย ไม่ต้องติดตั้ง</td>
           </tr>
           <tr>
             <th scope="row">หน้าจอเตือนตอนเปิดครั้งแรก</th>
             <td>ไม่มี</td>
             <td>หน้าจอสีน้ำเงิน กด <a href="{{home}}#faq-smartscreen"><span lang="en">More info</span> แล้ว <span lang="en">Run anyway</span></a></td>
             <td>กล่องเตือน “ไม่ทราบผู้เผยแพร่” กด <span lang="en">Run</span></td>
+            <td>ไม่มี</td>
           </tr>
           <tr>
             <th scope="row">การอัปเดต</th>
             <td>Store อัปเดตให้</td>
             <td>โปรแกรมอัปเดตเอง (ถ้าอนุญาต)</td>
             <td>อัปเดตเองได้เหมือนตัวติดตั้ง</td>
+            <td>ได้รุ่นล่าสุดเมื่อเปิดหน้าเว็บ</td>
           </tr>
           <tr>
             <th scope="row">ไอคอนบนเดสก์ท็อปและเมนูเริ่ม</th>
             <td>มี</td>
             <td>มี</td>
             <td>ไม่มี เปิดจากโฟลเดอร์</td>
+            <td>ไม่มี เปิดจากเบราว์เซอร์</td>
           </tr>
           <tr>
             <th scope="row">ความสามารถ</th>
-            <td>ครบทุกอย่าง</td>
-            <td>ครบทุกอย่าง</td>
-            <td>ครบทุกอย่าง</td>
+            <td>ครบ 34 เครื่องมือ รวม OCR และเปิดแบบ DWG</td>
+            <td>ครบ 34 เครื่องมือ รวม OCR และเปิดแบบ DWG</td>
+            <td>ครบ 34 เครื่องมือ รวม OCR และเปิดแบบ DWG</td>
+            <td>14 เครื่องมือ เช่น รวม แยก แก้ข้อความ ลายเซ็น ตรายาง</td>
           </tr>
           <tr>
             <th scope="row">เอกสารของคุณ</th>
             <td>อยู่ในเครื่อง ไม่อัปโหลด</td>
             <td>อยู่ในเครื่อง ไม่อัปโหลด</td>
             <td>อยู่ในเครื่อง ไม่อัปโหลด</td>
+            <td>อยู่ในเบราว์เซอร์ ไม่อัปโหลด</td>
           </tr>
           <tr>
             <th scope="row">ถอนการติดตั้ง</th>
             <td>Settings → Apps (อาจลบลายเซ็น ตรายาง และการตั้งค่า ควรสำรองก่อน)</td>
             <td>Settings → Apps</td>
             <td>ลบโฟลเดอร์ทิ้ง</td>
+            <td>ไม่มีอะไรต้องถอน ปิดแท็บได้เลย</td>
           </tr>
         </tbody>
       </table>
