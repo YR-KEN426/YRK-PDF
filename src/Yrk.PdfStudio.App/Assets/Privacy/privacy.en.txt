@@ -1,6 +1,6 @@
 # YRK PDF Privacy Policy
 
-Last updated: December 19, 2026
+Last updated: December 25, 2026
 
 YRK PDF is a free Windows program that runs on your computer. We wrote this policy to be clear about what the program does with your data.
 
@@ -63,7 +63,10 @@ Deleting data: Open the data folder from Settings → Privacy and safety → "Op
 ## This website
 
 - This website is hosted on GitHub Pages, which may collect visit data under GitHub’s policy.
-- The website does not use cookies, trackers, or load resources from other websites.
+- This website uses Cloudflare Web Analytics to count visits, so we can see which pages are used and how fast they load. The counter does not use cookies, and we do not use it to identify you.
+- We see summary figures for pages opened, referring websites, countries, device types, browsers, operating systems, and loading speed. The counter loads from Cloudflare, which sees your IP address as is normal for an internet connection.
+- The counter is only on the pdf.yrklab.com website. It is not in the YRK PDF program.
+- Apart from this counter, the website loads no resources from other websites and shows no ads.
 - The feedback form uses Google Forms. Information you enter is sent to Google under Google’s policy, and YRK LAB uses it only to reply and improve the program.
 - The support the developer button takes you to GitHub Sponsors, Ko-fi or displays a PromptPay QR code. Payments are subject to the provider’s terms.
 - If you ask to be listed as a supporter, we show only the name you give us and remove it when you ask.

@@ -35,7 +35,7 @@ if (Test-Path -LiteralPath $assetRoot) {
 }
 New-Item -ItemType Directory -Force $assetRoot | Out-Null
 
-# {{release:...}}: the latest published release, read from GitHub now (the pages themselves contact nobody).
+# {{release:...}}: the latest published release, read from GitHub now (the pages themselves contact only Cloudflare's visit counter).
 # Rebuild and upload the pages after every release so the version shown matches the download links.
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $latest = Invoke-RestMethod "https://api.github.com/repos/YR-KEN426/yrk-easy-pdf-release/releases/latest" -Headers @{ "User-Agent" = "YRK-build-site" }
@@ -100,6 +100,7 @@ $assetUrls = @{}
 $assetToken = '\{\{(font|img):([^}]+)\}\}'
 $partToken = '\{\{part:([^}]+)\}\}'
 $storeLinkPending = $false
+$analyticsPending = $false
 $builtUrls = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
 foreach ($file in Get-SitePages $source) {
     $page = $file.FullName.Substring($source.Length + 1).Replace('\', '/')
@@ -172,6 +173,7 @@ foreach ($file in Get-SitePages $source) {
     [void]$builtUrls.Add("https://pdf.yrklab.com/$pageFolder")
     "Wrote $output ($([math]::Round((Get-Item $output).Length / 1KB)) KB)"
     if ($html.Contains('STORE_URL_PENDING')) { $storeLinkPending = $true }
+    if ($html.Contains('ANALYTICS_TOKEN_PENDING')) { $analyticsPending = $true }
 }
 
 $sitemapPath = Join-Path $source 'sitemap.xml'
@@ -188,6 +190,8 @@ foreach ($location in $locations) {
 foreach ($name in @('sitemap.xml', 'robots.txt', 'llms.txt', 'og-th.jpg', 'og-en.jpg')) {
     Copy-Item -LiteralPath (Join-Path $source $name) -Destination $site
 }
+
+if ($analyticsPending) { Write-Warning 'Visit counter token not set yet: do not upload' }
 
 if ($storeLinkPending) {
     Write-Warning 'Store link not set yet: do not upload'
