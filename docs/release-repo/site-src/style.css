@@ -199,6 +199,8 @@
   .hero-privacy svg { color: var(--green); }
   .hero-web { margin: 4px 0 0; font-size: 14px; color: var(--muted-2); }
   .hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+  .hero-actions .btn.outline { background: transparent; color: var(--text); border: 1.5px solid var(--muted-2); box-shadow: none; }
+  .hero-actions .btn.outline:hover { background: var(--bg-soft); }
   .web-badge { display: inline-flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 18px 6px 14px;
     border: 1.5px solid var(--text); border-radius: 6px; color: var(--text); text-decoration: none; text-align: left; }
   .web-badge:hover { background: var(--bg-soft); }
