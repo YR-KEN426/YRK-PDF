@@ -177,6 +177,8 @@
   .hero-layout { max-width: 1360px; margin-inline: auto; display: grid; gap: 28px; }
   .hero-privacy { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 18px 0 0; font-size: 15px; color: var(--muted); }
   .hero-privacy svg { color: var(--green); }
+  .hero-web { margin: 14px 0 0; font-size: 15px; color: var(--muted); }
+  .hero-web a { color: var(--link); font-weight: 600; }
   .hero-slideshow { min-width: 0; }
   .hero-frame { position: relative; aspect-ratio: 1280 / 820; overflow: hidden; border-radius: 16px;
     background: var(--surface); border: 1px solid rgba(14, 17, 22, 0.08);
@@ -537,6 +539,12 @@
   .sticky .btn { margin-left: auto; }
   @media (prefers-reduced-motion: reduce) { .sticky, .faq .chev, .install-exe .chev { transition: none; } html { scroll-behavior: auto; } }
 
+  /* Keep the menu on one row beside the logo on narrow desktops. */
+  @media (min-width: 901px) and (max-width: 1040px) {
+    .menu { gap: 2px; }
+    .menu a, .menu .help-toggle { padding-inline: 9px; }
+    .menu a.btn { padding-inline: 14px; }
+  }
   @media (max-width: 900px) {
     .menu .text { display: none; }
     .menu-toggle { display: grid; }

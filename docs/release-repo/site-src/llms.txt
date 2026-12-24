@@ -4,7 +4,9 @@
 
 Merge, split, rotate, reorder and delete PDF pages; edit Thai and English text, sign documents, convert PDFs to Word or Excel, and recognize scanned text with OCR. Open DWG and DXF drawings, toggle layers, measure distances and areas at scale, count items and save as PDF.
 
-Windows only. DWG files can be viewed and measured but cannot be edited. PDF text editing is suited to words or short lines; scanned documents need OCR before they can be searched or converted.
+The program is Windows only. A web version (beta) with fewer tools runs in the browser without uploading files: https://pdfweb.yrklab.com/
+
+DWG files can be viewed and measured but cannot be edited. PDF text editing is suited to words or short lines; scanned documents need OCR before they can be searched or converted.
 
 โปรแกรม PDF ฟรีสำหรับ Windows ใช้งานในเครื่อง ไม่อัปโหลดเอกสาร เปิดและวัดแบบ DWG ได้
 
