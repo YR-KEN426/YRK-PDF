@@ -508,9 +508,9 @@ The privacy policy is on the [website](https://pdf.yrklab.com/en/privacy/).
 YRK PDF is free for everyone, including businesses, and will stay that way, with every feature. If it saves you
 time, you can support its development through [Ko-fi](https://ko-fi.com/yrklab) / [GitHub Sponsors](https://github.com/sponsors/YR-KEN426).
 
-Support is a thank-you, not a purchase: it does not unlock features or buy priority. It helps pay for a code-signing certificate and development time, and other platforms are a shared goal with no promised dates.
+Support is a thank-you, not a purchase: it does not unlock features or buy priority. It helps pay for development time and running costs such as the domain name, and other platforms are a shared goal with no promised dates.
 
-การสนับสนุนเป็นการขอบคุณ ไม่ใช่การซื้อ ไม่ได้ปลดล็อกฟีเจอร์หรือได้สิทธิ์พิเศษ เงินช่วยค่าใบรับรองเซ็นโค้ดและเวลาพัฒนา ส่วนแพลตฟอร์มอื่นเป็นเป้าหมายร่วมที่ยังไม่มีกำหนดเวลา
+การสนับสนุนเป็นการขอบคุณ ไม่ใช่การซื้อ ไม่ได้ปลดล็อกฟีเจอร์หรือได้สิทธิ์พิเศษ เงินช่วยเรื่องเวลาพัฒนาและค่าใช้จ่ายประจำ เช่น ค่าโดเมน ส่วนแพลตฟอร์มอื่นเป็นเป้าหมายร่วมที่ยังไม่มีกำหนดเวลา
 
 ## Thank you to supporters / ขอบคุณผู้สนับสนุน
 
