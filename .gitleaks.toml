@@ -6,3 +6,8 @@ useDefault = true
 description = "Made-up marker texts in RedactionLeftoverTests and RedactionRobustnessTests; the tests check that redaction removes them"
 regexTarget = "secret"
 regexes = ['''^PRIVATE-10B-73921$''', '''^PRIVATE-N026$''']
+
+[[allowlists]]
+description = "Public Cloudflare Web Analytics site token; every page of pdf.yrklab.com shows it, and it gives no account access"
+regexTarget = "secret"
+regexes = ['''^9700d1b75ee04f0583f105564468657a$''']
