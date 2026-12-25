@@ -35,6 +35,9 @@ public static class Feedback
     /// <summary>The download page: newest version, features and answers to common questions.</summary>
     public const string WebsiteUrl = "https://pdf.yrklab.com/";
 
+    /// <summary>The tools that run in the browser, with fewer functions than this program.</summary>
+    public const string WebVersionUrl = "https://pdfweb.yrklab.com/";
+
     /// <summary>GitHub Sponsors for supporters outside Thailand.</summary>
     public const string GitHubSponsorsUrl = "https://github.com/sponsors/YR-KEN426";
 
@@ -65,12 +68,17 @@ public static class Feedback
     }
 
     /// <summary>A link to the website (shown without "https://") for a TextBlock of <paramref name="owner"/>.</summary>
-    public static Hyperlink WebsiteLink(Window owner)
+    public static Hyperlink WebsiteLink(Window owner) => PageLink(owner, WebsiteUrl);
+
+    /// <summary>A link to the web version, shown the same way.</summary>
+    public static Hyperlink WebVersionLink(Window owner) => PageLink(owner, WebVersionUrl);
+
+    private static Hyperlink PageLink(Window owner, string url)
     {
-        var link = new Hyperlink(new Run(WebsiteUrl["https://".Length..].TrimEnd('/'))) { NavigateUri = new Uri(WebsiteUrl) };
+        var link = new Hyperlink(new Run(url["https://".Length..].TrimEnd('/'))) { NavigateUri = new Uri(url) };
         link.RequestNavigate += (_, e) =>
         {
-            TryOpen(owner, WebsiteUrl);
+            TryOpen(owner, url);
             e.Handled = true;
         };
         return link;

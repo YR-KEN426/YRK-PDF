@@ -26,6 +26,7 @@ public partial class AboutDialog : Window
         legalNotesLink.Click += OnOpenLegalNotes;
         LegalNotesText.Inlines.Add(legalNotesLink);
         WebsiteText.Inlines.Add(Services.Feedback.WebsiteLink(this));
+        WebVersionText.Inlines.Add(Services.Feedback.WebVersionLink(this));
         SupportEmailText.Inlines.Add(Services.Feedback.SupportEmailLink(this));
         SourceText.Text = model.UpdateSource;
         AutoCheckBox.IsChecked = model.CheckAutomatically;

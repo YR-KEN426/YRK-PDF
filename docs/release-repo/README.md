@@ -25,6 +25,7 @@ newest file under [Releases](https://github.com/YR-KEN426/yrk-easy-pdf-release/r
 Windows 10 หรือ 11 แบบ 64 บิต / Windows 10 or 11, 64-bit.
 
 - [Microsoft Store](https://apps.microsoft.com/detail/9NSVPM7NG1QW): ติดตั้งผ่าน Store ไม่มีคำเตือน SmartScreen Store อัปเดตให้เอง / install from the Store, no SmartScreen warning, the Store keeps it updated
+- [รุ่นเว็บ / Web version](https://pdfweb.yrklab.com/): ใช้ในเบราว์เซอร์ ไม่ต้องติดตั้ง ไม่อัปโหลดไฟล์ เครื่องมือน้อยกว่าโปรแกรม / runs in the browser, no installation, files are not uploaded, fewer tools than the program
 
 ## What this repository is
 
@@ -49,7 +50,7 @@ key, and the program refuses an update whose signature does not match. The sourc
 - ผลทางกฎหมายของลายเซ็นขึ้นกับวิธีเซ็นและใบรับรองที่ใช้ ถามผู้รับก่อนว่ายอมรับลายเซ็นแบบใด
 - e-Tax: ไม่ได้รับการรับรองจากกรมสรรพากร และยังไม่เคยทดสอบส่งจริง ผู้ใช้ต้องตรวจไฟล์และรับผิดชอบการส่งเอง
 - คุณต้องมีสิทธิ์ในเอกสาร รูปลายเซ็น และตรายางที่ใช้กับโปรแกรมนี้
-- ชื่อ YRK, YRK LAB, YRK PDF และไอคอน ไม่อยู่ในสัญญาอนุญาต รุ่นที่ดัดแปลงต้องใช้ชื่อและไอคอนของตัวเอง ดาวน์โหลดรุ่นทางการจาก pdf.yrklab.com หรือ Microsoft Store เท่านั้น
+- ชื่อ YRK, YRK LAB, YRK PDF และไอคอน ไม่อยู่ในสัญญาอนุญาต รุ่นที่ดัดแปลงต้องใช้ชื่อและไอคอนของตัวเอง ดาวน์โหลดรุ่นทางการจาก pdf.yrklab.com หรือ Microsoft Store เท่านั้น ส่วนรุ่นเว็บทางการอยู่ที่ pdfweb.yrklab.com
 
 English:
 
@@ -57,7 +58,7 @@ English:
 - The legal effect of a signature depends on the signing method and certificate used. Ask the recipient which signatures they accept.
 - e-Tax: not certified by the Revenue Department and never tested by actually submitting. You must check the file and are responsible for submitting it yourself.
 - You are responsible for having the rights to the documents, signatures and stamps you use with this program.
-- The names YRK, YRK LAB, YRK PDF and the icon are not covered by the license; modified versions must use their own name and icon. Get official releases only from pdf.yrklab.com or the Microsoft Store.
+- The names YRK, YRK LAB, YRK PDF and the icon are not covered by the license; modified versions must use their own name and icon. Get official releases only from pdf.yrklab.com or the Microsoft Store. The official web version is at pdfweb.yrklab.com.
 
 [License](https://github.com/YR-KEN426/YRK-PDF/blob/main/LICENSE) ·
 [Third-party notices](https://github.com/YR-KEN426/YRK-PDF/blob/main/THIRD-PARTY-NOTICES.md) ·
