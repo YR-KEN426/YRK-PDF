@@ -280,6 +280,8 @@
   .web-more a:hover { text-decoration: underline; }
   .web-band-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 24px; font-size: 15px; color: var(--muted); }
   .web-band-actions .btn { font-size: 18px; }
+  .web-band-actions .btn.outline { border: 1.5px solid var(--muted-2); color: var(--text); }
+  .web-band-actions .btn.outline:hover { background: var(--bg-soft); }
   .web-band-art { display: none; position: relative; }
   .web-doc-back, .web-doc { position: absolute; left: 50%; width: 250px; height: 380px; border-radius: 4px; }
   .web-doc-back { top: 38px; margin-left: -95px; background: #b9c5d6; transform: rotate(8deg); }
