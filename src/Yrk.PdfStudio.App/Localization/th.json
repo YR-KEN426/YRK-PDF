@@ -999,9 +999,9 @@
   "Licenses": "สัญญาอนุญาต",
   "Open-source components": "ส่วนประกอบโอเพนซอร์ส",
   "THIRD-PARTY-NOTICES.md is missing from the installation.": "ไม่พบไฟล์ THIRD-PARTY-NOTICES.md ในโปรแกรมที่ติดตั้ง",
-  "© 2026 Yannakorn Rujikornsupavit. All rights reserved.": "© 2026 Yannakorn Rujikornsupavit สงวนลิขสิทธิ์",
+  "© 2026 Yannakorn Rujikornsupavit. Open source under the Apache License 2.0.": "© 2026 Yannakorn Rujikornsupavit โอเพนซอร์สภายใต้สัญญาอนุญาต Apache License 2.0",
   "YRK PDF is free and provided \"as is\", without warranty of any kind, under the Apache License 2.0. Check the result before you rely on it or share it.": "YRK PDF ให้ใช้ฟรีตามสภาพที่เป็นอยู่ (as is) โดยไม่มีการรับประกันใด ๆ ตามสัญญาอนุญาต Apache-2.0 โปรดตรวจผลลัพธ์ทุกครั้งก่อนนำไปใช้หรือส่งต่อ",
-  "The names YRK, YRK LAB, YRK PDF and the icon are not covered by the license; modified versions must use their own name and icon. Get official releases only from pdf.yrklab.com or the Microsoft Store.": "ชื่อ YRK, YRK LAB, YRK PDF และไอคอน ไม่อยู่ในสัญญาอนุญาต รุ่นที่ดัดแปลงต้องใช้ชื่อและไอคอนของตัวเอง ดาวน์โหลดรุ่นทางการจาก pdf.yrklab.com หรือ Microsoft Store เท่านั้น",
+  "The names YRK, YRK LAB, YRK PDF and the icon are not covered by the license; modified versions must use their own name and icon. Get official releases only from pdf.yrklab.com or the Microsoft Store. The official web version is at pdfweb.yrklab.com.": "ชื่อ YRK, YRK LAB, YRK PDF และไอคอน ไม่อยู่ในสัญญาอนุญาต รุ่นที่ดัดแปลงต้องใช้ชื่อและไอคอนของตัวเอง ดาวน์โหลดรุ่นทางการจาก pdf.yrklab.com หรือ Microsoft Store เท่านั้น ส่วนรุ่นเว็บทางการอยู่ที่ pdfweb.yrklab.com",
   "You are responsible for having the rights to the documents, signatures and stamps you use with this program.": "คุณต้องมีสิทธิ์ในเอกสาร รูปลายเซ็น และตรายางที่ใช้กับโปรแกรมนี้",
   "Legal notes and limitations": "ข้อกฎหมายและข้อจำกัด",
   "Support:": "ฝ่ายสนับสนุน:",
@@ -1342,6 +1342,7 @@
   "Please describe the problem or suggestion here:": "กรุณาเล่าปัญหาหรือข้อเสนอแนะตรงนี้:",
   "Couldn't open it.\n\n{0}": "เปิดไม่ได้\n\n{0}",
   "Answers to common questions:": "คำตอบสำหรับคำถามที่พบบ่อย:",
+  "Web version:": "รุ่นเว็บ:",
   "Website:": "เว็บไซต์:",
 
   // Form field fonts and image fields

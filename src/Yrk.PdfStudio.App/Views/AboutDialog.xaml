@@ -24,13 +24,13 @@
                     <TextBlock Text="YRK PDF" FontSize="20" FontWeight="SemiBold" />
                     <TextBlock x:Name="VersionText" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,2,0,0" />
                     <TextBlock Text="by Yannakorn Rujikornsupavit (YRK LAB)" TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,2,0,0" />
-                    <TextBlock Text="© 2026 Yannakorn Rujikornsupavit. All rights reserved." TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,2,0,0" />
+                    <TextBlock Text="© 2026 Yannakorn Rujikornsupavit. Open source under the Apache License 2.0." TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,2,0,0" />
                 </StackPanel>
             </DockPanel>
 
             <TextBlock Text="YRK PDF is free and provided &quot;as is&quot;, without warranty of any kind, under the Apache License 2.0. Check the result before you rely on it or share it."
                        TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" Margin="0,6,0,0" />
-            <TextBlock Text="The names YRK, YRK LAB, YRK PDF and the icon are not covered by the license; modified versions must use their own name and icon. Get official releases only from pdf.yrklab.com or the Microsoft Store."
+            <TextBlock Text="The names YRK, YRK LAB, YRK PDF and the icon are not covered by the license; modified versions must use their own name and icon. Get official releases only from pdf.yrklab.com or the Microsoft Store. The official web version is at pdfweb.yrklab.com."
                        TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" Margin="0,4,0,0" />
             <TextBlock Text="You are responsible for having the rights to the documents, signatures and stamps you use with this program."
                        TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" Margin="0,4,0,0" />
@@ -38,6 +38,10 @@
             <WrapPanel Margin="0,8,0,0">
                 <TextBlock Text="Website:" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,6,0" />
                 <TextBlock x:Name="WebsiteText" />
+            </WrapPanel>
+            <WrapPanel Margin="0,2,0,0">
+                <TextBlock Text="Web version:" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,6,0" />
+                <TextBlock x:Name="WebVersionText" />
             </WrapPanel>
             <WrapPanel Margin="0,2,0,0">
                 <TextBlock Text="Support:" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,6,0" />

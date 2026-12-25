@@ -9,7 +9,9 @@ with no ads, no account and no tracking. The interface is in Thai and English. (
 (installer or portable zip, Windows 10/11 x64). The current version is in
 [Directory.Build.props](Directory.Build.props); release notes are in [docs/release-notes](docs/release-notes).
 
-<!-- Add a "Microsoft Store" download line in plan step 8 once the real Store link is available. Do not guess the URL. -->
+Also on the [Microsoft Store](https://apps.microsoft.com/detail/9NSVPM7NG1QW). On other computers and phones, the
+[web version](https://pdfweb.yrklab.com/) runs in the browser with fewer tools
+([source code](https://github.com/YR-KEN426/yrk-pdf-web)).
 
 | | |
 |---|---|
@@ -31,7 +33,7 @@ with no ads, no account and no tracking. The interface is in Thai and English. (
 - **Snapshot:** drag over part of a page to copy it or save it as a picture
 - **Offline:** documents never leave the computer and are never sent to an AI or cloud service. The
   program uses the internet only to check for updates (can be turned off), to download an OCR language
-  the first time it is needed, for an optional signing timestamp, and when Windows checks whether a
+  the first time it is needed, for an optional signing timestamp or long-term validation data, and when Windows checks whether a
   signer's certificate was revoked. The details are on the program's "Privacy and safety" page
 
 ### How it is made
