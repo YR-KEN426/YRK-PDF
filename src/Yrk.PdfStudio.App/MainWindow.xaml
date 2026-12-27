@@ -926,6 +926,20 @@
                         </RadioButton>
                         <Border Style="{StaticResource ToolbarDivider}" />
 
+                        <RadioButton Style="{StaticResource ToolbarToggle}" GroupName="MeasureTools" AutomationProperties.Name="Set reference point"
+                                     ToolTip="Set the reference point (0,0): click a place on the page. The row below then shows X, Y and the distance from it to the cursor. X is positive to the right, Y is positive upwards."
+                                     IsChecked="{Binding CurrentTool, Converter={x:Static conv:EnumEqualsConverter.Instance}, ConverterParameter={x:Static vm:AnnotationTool.MeasureOrigin}}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource IconText}" Text="&#xE1D2;" />
+                                <TextBlock Text="Reference" Margin="6,0,2,0" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </RadioButton>
+                        <Button Style="{StaticResource ToolbarButton}" Command="{Binding ClearReferenceCommand}" IsEnabled="{Binding HasReference}"
+                                ToolTip="Clear the reference point" AutomationProperties.Name="Clear reference point">
+                            <TextBlock Style="{StaticResource IconText}" Text="&#xE711;" />
+                        </Button>
+                        <Border Style="{StaticResource ToolbarDivider}" />
+
                         <!-- Count: the type being counted, and what to do with the list. -->
                         <StackPanel Orientation="Horizontal" Visibility="{Binding IsCounting, Converter={StaticResource BoolToVisibility}}">
                             <TextBlock Text="Item type" VerticalAlignment="Center" Margin="4,0,6,0" Foreground="{DynamicResource SecondaryTextBrush}" />
@@ -991,7 +1005,7 @@
                             <TextBlock Text="Calibrate" />
                         </RadioButton>
                         <ToggleButton Style="{StaticResource ToolbarToggle}" IsChecked="{Binding SnapEnabled}" Margin="4,0,0,0" AutomationProperties.Name="Snap"
-                                      ToolTip="Snap to line ends (square) and middles (triangle) of the drawing. Hold Shift for 45° steps instead.">
+                                      ToolTip="Snap to ends (square), intersections (X), and midpoints (triangle). For distance, snap to perpendicular (⊥) or parallel (∥) within 3°. Hold Shift for 45° steps.">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Style="{StaticResource IconText}" Text="&#xE7C9;" />
                                 <TextBlock Text="Snap" Margin="6,0,2,0" VerticalAlignment="Center" />
@@ -1012,8 +1026,17 @@
                         </Button>
                         </WrapPanel>
                     </WrapPanel>
-                        <TextBlock Text="{Binding MeasureResult}" Margin="10,2,0,2" MinHeight="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
-                                   AutomationProperties.Name="Measurement result" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding MeasureResult}" Margin="10,2,0,2" MinHeight="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                       AutomationProperties.Name="Measurement result" />
+                            <!-- No fixed UIA name: screen readers get the coordinates themselves. -->
+                            <TextBlock Grid.Column="1" Text="{Binding ReferenceResult}" Margin="16,2,10,2" MinHeight="18" FontWeight="SemiBold"
+                                       AutomationProperties.AutomationId="ReferenceResult" />
+                        </Grid>
                     </StackPanel>
 
                     <!-- Redaction tools -->
@@ -1943,6 +1966,18 @@
                                                     <Setter Property="Stroke" Value="{Binding PreviewStroke}" />
                                                 </Style></Path.Style>
                                             </Path>
+
+                                            <!-- The measure tools' reference point: a ringed cross of the same size at any zoom, filled when selected. -->
+                                            <Canvas Canvas.Left="{Binding ReferenceLeft}" Canvas.Top="{Binding ReferenceTop}"
+                                                    Visibility="{Binding HasReferencePoint, Converter={StaticResource BoolToVisibility}}"
+                                                    RenderTransform="{Binding DataContext.OverlayUnit, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource OverlayScale}}">
+                                                <Path Data="M-11,0 L11,0 M0,-11 L0,11 M6,0 A6,6 0 1 1 -6,0 A6,6 0 1 1 6,0" Stroke="{DynamicResource SurfaceBrush}" StrokeThickness="4.5" />
+                                                <Ellipse Canvas.Left="-6" Canvas.Top="-6" Width="12" Height="12" Fill="{DynamicResource MeasureAccentBrush}"
+                                                         Visibility="{Binding IsReferenceSelected, Converter={StaticResource BoolToVisibility}}" />
+                                                <Path Data="M-11,0 L11,0 M0,-11 L0,11 M6,0 A6,6 0 1 1 -6,0 A6,6 0 1 1 6,0" Stroke="{DynamicResource MeasureAccentBrush}" StrokeThickness="1.8" />
+                                            </Canvas>
+
+                                            <Path Data="{Binding SnapMarker}" Stroke="{DynamicResource SurfaceBrush}" StrokeThickness="{Binding SnapMarkerHaloThickness}" />
                                             <Path Data="{Binding SnapMarker}" Stroke="{DynamicResource SnapMarkerBrush}" StrokeThickness="{Binding SnapMarkerThickness}" />
 
                                             <Rectangle Canvas.Left="{Binding AnnotationSelection.X}" Canvas.Top="{Binding AnnotationSelection.Y}"

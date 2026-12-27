@@ -152,6 +152,11 @@ public sealed partial class MainViewModel
         get => _selectedComment;
         set
         {
+            if (value is not null)
+            {
+                SelectReference(false);
+            }
+
             if (_selectedComment == value)
             {
                 return;
@@ -267,6 +272,12 @@ public sealed partial class MainViewModel
             return;
         }
 
+        if (_draggingReference)
+        {
+            DragReference(gesture.Page, point);
+            return;
+        }
+
         if (_measureEdit is { } edit)
         {
             UpdateMeasureEdit(edit, point);
@@ -316,6 +327,7 @@ public sealed partial class MainViewModel
     public void CancelPageGesture()
     {
         CancelMeasureEdit();
+        CancelReferenceDrag();
         if (_commentDrag is { } drag)
         {
             _commentDrag = null;
@@ -348,6 +360,11 @@ public sealed partial class MainViewModel
         if (_pendingDigitalSign is not null)
         {
             await EndDigitalPlacementAsync(page, gesture.Start, point, isClick);
+            return;
+        }
+
+        if (EndReferenceGesture(page, point, isClick))
+        {
             return;
         }
 
@@ -423,6 +440,10 @@ public sealed partial class MainViewModel
 
             case AnnotationTool.MeasureDistance or AnnotationTool.MeasurePerimeter or AnnotationTool.MeasureArea or AnnotationTool.Calibrate:
                 await EndMeasureGestureAsync(page, gesture.Start, point, isClick);
+                break;
+
+            case AnnotationTool.MeasureOrigin:
+                SetReference(page, point);
                 break;
 
             case AnnotationTool.Count when isClick:

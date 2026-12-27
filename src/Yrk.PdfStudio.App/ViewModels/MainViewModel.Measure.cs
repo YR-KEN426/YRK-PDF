@@ -38,7 +38,10 @@ public sealed partial class MainViewModel
     public MeasureScaleOption MeasureScale
     {
         get => _measureScale;
-        set => SetProperty(ref _measureScale, value);
+        set
+        {
+            if (SetProperty(ref _measureScale, value)) RefreshReferenceResult();
+        }
     }
 
     /// <summary>The unit for measuring and the rulers; remembered for next time.</summary>
@@ -51,6 +54,7 @@ public sealed partial class MainViewModel
             {
                 SharedSettings.MeasureUnit = value;
                 SharedSettings.Save();
+                RefreshReferenceResult();
             }
         }
     }
@@ -88,7 +92,7 @@ public sealed partial class MainViewModel
     public IAsyncRelayCommand AddMeasurementsCommand => _addMeasurementsCommand ??= new AsyncRelayCommand(AddMeasurementsToDocumentAsync);
 
     private static bool IsMeasureTool(AnnotationTool tool) =>
-        tool is AnnotationTool.MeasureDistance or AnnotationTool.MeasurePerimeter or AnnotationTool.MeasureArea or AnnotationTool.Calibrate or AnnotationTool.Count;
+        tool is AnnotationTool.MeasureDistance or AnnotationTool.MeasurePerimeter or AnnotationTool.MeasureArea or AnnotationTool.Calibrate or AnnotationTool.MeasureOrigin or AnnotationTool.Count;
 
     // --- Gestures ---------------------------------------------------------------------------
 
@@ -96,6 +100,7 @@ public sealed partial class MainViewModel
     private async void UpdateMeasureDrag(Gesture gesture, NormalizedPoint point)
     {
         point = Pick(gesture.Page, gesture.Start, point);
+        ShowReferenceResult(gesture.Page, point);
         gesture.Page.SetPreview(Polyline(gesture.Page, [gesture.Start, point]), null, MeasureBrush, 1.5 * OverlayUnit);
         if (CurrentTool == AnnotationTool.MeasureDistance)
         {
@@ -148,11 +153,13 @@ public sealed partial class MainViewModel
     {
         if (!IsMeasuring || IsCounting)
         {
+            if (IsCounting) ShowReferenceResult(page, point);
             return;
         }
 
         var drafting = _draftPage == page && _draftPoints.Count > 0 && CurrentTool is AnnotationTool.MeasurePerimeter or AnnotationTool.MeasureArea;
         point = drafting ? Pick(page, _draftPoints[^1], point) : Snap(page, point); // Shows the snap marker too.
+        ShowReferenceResult(page, point);
         if (drafting)
         {
             await UpdateDraftAsync(point);
@@ -164,9 +171,10 @@ public sealed partial class MainViewModel
     private const double SnapRadiusDips = 10;
     private readonly Dictionary<PageViewModel, Task<PdfSnapIndex?>> _snapIndexes = [];
     private PageViewModel? _snapMarkerPage;
+    private CancellationTokenSource? _snapCancellation;
     private bool _snapEnabled = true;
 
-    /// <summary>Measure points jump to line ends and middles of the drawing near the cursor.</summary>
+    /// <summary>Enable point and direction snapping near the cursor.</summary>
     public bool SnapEnabled
     {
         get => _snapEnabled;
@@ -188,13 +196,13 @@ public sealed partial class MainViewModel
             return Constrain(page, from, point);
         }
 
-        return Snap(page, point);
+        return Snap(page, point, CurrentTool == AnnotationTool.MeasureDistance ? from : null);
     }
 
     /// <summary>The nearest snap point within a few screen pixels, or the point itself (the index loads in the background).</summary>
-    internal NormalizedPoint Snap(PageViewModel page, NormalizedPoint point)
+    internal NormalizedPoint Snap(PageViewModel page, NormalizedPoint point, NormalizedPoint? from = null)
     {
-        if (!_snapEnabled || _document is not { } document)
+        if (!_snapEnabled || (Keyboard.Modifiers & ModifierKeys.Shift) != 0 || _document is not { } document)
         {
             ClearSnapMarker();
             return point;
@@ -202,11 +210,11 @@ public sealed partial class MainViewModel
 
         if (!_snapIndexes.TryGetValue(page, out var loading))
         {
-            _snapIndexes[page] = loading = LoadSnapIndexAsync(document, page);
+            _snapIndexes[page] = loading = LoadSnapIndexAsync(document, page, (_snapCancellation ??= new()).Token);
         }
 
         var radius = SnapRadiusDips / (PointsToDips * _zoom);
-        if (loading is not { IsCompletedSuccessfully: true, Result: { } index } || index.Nearest(point.X, point.Y, radius) is not { } hit)
+        if (loading is not { IsCompletedSuccessfully: true, Result: { } index } || index.Nearest(point.X, point.Y, radius, from is { } start ? (start.X, start.Y) : null) is not { } hit)
         {
             ClearSnapMarker();
             return point;
@@ -216,14 +224,14 @@ public sealed partial class MainViewModel
         return new NormalizedPoint(hit.X, hit.Y);
     }
 
-    private static async Task<PdfSnapIndex?> LoadSnapIndexAsync(IPdfDocument document, PageViewModel page)
+    private static async Task<PdfSnapIndex?> LoadSnapIndexAsync(IPdfDocument document, PageViewModel page, CancellationToken token)
     {
         try
         {
-            var points = await document.GetSnapPointsAsync(page.Index);
-            return await Task.Run(() => new PdfSnapIndex(points, page.WidthPoints, page.HeightPoints));
+            var points = await document.GetSnapPointsAsync(page.Index, token);
+            return await Task.Run(() => new PdfSnapIndex(points, page.WidthPoints, page.HeightPoints, token), token);
         }
-        catch (Exception ex) when (ex is PdfException or ObjectDisposedException)
+        catch (Exception ex) when (ex is PdfException or ObjectDisposedException or OperationCanceledException)
         {
             return null;
         }
@@ -236,12 +244,18 @@ public sealed partial class MainViewModel
             previous.SetSnapMarker(null, 0);
         }
 
-        // About 9 screen pixels across at any zoom: a square on line ends, a triangle on middles.
-        var size = 4.5 * OverlayUnit;
+        var size = 5 * OverlayUnit;
         var center = new Point(hit.X * page.WidthPoints, hit.Y * page.HeightPoints);
-        Geometry marker = hit.Kind == PdfSnapKind.End
-            ? new RectangleGeometry(new Rect(center.X - size, center.Y - size, 2 * size, 2 * size))
-            : new PathGeometry([new PathFigure(new Point(center.X, center.Y - size), [new PolyLineSegment([new Point(center.X + size, center.Y + size), new Point(center.X - size, center.Y + size)], isStroked: true)], closed: true)]);
+        Point At(double x, double y) => new(center.X + x * size, center.Y + y * size);
+        static PathFigure Stroke(Point a, Point b) => new(a, [new LineSegment(b, true)], false);
+        Geometry marker = hit.Kind switch
+        {
+            PdfSnapKind.End => new RectangleGeometry(new Rect(At(-1, -1), At(1, 1))),
+            PdfSnapKind.Intersection => new PathGeometry([Stroke(At(-1, -1), At(1, 1)), Stroke(At(-1, 1), At(1, -1))]),
+            PdfSnapKind.Perpendicular => new PathGeometry([Stroke(At(0, -1), At(0, 1)), Stroke(At(-1, 1), At(1, 1))]),
+            PdfSnapKind.Parallel => new PathGeometry([Stroke(At(-1, 1), At(0, -1)), Stroke(At(0, 1), At(1, -1))]),
+            _ => new PathGeometry([new PathFigure(At(0, -1), [new PolyLineSegment([At(1, 1), At(-1, 1)], true)], true)]),
+        };
         page.SetSnapMarker(marker, 1.5 * OverlayUnit);
         _snapMarkerPage = page;
     }
@@ -256,6 +270,9 @@ public sealed partial class MainViewModel
     private void ClearSnapIndexes()
     {
         ClearSnapMarker();
+        _snapCancellation?.Cancel();
+        _snapCancellation?.Dispose();
+        _snapCancellation = null;
         _snapIndexes.Clear();
     }
 
@@ -348,14 +365,21 @@ public sealed partial class MainViewModel
     {
         _measureEdit = null;
         _pressedMeasurement = null;
+        _pressedReference = _draggingReference = false;
         if (_draftPoints.Count > 0)
         {
             return; // Clicks add points to the shape being drawn.
         }
 
-        if (_selectedMeasurement is { } selected && selected.Page == page && HandleAt(selected, point) is { } index)
+        // A new reference point may go exactly on a corner.
+        if (CurrentTool != AnnotationTool.MeasureOrigin && _selectedMeasurement is { } selected && selected.Page == page && HandleAt(selected, point) is { } index)
         {
             _measureEdit = new MeasureEdit(selected, index, selected.Points, selected.Result);
+            return;
+        }
+
+        if (PressReference(page, point))
+        {
             return;
         }
 
@@ -368,6 +392,7 @@ public sealed partial class MainViewModel
         var page = measurement.Page;
         var neighbour = edit.Index > 0 ? measurement.Points[edit.Index - 1] : measurement.Points[1];
         point = Pick(page, neighbour, point);
+        ShowReferenceResult(page, point);
         var points = measurement.Points.ToList();
         points[edit.Index] = point;
         measurement.Points = points;
@@ -414,6 +439,7 @@ public sealed partial class MainViewModel
 
     private void SelectMeasurement(MeasurementViewModel? measurement)
     {
+        SelectReference(false);
         if (_selectedMeasurement == measurement)
         {
             return;
@@ -563,19 +589,7 @@ public sealed partial class MainViewModel
             return (fixedScale, null, _measureScale.ToString());
         }
 
-        IReadOnlyList<PdfPageScale> scales = [];
-        if (_document is { } document)
-        {
-            try
-            {
-                scales = await document.GetPageScalesAsync(page.Index);
-            }
-            catch (Exception ex) when (ex is PdfException or ObjectDisposedException)
-            {
-            }
-        }
-
-        if (PdfPageScale.At(scales, point) is { } scale)
+        if (PdfPageScale.At(await PageScalesAsync(page), point) is { } scale)
         {
             var name = scale.Ratio.Length > 0 ? scale.Ratio : "drawing scale";
             if (scale.Unit.Length == 0)
@@ -590,6 +604,18 @@ public sealed partial class MainViewModel
         }
 
         return (PaperMillimetresPerPoint, null, "1:1 on paper");
+    }
+
+    private async Task<IReadOnlyList<PdfPageScale>> PageScalesAsync(PageViewModel page)
+    {
+        try
+        {
+            return _document is { } document ? await document.GetPageScalesAsync(page.Index) : [];
+        }
+        catch (Exception ex) when (ex is PdfException or ObjectDisposedException)
+        {
+            return [];
+        }
     }
 
     private void Calibrate(PageViewModel page, NormalizedPoint start, NormalizedPoint end)

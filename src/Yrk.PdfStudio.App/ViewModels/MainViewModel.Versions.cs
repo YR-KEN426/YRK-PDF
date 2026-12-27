@@ -217,6 +217,7 @@ public sealed partial class MainViewModel
         finally
         {
             _keepVersions = false;
+            RemapReference();
         }
 
         _documentModified = copy is not null || bytes is not null; // The file on disk does not have these changes yet.

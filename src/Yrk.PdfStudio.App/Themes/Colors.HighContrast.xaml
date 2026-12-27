@@ -3,6 +3,8 @@
 
     <!-- UI foreground/background pairs follow Windows contrast colors. Branded button fills
          retain the requested red accent and its fixed white foreground in every theme. -->
+
+    <SolidColorBrush x:Key="SnapMarkerBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
     <SolidColorBrush x:Key="AccentBrush" Color="#C62828" />
     <SolidColorBrush x:Key="AccentTextBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
     <SolidColorBrush x:Key="AccentHoverBrush" Color="#AD2222" />

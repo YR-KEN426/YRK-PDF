@@ -20,12 +20,14 @@ internal sealed partial class PdfiumDocument
         _engine.InvokeAsync(() => _layers ??= PdfLayerReader.Read(ReadFileBytes()), PdfWorkPriority.Background, cancellationToken);
 
     private IReadOnlyList<IReadOnlyList<Measure.PdfPageScale>>? _pageScales;
+    private bool _pagesChanged; // Moved, turned, cropped, inserted or deleted since the file was read.
 
     public Task<IReadOnlyList<Measure.PdfPageScale>> GetPageScalesAsync(int pageIndex, CancellationToken cancellationToken = default) =>
         _engine.InvokeAsync(
             () =>
             {
-                _pageScales ??= Measure.PdfScaleReader.Read(ReadFileBytes());
+                _pageScales ??= Measure.PdfScaleReader.Read(_pagesChanged
+                    ? PdfiumIo.WriteToBytes(_handle, PdfiumNative.FPDF_INCREMENTAL) : ReadFileBytes());
                 return pageIndex >= 0 && pageIndex < _pageScales.Count ? _pageScales[pageIndex] : (IReadOnlyList<Measure.PdfPageScale>)[];
             },
             PdfWorkPriority.Background,

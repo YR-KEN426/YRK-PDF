@@ -213,7 +213,7 @@ public sealed class PageViewModel : ObservableObject
     private Geometry? _snapMarker;
     private double _snapMarkerThickness;
 
-    /// <summary>The drawing point the measure tool snaps to (a square for ends, a triangle for middles), in page points.</summary>
+    /// <summary>Screen-only measurement snap symbol in page points.</summary>
     public Geometry? SnapMarker
     {
         get => _snapMarker;
@@ -226,11 +226,35 @@ public sealed class PageViewModel : ObservableObject
         private set => SetProperty(ref _snapMarkerThickness, value);
     }
 
+    public double SnapMarkerHaloThickness => SnapMarkerThickness * 2.5;
+
     internal void SetSnapMarker(Geometry? marker, double thickness)
     {
         marker?.Freeze();
         SnapMarker = marker;
         SnapMarkerThickness = thickness;
+        OnPropertyChanged(nameof(SnapMarkerHaloThickness));
+    }
+
+    /// <summary>The reference point of the measure tools on this page, relative to the page as displayed.</summary>
+    public NormalizedPoint? ReferencePoint { get; private set; }
+
+    public bool HasReferencePoint => ReferencePoint is not null;
+
+    public bool IsReferenceSelected { get; private set; }
+
+    public double ReferenceLeft => (ReferencePoint?.X ?? 0) * WidthPoints;
+
+    public double ReferenceTop => (ReferencePoint?.Y ?? 0) * HeightPoints;
+
+    internal void SetReferencePoint(NormalizedPoint? point, bool selected)
+    {
+        ReferencePoint = point;
+        IsReferenceSelected = point is not null && selected;
+        OnPropertyChanged(nameof(HasReferencePoint));
+        OnPropertyChanged(nameof(IsReferenceSelected));
+        OnPropertyChanged(nameof(ReferenceLeft));
+        OnPropertyChanged(nameof(ReferenceTop));
     }
 
     /// <summary>Pixel width of <see cref="Image"/>; 0 when nothing is rendered.</summary>

@@ -276,6 +276,7 @@ public sealed partial class MainViewModel
     /// </summary>
     private void RemapRedactionMarks()
     {
+        RemapReference(); // Follows its page in the same way.
         var all = _redactionMarks.Concat(_parkedRedactionMarks).ToList();
         _redactionMarks.Clear();
         _parkedRedactionMarks.Clear();

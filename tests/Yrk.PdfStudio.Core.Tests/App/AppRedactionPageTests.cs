@@ -318,7 +318,7 @@ public sealed class AppRedactionPageTests
     }
 
     // Fonts with known widths: the redactor removes their glyphs piece by piece instead of turning the page into an image.
-    private static byte[] BuildMeasurablePdf(string[] drawings)
+    internal static byte[] BuildMeasurablePdf(string[] drawings)
     {
         var document = new CosNewDocument();
         var pages = document.Reserve();

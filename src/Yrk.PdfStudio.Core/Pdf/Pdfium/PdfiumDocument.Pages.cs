@@ -213,6 +213,8 @@ internal sealed partial class PdfiumDocument
             {
                 ThrowIfClosed();
                 _revision++;
+                _pagesChanged = true;
+                _pageScales = null;
                 if (_formHandle != IntPtr.Zero)
                 {
                     _ = PdfiumNative.FORM_ForceToKillFocus(_formHandle);

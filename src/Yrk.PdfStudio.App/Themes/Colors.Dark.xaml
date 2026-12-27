@@ -2,6 +2,8 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!-- UI surfaces and foregrounds. PDF paper and document ink stay independent of this palette. -->
+
+    <SolidColorBrush x:Key="SnapMarkerBrush" Color="#008354" />
     <SolidColorBrush x:Key="AccentBrush" Color="#C62828" />
     <!-- Accent used as text/icon on UI surfaces (the fill AccentBrush keeps white text on it). -->
     <SolidColorBrush x:Key="AccentTextBrush" Color="#FFADAD" />

@@ -173,6 +173,11 @@ public sealed partial class MainViewModel
 
     public void SelectItem(PlacedItemViewModel? item)
     {
+        if (item is not null)
+        {
+            SelectReference(false);
+        }
+
         ++_savedItemSelectionRequest;
         if (_selectedItem == item)
         {
@@ -553,6 +558,12 @@ public sealed partial class MainViewModel
     {
         if (DeleteSelectedMeasurement())
         {
+            return;
+        }
+
+        if (_referenceSelected && _selectedItem is null && SelectedComment is null)
+        {
+            DeleteReference();
             return;
         }
 
@@ -1056,6 +1067,7 @@ public sealed partial class MainViewModel
                 RecoveryStore.MarkRewritten(savedPath);
             SaveReadingMarks(readingMarksPath, savedPath);
             AcknowledgeSavedCuts();
+            var reference = CaptureReference();
             ClearEdits();
             if (!await OpenDocumentAsync(savedPath, _password, restore, keepEdits: false))
             {
@@ -1063,6 +1075,8 @@ public sealed partial class MainViewModel
                 _dialogs.ShowError(ErrorCatalog.FileSaveIncomplete, null, savedPath);
                 return false;
             }
+
+            RestoreReference(reference);
             RecentFiles.Add(savedPath);
             StatusMessage = Loc.F("Saved {0}", Path.GetFileName(savedPath));
             return savedPath == targetPath;

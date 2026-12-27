@@ -91,6 +91,7 @@ public sealed partial class MainViewModel
         _readingMarkPageOrder = null;
         _nextReadingMarkPageId = -1;
         _pageTurns.Clear();
+        RenumberReference();
     }
 
     // Called only after the complete PDF reaches its final path, before ClearEdits/reopening.

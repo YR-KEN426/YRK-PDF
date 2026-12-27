@@ -46,6 +46,7 @@ internal sealed partial class PdfiumDocument
         _revision++;
         _layers = null;
         _pageScales = null;
+        _pagesChanged = false;
     }
 
     private PdfMatrix GroupPlacement(int pageIndex, NormalizedRect bounds, PlacementStyle? style)

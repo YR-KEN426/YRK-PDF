@@ -23,6 +23,7 @@ public enum AnnotationTool
     MeasurePerimeter,
     MeasureArea,
     Calibrate,
+    MeasureOrigin,
     Count,
     FieldText,
     FieldMultiline,

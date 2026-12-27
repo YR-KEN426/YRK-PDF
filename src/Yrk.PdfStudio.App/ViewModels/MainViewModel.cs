@@ -198,6 +198,7 @@ public sealed partial class MainViewModel : ObservableObject
             if (SetProperty(ref _pages, value))
             {
                 ClearSnapshot();
+                if (!_keepRedactionMarks && !_keepVersions) ForgetReference(); // An edit of text or a picture reopens the same pages.
                 if (!_keepRedactionMarks) ClearRedactionMarks(); // Marks and text edits belong to the old pages (page tools move the marks instead).
                 ClearNewFields();
                 ClearTextEdits();
@@ -476,6 +477,10 @@ public sealed partial class MainViewModel : ObservableObject
                 if (keepMarks && ReferenceEquals(_document, document))
                 {
                     RemapRedactionMarks();
+                }
+                else
+                {
+                    RemapReference(); // The point, if the page list above kept it.
                 }
 
                 if (copyBytes is not null)

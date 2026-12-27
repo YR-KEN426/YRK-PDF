@@ -1,0 +1,68 @@
+using System.Diagnostics;
+using System.Windows.Media;
+using Yrk.PdfStudio.Core.Pdf;
+using Yrk.PdfStudio.Testing;
+
+namespace Yrk.PdfStudio.Core.Tests;
+
+[Collection("WPF Application")]
+public sealed class SnapMarkerTests
+{
+    [Fact]
+    public void Grid_markers_are_distinct_and_disabling_removes_the_hit()
+    {
+        Sta.Run(() =>
+        {
+            using var host = new WpfTestApp("en");
+            System.Windows.Application.Current.Resources.MergedDictionaries[1] = ThemeTestResources.Create("HighContrast");
+            var app = new AppTestHarness();
+            try
+            {
+                var path = app.PathFor("grid.pdf");
+                SnapBenchmark.WritePdf(path, "1000 6000 m 9000 6000 l 3000 1000 m 3000 9000 l S");
+                WpfTestApp.Await(app.OpenAsync(path));
+                var page = app.Model.Pages[0];
+                var shapes = new HashSet<string>();
+                var timeout = Stopwatch.StartNew();
+                while (page.SnapMarker == null && timeout.Elapsed < TimeSpan.FromSeconds(10))
+                {
+                    app.Model.Snap(page, new(.3001, .4001));
+                    WpfTestApp.Pump();
+                }
+
+                void Check(NormalizedPoint expected, NormalizedPoint? origin = null)
+                {
+                    var cursor = new NormalizedPoint(expected.X + .0001, expected.Y + .0001);
+                    var hit = app.Model.Snap(page, cursor, origin);
+                    Assert.NotEqual(cursor, hit);
+                    Assert.NotNull(page.SnapMarker);
+                    Assert.True(page.SnapMarker.IsFrozen);
+                    Assert.True(page.SnapMarkerHaloThickness > page.SnapMarkerThickness);
+                    Assert.True(shapes.Add(PathGeometry.CreateFromGeometry(page.SnapMarker).ToString(System.Globalization.CultureInfo.InvariantCulture)));
+                    app.Model.SnapEnabled = false;
+                    Assert.Null(page.SnapMarker);
+                    Assert.Equal(cursor, app.Model.Snap(page, cursor, origin));
+                    Assert.Null(page.SnapMarker);
+                    app.Model.SnapEnabled = true;
+                }
+
+                Check(new(.3, .4));
+                Check(new(.1, .4));
+                Check(new(.5, .4));
+                Check(new(.7, .4), new(.2, .4));
+                Check(new(.7, .4), new(.7, .1));
+
+                // The reference point goes to the same drawing points.
+                app.Model.CurrentTool = Yrk.PdfStudio.App.ViewModels.AnnotationTool.MeasureOrigin;
+                app.Model.BeginPageGesture(page, new(.3002, .4002));
+                WpfTestApp.Await(app.Model.EndPageGesture(new(.3002, .4002)));
+                Assert.Equal(new NormalizedPoint(.3, .4), new NormalizedPoint(Math.Round(page.ReferencePoint!.Value.X, 6), Math.Round(page.ReferencePoint!.Value.Y, 6)));
+            }
+            finally
+            {
+                WpfTestApp.Await(app.DisposeAsync().AsTask());
+            }
+            return true;
+        });
+    }
+}
