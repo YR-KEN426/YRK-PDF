@@ -188,7 +188,7 @@ PNG, 1920×1080 (ไม่ต่ำกว่า 1366×768), ภาษาละ 6
 - ผู้สนับสนุนไม่ได้อะไรตอบแทน (ไม่มีฟีเจอร์ปลดล็อก) จึงไม่ต้องใช้ระบบซื้อในแอปของ Microsoft
 - **ไม่ติ๊ก** "This product allows users to make purchases, but does not use the Microsoft Store commerce system" (ตัดสินใจ 2026-12-17): ถ้าติ๊ก Store จะขึ้นป้าย "Offers in-app purchases" ทั้งที่รุ่น Store ไม่มีการจ่ายเงินในแอป ปุ่มสนับสนุนแค่เปิดเว็บ; อธิบายใน certification notes ด้านล่างแทน
 
-## รุ่น 2.1.0 (ส่งแล้ว 2026-12-27, Submission 6, รอตรวจ)
+## รุ่น 2.1.0 (เผยแพร่แล้ว 2026-12-27, Submission 6)
 
 ### มีอะไรใหม่ (ไทย)
 
