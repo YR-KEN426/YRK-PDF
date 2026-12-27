@@ -75,6 +75,12 @@ public static class FileAssociation
 
             using var open = application.CreateSubKey(@"shell\open\command");
             open.SetValue(null, command);
+
+            // Files tied to the program itself (chosen by browsing to the .exe before it was registered) take
+            // their icon from here. All file types share it, so it is the PDF one only while no other type uses it.
+            var pdfIcon = Path.GetFullPath(Path.Combine(assetsDirectory, "file-pdf.ico"));
+            using var icon = application.CreateSubKey("DefaultIcon");
+            icon.SetValue(null, File.Exists(pdfIcon) && !IsOtherTypeTiedToProgram(registryBase) ? $"\"{pdfIcon}\",0" : exeIcon);
         }
 
         using (var capabilities = Registry.CurrentUser.CreateSubKey(capabilitiesKey))
@@ -98,6 +104,41 @@ public static class FileAssociation
         if (notifyShell)
         {
             NotifyShell();
+        }
+    }
+
+    /// <summary>
+    /// Whether the user's default for any type but .pdf is the program itself instead of a registered file type.
+    /// An unreadable choice counts as yes, so the files keep the program icon and the registration goes on.
+    /// </summary>
+    private static bool IsOtherTypeTiedToProgram(string registryBase)
+    {
+        try
+        {
+            using var types = Registry.CurrentUser.OpenSubKey($@"{registryBase}\Microsoft\Windows\CurrentVersion\Explorer\FileExts");
+            foreach (var extension in types?.GetSubKeyNames() ?? [])
+            {
+                if (extension.Equals(".pdf", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                // Newer Windows 11 builds keep the choice under UserChoiceLatest.
+                foreach (var choice in new[] { "UserChoice", @"UserChoiceLatest\ProgId" })
+                {
+                    using var key = types!.OpenSubKey($@"{extension}\{choice}");
+                    if (string.Equals(key?.GetValue("ProgId") as string, $@"Applications\{ExeName}", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+        {
+            return true;
         }
     }
 

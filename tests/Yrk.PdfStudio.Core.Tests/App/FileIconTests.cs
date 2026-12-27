@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using Microsoft.Win32;
 using Yrk.PdfStudio.App.Services;
 
@@ -141,6 +143,86 @@ public class FileIconTests
         }
         finally
         {
+            Registry.CurrentUser.DeleteSubKeyTree(registryBase, throwOnMissingSubKey: false);
+        }
+    }
+
+    [Theory]
+    [InlineData(null, null, true)]
+    [InlineData("pdf", "UserChoice", true)]
+    [InlineData("pdf", @"UserChoiceLatest\ProgId", true)]
+    [InlineData("dwg", "UserChoice", false)]
+    [InlineData("ai", @"UserChoiceLatest\ProgId", false)]
+    [InlineData("eps", "UserChoice", false)]
+    public void Files_tied_to_the_program_get_the_pdf_icon_unless_another_type_is_tied_to_it(
+        string? tiedExtension, string? choiceKey, bool expectsPdfIcon)
+    {
+        var registryBase = $@"Software\YrkTest\{Guid.NewGuid():N}";
+        var exe = Path.Combine(AppContext.BaseDirectory, "YrkEasyPdf.exe");
+        var assets = Path.Combine(AppContext.BaseDirectory, "Assets");
+        try
+        {
+            if (tiedExtension is not null)
+            {
+                using var choice = Registry.CurrentUser.CreateSubKey(
+                    $@"{registryBase}\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.{tiedExtension}\{choiceKey}");
+                choice.SetValue("ProgId", @"Applications\YrkEasyPdf.exe");
+            }
+
+            FileAssociation.Register(registryBase, exe, assets);
+
+            var application = $@"{registryBase}\Classes\Applications\YrkEasyPdf.exe";
+            Assert.Equal(
+                expectsPdfIcon ? $"\"{Path.Combine(assets, "file-pdf.ico")}\",0" : $"\"{exe}\",0",
+                Registry.GetValue($@"HKEY_CURRENT_USER\{application}\DefaultIcon", null, null));
+
+            FileAssociation.Unregister(registryBase);
+            using var removed = Registry.CurrentUser.OpenSubKey(application);
+            Assert.Null(removed);
+        }
+        finally
+        {
+            Registry.CurrentUser.DeleteSubKeyTree(registryBase, throwOnMissingSubKey: false);
+        }
+    }
+
+    [Fact]
+    public void Program_icon_follows_the_choices_again_and_an_unreadable_choice_does_not_stop_registration()
+    {
+        var registryBase = $@"Software\YrkTest\{Guid.NewGuid():N}";
+        var exe = Path.Combine(AppContext.BaseDirectory, "YrkEasyPdf.exe");
+        var assets = Path.Combine(AppContext.BaseDirectory, "Assets");
+        var pdfIcon = $"\"{Path.Combine(assets, "file-pdf.ico")}\",0";
+        var exeIcon = $"\"{exe}\",0";
+        var choiceKey = $@"{registryBase}\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.dwg\UserChoice";
+        var deny = new RegistryAccessRule(WindowsIdentity.GetCurrent().User!, RegistryRights.QueryValues, AccessControlType.Deny);
+        object? Icon() => Registry.GetValue($@"HKEY_CURRENT_USER\{registryBase}\Classes\Applications\YrkEasyPdf.exe\DefaultIcon", null, null);
+        using var choice = Registry.CurrentUser.CreateSubKey(choiceKey);
+        try
+        {
+            choice.SetValue("ProgId", @"Applications\YrkEasyPdf.exe");
+            FileAssociation.Register(registryBase, exe, assets);
+            Assert.Equal(exeIcon, Icon());
+
+            choice.SetValue("ProgId", "YRK.EasyPdf.Drawing");
+            FileAssociation.Register(registryBase, exe, assets);
+            Assert.Equal(pdfIcon, Icon());
+            Registry.CurrentUser.DeleteSubKeyTree($@"{registryBase}\RegisteredApplications");
+
+            var security = choice.GetAccessControl();
+            security.AddAccessRule(deny);
+            choice.SetAccessControl(security);
+            Assert.Throws<System.Security.SecurityException>(() => Registry.CurrentUser.OpenSubKey(choiceKey));
+
+            FileAssociation.Register(registryBase, exe, assets);
+            Assert.Equal(exeIcon, Icon());
+            Assert.NotNull(Registry.GetValue($@"HKEY_CURRENT_USER\{registryBase}\RegisteredApplications", "YRK PDF", null));
+        }
+        finally
+        {
+            var security = choice.GetAccessControl();
+            security.RemoveAccessRule(deny);
+            choice.SetAccessControl(security);
             Registry.CurrentUser.DeleteSubKeyTree(registryBase, throwOnMissingSubKey: false);
         }
     }
