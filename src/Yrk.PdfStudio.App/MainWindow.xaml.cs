@@ -1675,6 +1675,9 @@ public partial class MainWindow : Window
     private async void OnInsertPages(object sender, RoutedEventArgs e) =>
         await RunOnTargetPages(pages => _viewModel.InsertPagesFromFileAsync(pages.Max() + 1));
 
+    private async void OnInsertBlankPage(object sender, RoutedEventArgs e) =>
+        await RunOnTargetPages(_viewModel.InsertBlankPageAsync);
+
     private async Task RunOnTargetPages(Func<IReadOnlyList<int>, Task> action)
     {
         var pages = TargetPages();
@@ -1962,6 +1965,7 @@ public partial class MainWindow : Window
         menu.Items.Add(Tool("Note", AnnotationTool.Note));
         menu.Items.Add(new Separator());
         menu.Items.Add(Item("Insert pages from file…", () => OnInsertPages(sender, e)));
+        menu.Items.Add(Item("Insert blank page", () => OnInsertBlankPage(sender, e)));
         menu.Items.Add(Item("Watermark, header and page numbers…", () => _viewModel.PageMarksCommand.Execute(null)));
         menu.IsOpen = true;
     }

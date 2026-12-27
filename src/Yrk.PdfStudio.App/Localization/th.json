@@ -431,6 +431,8 @@
   "Delete pages": "ลบหน้า",
   "Insert": "แทรก",
   "Insert pages": "แทรกหน้า",
+  "Insert blank page": "แทรกหน้าว่าง",
+  "Inserted blank page": "แทรกหน้าว่างแล้ว",
   "Insert pages from file…": "แทรกหน้าจากไฟล์…",
   "Insert pages from another PDF after the selected page": "แทรกหน้าจาก PDF อื่นต่อจากหน้าที่เลือก",
   "Extract": "แยกออก",

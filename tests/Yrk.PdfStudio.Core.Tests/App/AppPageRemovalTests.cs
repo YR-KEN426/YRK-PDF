@@ -175,6 +175,38 @@ public sealed class AppPageRemovalTests
         Assert.True(app.Model.IsDirty);
     }
 
+    [Fact]
+    public async Task Blank_page_undo_preserves_illustrator_data()
+    {
+        await using var app = new AppTestHarness();
+        var source = await OpenAsync(app, IllustratorTests.Source());
+        await app.Model.InsertBlankPageAsync([0]);
+        Assert.Equal(3, app.Model.Pages.Count);
+        app.Model.UndoCommand.Execute(null);
+        await IdleAsync(app);
+        app.Model.RedoCommand.Execute(null);
+        await IdleAsync(app);
+        Assert.Equal(3, app.Model.Pages.Count);
+        app.Model.UndoCommand.Execute(null);
+        await IdleAsync(app);
+        Assert.True(await app.SaveToAsync(source));
+        IllustratorTests.Preserved(File.ReadAllBytes(source));
+    }
+
+    [Fact]
+    public async Task Blank_page_respects_signature_warning()
+    {
+        await using var app = new AppTestHarness();
+        using var rsa = RSA.Create(2048);
+        var request = new CertificateRequest("CN=Blank page", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        using var cert = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+        await OpenAsync(app, await PdfSigner.SignAsync(IllustratorTests.Source(), new PdfSignRequest(cert)));
+        app.Dialogs.Answer("Confirm", false);
+        await app.Model.InsertBlankPageAsync([0]);
+        Assert.Equal(2, app.Model.Pages.Count);
+        Assert.Contains(app.Dialogs.Named("Confirm"), call => ((string)call.Arguments[0]!).Contains("digital signatures"));
+    }
+
     private static async Task IdleAsync(AppTestHarness app)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));

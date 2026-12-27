@@ -1161,6 +1161,7 @@
                                     <MenuItem Header="Rotate left" Click="OnRotateLeft" />
                                     <Separator />
                                     <MenuItem Header="Insert pages from file…" Click="OnInsertPages" />
+                                    <MenuItem Header="Insert blank page" Click="OnInsertBlankPage" />
                                     <MenuItem Header="Extract pages…" Click="OnExtractPages" />
                                     <Separator />
                                     <MenuItem Header="Delete pages" Click="OnDeletePages" InputGestureText="Del" />

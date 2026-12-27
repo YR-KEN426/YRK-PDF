@@ -190,36 +190,61 @@ public sealed partial class MainViewModel
                 _dialogs.ShowError(ErrorCatalog.PageSourceRestricted);
                 return false;
             }
-            var count = source.PageCount;
-            return await RunPageToolAsync("Inserting pages…", async document =>
+            return await InsertSourceAsync(insertIndex, async document =>
             {
-                await InsertPagesWithReadingMarksAsync(document, source, insertIndex);
-                var inserted = Enumerable.Range(insertIndex, count).ToArray();
-                if (clipboardSource is { IsPageCopy: true })
-                    _pastedCuts.Add(new(PageClipboard, clipboardSource,
-                        inserted.Select(i => ReadingMarkPageOrder(document)[i]).ToArray()));
-                PageSnapshot? copy = null; // Taken when first undone, for redo (the source file may change).
-                RemovedReadingMarks removedMarks = new([], _readingMarksGeneration);
-                _undo.KeepOnlyPageSteps();
-                _undo.Push(
-                    () => _ = RunPageToolAsync("Removing inserted pages…", async d =>
-                    {
-                        copy ??= await SnapshotPagesAsync(d, inserted);
-                        _nonPageContentRemoved = true; // Undoing an insertion has no deletion confirmation.
-                        removedMarks = await DeletePagesWithReadingMarksAsync(d, inserted);
-                    }, Math.Max(0, insertIndex - 1)),
-                    () => _ = RunPageToolAsync("Inserting pages…", async d =>
-                    {
-                        if (copy is null) return;
-                        await InsertPagesWithReadingMarksAsync(d, copy.Document, insertIndex, pageIds: copy.PageIds);
-                        RestoreReadingMarks(d, removedMarks);
-                    }, insertIndex),
-                    pageStep: true);
+                await InsertWithUndoAsync(document, source, insertIndex, clipboardSource);
+                var count = source.PageCount;
                 StatusMessage = pasted ? Loc.F("Pasted {0} pages", count) : count == 1
                     ? Loc.F("Inserted 1 page from {0}", Path.GetFileName(path))
                     : Loc.F("Inserted {0} pages from {1}", count, Path.GetFileName(path));
-            }, insertIndex, commitFirst: true);
+            });
         }
+    }
+
+    public async Task InsertBlankPageAsync(IReadOnlyList<int> pages)
+    {
+        if (_document is null || pages.Count == 0) return;
+        var last = pages.Max();
+        await InsertSourceAsync(last + 1, async document =>
+        {
+            // Match the PDFium viewport, including crop, rotation and its handling of UserUnit.
+            var size = document.PageSizes[last];
+            var bytes = PdfDrawing.Create([new(size.Width, size.Height, [])]);
+            await using var blank = await _engine.OpenBytesAsync(bytes, "blank.pdf");
+            await InsertWithUndoAsync(document, blank, last + 1, null);
+            StatusMessage = Loc.T("Inserted blank page");
+        });
+    }
+
+    private Task<bool> InsertSourceAsync(int insertIndex, Func<IPdfDocument, Task> change) =>
+        RunPageToolAsync("Inserting pages…", change, insertIndex, commitFirst: true);
+
+    private async Task InsertWithUndoAsync(IPdfDocument document, IPdfDocument source, int insertIndex,
+        PageClipboard.Source? clipboardSource)
+    {
+        var count = source.PageCount;
+        await InsertPagesWithReadingMarksAsync(document, source, insertIndex);
+        var inserted = Enumerable.Range(insertIndex, count).ToArray();
+        if (clipboardSource is { IsPageCopy: true })
+            _pastedCuts.Add(new(PageClipboard, clipboardSource,
+                inserted.Select(i => ReadingMarkPageOrder(document)[i]).ToArray()));
+        PageSnapshot? copy = null; // Taken when first undone, for redo (the source file may change).
+        RemovedReadingMarks removedMarks = new([], _readingMarksGeneration);
+        _undo.KeepOnlyPageSteps();
+        _undo.Push(
+            () => _ = RunPageToolAsync("Removing inserted pages…", async d =>
+            {
+                copy ??= await SnapshotPagesAsync(d, inserted);
+                _nonPageContentRemoved = true; // Undoing an insertion has no deletion confirmation.
+                removedMarks = await DeletePagesWithReadingMarksAsync(d, inserted);
+            }, Math.Max(0, insertIndex - 1)),
+            () => _ = RunPageToolAsync("Inserting pages…", async d =>
+            {
+                if (copy is null) return;
+                await InsertPagesWithReadingMarksAsync(d, copy.Document, insertIndex, pageIds: copy.PageIds);
+                RestoreReadingMarks(d, removedMarks);
+            }, insertIndex),
+            pageStep: true);
     }
 
     // Page identities survive moves and page undo/redo. A paste undone (or partly deleted) is
