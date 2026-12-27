@@ -4,6 +4,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Let a new release age for a week first; security updates are not held back by this.
+    cooldown:
+      default-days: 7
     groups:
       nuget-minor-and-patch:
         patterns: ["*"]
@@ -19,6 +22,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Let a new release age for a week first; security updates are not held back by this.
+    cooldown:
+      default-days: 7
     groups:
       actions-minor-and-patch:
         patterns: ["*"]

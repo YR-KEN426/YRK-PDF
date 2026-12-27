@@ -108,6 +108,26 @@ jobs:
           & $gitleaks @scanArguments
           if ($LASTEXITCODE -ne 0) { throw 'Gitleaks found secrets or could not complete the scan.' }
 
+  workflows:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install and verify zizmor
+        shell: bash
+        run: |
+          curl --fail --silent --show-error --location --retry 3 --output "$RUNNER_TEMP/zizmor.tar.gz" \
+            https://github.com/zizmorcore/zizmor/releases/download/v1.33.1/zizmor-x86_64-unknown-linux-gnu.tar.gz
+          echo "3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43  $RUNNER_TEMP/zizmor.tar.gz" | sha256sum --check
+          tar --extract --gzip --file "$RUNNER_TEMP/zizmor.tar.gz" --directory "$RUNNER_TEMP"
+      - name: Check the workflow and Dependabot files
+        shell: bash
+        # Offline: no token needed, and the same files always give the same result.
+        run: '"$RUNNER_TEMP/zizmor" --offline --no-progress .github'
+
   binskim:
     runs-on: windows-latest
     permissions:
