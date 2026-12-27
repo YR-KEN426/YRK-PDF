@@ -2019,7 +2019,7 @@ public partial class MainWindow : Window
         menu.Items.Add(language);
         if (Application.Current is App { Themes: { } themes }) menu.Items.Add(CreateThemeMenu(themes));
         if (!Services.PackageIdentity.Current.UsesStoreUpdates)
-            menu.Items.Add(new MenuItem { Header = "Updates…", Command = _viewModel.ShowAboutCommand });
+            menu.Items.Add(new MenuItem { Header = "Updates…", Command = _viewModel.ShowUpdatesCommand });
         menu.Items.Add(new MenuItem { Header = "Privacy and safety…", Command = _viewModel.ShowPrivacyCommand });
         menu.IsOpen = true;
     }

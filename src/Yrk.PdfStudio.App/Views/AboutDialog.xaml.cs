@@ -1,8 +1,8 @@
 using System.IO;
-using System.Globalization;
-using System.Text;
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Automation.Peers;
+using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
 using Yrk.PdfStudio.App.Services;
@@ -20,7 +20,7 @@ public partial class AboutDialog : Window
         WindowSizing.FitToWorkArea(this);
         _model = model;
         VersionText.Text = Loc.F("Version {0}", model.Version);
-        var legalNotesLabel = Loc.T("Legal notes and limitations");
+        var legalNotesLabel = Loc.T("Legal notes and limitations (opens the user guide)");
         var legalNotesLink = new Hyperlink(new Run(legalNotesLabel)) { Focusable = true };
         AutomationProperties.SetName(legalNotesLink, legalNotesLabel);
         legalNotesLink.Click += OnOpenLegalNotes;
@@ -46,7 +46,12 @@ public partial class AboutDialog : Window
 
         ShowRestartButton();
 
-        NoticesText.Text = Notices();
+        LicenseList.ItemsSource = LicenseFiles(AppContext.BaseDirectory);
+        LicenseList.SelectedIndex = 0;
+        if (model.OpenUpdates)
+        {
+            Tabs.SelectedItem = UpdatesTab;
+        }
     }
 
     private async void OnOpenLegalNotes(object sender, RoutedEventArgs e)
@@ -62,35 +67,67 @@ public partial class AboutDialog : Window
     private void ShowRestartButton() =>
         RestartButton.Visibility = !_model.UsesStoreUpdates && _model.IsUpdateReady ? Visibility.Visible : Visibility.Collapsed;
 
-    /// <summary>
-    /// The program's own notice, the summary of open-source components, the program's license, and every
-    /// license text in the licenses folder.
-    /// </summary>
-    private static string Notices()
-    {
-        var summary = Path.Combine(AppContext.BaseDirectory, "THIRD-PARTY-NOTICES.md");
-        if (!File.Exists(summary))
-            return Loc.T("THIRD-PARTY-NOTICES.md is missing from the installation.");
+    internal sealed record LicenseFile(string Name, string Path);
 
-        var text = new StringBuilder();
-        var notice = Path.Combine(AppContext.BaseDirectory, "NOTICE.txt");
-        if (File.Exists(notice))
-            text.Append(File.ReadAllText(notice)).Append("\n\n");
-        text.Append(File.ReadAllText(summary));
-        var license = Path.Combine(AppContext.BaseDirectory, "LICENSE.txt");
-        if (File.Exists(license))
-            text.Append(CultureInfo.CurrentCulture, $"\n\n==== {Path.GetFileNameWithoutExtension(license)} ====\n\n").Append(File.ReadAllText(license));
-        var folder = Path.Combine(AppContext.BaseDirectory, "licenses");
+    /// <summary>
+    /// The program's license and notice, the summary of open-source components, and every license text in
+    /// the licenses folder, named by their place in the installation so equal file names can be told apart.
+    /// </summary>
+    internal static IReadOnlyList<LicenseFile> LicenseFiles(string root)
+    {
+        var files = new List<LicenseFile>();
+        foreach (var name in new[] { "LICENSE.txt", "NOTICE.txt", "THIRD-PARTY-NOTICES.md" })
+        {
+            // A missing summary stays in the list: choosing it says that it is missing.
+            if (name == "THIRD-PARTY-NOTICES.md" || File.Exists(Path.Combine(root, name)))
+                files.Add(new(name, Path.Combine(root, name)));
+        }
+
+        var folder = Path.Combine(root, "licenses");
         if (Directory.Exists(folder))
         {
-            foreach (var file in Directory.GetFiles(folder, "*", SearchOption.AllDirectories).Order(StringComparer.OrdinalIgnoreCase))
-            {
-                var name = Path.GetRelativePath(folder, file).Replace('\\', '/');
-                text.Append(CultureInfo.CurrentCulture, $"\n\n==== licenses/{name} ====\n\n").Append(File.ReadAllText(file));
-            }
+            files.AddRange(Directory.GetFiles(folder, "*", SearchOption.AllDirectories).Order(StringComparer.OrdinalIgnoreCase)
+                .Select(file => new LicenseFile(Path.GetRelativePath(root, file).Replace('\\', '/'), file)));
         }
-        return text.ToString();
+
+        return files;
     }
+
+    internal static string LicenseText(LicenseFile file)
+    {
+        try
+        {
+            return File.ReadAllText(file.Path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return Loc.F("{0} is missing from the installation.", file.Name);
+        }
+    }
+
+    private void OnLicenseSelected(object sender, SelectionChangedEventArgs e)
+    {
+        NoticesText.Text = LicenseList.SelectedItem is LicenseFile file ? LicenseText(file) : string.Empty;
+        NoticesText.ScrollToHome();
+        CopyFeedback.Text = string.Empty;
+    }
+
+    private void OnCopyLicense(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            CopyText(NoticesText.Text);
+            CopyFeedback.Text = Loc.T("Copied");
+        }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            CopyFeedback.Text = Loc.T("Could not copy. Try again."); // Another program holds the clipboard.
+        }
+
+        UIElementAutomationPeer.FromElement(CopyFeedback)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+    }
+
+    internal Action<string> CopyText { get; set; } = Clipboard.SetText;
 
     private async void OnCheckNow(object sender, RoutedEventArgs e)
     {

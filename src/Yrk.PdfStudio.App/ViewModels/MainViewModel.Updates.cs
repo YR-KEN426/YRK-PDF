@@ -129,6 +129,11 @@ public sealed partial class MainViewModel
 
     public IRelayCommand ShowAboutCommand => _showAboutCommand ??= new RelayCommand(() => _dialogs.ShowAbout(new AboutModel(this)));
 
+    /// <summary>The About window, opened at its updates.</summary>
+    public IRelayCommand ShowUpdatesCommand => _showUpdatesCommand ??= new RelayCommand(() => _dialogs.ShowAbout(new AboutModel(this) { OpenUpdates = true }));
+
+    private IRelayCommand? _showUpdatesCommand;
+
     public IRelayCommand ShowPrivacyCommand => _showPrivacyCommand ??= new RelayCommand(() => _dialogs.ShowPrivacy(new AboutModel(this)));
 
     private IRelayCommand? _showPrivacyCommand;
@@ -375,6 +380,8 @@ public sealed partial class MainViewModel
     public sealed class AboutModel(MainViewModel owner)
     {
         public string Version => owner.AppVersion;
+
+        public bool OpenUpdates { get; init; }
 
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822", Justification = "The About dialog binds this property through its DataContext instance.")]
         public bool CanUpdate => _updater.IsAvailable;
