@@ -77,6 +77,7 @@
 
 ## ขั้น 8: PDFium 162 (PR 14) — Claude แก้เลขรุ่น, Codex ตรวจ
 - เทียบ `licenses/pdfium` กับแพ็กทางการของรุ่นนั้น (ขอ Ken ก่อนดาวน์โหลด), `THIRD-PARTY-NOTICES.md`, `build/license-allowlist.json`
+- ดาวน์โหลดแพ็กทางการ chromium/8230 แล้ว 2026-12-27 (Ken อนุญาต, SHA-256 ตรงกับ GitHub): ใบอนุญาตเดิมเนื้อหาตรงทุกไฟล์ **แต่ 162 เป็นรุ่นแรกที่เปิด `enable_rust = true` และมี `rust-library.html` (Rust Standard Library) เพิ่ม** ต้องเพิ่มประกาศนี้ใน `licenses/pdfium` และ `THIRD-PARTY-NOTICES.md` ก่อนรวม PR 14 และตรวจว่ามี crate อื่นของ Rust ใน `pdfium.dll` หรือไม่
 - ตรวจประกาศช่องโหว่ของ 161 และ 162 อีกครั้งก่อนล็อก ถ้ามีรุ่นใหม่กว่าให้เสนอ Ken
 
 ## ขั้น 9: ข้อความ คู่มือ และหน้าร้าน
