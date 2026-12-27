@@ -188,6 +188,22 @@ PNG, 1920×1080 (ไม่ต่ำกว่า 1366×768), ภาษาละ 6
 - ผู้สนับสนุนไม่ได้อะไรตอบแทน (ไม่มีฟีเจอร์ปลดล็อก) จึงไม่ต้องใช้ระบบซื้อในแอปของ Microsoft
 - **ไม่ติ๊ก** "This product allows users to make purchases, but does not use the Microsoft Store commerce system" (ตัดสินใจ 2026-12-17): ถ้าติ๊ก Store จะขึ้นป้าย "Offers in-app purchases" ทั้งที่รุ่น Store ไม่มีการจ่ายเงินในแอป ปุ่มสนับสนุนแค่เปิดเว็บ; อธิบายใน certification notes ด้านล่างแทน
 
+## รุ่น 2.1.0 (ร่าง 2026-12-27 ยังไม่ส่ง)
+
+### มีอะไรใหม่ (ไทย)
+
+วัดแบบสะดวกขึ้น: ตั้งจุดอ้างอิง (0,0) แล้วดู X, Y และระยะตรงถึงเมาส์ ดูดเข้าจุดตัดของเส้น และเมื่อวัดระยะทางจะดูดเข้าแนวตั้งฉากหรือขนานกับเส้นในแบบ แทรกหน้าว่างต่อจากหน้าที่เลือกได้ ไฟล์จาก Illustrator ที่บันทึกหลังลบหน้าหรือแก้เนื้อหาจะไม่เก็บข้อมูลแก้ไขชุดเดิมของ Illustrator ซึ่งยังมีเนื้อหาที่ลบ โดยโปรแกรมเตือนก่อนบันทึกทับไฟล์ .ai หน้าต่างเกี่ยวกับ YRK PDF แบ่งเป็นแท็บและเลือกอ่านใบอนุญาตได้ทีละฉบับ แก้การวัดที่อาจใช้สเกลของหน้าอื่นหลังย้าย หมุน หรือลบหน้า เตือนเมื่อรวมไฟล์ที่มีจุดทำเครื่องหมายลบข้อมูลแต่ยังไม่ได้ลบจริง และอัปเดต PDFium เป็นรุ่น 162
+
+### What's new (English)
+
+Measuring drawings: set a reference point (0,0) and see X, Y and the straight distance to the cursor. Snap catches intersections, and when you measure a distance it also snaps to perpendicular or parallel to a line of the drawing. Insert a blank page after the selected page. Files from Illustrator that you save after deleting pages or changing content no longer keep Illustrator's own editing data, which still had the removed content; the app warns you before it overwrites an .ai file. The About window has tabs, and you can read each license text. Fixed: measuring could use the scale of another page after pages were moved, rotated or deleted. Combining files warns you about areas marked for redaction that are not applied yet. PDFium is updated to version 162.
+
+### Notes for certification (แทนย่อหน้า "This is the first public submission…" ในชุดด้านล่าง)
+
+```
+This package (2.1.0.0) is a feature update to 2.0.2.0. It adds a reference point and more snapping to the measuring tools, inserting a blank page, and a tabbed About window. It adds no new capabilities, network access or file type associations. The PDF engine (PDFium) is updated to 162.0.8230.
+```
+
 ## รุ่น 2.0.2 (ส่งและเผยแพร่ 2026-12-23)
 
 **วิดีโอและภาพใหญ่ (วิดีโอใส่ครั้งแรก ภาพใหญ่เปลี่ยนใหม่):** ไฟล์อยู่นอก repo ในโฟลเดอร์โปรเจกต์วิดีโอ (`out/store`): `trailer-{th,en}.mp4` (35.6 วินาที 1920×1080 ตัดจาก `Main.mp4` / `MainPremiumEn.mp4` โดยเอาฉากท้ายที่ชวนโหลดจากเว็บออก), `thumb-{th,en}.png`, `hero-{th,en}.png` + `.html` ต้นแบบ; ตั้ง trailer ให้เล่นบนสุดของหน้า Store ทั้งสองภาษา

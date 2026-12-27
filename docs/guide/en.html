@@ -245,6 +245,7 @@
   <figure><img src="img/en/pages.jpg" alt="Pages tab open above a quotation, with two page thumbnails on the left"><figcaption>Select a thumbnail on the left, then use a command on the Pages tab.</figcaption></figure>
   <ul>
     <li><b>Rotate, delete, insert, extract:</b> select thumbnails in the sidebar (hold <kbd>Ctrl</kbd> for several), then use the <span class="path">Pages</span> tab.</li>
+    <li><b>Insert a blank page:</b> select a thumbnail, right-click and choose <span class="path">Insert blank page</span>, or use <span class="path">Insert → Insert blank page</span>. The new page goes after the selected page, with the same size and orientation.</li>
     <li><b>Move pages:</b> drag a thumbnail to its new place.</li>
     <li><b>Combine files:</b> <span class="path">Tools → Combine files…</span> lets you add or remove files and move them up or down to set the order before combining.</li>
     <li><b>Split:</b> <span class="path">Tools → Split this PDF…</span> saves chosen pages, or every few pages, as separate files, or <b>splits at the bookmarks</b>: one file per chapter, named after it, such as "01 - Introduction.pdf" (choose how many levels deep).</li>
@@ -372,7 +373,9 @@
   <ul>
     <li>The <span class="path">Measure</span> tab has <span class="path">Distance</span>, <span class="path">Path</span>, <span class="path">Area</span> and <span class="path">Count</span>.</li>
     <li><b>Scale:</b> <span class="path">From the drawing</span> uses the scale stored in the file; or pick one; or press <span class="path">Calibrate</span> and drag over a length you know.</li>
-    <li><b>Snap:</b> catches line ends and middles of the drawing. Hold <kbd>Shift</kbd> for 45° steps.</li>
+    <li><b>Snap:</b> catches line ends (square), intersections (X) and midpoints (triangle) of the drawing. When you measure a distance, it also snaps to perpendicular (⊥) or parallel (∥) to a line of the drawing within 3°. Hold <kbd>Shift</kbd> for 45° steps.</li>
+    <li><b>Reference point:</b> press <span class="path">Reference</span>, then click a place on the drawing to make it (0,0). The result row shows X, Y and the straight distance from that point to the cursor. X is positive to the right and Y is positive upwards, as the page is shown on screen.</li>
+    <li>Click the reference point to select it, then drag to move it. <kbd>Delete</kbd> or <span class="path">Clear reference point</span> removes it. Each file has one point; it is not written to the file and goes away when you close it. If the cursor is on another page or in an area with a different scale, the app says it cannot compare.</li>
     <li>For an area or a path, click each corner, then press <kbd>Enter</kbd> or double-click to finish.</li>
     <li>Click a result's label to select it, then drag a corner to correct it. <kbd>Delete</kbd> removes it.</li>
     <li><span class="path">Add to document</span> keeps the measurements in the file as comments.</li>
@@ -435,7 +438,7 @@
   <figure class="half"><img src="img/en/recovery.jpg" alt="Recovery prompt for a quotation, with Yes and No buttons"><figcaption>Choose Yes to open the recovered copy or No to delete it.</figcaption></figure>
   <p>In the print dialog, choose a printer, copies, page range, paper size and orientation, then check the preview. Choose fit to paper, actual size, shrink oversized pages or custom scale. You can also set rotation, quality, black and white, and whether to print comments. If there are unsaved form fields or edits, the app offers to save before printing, exporting or saving as PDF/A.</p>
   <h3>Updates</h3>
-  <p>The website version can check for and download updates automatically. Turn <span class="path">Check for updates automatically</span> on or off under <span class="path">Settings → Privacy and safety…</span> or in About. To check manually, open <span class="path">Help → About YRK PDF…</span> and click <span class="path">Check for updates now</span>. When the download is ready, click <span class="path">Restart to update</span>. The app verifies the update signature before installing.</p>
+  <p>The website version can check for and download updates automatically. Turn <span class="path">Check for updates automatically</span> on or off under <span class="path">Settings → Privacy and safety…</span> or in About. To check manually, open the <span class="path">Updates</span> tab in <span class="path">Help → About YRK PDF…</span> and click <span class="path">Check for updates now</span>. When the download is ready, click <span class="path">Restart to update</span>. The app verifies the update signature before installing.</p>
   <p>If a download fails, use the retry button when offered. Depending on its state, the update bar lets you cancel the download or dismiss the message. The Microsoft Store version receives updates through the Store and shows this in About.</p>
   <h3 id="move-to-store">Moving to the Microsoft Store version</h3>
   <p>Before you install the Microsoft Store version or uninstall either version, back up your data. Go to <span class="path">Settings → Privacy and safety… → Back up data…</span> and include Digital IDs. Keep your .pfx files and their passwords somewhere safe.</p>
@@ -495,7 +498,7 @@
   <h2>Legal notes, limitations and warnings</h2>
   <h3>Warranty and licenses</h3>
   <p>YRK PDF is free and provided &quot;as is&quot;, without warranty of any kind, under the Apache License 2.0. Check the result before you rely on it or share it.</p>
-  <p>Read the Apache-2.0 license, NOTICE and THIRD-PARTY-NOTICES, along with the licenses for other components, under <span class="path">Help → About YRK PDF…</span> in <span class="path">Licenses</span>. The website and this guide use IBM Plex Sans Thai under the SIL Open Font License 1.1.</p>
+  <p>Read the Apache-2.0 license, NOTICE and THIRD-PARTY-NOTICES, along with the licenses for other components, under <span class="path">Help → About YRK PDF…</span> on the <span class="path">Licenses</span> tab, where you can read and copy each text. The website and this guide use IBM Plex Sans Thai under the SIL Open Font License 1.1.</p>
   <h3>Trademarks and official downloads</h3>
   <p>The names YRK, YRK LAB, YRK PDF and the icon are not covered by the license; modified versions must use their own name and icon. Get official releases only from pdf.yrklab.com or the Microsoft Store. The official web version is at pdfweb.yrklab.com.</p>
   <h3>Document, signature and stamp rights</h3>
