@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -16,6 +17,27 @@ namespace Yrk.PdfStudio.Testing;
 /// <summary>Shared by the window tests and renderer. Never runs App startup, updater or settings services.</summary>
 internal sealed class WpfTestApp : IDisposable
 {
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    [System.Runtime.InteropServices.DefaultDllImportSearchPaths(System.Runtime.InteropServices.DllImportSearchPath.System32)]
+    private static extern bool SetKeyboardState(byte[] keys);
+
+    /// <summary>
+    /// Sets which keys this test thread sees as held. Keyboard.Modifiers otherwise reads the real keyboard,
+    /// so a key test failed when someone was typing with Shift. Nothing is sent to other programs.
+    /// </summary>
+    public static void HoldKeys(params Key[] keys)
+    {
+        var state = new byte[256];
+        foreach (var key in keys)
+        {
+            var code = KeyInterop.VirtualKeyFromKey(key);
+            state[code] = 0x80;
+            if (key is Key.LeftShift or Key.RightShift) state[0x10] = 0x80;
+        }
+
+        if (!SetKeyboardState(state)) throw new System.ComponentModel.Win32Exception();
+    }
+
     private readonly Application _application;
     private readonly SynchronizationContext? _context = SynchronizationContext.Current;
     private readonly CultureInfo _culture = CultureInfo.CurrentUICulture;

@@ -28,6 +28,7 @@
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
         <conv:ColorToBrushConverter x:Key="ColorToBrush" />
         <conv:OverlayScaleConverter x:Key="OverlayScale" />
+        <conv:InsidePageConverter x:Key="InsidePage" />
         <conv:InverseBooleanToVisibilityConverter x:Key="NoDocumentVisibility" />
         <vm:ReadingMarkConverter x:Key="ReadingMarkForPage" />
         <Style x:Key="ReadingMarkOverlay" TargetType="ContentControl">
@@ -1857,9 +1858,26 @@
                                                                 </Style>
                                                             </Path.Style>
                                                         </Path>
-                                                        <!-- Clicking the label selects the measurement: it turns dark and its corners get handles. -->
-                                                        <Border Canvas.Left="{Binding LabelLeft}" Canvas.Top="{Binding LabelTop}"
+                                                        <!-- Clicking the label selects the measurement: it turns dark and its corners get handles.
+                                                             Near the right or bottom edge it moves back, so the page does not cut it off. -->
+                                                        <Border SizeChanged="MeasureLabel_SizeChanged"
                                                                 LayoutTransform="{Binding DataContext.OverlayUnit, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource OverlayScale}}">
+                                                            <Canvas.Left>
+                                                                <MultiBinding Converter="{StaticResource InsidePage}">
+                                                                    <Binding Path="LabelLeft" />
+                                                                    <Binding Path="ActualWidth" RelativeSource="{RelativeSource Self}" />
+                                                                    <Binding Path="DataContext.OverlayUnit" RelativeSource="{RelativeSource AncestorType=Window}" />
+                                                                    <Binding Path="Page.WidthPoints" />
+                                                                </MultiBinding>
+                                                            </Canvas.Left>
+                                                            <Canvas.Top>
+                                                                <MultiBinding Converter="{StaticResource InsidePage}">
+                                                                    <Binding Path="LabelTop" />
+                                                                    <Binding Path="ActualHeight" RelativeSource="{RelativeSource Self}" />
+                                                                    <Binding Path="DataContext.OverlayUnit" RelativeSource="{RelativeSource AncestorType=Window}" />
+                                                                    <Binding Path="Page.HeightPoints" />
+                                                                </MultiBinding>
+                                                            </Canvas.Top>
                                                             <Border.Style>
                                                                 <Style TargetType="Border">
                                                                     <Setter Property="Background" Value="{DynamicResource MeasureAccentBrush}" />

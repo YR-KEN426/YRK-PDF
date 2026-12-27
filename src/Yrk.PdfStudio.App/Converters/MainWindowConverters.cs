@@ -34,3 +34,14 @@ public sealed class OverlayScaleConverter : IValueConverter
 
     public object ConvertBack(object value, Type targetType, object? parameter, CultureInfo culture) => Binding.DoNothing;
 }
+
+/// <summary>Where a label of a fixed screen size starts so that it ends inside the page. Values: start (points), size (DIPs), points per DIP, page length (points).</summary>
+public sealed class InsidePageConverter : IMultiValueConverter
+{
+    public static double Place(double start, double size, double page) => Math.Max(0, Math.Min(start, page - size));
+
+    public object Convert(object[] values, Type targetType, object? parameter, CultureInfo culture) =>
+        values is [double start, double size, double unit, double page] ? Place(start, size * unit, page) : DependencyProperty.UnsetValue;
+
+    public object[] ConvertBack(object value, Type[] targetTypes, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}

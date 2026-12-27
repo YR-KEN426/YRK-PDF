@@ -43,6 +43,7 @@ public sealed class MainWindowLayoutTests
                 var source = (PresentationSource)System.Windows.Interop.HwndSource.FromHwnd(handle)!;
                 KeyEventArgs Press(Key key, UIElement? origin = null)
                 {
+                    Yrk.PdfStudio.Testing.WpfTestApp.HoldKeys();
                     var e = new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, key)
                         { RoutedEvent = Keyboard.PreviewKeyDownEvent };
                     (origin ?? window).RaiseEvent(e);
@@ -215,7 +216,7 @@ public sealed class MainWindowLayoutTests
                 Assert.Contains(window.InputBindings.Cast<InputBinding>(), b => b is KeyBinding
                     { Key: Key.G, Modifiers: ModifierKeys.Control });
                 // Transform bindings inside page overlays have no governing element while the mode tabs switch; known benign noise.
-                var errors = application.Errors.Where(e => !e.Contains("Cannot find governing") && !e.StartsWith("System.Windows.Data Error: 2", StringComparison.Ordinal)).ToList();
+                var errors = application.Errors.Where(e => !e.Contains("Cannot find governing") && !e.StartsWith("System.Windows.Data Error: 2 :", StringComparison.Ordinal)).ToList();
                 Assert.True(errors.Count == 0, string.Join("|", errors));
                 AwaitBatch(harness.Model.CloseCommand.ExecuteAsync(null));
                 Settle();
@@ -449,7 +450,7 @@ public sealed class MainWindowLayoutTests
                 Settle();
                 Assert.Equal(Visibility.Visible, controls.Visibility);
                 Assert.True(editor.IsKeyboardFocusWithin);
-                Assert.DoesNotContain(application.Errors, e => !e.Contains("Cannot find governing") && !e.StartsWith("System.Windows.Data Error: 2", StringComparison.Ordinal));
+                Assert.DoesNotContain(application.Errors, e => !e.Contains("Cannot find governing") && !e.StartsWith("System.Windows.Data Error: 2 :", StringComparison.Ordinal));
                 return true;
             }
             finally { window.Close(); AwaitBatch(harness.DisposeAsync().AsTask()); }

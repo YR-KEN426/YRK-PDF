@@ -88,6 +88,9 @@ public sealed class MeasurementViewModel : ObservableObject
     public double LabelLeft { get; private set; }
 
     public double LabelTop { get; private set; }
+
+    /// <summary>The drawn label in DIPs, set by the view; empty until it is drawn.</summary>
+    public Size LabelSize { get; set; }
 }
 
 /// <summary>A corner of a measurement, in PDF points.</summary>

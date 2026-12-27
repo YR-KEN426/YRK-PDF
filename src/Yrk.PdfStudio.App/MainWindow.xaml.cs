@@ -1221,6 +1221,15 @@ public partial class MainWindow : Window
 
     private PageViewModel? _thumbnailContextPage;
 
+    /// <summary>The label is clicked where it is drawn, so the click area needs its real size.</summary>
+    private void MeasureLabel_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (((FrameworkElement)sender).DataContext is MeasurementViewModel measurement)
+        {
+            measurement.LabelSize = e.NewSize;
+        }
+    }
+
     private void OnThumbnailRightButtonDown(object sender, MouseButtonEventArgs e)
     {
         var item = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject);

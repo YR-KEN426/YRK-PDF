@@ -506,10 +506,12 @@ public sealed partial class MainViewModel
         var y = point.Y * page.HeightPoints;
         return page.Measurements.LastOrDefault(m =>
         {
-            // About 6.5 DIPs per character at 12 px, plus the label's margins.
-            var width = ((m.Result.Length * 6.5) + 14) * OverlayUnit;
-            var height = 20 * OverlayUnit;
-            return x >= m.LabelLeft && x <= m.LabelLeft + width && y >= m.LabelTop && y <= m.LabelTop + height;
+            // Until it is drawn: about 6.5 DIPs per character at 12 px, plus the label's margins.
+            var width = (m.LabelSize.Width > 0 ? m.LabelSize.Width : (m.Result.Length * 6.5) + 14) * OverlayUnit;
+            var height = (m.LabelSize.Height > 0 ? m.LabelSize.Height : 20) * OverlayUnit;
+            var left = Converters.InsidePageConverter.Place(m.LabelLeft, width, page.WidthPoints);
+            var top = Converters.InsidePageConverter.Place(m.LabelTop, height, page.HeightPoints);
+            return x >= left && x <= left + width && y >= top && y <= top + height;
         });
     }
 

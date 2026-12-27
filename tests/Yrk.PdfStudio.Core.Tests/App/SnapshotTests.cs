@@ -231,6 +231,7 @@ public sealed class SnapshotTests
                 var presentation = HwndSource.FromHwnd(new WindowInteropHelper(window).Handle);
                 var escape = new KeyEventArgs(Keyboard.PrimaryDevice, presentation, 0, Key.Escape)
                     { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+                WpfTestApp.HoldKeys();
                 scroller.RaiseEvent(escape);
                 Assert.True(escape.Handled);
                 WpfTestApp.Layout(window);
