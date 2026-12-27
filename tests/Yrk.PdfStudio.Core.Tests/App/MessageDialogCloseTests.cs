@@ -137,6 +137,7 @@ public sealed class MessageDialogCloseTests
     {
         // Exercise real OnClosing/tab/save behavior in a minimal visual host. Document templates
         // are outside this contract; AllWindowsLoadTests checks the full window in both themes.
+        WpfTestApp.Pump(); // Bindings still waiting for their window would report an error once taken out of it.
         window.Content = new Grid();
         window.ShowActivated = false;
         window.ShowInTaskbar = false;
