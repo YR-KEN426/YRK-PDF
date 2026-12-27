@@ -159,6 +159,7 @@ public sealed partial class MainViewModel
 
         var drafting = _draftPage == page && _draftPoints.Count > 0 && CurrentTool is AnnotationTool.MeasurePerimeter or AnnotationTool.MeasureArea;
         point = drafting ? Pick(page, _draftPoints[^1], point) : Snap(page, point); // Shows the snap marker too.
+        ShowSnapHint(page);
         ShowReferenceResult(page, point);
         if (drafting)
         {
@@ -183,6 +184,7 @@ public sealed partial class MainViewModel
             if (SetProperty(ref _snapEnabled, value) && !value)
             {
                 ClearSnapMarker();
+                ShowSnapHint(null);
             }
         }
     }
@@ -222,6 +224,24 @@ public sealed partial class MainViewModel
 
         ShowSnapMarker(page, hit);
         return new NormalizedPoint(hit.X, hit.Y);
+    }
+
+    private string? _snapHint;
+
+    /// <summary>Says when Snap is on but the page, such as a scan, has nothing to snap to. A result or another hint stays.</summary>
+    private void ShowSnapHint(PageViewModel? page)
+    {
+        var empty = page is not null && _snapEnabled && _snapIndexes.TryGetValue(page, out var loading)
+            && loading is { IsCompletedSuccessfully: true, Result.IsEmpty: true };
+        if (empty && _measureResult.Length == 0)
+        {
+            MeasureResult = "This page has no lines to snap to.";
+            _snapHint = _measureResult;
+        }
+        else if (!empty && _snapHint is not null && _measureResult == _snapHint)
+        {
+            MeasureResult = string.Empty;
+        }
     }
 
     private static async Task<PdfSnapIndex?> LoadSnapIndexAsync(IPdfDocument document, PageViewModel page, CancellationToken token)

@@ -165,8 +165,10 @@ public sealed class ReferencePointTests
         Assert.False(app.Model.HasReference);
         Assert.DoesNotContain(app.Model.Pages, p => p.HasReferencePoint);
         Assert.Equal(string.Empty, app.Model.ReferenceResult);
+        Assert.NotEqual(string.Empty, app.Model.MeasureResult);
         app.Model.UndoCommand.Execute(null);
         At(app, 0, .4, .3);
+        Assert.Equal(string.Empty, app.Model.MeasureResult); // It no longer says "removed".
         app.Model.ClearReferenceCommand.Execute(null);
         Assert.False(app.Model.HasReference);
 

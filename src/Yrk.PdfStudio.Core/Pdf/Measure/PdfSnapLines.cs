@@ -52,6 +52,9 @@ public sealed partial class PdfSnapIndex
     private readonly int[] _ids = [];
     internal bool HasLines => _lines.Length != 0;
 
+    /// <summary>Nothing to snap to on the page, as in a scan.</summary>
+    public bool IsEmpty => Count == 0 && !HasLines;
+
     internal PdfSnapIndex(IEnumerable<PdfSnapPoint> points, double width, double height, IReadOnlyList<PdfSnapLine>? lines,
         CancellationToken token = default)
     {

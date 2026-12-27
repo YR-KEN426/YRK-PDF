@@ -637,6 +637,10 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" MinHeight="50" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Height="50">
                     <ToggleButton x:Name="SnapshotToggle" Style="{StaticResource ToolbarToggle}" IsEnabled="{Binding HasDocument}"
                                   Checked="OnSnapshotToolChanged" Unchecked="OnSnapshotToolChanged"
@@ -889,7 +893,7 @@
                                    Margin="6,0" Foreground="{DynamicResource SecondaryTextBrush}" />
                     </WrapPanel>
 
-                    <!-- Measure tools. B-059: the result has its own row from the start, so the first result does not push the page down. -->
+                    <!-- Measure tools. Their result is in the row below. -->
                     <StackPanel Visibility="{Binding IsChecked, ElementName=MeasureTab, Converter={StaticResource BoolToVisibility}}">
                     <WrapPanel Orientation="Horizontal">
                         <RadioButton Style="{StaticResource ToolbarToggle}" GroupName="MeasureTools" AutomationProperties.Name="Distance"
@@ -1026,17 +1030,6 @@
                         </Button>
                         </WrapPanel>
                     </WrapPanel>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="{Binding MeasureResult}" Margin="10,2,0,2" MinHeight="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
-                                       AutomationProperties.Name="Measurement result" />
-                            <!-- No fixed UIA name: screen readers get the coordinates themselves. -->
-                            <TextBlock Grid.Column="1" Text="{Binding ReferenceResult}" Margin="16,2,10,2" MinHeight="18" FontWeight="SemiBold"
-                                       AutomationProperties.AutomationId="ReferenceResult" />
-                        </Grid>
                     </StackPanel>
 
                     <!-- Redaction tools -->
@@ -1116,6 +1109,19 @@
                         <TextBlock Text="{Binding PlacementHint}" />
                     </Border>
                 </WrapPanel>
+
+                <!-- B-059: the measure result has its own row from the start and does not widen the tools above, so no result moves the page. -->
+                <Grid Grid.Row="1" Grid.ColumnSpan="2" Visibility="{Binding IsChecked, ElementName=MeasureTab, Converter={StaticResource BoolToVisibility}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding MeasureResult}" Margin="10,2,0,2" MinHeight="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                               AutomationProperties.Name="Measurement result" />
+                    <!-- No fixed UIA name: screen readers get the coordinates themselves. -->
+                    <TextBlock Grid.Column="1" Text="{Binding ReferenceResult}" Margin="16,2,10,2" MinHeight="18" FontWeight="SemiBold"
+                               AutomationProperties.AutomationId="ReferenceResult" />
+                </Grid>
             </Grid>
         </Border>
 

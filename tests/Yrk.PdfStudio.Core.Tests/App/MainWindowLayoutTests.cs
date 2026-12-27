@@ -172,6 +172,22 @@ public sealed class MainWindowLayoutTests
                     Settle();
                     var top = (WrapPanel)window.FindName("TopButtons");
                     var modes = (WrapPanel)window.FindName("ModeButtons");
+                    if (name == "MeasureTab")
+                    {
+                        // The page must not move under the mouse when a result appears or gets longer.
+                        void Show(string text)
+                        {
+                            foreach (var result in new[] { "MeasureResult", "ReferenceResult" })
+                                typeof(MainViewModel).GetProperty(result)!.SetValue(harness.Model, text);
+                            Settle();
+                        }
+                        var toolbar = (FrameworkElement)modes.Parent;
+                        var height = toolbar.ActualHeight;
+                        Show(new string('0', 90));
+                        Assert.Equal(height, toolbar.ActualHeight);
+                        Show(string.Empty);
+                        Assert.Equal(height, toolbar.ActualHeight);
+                    }
                     foreach (var panel in new[] { top, modes }.Concat(modes.Children.OfType<WrapPanel>()
                                  .Where(p => p.Visibility == Visibility.Visible)))
                     {

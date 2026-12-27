@@ -50,6 +50,7 @@ public sealed partial class MainViewModel
                 if (epoch == _referenceEpoch)
                 {
                     PlaceReference(reference);
+                    MeasureResult = string.Empty; // "Removed" or "set" is no longer what happened last.
                 }
             }
 
@@ -223,7 +224,7 @@ public sealed partial class MainViewModel
         if (_reference is { } reference)
         {
             ChangeReference(reference, null);
-            MeasureResult = "Reference point removed. Undo (Ctrl+Z) brings it back.";
+            MeasureResult = "Reference point removed.";
         }
     }
 
