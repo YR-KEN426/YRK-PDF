@@ -99,7 +99,7 @@ public sealed class ScanViewModel(ScanSession session, IScannerService scanner, 
 
     public async Task SetAutoOrientationAsync(bool enabled, OcrLanguageData data, Func<Task<bool>> consent, CancellationToken ct = default)
     {
-        AdjustmentMessage = string.Empty;
+        ResetRotationSummary();
         AutoOrientationEnabled = false;
         if (!enabled) return;
         AutoOrientationEnabled = await data.EnsureOrientationDataAsync(async () =>
@@ -122,6 +122,14 @@ public sealed class ScanViewModel(ScanSession session, IScannerService scanner, 
         }
     }
     public string AdjustmentMessage { get; private set; } = string.Empty;
+    private int _rotatedPages;
+    private string _rotationMessage = string.Empty;
+
+    private void ResetRotationSummary()
+    {
+        _rotatedPages = 0;
+        _rotationMessage = AdjustmentMessage = string.Empty;
+    }
     internal ScanPageProcessor Processor { get; set; } = new(new WpfImageCodec(), log: App.LogMessage);
     public ScanPageEntry? GlassPreview { get; private set; }
     public ScanPageEntry? CardFront { get; private set; }
@@ -202,7 +210,7 @@ public sealed class ScanViewModel(ScanSession session, IScannerService scanner, 
                 Pages.Add(entry); Select(Pages.Count - 1); Renumber();
                 CancelCard();
                 await RefreshAsync(entry);
-                AdjustmentMessage = string.Empty;
+                ResetRotationSummary();
                 return;
             }
             var side = await CaptureTemporaryAsync(device, settings, ct);
@@ -350,7 +358,7 @@ public sealed class ScanViewModel(ScanSession session, IScannerService scanner, 
 
     public async Task ScanAsync(ScanDevice device, Action changed, CancellationToken ct = default)
     {
-        AdjustmentMessage = string.Empty;
+        ResetRotationSummary();
         Remember();
         var pending = new List<Task>();
         var settings = Settings;
@@ -411,7 +419,13 @@ public sealed class ScanViewModel(ScanSession session, IScannerService scanner, 
         {
             remember();
             RotateEntry(entry, degrees);
-            AdjustmentMessage = Loc.F("Automatically rotated page {0} by {1}°", entry.Number, degrees);
+            if (AdjustmentMessage == _rotationMessage)
+            {
+                _rotationMessage = ++_rotatedPages == 1
+                    ? Loc.F("Automatically rotated page {0} by {1}°", entry.Number, degrees)
+                    : Loc.F("Automatically rotated {0} pages", _rotatedPages);
+                AdjustmentMessage = _rotationMessage;
+            }
         }
         entry.OrientationCheck = (entry.Page.Rotation, correction is null);
     }
@@ -573,7 +587,7 @@ public sealed class ScanViewModel(ScanSession session, IScannerService scanner, 
     {
         if (SelectedPages.Count == 0) return;
         Remember();
-        AdjustmentMessage = string.Empty;
+        ResetRotationSummary();
         foreach (var entry in SelectedPages)
         {
             entry.Page.Straighten = true;

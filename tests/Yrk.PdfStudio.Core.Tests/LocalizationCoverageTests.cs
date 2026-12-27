@@ -10,6 +10,15 @@ namespace Yrk.PdfStudio.Core.Tests;
 
 public sealed class LocalizationCoverageTests
 {
+    [Fact]
+    public void Bookmark_title_is_excluded_from_inline_translation()
+    {
+        var template = XDocument.Load(Path.Combine(AppSource, "MainWindow.xaml")).Descendants()
+            .Single(e => (string?)e.Attribute("DataType") == "{x:Type vm:BookmarkViewModel}");
+        var title = template.Descendants().Single(e => (string?)e.Attribute("Text") == "{Binding Title}");
+        Assert.Equal("keep-text", (string?)title.Attribute("Tag"));
+    }
+
     private static readonly JsonSerializerOptions DisplayOptions = new()
     {
         Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,

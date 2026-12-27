@@ -61,6 +61,7 @@
   "Ctrl+S: save · Ctrl+K: skip remaining reviews · Ctrl+Delete: delete word · Alt+Left/Right: page": "Ctrl+S บันทึก · Ctrl+K ข้ามการตรวจทานไฟล์ที่เหลือ · Ctrl+Delete ลบคำ · Alt+ลูกศรซ้าย/ขวา เปลี่ยนหน้า",
   "Couldn't display the review page.\n\n{0}": "แสดงหน้าตรวจทานไม่ได้\n\n{0}",
   "This file was cancelled by the user.": "ยกเลิกไฟล์นี้โดยผู้ใช้",
+  "Automatically rotated {0} pages": "หมุนอัตโนมัติ {0} หน้า",
   "Automatically rotated page {0} by {1}°": "หมุนหน้า {0} อัตโนมัติ {1}°",
   "Couldn't read text direction on page {0} - rotate by hand": "อ่านทิศทางตัวหนังสือไม่ชัด หน้า {0} — หมุนเองได้",
   "Front card edges were not found. Adjust the crop to fit the card, then press Continue.": "ไม่พบขอบบัตรด้านหน้า กรุณาปรับกรอบครอบให้พอดีกับบัตรแล้วกดต่อ",

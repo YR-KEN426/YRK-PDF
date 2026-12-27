@@ -203,6 +203,22 @@ public sealed class AppScanEditorTests
         Assert.True(model.Current!.Page.WhiteBackground);
     });
 
+    [Theory]
+    [InlineData(1, "Automatically rotated page 1 by 90°")]
+    [InlineData(3, "Automatically rotated 3 pages")]
+    public void Rotation_summary_counts_pages(int count, string expected) => Run(async () =>
+    {
+        using var session = CreateSession();
+        var folder = Path.Combine(session.DirectoryPath, "tessdata");
+        Directory.CreateDirectory(folder);
+        File.WriteAllBytes(Path.Combine(folder, "osd.traineddata"), [1]);
+        var model = CreateModel(session);
+        model.Processor = new(new WpfImageCodec(), new TestOrientationDetector(count), folder);
+        await model.LoadPagesAsync();
+        await model.SetAutoOrientationAsync(true, new(folder), () => throw new InvalidOperationException("Installed"));
+        Assert.Equal(expected, model.AdjustmentMessage);
+    });
+
     [Fact]
     public void Auto_adjust_applies_optional_osd_rotation_only_to_selected_page_and_undo_restores_it() => Run(async () =>
     {
@@ -217,6 +233,7 @@ public sealed class AppScanEditorTests
         await model.LoadPagesAsync();
         model.Select(1);
         await model.AutoCropAsync();
+        Assert.Equal("No edges to crop were found", model.AdjustmentMessage);
         Assert.Equal(90, model.Pages[1].Page.Rotation);
         Assert.Equal(0, model.Pages[0].Page.Rotation);
         Assert.Equal(0, model.Pages[2].Page.Rotation);
@@ -226,11 +243,11 @@ public sealed class AppScanEditorTests
         Assert.False(model.Pages[1].Page.WhiteBackground);
     });
 
-    private sealed class TestOrientationDetector : IScanOrientationDetector
+    private sealed class TestOrientationDetector(int limit = int.MaxValue) : IScanOrientationDetector
     {
         public int Calls { get; private set; }
         public int? Detect(PdfBitmap bitmap, string tessdataFolder, CancellationToken cancellationToken)
-        { Calls++; return 90; }
+        { return ++Calls <= limit ? 90 : 0; }
     }
 
     [Theory]

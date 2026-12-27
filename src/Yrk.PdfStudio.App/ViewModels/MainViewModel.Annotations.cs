@@ -208,7 +208,11 @@ public sealed partial class MainViewModel
 
         if (_newFields.Count > 0 && !IsFieldTool(_currentTool))
         {
-            _ = ApplyNewFieldsAsync(); // A click outside the new fields finishes them.
+            var draft = page.NewFields.LastOrDefault(d => Inside(d.Field.Bounds, point));
+            _focusNewField = _currentTool == AnnotationTool.Select &&
+                draft?.Field.Kind is PdfNewFieldKind.Text or PdfNewFieldKind.MultilineText
+                ? draft.Field.Name : null;
+            _ = ApplyNewFieldsAsync();
             return false;
         }
 

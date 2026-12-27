@@ -934,6 +934,19 @@ public partial class MainWindow : Window
         FocusDocumentSearch();
     }
 
+    private void OnFormTextLoaded(object sender, RoutedEventArgs e) => FocusNewField((TextBox)sender);
+
+    private void OnFormTextEnabledChanged(object sender, DependencyPropertyChangedEventArgs e) =>
+        FocusNewField((TextBox)sender);
+
+    private void FocusNewField(TextBox editor)
+    {
+        // The document can finish loading its widgets while the busy overlay still disables input.
+        if (editor.IsLoaded && editor.IsEnabled && IsActive &&
+            editor.DataContext is FormFieldViewModel field && _viewModel.TakeFieldFocus(field))
+            editor.Focus();
+    }
+
     /// <summary>The toolbar shows the font and size of the form field being typed in.</summary>
     private void OnFormFieldFocused(object sender, KeyboardFocusChangedEventArgs e)
     {

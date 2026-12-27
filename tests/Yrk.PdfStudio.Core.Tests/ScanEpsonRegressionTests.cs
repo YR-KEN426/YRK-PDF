@@ -50,7 +50,7 @@ public sealed class ScanEpsonRegressionTests
         Assert.Equal(.4, model.Pages[0].Page.Crop!.Value.Y, 10);
         Assert.Equal(.3, model.Pages[0].Page.Crop!.Value.Width, 10);
         Assert.Equal(.4, model.Pages[0].Page.Crop!.Value.Height, 10);
-        Assert.Contains("180", model.AdjustmentMessage);
+        Assert.Equal("Automatically rotated 3 pages", model.AdjustmentMessage);
         await model.SetAutoOrientationAsync(false, data, () => Task.FromResult(false));
         await model.SetAutoOrientationAsync(true, data, () => Task.FromResult(false));
         Assert.Equal(count, detector.Calls);

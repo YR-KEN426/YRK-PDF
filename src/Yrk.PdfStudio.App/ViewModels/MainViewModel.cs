@@ -638,6 +638,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         _document = document;
         if (!_keepVersions) _recoveredRemoval = RecoveryStore.NeedsIllustratorRemoval(document.FilePath);
+        if (!_keepVersions) _focusNewField = null; // Another file can have a field with the same name.
         if (!keepPages)
         {
             var pages = document.PageSizes.Select((size, index) => new PageViewModel(index, size)).ToList();

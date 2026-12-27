@@ -68,7 +68,7 @@
                      Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}"
                      AcceptsReturn="{Binding IsMultiline}" AutomationProperties.Name="{Binding AccessibilityName}"
                      BorderBrush="{DynamicResource AccentBrush}" Padding="1,0"
-                     GotKeyboardFocus="OnFormFieldFocused" Tag="keep-text" ContextMenu="{StaticResource TypingMenu}">
+                     Loaded="OnFormTextLoaded" IsEnabledChanged="OnFormTextEnabledChanged" GotKeyboardFocus="OnFormFieldFocused" Tag="keep-text" ContextMenu="{StaticResource TypingMenu}">
                 <TextBox.LayoutTransform>
                     <RotateTransform Angle="{Binding TextAngle}" />
                 </TextBox.LayoutTransform>
@@ -1424,7 +1424,7 @@
                                 </TreeView.Resources>
                                 <TreeView.ItemTemplate>
                                     <HierarchicalDataTemplate DataType="{x:Type vm:BookmarkViewModel}" ItemsSource="{Binding Children}">
-                                        <TextBlock Text="{Binding Title}" ToolTip="{Binding Title}" TextTrimming="CharacterEllipsis" Padding="2,3" />
+                                        <TextBlock Text="{Binding Title}" Tag="keep-text" ToolTip="{Binding Title}" TextTrimming="CharacterEllipsis" Padding="2,3" />
                                     </HierarchicalDataTemplate>
                                 </TreeView.ItemTemplate>
                             </TreeView>

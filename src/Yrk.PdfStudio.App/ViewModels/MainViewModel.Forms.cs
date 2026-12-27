@@ -181,12 +181,22 @@ public sealed partial class MainViewModel
 
     public bool IsEditingFields => CurrentTool == AnnotationTool.FieldEdit;
 
+    private string? _focusNewField;
+
+    internal bool TakeFieldFocus(FormFieldViewModel field)
+    {
+        if (_focusNewField != field.Field.Name || !IsActiveTab ||
+            !Pages.Any(page => page.Fields.Contains(field))) return false;
+        _focusNewField = null;
+        return true;
+    }
+
+    private static bool Inside(NormalizedRect r, NormalizedPoint p) =>
+        p.X >= r.X && p.X <= r.X + r.Width && p.Y >= r.Y && p.Y <= r.Y + r.Height;
+
     /// <summary>A click with the Edit fields tool: change or delete the field there (a new one or a saved one).</summary>
     private async Task EditFieldAtAsync(PageViewModel page, NormalizedPoint point)
     {
-        static bool Inside(NormalizedRect r, NormalizedPoint p) =>
-            p.X >= r.X && p.X <= r.X + r.Width && p.Y >= r.Y && p.Y <= r.Y + r.Height;
-
         // A field added in this session (not saved yet).
         if (page.NewFields.LastOrDefault(d => Inside(d.Field.Bounds, point)) is { } draft)
         {

@@ -157,6 +157,30 @@ public sealed class AppFormTests
         Assert.True(app.Model.HasNewFields);
     }
 
+    [Theory]
+    [InlineData(.2, "Example field")]
+    [InlineData(.7, null)]
+    public async Task First_click_requests_focus_only_inside_text_draft(double x, string? expected)
+    {
+        await using var app = new AppTestHarness();
+        await OpenAndMarkDraftAsync(app);
+        var finished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        app.Model.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.IsBusy) && !app.Model.IsBusy)
+                finished.TrySetResult();
+        };
+        Assert.False(app.Model.BeginPageGesture(app.Model.Pages[1], new(x, .52)));
+        await finished.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        var page = app.Model.Pages[1];
+        if (page.Fields.Count == 0)
+            await (Task)typeof(MainViewModel).GetMethod("LoadFormFieldsAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(app.Model, [AppTextEditTests.Document(app), page])!;
+        var widget = Assert.Single(page.Fields);
+        Assert.Equal(expected, app.Model.TakeFieldFocus(widget) ? widget.Field.Name : null);
+        Assert.False(app.Model.TakeFieldFocus(widget));
+    }
+
     private static Task ConfirmDraftAsync(AppTestHarness app) =>
         (Task)typeof(MainViewModel).GetMethod("ApplyNewFieldsAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
             .Invoke(app.Model, null)!;
