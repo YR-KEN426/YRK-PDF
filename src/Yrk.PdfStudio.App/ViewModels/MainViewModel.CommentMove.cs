@@ -70,10 +70,10 @@ public sealed partial class MainViewModel
         var before = drag.Comment.Annotation.Bounds;
         var after = DraggedBounds(drag, page, point);
         var reference = drag.Comment.Reference;
-        await RunAnnotationChangeAsync(reference.PageIndex, () => document.MoveAnnotationAsync(reference, after), keepSelectionId: reference.Id);
+        await RunAnnotationChangeAsync(reference.PageIndex, () => document.MoveAnnotationAsync(reference, after), keepSelectionId: reference.Id, artworkDelta: 1);
         _undo.Push(
-            () => _ = RunAnnotationChangeAsync(reference.PageIndex, () => document.MoveAnnotationAsync(reference, before), keepSelectionId: reference.Id),
-            () => _ = RunAnnotationChangeAsync(reference.PageIndex, () => document.MoveAnnotationAsync(reference, after), keepSelectionId: reference.Id));
+            () => _ = RunAnnotationChangeAsync(reference.PageIndex, () => document.MoveAnnotationAsync(reference, before), keepSelectionId: reference.Id, artworkDelta: -1),
+            () => _ = RunAnnotationChangeAsync(reference.PageIndex, () => document.MoveAnnotationAsync(reference, after), keepSelectionId: reference.Id, artworkDelta: 1));
     }
 
     /// <summary>The comment's bounds after the drag so far, kept on the page and not smaller than a few pixels.</summary>

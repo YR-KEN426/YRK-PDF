@@ -28,7 +28,7 @@ public sealed class AppRemovalWarningTests
 
     private static async Task<(string Path, byte[] Bytes)> OpenAsync(AppTestHarness app, string value, bool signed, bool xfa, bool rights)
     {
-        var document = CosDocument.Load(AppPageRemovalTests.FormSource(value));
+        var document = CosDocument.Load(IllustratorTests.Source(AppPageRemovalTests.FormSource(value)));
         if (xfa)
         {
             var form = (CosDictionary)document.Resolve(document.Catalog["AcroForm"])!;
@@ -245,6 +245,7 @@ public sealed class AppRemovalWarningTests
         var saved = File.ReadAllBytes(target);
         Assert.False(PdfPageRemoval.HasSignatures(saved));
         Assert.DoesNotContain("GONE_CONTENT", PageRemovalTests.RawText(saved));
+        IllustratorTests.Check(saved);
         Assert.Equal(original, File.ReadAllBytes(path));
     }
 
@@ -266,6 +267,7 @@ public sealed class AppRemovalWarningTests
         Assert.True(File.ReadAllBytes(path).AsSpan().StartsWith(original));
         AssertIntact(File.ReadAllBytes(path));
         var text = PageRemovalTests.RawText(File.ReadAllBytes(target));
+        IllustratorTests.Preserved(File.ReadAllBytes(target));
         Assert.DoesNotContain("OLD_VALUE", text);
         Assert.Contains("NEW", text);
     }

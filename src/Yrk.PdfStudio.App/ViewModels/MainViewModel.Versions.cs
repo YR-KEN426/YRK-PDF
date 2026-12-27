@@ -49,6 +49,7 @@ public sealed partial class MainViewModel
         StatusMessage = busy;
         var restore = CaptureViewState();
         var pageState = CaptureDocumentPageState(document);
+        var changesArtwork = changeSavedItem is not null || HasTextEdits || _fieldChanges.Count > 0;
         List<TextEditFrame> textFrames;
         string? copy = null;
         DocumentVersion? before = null;
@@ -115,7 +116,12 @@ public sealed partial class MainViewModel
                 _versions.RemoveAt(i);
             }
 
-            if (after is not null) after = after with { TextFrames = textFrames, PageState = pageState };
+            _artworkChanged |= changesArtwork;
+            if (after is not null) after = after with
+            {
+                TextFrames = textFrames,
+                PageState = pageState with { ArtworkChanged = _artworkChanged }
+            };
             _versions.Add(after);
             if (preserveRedactionMarks || await OpenVersionAsync(document.FilePath, copy, restore, after?.Bytes))
             {

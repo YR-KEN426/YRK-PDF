@@ -41,13 +41,13 @@ public sealed partial class MainViewModel
 
     private sealed record DocumentPageState(IReadOnlyList<ReaderBookmark> Marks, IReadOnlyList<int> Order,
         int SavedPageCount, int NextPageId, IReadOnlyList<PastedCut> PastedCuts, long MarksGeneration,
-        IReadOnlyDictionary<int, int> PageTurns);
+        IReadOnlyDictionary<int, int> PageTurns, bool ArtworkChanged, int AnnotationChanges);
 
     private DocumentPageState CaptureDocumentPageState(IPdfDocument document)
     {
         var order = ReadingMarkPageOrder(document);
         return new((_workingReadingMarks ?? ReaderBookmarks.Get(document.FilePath)).ToArray(), order.ToArray(), _savedReadingMarkPageCount,
-            _nextReadingMarkPageId, _pastedCuts.ToArray(), _readingMarksGeneration, new Dictionary<int, int>(_pageTurns));
+            _nextReadingMarkPageId, _pastedCuts.ToArray(), _readingMarksGeneration, new Dictionary<int, int>(_pageTurns), _artworkChanged, _annotationChanges);
     }
 
     private void RestoreDocumentPageState(DocumentPageState state)
@@ -55,6 +55,8 @@ public sealed partial class MainViewModel
         _workingReadingMarks = state.MarksGeneration == _readingMarksGeneration ? state.Marks.ToArray() : [];
         _readingMarkPageOrder = state.Order.ToList();
         _savedReadingMarkPageCount = state.SavedPageCount;
+        _artworkChanged = state.ArtworkChanged;
+        _annotationChanges = state.AnnotationChanges;
         // A mark can still refer to an inserted page from a later version.
         _nextReadingMarkPageId = Math.Min(_nextReadingMarkPageId, state.NextPageId);
         _pageTurns.Clear();

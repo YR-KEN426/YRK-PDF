@@ -93,7 +93,7 @@ public sealed partial class MainViewModel
         }
     }
 
-    private readonly record struct DocumentWriteTarget(string Path, DiskFingerprint? Version = null);
+    private readonly record struct DocumentWriteTarget(string Path, DiskFingerprint? Version = null, bool IllustratorConfirmed = false);
 
     /// <summary>Checks a proposed overwrite and returns the selected destination, or null when cancelled.</summary>
     private DocumentWriteTarget? ConfirmDocumentWrite(DocumentWriteTarget target, bool recheck = false,
@@ -103,13 +103,16 @@ public sealed partial class MainViewModel
         {
             var path = target.Path;
             if (DiskFingerprint.Read(path) is not { } current) return new(path);
-            if (recheck ? current == target.Version : !AnyOpenTabHasOlderVersion(path, current))
-                return new(path, current);
+            var diskChanged = recheck ? current != target.Version : AnyOpenTabHasOlderVersion(path, current);
+            var warnIllustrator = !target.IllustratorConfirmed && StripIllustrator
+                && Path.GetExtension(path).Equals(".ai", StringComparison.OrdinalIgnoreCase);
+            if (!diskChanged && !warnIllustrator) return target with { Version = current };
 
-            var choice = _dialogs.AskExternalFileSave(Path.GetFileName(path));
+            var choice = diskChanged ? _dialogs.AskExternalFileSave(Path.GetFileName(path))
+                : _dialogs.AskIllustratorOverwrite(Path.GetFileName(path));
             if (choice == ExternalFileSaveChoice.Overwrite)
             {
-                target = new(path, current);
+                target = new(path, current, !diskChanged);
                 recheck = true;
                 continue;
             }

@@ -637,6 +637,7 @@ public sealed partial class MainViewModel : ObservableObject
     private void LoadDocument(IPdfDocument document, ViewState? restore, bool keepPages = false)
     {
         _document = document;
+        if (!_keepVersions) _recoveredRemoval = RecoveryStore.NeedsIllustratorRemoval(document.FilePath);
         if (!keepPages)
         {
             var pages = document.PageSizes.Select((size, index) => new PageViewModel(index, size)).ToList();

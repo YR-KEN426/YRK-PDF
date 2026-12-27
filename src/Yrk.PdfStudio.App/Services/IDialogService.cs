@@ -89,6 +89,8 @@ public interface IDialogService
 
     SaveChangesChoice AskSaveChanges(string fileName);
 
+    ExternalFileSaveChoice AskIllustratorOverwrite(string fileName);
+
     ExternalFileSaveChoice AskExternalFileSave(string fileName);
 
     /// <summary>Lets the user draw, type or import a signature.</summary>

@@ -13,7 +13,7 @@ public static class PdfPageRemoval
     /// </param>
     public static byte[] Finish(byte[] pdf, string? password = null, bool pagesRemoved = true,
         IReadOnlyDictionary<string, string>? replacedFormValues = null, bool removeSignatures = false,
-        bool allowUnverifiedResources = false)
+        bool allowUnverifiedResources = false, bool stripIllustrator = true)
     {
         try
         {
@@ -29,7 +29,10 @@ public static class PdfPageRemoval
             RemovePurgedComments(document);
             if (replacedFormValues is { Count: > 0 }) RemoveObsoleteFormValues(document, replacedFormValues);
             PdfRedactor.PrunePageResources(document, allowUnverifiedResources);
-            return CosCompactWriter.Write(document, document.Crypt);
+            if (stripIllustrator) CheckIllustratorData(document, remove: true);
+            var output = CosCompactWriter.Write(document, document.Crypt);
+            if (stripIllustrator) CheckIllustratorData(Open(output, password), remove: false);
+            return output;
         }
         catch (Exception ex) when (ex is not PdfException)
         {
@@ -136,6 +139,83 @@ public static class PdfPageRemoval
                 Visit(field["Kids"], name, replacedValue, depth + 1);
             }
         }
+    }
+
+    // Include form XObjects and extension dictionaries, even through indirect PieceInfo references.
+    private static bool CheckIllustratorData(CosDocument document, bool remove)
+    {
+        var pending = new Stack<CosObject>();
+        var seen = new HashSet<CosObject>(ReferenceEqualityComparer.Instance);
+        var privateData = new HashSet<CosObject>(ReferenceEqualityComparer.Instance);
+        var found = false;
+        pending.Push(document.Trailer);
+        while (pending.TryPop(out var item))
+        {
+            if (document.Resolve(item) is not { } node || node is CosNull || !seen.Add(node)) continue;
+            switch (node)
+            {
+                case CosStream stream:
+                    pending.Push(stream.Dictionary);
+                    break;
+                case CosArray array:
+                    foreach (var child in array.Items) pending.Push(child);
+                    break;
+                case CosDictionary dictionary:
+                    if (dictionary["PieceInfo"] is { } entry)
+                    {
+                        if (document.Resolve(entry) is CosDictionary info)
+                        {
+                            if (!remove && info.Entries.ContainsKey("Illustrator"))
+                                throw new PdfException("Illustrator data survived the rewrite.");
+                            if (remove && document.Resolve(info["Illustrator"]) is { } app)
+                            {
+                                if (app is not CosNull) privateData.Add(app);
+                                if (app is CosDictionary ai && document.Resolve(ai["Private"]) is { } data && data is not CosNull)
+                                    privateData.Add(data);
+                            }
+                            if (remove && info.Entries.Remove("Illustrator"))
+                            {
+                                found = true;
+                                if (info.Entries.Count == 0) dictionary["PieceInfo"] = null;
+                            }
+                        }
+                        else if (document.Resolve(entry) is not CosNull)
+                            throw new PdfException("The PDF piece information could not be checked.");
+                    }
+                    foreach (var child in dictionary.Entries.Values) pending.Push(child);
+                    break;
+            }
+        }
+        if (privateData.Overlaps(seen))
+            throw new PdfException("Illustrator private data is still referenced elsewhere.");
+        return found;
+    }
+
+    // Reopening an incremental save loses the undo history. Only a signature covering
+    // the current revision establishes a baseline for a signature-removing copy.
+    public static bool HasUncertainSignedEdits(byte[] pdf, string? password)
+    {
+        var document = Open(pdf, password);
+        if (!HasSignatures(document)) return false;
+        foreach (var id in document.ObjectIds)
+        {
+            if (document.GetObject(id) is not CosDictionary field || !IsSignedField(document, field)
+                || document.Resolve(field["V"]) is not CosDictionary signature) continue;
+            if (document.Resolve(signature["ByteRange"]) is CosArray { Count: 4 } range
+                && document.Resolve(range[2]) is CosInteger offset && document.Resolve(range[3]) is CosInteger length
+                && offset.Value > 0 && length.Value > 0 && offset.Value == pdf.Length - length.Value)
+                return false;
+        }
+        return true;
+    }
+
+    public static byte[] StripIllustrator(byte[] pdf)
+    {
+        var document = Open(pdf, null);
+        if (!CheckIllustratorData(document, remove: true)) return pdf;
+        var output = CosCompactWriter.Write(document, document.Crypt);
+        CheckIllustratorData(Open(output, null), remove: false);
+        return output;
     }
 
     public static bool HasSignatures(byte[] pdf, string? password = null)

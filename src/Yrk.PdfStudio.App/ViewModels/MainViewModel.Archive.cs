@@ -29,15 +29,19 @@ public sealed partial class MainViewModel
 
         CommitEditsRequested?.Invoke(this, EventArgs.Empty);
         // Saving first forgets what was removed, but a signed file still has the old content after that save.
-        var contentRemoved = _contentRemoved;
+        var contentRemoved = _contentRemoved || StripIllustrator;
         var removed = CaptureRemovedContent();
         var consent = new PageRemovalConsent();
+        // Check the source before a save-first operation adds a new signed-file revision.
+        await _signatureFirstPassTask;
+        if (_document is not { } original) return;
+        var uncertainHistory = !removed.Strip && HasSignatures && await HasUncertainSignedEditsAsync(original);
         if (HasUnsavedOverlays
             && _dialogs.AskYesNo("Signatures, added text, form entries and text edits go into the PDF/A copy once they are saved.\n\nSave the document first?"))
         {
             contentRemoved = ContentRemovalPending;
             // Keep the map that saving updates with renamed fields before ClearEdits replaces it.
-            removed = (_pagesRemoved, _replacedFormValues);
+            removed = (_pagesRemoved || _recoveredRemoval, _replacedFormValues, StripIllustrator);
             if (!await SaveCurrentWithConsentAsync(consent, checkSignatureRemovingCopy: contentRemoved)) return;
         }
 
@@ -59,6 +63,11 @@ public sealed partial class MainViewModel
         {
             byte[] bytes;
             var signed = false;
+            if (uncertainHistory)
+            {
+                contentRemoved = true;
+                removed = removed with { Strip = true };
+            }
             if (contentRemoved)
             {
                 await using var copy = await _engine.OpenBytesAsync(await document.SaveToBytesAsync(),

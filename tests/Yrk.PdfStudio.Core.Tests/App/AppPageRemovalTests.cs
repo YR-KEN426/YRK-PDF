@@ -17,6 +17,134 @@ namespace Yrk.PdfStudio.Core.Tests;
 public sealed class AppPageRemovalTests
 {
     private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
+    [Theory]
+    [InlineData(ExternalFileSaveChoice.Cancel)]
+    [InlineData(ExternalFileSaveChoice.Overwrite)]
+    [InlineData(ExternalFileSaveChoice.SaveAs)]
+    public async Task Illustrator_overwrite_choices(ExternalFileSaveChoice choice)
+    {
+        await using var app = new AppTestHarness();
+        var bytes = IllustratorTests.Source();
+        var original = app.PathFor("drawing.AI");
+        var copy = app.PathFor("copy.pdf");
+        File.WriteAllBytes(original, bytes);
+        Assert.True(await app.OpenAsync(original));
+        await DeleteAsync(app, 1);
+        app.Dialogs.Answer("AskIllustratorOverwrite", choice);
+        app.Dialogs.Answer("PickSavePdfFile", copy);
+        Assert.Equal(choice != ExternalFileSaveChoice.Cancel, await app.SaveToAsync(original));
+        Assert.Single(app.Dialogs.Named("AskIllustratorOverwrite"));
+        if (choice != ExternalFileSaveChoice.Overwrite) Assert.Equal(bytes, File.ReadAllBytes(original));
+        Assert.Equal(choice == ExternalFileSaveChoice.SaveAs, File.Exists(copy));
+        if (choice != ExternalFileSaveChoice.Cancel)
+            IllustratorTests.Check(File.ReadAllBytes(choice == ExternalFileSaveChoice.SaveAs ? copy : original));
+        else Assert.True(app.Model.IsDirty);
+    }
+
+    [Theory]
+    [InlineData("extract")]
+    [InlineData("archive")]
+    [InlineData("undo")]
+    [InlineData("text")]
+    [InlineData("undo-text")]
+    [InlineData("redo-text")]
+    public async Task Illustrator_save_routes(string route)
+    {
+        await using var app = new AppTestHarness();
+        var input = IllustratorTests.Source(route.EndsWith("text", StringComparison.Ordinal) ? EditableSource() : null);
+        var source = await OpenAsync(app, input);
+        var output = app.PathFor("result.pdf");
+        if (route.EndsWith("text", StringComparison.Ordinal)) await ReplaceTextAsync(app);
+        else if (route != "extract") await DeleteAsync(app, 1);
+        if (route.StartsWith("undo", StringComparison.Ordinal) || route == "redo-text")
+        {
+            app.Model.UndoCommand.Execute(null);
+            await IdleAsync(app);
+        }
+        if (route == "redo-text")
+        {
+            app.Model.RedoCommand.Execute(null);
+            await IdleAsync(app);
+        }
+        app.Dialogs.Answer("PickSavePdfFile", output);
+        if (route == "archive") await app.Model.SaveAsPdfACommand.ExecuteAsync(null);
+        else if (route == "extract") await app.Model.ExtractPagesAsync([0]);
+        else Assert.True(await app.SaveToAsync(output));
+        Assert.Empty(app.Dialogs.Named("ShowError"));
+        var bytes = File.ReadAllBytes(output);
+        if (route.StartsWith("undo", StringComparison.Ordinal)) IllustratorTests.Preserved(bytes);
+        else if (route is "text" or "redo-text") Assert.DoesNotContain("AI_SECRET_", PageRemovalTests.RawText(bytes));
+        else if (route == "extract") Clean(bytes, "AI_SECRET_");
+        else IllustratorTests.Check(bytes);
+        Assert.Equal(input, File.ReadAllBytes(source));
+    }
+
+    [Theory]
+    [InlineData("form")]
+    [InlineData("comment")]
+    [InlineData("recovery-keep")]
+    [InlineData("archive-keep")]
+    [InlineData("insert-undo")]
+    public async Task Illustrator_preserves_private_bytes(string action)
+    {
+        await using var app = new AppTestHarness();
+        var source = await OpenAsync(app, IllustratorTests.Source(action == "form" ? FormSource("previous") : null));
+        if (action == "archive-keep")
+        {
+            var output = app.PathFor("copy.pdf");
+            app.Dialogs.Answer("PickSavePdfFile", output);
+            await app.Model.SaveAsPdfACommand.ExecuteAsync(null);
+            IllustratorTests.Preserved(File.ReadAllBytes(output));
+            return;
+        }
+        if (action == "recovery-keep")
+        {
+            using var recoveryLock = RecoveryFolderLock.Enter();
+            var previous = RecoveryStore.Folder;
+            RecoveryStore.Folder = app.PathFor("recovery");
+            try
+            {
+                await DeleteAsync(app, 1);
+                app.Model.UndoCommand.Execute(null);
+                await IdleAsync(app);
+                await app.Model.WriteRecoveryAsync();
+                var entry = JsonSerializer.Deserialize<RecoveryEntry>(File.ReadAllText(Assert.Single(Directory.GetFiles(RecoveryStore.Folder, "*.json"))))!;
+                Assert.False(entry.ContentMayRemain);
+                IllustratorTests.Preserved(File.ReadAllBytes(entry.PdfPath));
+                await using var recovered = new AppTestHarness();
+                var restored = RecoveryStore.Restore(entry);
+                Assert.True(await recovered.OpenAsync(restored));
+                Assert.True(await recovered.SaveToAsync(restored));
+                IllustratorTests.Preserved(File.ReadAllBytes(restored));
+            }
+            finally { RecoveryStore.DeleteWritten(); RecoveryStore.Folder = previous; }
+            return;
+        }
+        if (action == "form")
+        {
+            var field = Assert.Single(await Document(app).GetFormFieldsAsync(0));
+            new FormFieldViewModel(field, 100, 100, f => Invoke(app, "OnFieldChanged", f)).Text = "new";
+        }
+        else if (action == "comment")
+        {
+            await (Task<string?>)Invoke(app, "AddAnnotationAsync", app.Model.Pages[0],
+                new PdfNoteSpec(new(.3, .3), new PdfColor(255, 255, 0)))!;
+        }
+        else
+        {
+            var extra = app.PathFor("extra.pdf");
+            File.WriteAllBytes(extra, PageRemovalTests.CreatePdf(false));
+            app.Dialogs.Answer("PickPdfFile", extra);
+            await app.Model.InsertPagesFromFileAsync(1);
+            Assert.Equal(4, app.Model.Pages.Count);
+            app.Model.UndoCommand.Execute(null);
+            await IdleAsync(app);
+        }
+        Assert.True(app.Model.IsDirty);
+        Assert.True(await app.SaveToAsync(source));
+        IllustratorTests.Preserved(File.ReadAllBytes(source));
+    }
+
     private const string Gone = "GONE_CONTENT";
     private const string Comment = "PRIVATE_COMMENT_321";
     private const string Value = "PRIVATE_VALUE_123";
@@ -305,15 +433,22 @@ public sealed class AppPageRemovalTests
     public async Task Undo_comment_change_restores_text(bool edit)
     {
         await using var app = new AppTestHarness();
-        var source = await OpenAsync(app, WithComment());
+        var source = await OpenAsync(app, IllustratorTests.Source(WithComment()));
         var comment = await LoadCommentAsync(app);
         if (edit) { comment.EditText = "NEW_COMMENT"; await app.Model.SaveCommentAsync(comment); }
         else await app.Model.DeleteCommentAsync(comment);
+        // The headless harness has no dispatcher. Wait for the complete refresh before reading the list.
+        var refreshed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        app.Model.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.HasComments)) refreshed.TrySetResult();
+        };
         app.Model.UndoCommand.Execute(null);
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-        while (!app.Model.Comments.Any(c => c.Annotation.Contents == Comment)) await Task.Delay(10, timeout.Token);
+        await refreshed.Task.WaitAsync(TimeSpan.FromSeconds(15));
+        Assert.Contains(app.Model.Comments, c => c.Annotation.Contents == Comment);
         Assert.True(await app.SaveToAsync(source));
         Assert.Contains(Comment, PageRemovalTests.RawText(File.ReadAllBytes(source)));
+        IllustratorTests.Preserved(File.ReadAllBytes(source));
     }
 
     [Fact]
@@ -417,6 +552,7 @@ public sealed class AppPageRemovalTests
     }
 
     [Theory]
+    [InlineData("clean-copy")]
     [InlineData("before-save")]
     [InlineData("after-save")]
     [InlineData("reopened")]
@@ -428,8 +564,19 @@ public sealed class AppPageRemovalTests
         var request = new CertificateRequest("CN=Page removal", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         using var cert = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
         var appearance = new PdfSignatureAppearance(0, new(.1, .1, .3, .2), new PdfImage(1, 1, [0, 0, 0, 255]));
-        var signed = await PdfSigner.SignAsync(SharedRemovedResource(), new PdfSignRequest(cert, appearance));
+        var signed = await PdfSigner.SignAsync(IllustratorTests.Source(SharedRemovedResource()), new PdfSignRequest(cert, appearance));
         var source = await OpenAsync(app, signed);
+        if (operation == "clean-copy")
+        {
+            var copy = app.PathFor("unsigned.pdf");
+            app.Dialogs.Answer("PickSavePdfFile", copy);
+            await app.Model.ExtractPagesAsync([0, 1]);
+            var unsigned = File.ReadAllBytes(copy);
+            Assert.False(PdfPageRemoval.HasSignatures(unsigned));
+            Clean(unsigned, "AI_SECRET_");
+            Assert.Equal(signed, File.ReadAllBytes(source));
+            return;
+        }
         await DeleteAsync(app, 1);
         if (operation is "after-save" or "reopened")
         {
@@ -455,10 +602,66 @@ public sealed class AppPageRemovalTests
         Assert.Empty(app.Dialogs.Named("ShowError"));
         var output = File.ReadAllBytes(target);
         Clean(output, Gone);
+        Assert.DoesNotContain("AI_SECRET_", PageRemovalTests.RawText(output));
         Assert.False(PdfPageRemoval.HasSignatures(output));
         await using var extracted = await app.Engine.OpenAsync(target);
         Assert.Equal(1, extracted.PageCount);
         Assert.Contains("KEEP_PAGE", await extracted.GetPageTextAsync(0));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Illustrator_apply_fields_tracks_artwork_across_undo(bool undo)
+    {
+        await using var app = new AppTestHarness();
+        await OpenAsync(app, IllustratorTests.Source(FormSource("previous")));
+        var field = Assert.Single(await Document(app).GetFormFieldsAsync(0));
+        app.Dialogs.Answer("AskFormField", new FormFieldAnswer("Renamed", null, false));
+        await (Task)Invoke(app, "EditFieldAtAsync", app.Model.Pages[0],
+            new NormalizedPoint(field.Bounds.X + field.Bounds.Width / 2, field.Bounds.Y + field.Bounds.Height / 2))!;
+        Assert.Single(app.Model.Pages[0].ChangedFields);
+        app.Model.CurrentTool = AnnotationTool.FieldText;
+        app.Dialogs.Answer("AskFormField", new FormFieldAnswer("Added", null, false));
+        Invoke(app, "EndFieldGesture", app.Model.Pages[1], new NormalizedPoint(.1, .5), new NormalizedPoint(.5, .7), false);
+        Assert.True(app.Model.HasNewFields);
+        await (Task)Invoke(app, "ApplyNewFieldsAsync")!;
+        Assert.Contains(await Document(app).GetFormFieldsAsync(0), f => f.Name == "Renamed");
+        if (undo)
+        {
+            app.Model.UndoCommand.Execute(null);
+            await IdleAsync(app);
+        }
+        var output = app.PathFor("fields.pdf");
+        Assert.True(await app.SaveToAsync(output));
+        if (undo) IllustratorTests.Preserved(File.ReadAllBytes(output));
+        else Clean(File.ReadAllBytes(output), "AI_SECRET_");
+    }
+
+    [Theory]
+    [InlineData("extract-all")]
+    [InlineData("extract-part")]
+    [InlineData("split")]
+    public async Task Illustrator_extraction_skips_resource_warning(string operation)
+    {
+        await using var app = new AppTestHarness();
+        await OpenAsync(app, IllustratorTests.Source(SharedRemovedResource(uncertain: true)));
+        if (operation == "split")
+        {
+            app.Dialogs.Answer("AskSplit", new SplitPlan(app.Folder, new IReadOnlyList<int>[] { new[] { 0 }, new[] { 1 } }));
+            await app.Model.SplitCommand.ExecuteAsync(null);
+            foreach (var part in new[] { 1, 2 })
+                Clean(File.ReadAllBytes(app.PathFor($"source (part {part}).pdf")), "AI_SECRET_");
+        }
+        else
+        {
+            var target = app.PathFor("copy.pdf");
+            app.Dialogs.Answer("PickSavePdfFile", target);
+            await app.Model.ExtractPagesAsync(operation == "extract-all" ? [0, 1] : [0]);
+            Clean(File.ReadAllBytes(target), "AI_SECRET_");
+        }
+        Assert.Empty(app.Dialogs.Named("Confirm"));
+        Assert.Empty(app.Dialogs.Named("ShowError"));
     }
 
     [Fact]
@@ -469,6 +672,8 @@ public sealed class AppPageRemovalTests
         var document = Document(app);
         var revision = typeof(PdfiumDocument).GetField("_revision", Private)!;
         var before = (int)revision.GetValue(document)!;
+        var ordinary = await document.ExtractPagesToBytesAsync([0]);
+        Assert.Same(ordinary, PdfPageRemoval.StripIllustrator(ordinary));
         var target = app.PathFor("extracted.pdf");
         app.Dialogs.Answer("PickSavePdfFile", target);
         await app.Model.ExtractPagesAsync([0]);
@@ -725,13 +930,22 @@ public sealed class AppPageRemovalTests
         RecoveryStore.Folder = app.PathFor("recovery");
         try
         {
-            await OpenAsync(app, WithComment());
+            await OpenAsync(app, IllustratorTests.Source(WithComment()));
             if (comment) await app.Model.DeleteCommentAsync(await LoadCommentAsync(app));
             else await DeleteAsync(app, 1);
             await app.Model.WriteRecoveryAsync();
             var entry = JsonSerializer.Deserialize<RecoveryEntry>(File.ReadAllText(Assert.Single(Directory.GetFiles(RecoveryStore.Folder, "*.json"))))!;
             Assert.False(entry.ContentMayRemain);
             Clean(File.ReadAllBytes(entry.PdfPath), comment ? Comment : Gone);
+            if (!comment)
+            {
+                IllustratorTests.Check(File.ReadAllBytes(entry.PdfPath));
+                var restored = RecoveryStore.Restore(entry);
+                await using var recovered = new AppTestHarness();
+                Assert.True(await recovered.OpenAsync(restored));
+                Assert.True(await recovered.SaveToAsync(restored));
+                IllustratorTests.Check(File.ReadAllBytes(restored));
+            }
             app.Model.UndoCommand.Execute(null);
             await IdleAsync(app);
             if (!comment) Assert.Equal(2, app.Model.Pages.Count);
@@ -749,7 +963,7 @@ public sealed class AppPageRemovalTests
         var engine = typeof(MainViewModel).GetField("_engine", Private)!;
         try
         {
-            var original = PageRemovalTests.CreatePdf(false);
+            var original = IllustratorTests.Source();
             var source = await OpenAsync(app, original);
             await DeleteAsync(app, 1);
             var proxy = DispatchProxy.Create<IPdfEngine, SignatureSecurityTests.TestProxy>();
@@ -759,9 +973,16 @@ public sealed class AppPageRemovalTests
             engine.SetValue(app.Model, app.Engine);
             var entry = JsonSerializer.Deserialize<RecoveryEntry>(File.ReadAllText(Assert.Single(Directory.GetFiles(RecoveryStore.Folder, "*.json"))))!;
             Assert.True(entry.ContentMayRemain);
+            Assert.True(entry.StripIllustrator);
+            Assert.Contains("AI_SECRET_", PageRemovalTests.RawText(File.ReadAllBytes(entry.PdfPath)));
             var restored = RecoveryStore.Restore(entry);
             Assert.Contains(Gone, PageRemovalTests.RawText(File.ReadAllBytes(restored)));
             Assert.Equal(original, File.ReadAllBytes(source));
+            await using var recovered = new AppTestHarness();
+            Assert.True(await recovered.OpenAsync(restored));
+            Assert.True(recovered.Model.IsDirty);
+            Assert.True(await recovered.SaveToAsync(restored));
+            IllustratorTests.Check(File.ReadAllBytes(restored));
             await using var copy = await app.Engine.OpenAsync(restored);
             Assert.Equal(1, copy.PageCount);
             Assert.True(app.Model.IsDirty);
@@ -1131,7 +1352,7 @@ public sealed class AppPageRemovalTests
         await using (var fixture = await app.Engine.OpenBytesAsync(EditableSource(), app.PathFor("fixture.pdf")))
         {
             await fixture.AddImageAsync(0, image, new(.2, .2, .5, .15), style: new PlacementStyle(Mark: new YrkMark(YrkMarkKind.Image, Guid.NewGuid())));
-            original = CosCompactWriter.Write(CosDocument.Load(await fixture.SaveToBytesAsync()));
+            original = IllustratorTests.Source(await fixture.SaveToBytesAsync());
         }
         var source = await OpenAsync(app, Format(original, format));
         Assert.Contains("OLDPIXELS123", PageRemovalTests.RawText(File.ReadAllBytes(source), format == "encrypted" ? "" : null));
@@ -1150,6 +1371,8 @@ public sealed class AppPageRemovalTests
         Assert.Equal(undo ? 1 : 0, (await Document(app).GetPageItemsAsync(0)).Count(i => i.Kind == YrkMarkKind.Image));
         if (undo) Assert.Contains("OLDPIXELS123", PageRemovalTests.RawText(File.ReadAllBytes(source)));
         else Clean(File.ReadAllBytes(source), "OLDPIXELS123", format == "encrypted" ? "" : null);
+        if (undo) IllustratorTests.Preserved(File.ReadAllBytes(source));
+        else Assert.DoesNotContain("AI_SECRET_", PageRemovalTests.RawText(File.ReadAllBytes(source), format == "encrypted" ? "" : null));
     }
 
     [Fact]

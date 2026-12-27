@@ -303,19 +303,29 @@ public sealed partial class MainViewModel
         }
     });
 
+    private async Task<bool> HasUncertainSignedEditsAsync(IPdfDocument document)
+    {
+        try
+        {
+            var original = await ReadOriginalDiskBytesAsync(document.FilePath);
+            return original is null || await Task.Run(() => PdfPageRemoval.HasUncertainSignedEdits(original, document.OpenPassword));
+        }
+        catch (PdfException)
+        {
+            return true;
+        }
+    }
+
     private async Task ExtractPreparedPagesAsync(IPdfDocument document, IPdfDocument? prepared, IReadOnlyList<int> pages,
         string path, bool signed, PageRemovalConsent consent)
     {
-        if (prepared is null && !signed)
-        {
-            await document.ExtractPagesAsync(pages, path);
-            return;
-        }
-
         var extracted = await (prepared ?? document).ExtractPagesToBytesAsync(pages);
-        if (_contentRemoved || signed)
+        if (_contentRemoved || signed || _recoveredRemoval)
             extracted = await FinishPageRemovalAsync(extracted, path, null, pages.Count, removeSignatures: signed,
-                removed: (signed || _pagesRemoved, new(_replacedFormValues, StringComparer.Ordinal)), consent: consent);
+                removed: (signed || _pagesRemoved || _recoveredRemoval,
+                    new(_replacedFormValues, StringComparer.Ordinal), true), consent: consent);
+        else
+            extracted = await Task.Run(() => PdfPageRemoval.StripIllustrator(extracted));
         var temp = path + "." + Guid.NewGuid().ToString("N") + ".yrk-writing";
         try
         {

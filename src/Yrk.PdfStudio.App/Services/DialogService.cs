@@ -136,10 +136,15 @@ public sealed class DialogService : IDialogService
         };
     }
 
-    public ExternalFileSaveChoice AskExternalFileSave(string fileName)
+    public ExternalFileSaveChoice AskExternalFileSave(string fileName) =>
+        AskOverwrite(Loc.F("\"{0}\" has changed outside YRK PDF since it was opened. Overwriting it will lose those changes.", fileName));
+
+    public ExternalFileSaveChoice AskIllustratorOverwrite(string fileName) =>
+        AskOverwrite(Loc.F("Overwriting \"{0}\" will remove Illustrator data. Some layers or effects will no longer be editable in Illustrator.", fileName));
+
+    private ExternalFileSaveChoice AskOverwrite(string message)
     {
-        var result = new MessageDialog(
-            Loc.F("\"{0}\" has changed outside YRK PDF since it was opened. Overwriting it will lose those changes.", fileName), Caption,
+        var result = new MessageDialog(message, Caption,
             [new("Save as a new file…", MessageBoxResult.Yes, 'S', true), new("Overwrite", MessageBoxResult.No, 'O'),
              new("Cancel", MessageBoxResult.Cancel, 'C')],
             MessageBoxResult.Yes, MessageBoxResult.Cancel, MessageBoxImage.Warning, Owner).ShowResult();

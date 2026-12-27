@@ -494,11 +494,12 @@ public sealed partial class MainViewModel
 
         var text = comment.EditText;
         var before = comment.Annotation.Contents ?? string.Empty;
+        var delta = before.Length > 0 ? 1 : 0;
         await RunAnnotationChangeAsync(comment.PageIndex, () => document.SetAnnotationContentsAsync(comment.Reference, text),
-            keepSelectionId: comment.Annotation.Id, removesContent: before.Length > 0);
+            keepSelectionId: comment.Annotation.Id, removesContent: before.Length > 0, artworkDelta: delta);
         _undo.Push(
-            () => _ = RunAnnotationChangeAsync(comment.PageIndex, () => document.SetAnnotationContentsAsync(comment.Reference, before), keepSelectionId: comment.Annotation.Id, removesContent: true),
-            () => _ = RunAnnotationChangeAsync(comment.PageIndex, () => document.SetAnnotationContentsAsync(comment.Reference, text), keepSelectionId: comment.Annotation.Id, removesContent: true));
+            () => _ = RunAnnotationChangeAsync(comment.PageIndex, () => document.SetAnnotationContentsAsync(comment.Reference, before), keepSelectionId: comment.Annotation.Id, removesContent: true, artworkDelta: -delta),
+            () => _ = RunAnnotationChangeAsync(comment.PageIndex, () => document.SetAnnotationContentsAsync(comment.Reference, text), keepSelectionId: comment.Annotation.Id, removesContent: true, artworkDelta: delta));
     }
 
     public async Task DeleteCommentAsync(CommentViewModel comment)
@@ -515,10 +516,10 @@ public sealed partial class MainViewModel
 
         // Hidden rather than removed until Save, so Undo brings back exactly what the file had.
         var reference = comment.Reference;
-        await RunAnnotationChangeAsync(reference.PageIndex, () => document.DeleteAnnotationAsync(reference), removesContent: true);
+        await RunAnnotationChangeAsync(reference.PageIndex, () => document.DeleteAnnotationAsync(reference), removesContent: true, artworkDelta: 1);
         _undo.Push(
-            () => _ = RunAnnotationChangeAsync(reference.PageIndex, () => document.RestoreAnnotationAsync(reference), keepSelectionId: reference.Id),
-            () => _ = RunAnnotationChangeAsync(reference.PageIndex, () => document.DeleteAnnotationAsync(reference), removesContent: true));
+            () => _ = RunAnnotationChangeAsync(reference.PageIndex, () => document.RestoreAnnotationAsync(reference), keepSelectionId: reference.Id, artworkDelta: -1),
+            () => _ = RunAnnotationChangeAsync(reference.PageIndex, () => document.DeleteAnnotationAsync(reference), removesContent: true, artworkDelta: 1));
         StatusMessage = "Comment deleted. Undo (Ctrl+Z) brings it back.";
     }
 
@@ -657,8 +658,8 @@ public sealed partial class MainViewModel
             // Later style and resize steps refer to this same drawing after undoing and redoing its creation.
             var reference = new PdfAnnotationRef(pageIndex, -1, id);
             _undo.Push(
-                () => _ = RunAnnotationChangeAsync(pageIndex, () => document.DeleteAnnotationAsync(reference), removesContent: true),
-                () => _ = RunAnnotationChangeAsync(pageIndex, () => document.RestoreAnnotationAsync(reference)));
+                () => _ = RunAnnotationChangeAsync(pageIndex, () => document.DeleteAnnotationAsync(reference), removesContent: true, artworkDelta: 1),
+                () => _ = RunAnnotationChangeAsync(pageIndex, () => document.RestoreAnnotationAsync(reference), artworkDelta: -1));
             return id;
         }
 
@@ -696,7 +697,7 @@ public sealed partial class MainViewModel
                 {
                     await document.SetDrawingStyleAsync(reference, style);
                     changed = true;
-                }, keepSelectionId: SelectedComment?.Reference == reference ? reference.Id : null, removesContent: true);
+                }, keepSelectionId: SelectedComment?.Reference == reference ? reference.Id : null, removesContent: true, artworkDelta: style == before ? -1 : 1);
                 return changed;
             }
             finally
@@ -707,7 +708,7 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>Runs an annotation change, then redraws the page and refreshes its comments.</summary>
-    private async Task RunAnnotationChangeAsync(int pageIndex, Func<Task> change, string? keepSelectionId = null, bool removesContent = false)
+    private async Task RunAnnotationChangeAsync(int pageIndex, Func<Task> change, string? keepSelectionId = null, bool removesContent = false, int artworkDelta = 0)
     {
         if (_document is not { } document)
         {
@@ -717,7 +718,8 @@ public sealed partial class MainViewModel
         try
         {
             await change();
-            if (removesContent) _contentRemoved = _nonPageContentRemoved = true;
+            _annotationChanges += artworkDelta;
+            if (removesContent || artworkDelta != 0) _contentRemoved = _nonPageContentRemoved = true;
             _documentModified = true;
             OnEditsChanged();
         }

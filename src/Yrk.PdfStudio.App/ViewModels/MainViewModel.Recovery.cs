@@ -80,7 +80,7 @@ public sealed partial class MainViewModel
             }
 
             if (!ReferenceEquals(_document, document) || version != _editsVersion) return;
-            var contentMayRemain = _contentRemoved;
+            var contentMayRemain = ContentRemovalPending;
             if (bytes is not null)
             {
                 if (contentMayRemain)
@@ -103,7 +103,7 @@ public sealed partial class MainViewModel
                 File.Move(second, first, overwrite: true);
             }
 
-            RecoveryStore.Keep(_recoveryId, first, original, Path.GetFileName(original), contentMayRemain);
+            RecoveryStore.Keep(_recoveryId, first, original, Path.GetFileName(original), contentMayRemain, contentMayRemain && StripIllustrator);
             // Retry applying pending edits on the next tick after keeping a partial recovery.
             _recoveredVersion = bytes is null ? version - 1 : version;
         }

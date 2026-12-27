@@ -127,9 +127,11 @@ public sealed partial class MainViewModel
                 }
 
                 // A signed input could not be cleaned above. This copy loses its signatures, so it can be now.
-                if (removesSignatures && _contentRemoved)
+                if (removesSignatures) await _signatureFirstPassTask;
+                var stripCopy = removesSignatures && (StripIllustrator || (HasSignatures && await HasUncertainSignedEditsAsync(document)));
+                if (removesSignatures && (_contentRemoved || stripCopy))
                     output = await FinishPageRemovalAsync(output, document.FilePath, _password, document.PageCount,
-                        removeSignatures: true, consent: consent);
+                        removeSignatures: true, removed: CaptureRemovedContent() with { Strip = stripCopy }, consent: consent);
 
                 await PdfTemporaryFiles.WriteDurableAsync(tempPath, output);
                 if (await ConfirmStagedDocumentWriteAsync(target, tempPath, cancellationToken: _operation.Token) is not { } staged)

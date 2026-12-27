@@ -248,6 +248,7 @@
   "Save": "บันทึก",
   "Save (Ctrl+S)": "บันทึก (Ctrl+S)",
   "Save as": "บันทึกเป็น",
+  "Overwriting \"{0}\" will remove Illustrator data. Some layers or effects will no longer be editable in Illustrator.": "การบันทึกทับ \"{0}\" จะลบข้อมูล Illustrator ทำให้แก้ไขเลเยอร์หรือเอฟเฟกต์บางอย่างใน Illustrator ต่อไม่ได้",
   "Save as a new file…": "บันทึกเป็นไฟล์ใหม่…",
   "Overwrite": "บันทึกทับ",
   "\"{0}\" has changed outside YRK PDF since it was opened. Reload the latest version from disk?": "ไฟล์ \"{0}\" ถูกเปลี่ยนจากที่อื่นหลังจากเปิดไว้ โหลดฉบับล่าสุดจากดิสก์หรือไม่?",

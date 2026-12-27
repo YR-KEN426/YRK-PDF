@@ -77,7 +77,7 @@ public sealed class PageRemovalTests(ITestOutputHelper output) : IDisposable
         return builder.Build(catalog);
     }
 
-    private static CosStream Compressed(string text)
+    internal static CosStream Compressed(string text)
     {
         using var memory = new MemoryStream();
         using (var zlib = new ZLibStream(memory, CompressionLevel.Optimal, leaveOpen: true))

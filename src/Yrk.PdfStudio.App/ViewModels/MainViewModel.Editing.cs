@@ -63,7 +63,7 @@ public sealed partial class MainViewModel
     public IRelayCommand CancelCommand { get; private set; } = null!;
 
     /// <summary>True when there are changes that are not yet written to the file.</summary>
-    public bool IsDirty => _documentModified || _placedItems.Count > 0 || _fieldEdits.Count > 0 || _fieldLooks.Count > 0 || HasTextEdits || _layerDefaultsChanged || _newFields.Count > 0 || _fieldChanges.Count > 0;
+    public bool IsDirty => _recoveredRemoval || _documentModified || _placedItems.Count > 0 || _fieldEdits.Count > 0 || _fieldLooks.Count > 0 || HasTextEdits || _layerDefaultsChanged || _newFields.Count > 0 || _fieldChanges.Count > 0;
 
     public bool IsPlacing => _placement is not null || _pendingDigitalSign is not null;
 
@@ -761,18 +761,30 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(TabTitle));
     }
 
+    // Form replacement and PDF history cleanup have a different lifetime from artwork edits.
+    private bool _artworkChanged;
+    private int _annotationChanges;
+    private bool _recoveredRemoval;
+    private bool StripIllustrator => _artworkChanged || _recoveredRemoval || _annotationChanges != 0
+        || HasTextEdits || _fieldChanges.Count > 0
+        || (_pagesRemoved && (_readingMarkPageOrder is not { } order
+            || order.Count(id => id >= 0) != _savedReadingMarkPageCount));
+
     private bool _contentRemoved;
     private bool _pagesRemoved;
     private bool _nonPageContentRemoved;
     private bool _signedPageDeletionConfirmed;
     private bool _formChanged;
     private Dictionary<string, string> _replacedFormValues = new(StringComparer.Ordinal);
-    private bool ContentRemovalPending => _contentRemoved || HasTextEdits || _fieldChanges.Count > 0;
+    private bool ContentRemovalPending => StripIllustrator || _contentRemoved;
 
     private void ClearEdits()
     {
         if (!_keepVersions)
         {
+            _recoveredRemoval = false;
+            _artworkChanged = false;
+            _annotationChanges = 0;
             _contentRemoved = false;
             _pagesRemoved = false;
             _nonPageContentRemoved = false;
@@ -1039,6 +1051,8 @@ public sealed partial class MainViewModel
                 _dialogs.ShowError(ErrorCatalog.FileReplace, ex);
             }
 
+            if (consent.Rewritten)
+                RecoveryStore.MarkRewritten(savedPath);
             SaveReadingMarks(readingMarksPath, savedPath);
             AcknowledgeSavedCuts();
             ClearEdits();
@@ -1134,7 +1148,7 @@ public sealed partial class MainViewModel
 
     private async Task<byte[]> FinishPageRemovalAsync(IPdfDocument document, byte[] bytes, PageRemovalConsent? consent = null)
     {
-        if (!_contentRemoved) return bytes;
+        if (!_contentRemoved && !StripIllustrator) return bytes;
         return await FinishPageRemovalAsync(bytes, document.FilePath, document.OpenPassword, document.PageCount, consent: consent);
     }
 
@@ -1150,26 +1164,27 @@ public sealed partial class MainViewModel
             : (await TrimSaveAsync(document.FilePath, bytes), signed);
     }
 
-    private (bool Pages, Dictionary<string, string> FormValues) CaptureRemovedContent() =>
-        (_pagesRemoved, new(_replacedFormValues, StringComparer.Ordinal));
+    private (bool Pages, Dictionary<string, string> FormValues, bool Strip) CaptureRemovedContent() =>
+        (_pagesRemoved || _recoveredRemoval, new(_replacedFormValues, StringComparer.Ordinal), StripIllustrator);
 
     private sealed class PageRemovalConsent(bool recovery = false)
     {
         public bool Recovery { get; } = recovery;
+        public bool Rewritten { get; set; }
         public bool AllowUnverifiedResources { get; set; }
     }
 
     private async Task<byte[]> FinishPageRemovalAsync(byte[] bytes, string path, string? password, int pageCount,
-        bool removeSignatures = false, (bool Pages, Dictionary<string, string> FormValues)? removed = null,
+        bool removeSignatures = false, (bool Pages, Dictionary<string, string> FormValues, bool Strip)? removed = null,
         PageRemovalConsent? consent = null)
     {
         try
         {
-            var (pagesRemoved, replacedFormValues) = removed ?? CaptureRemovedContent();
+            var (pagesRemoved, replacedFormValues, stripIllustrator) = removed ?? CaptureRemovedContent();
             consent ??= new();
             byte[] Finish() => !removeSignatures && PdfPageRemoval.HasSignatures(bytes, password)
                 ? bytes : PdfPageRemoval.Finish(bytes, password, pagesRemoved, replacedFormValues, removeSignatures,
-                    consent.AllowUnverifiedResources);
+                    consent.AllowUnverifiedResources, stripIllustrator);
             byte[] finished;
             try { finished = await Task.Run(Finish); }
             catch (PdfUnverifiedResourcesException)
@@ -1185,6 +1200,7 @@ public sealed partial class MainViewModel
             await using var verified = await _engine.OpenBytesAsync(finished, path, password);
             if (verified.PageCount != pageCount || await Task.Run(() => PdfPageRemoval.CountRevisions(finished)) != 1)
                 throw new PdfException("The rewritten PDF could not be verified.");
+            if (!removeSignatures) consent.Rewritten = true;
             return finished;
         }
         catch (Exception ex) when (ex is not (PdfException or OperationCanceledException))
