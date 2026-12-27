@@ -766,9 +766,10 @@ public sealed partial class MainViewModel
     private int _annotationChanges;
     private bool _recoveredRemoval;
     private bool StripIllustrator => _artworkChanged || _recoveredRemoval || _annotationChanges != 0
-        || HasTextEdits || _fieldChanges.Count > 0
-        || (_pagesRemoved && (_readingMarkPageOrder is not { } order
-            || order.Count(id => id >= 0) != _savedReadingMarkPageCount));
+        || HasTextEdits || _fieldChanges.Count > 0 || HasDeletedSavedPages;
+
+    private bool HasDeletedSavedPages => _pagesRemoved && (_readingMarkPageOrder is not { } order
+        || order.Count(id => id >= 0) != _savedReadingMarkPageCount);
 
     private bool _contentRemoved;
     private bool _pagesRemoved;

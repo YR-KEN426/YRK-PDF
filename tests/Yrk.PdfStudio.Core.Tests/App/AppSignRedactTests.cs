@@ -19,6 +19,76 @@ public sealed class AppSignRedactTests
     private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
     private const string RedactionQuestion = nameof(IDialogService.AskYesNoDefaultNo);
 
+    [Fact]
+    public async Task Unsaved_page_deletion_updates_signed_banner_until_undo()
+    {
+        await using var app = new AppTestHarness();
+        await using var input = await app.Engine.OpenAsync(app.CreatePdf());
+        var pair = app.PathFor("pair.pdf");
+        await app.Engine.CombineAsync([input, input], pair);
+        using var certificate = NewSigner();
+        var signed = app.PathFor("signed.pdf");
+        File.WriteAllBytes(signed, await PdfSigner.SignAsync(File.ReadAllBytes(pair), new PdfSignRequest(certificate)));
+        Assert.True(await app.OpenAsync(signed));
+        await WaitForSignaturesAsync(app);
+        var original = app.Model.SignatureBannerText;
+        var notifications = 0;
+        app.Model.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.SignatureBannerText)) notifications++;
+        };
+        app.Dialogs.Answer("Confirm", true);
+        await app.Model.DeletePagesAsync([1]);
+        Assert.Single(app.Model.Pages);
+        Assert.Equal(Yrk.PdfStudio.App.Localization.Loc.T("This signed document has unsaved changes."), app.Model.SignatureBannerText);
+        Assert.True(notifications > 0);
+
+        notifications = 0;
+        app.Model.UndoCommand.Execute(null);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        while (app.Model.IsBusy) await Task.Delay(5, timeout.Token);
+        Assert.Equal(2, app.Model.Pages.Count);
+        Assert.Equal(original, app.Model.SignatureBannerText);
+        Assert.True(notifications > 0);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Combine_cancel_preserves_every_tab_and_existing_output(bool currentMarked)
+    {
+        await using var other = new AppTestHarness();
+        await using var current = new AppTestHarness();
+        var first = other.PathFor("first.pdf");
+        var second = current.PathFor("second.pdf");
+        var output = current.PathFor("existing.pdf");
+        var bytes = CreateSecretPdf();
+        foreach (var path in new[] { first, second, output }) File.WriteAllBytes(path, bytes);
+        Assert.True(await other.OpenAsync(first));
+        var page = await MarkAreaAsync(other);
+        var mark = Assert.Single(page.RedactionMarks);
+        other.Model.IsActiveTab = false;
+        Assert.True(await current.OpenAsync(second));
+        var active = currentMarked ? await MarkAreaAsync(current) : Assert.Single(current.Model.Pages);
+        var marks = active.RedactionMarks.ToArray();
+        current.Dialogs.Answer("AskCombine", (object)new[] { first, second, first });
+        current.Dialogs.Answer(RedactionQuestion, false);
+        current.Dialogs.Answer("PickSavePdfFile", output);
+        current.Dialogs.Calls.Clear();
+
+        await current.Model.CombineFilesCommand.ExecuteAsync(null);
+
+        Assert.Equal(["AskCombine", RedactionQuestion], current.Dialogs.Calls.Select(c => c.Name));
+        var message = Assert.IsType<string>(current.Dialogs.Calls.Last().Arguments[0]);
+        Assert.Contains("first.pdf", message);
+        Assert.Equal(currentMarked, message.Contains("second.pdf"));
+        Assert.Equal(bytes, File.ReadAllBytes(output));
+        Assert.Same(page, Assert.Single(other.Model.Pages));
+        Assert.Same(mark, Assert.Single(page.RedactionMarks));
+        Assert.Same(active, Assert.Single(current.Model.Pages));
+        Assert.Equal(marks, active.RedactionMarks.ToArray());
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

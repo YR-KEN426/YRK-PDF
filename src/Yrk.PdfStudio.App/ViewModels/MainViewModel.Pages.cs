@@ -418,7 +418,17 @@ public sealed partial class MainViewModel
         }
 
         bool IsInput(string path) => files.Any(file => RecentFiles.SameFile(file, path));
-        if (HasRedactionMarks && _document is { } document && IsInput(document.FilePath) && !ConfirmUnappliedRedactions())
+        var markedInputs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        lock (ReadingDataTabs)
+        {
+            foreach (var reference in ReadingDataTabs)
+                if (reference.TryGetTarget(out var tab) && tab.HasRedactionMarks
+                    && tab._document is { } document && IsInput(document.FilePath))
+                    markedInputs.Add(document.FilePath);
+        }
+        if (markedInputs.Count > 0 && !_dialogs.AskYesNoDefaultNo(Loc.F(
+            "These files have unapplied redaction marks:\n{0}\n\nThe text and images under the marks will remain in the combined PDF. Continue without redacting?",
+            string.Join(Environment.NewLine, markedInputs))))
         {
             return;
         }
@@ -719,6 +729,7 @@ public sealed partial class MainViewModel
 
     private void RebuildPages(int focusPage, bool keepRedactionMarks = true)
     {
+        if (HasSignatures) OnPropertyChanged(nameof(SignatureBannerText));
         ClearSavedItemSelection();
         if (_document is not { } document)
         {
