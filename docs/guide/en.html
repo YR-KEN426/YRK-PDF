@@ -79,7 +79,7 @@
   <ol>
     <li>Turn on the scanner and choose <span class="path">Scan to PDF</span> on the start page. If your scanner is missing, use <span class="path">Find scanners again</span>. Select the scanner and choose a preset, such as a color document, receipt or photo. Adjust the paper source, size or resolution and use <span class="path">Apply settings</span>.</li>
     <li>For the glass, click <span class="path">Preview glass</span> and drag a box to scan only that area. Use <span class="path">Clear scan area</span> to return to the full area.</li>
-    <li>Click <span class="path">Scan</span>. Use <span class="path">Scan next page</span>, <b>+</b> or <kbd>Space</kbd> to add a page. With <span class="path">Two-sided card</span>, turn the card over when prompted, or use <span class="path">Cancel card</span> to stop the card scan.</li>
+    <li>Click <span class="path">Scan</span>. Use <span class="path">Scan next page</span>, <b>+</b> or <kbd>Space</kbd> to add a page. With <span class="path">Two-sided card</span>, check the front crop, turn the card over and press <span class="path">Continue</span>, then check the back crop and press <span class="path">Combine card</span>. Or use <span class="path">Cancel card</span> to stop the card scan.</li>
     <li>Select thumbnails and drag to reorder, or rotate or remove selected pages. Use <span class="path">Fit</span>, 100%, + and − to zoom. Use <span class="path">Crop</span> to drag the crop handles, or <span class="path">Auto adjust</span> to detect edges. Adjust the box, then use <span class="path">Apply</span> or <kbd>Enter</kbd>. Use <span class="path">Reset</span> to reset the box or <kbd>Esc</kbd> to cancel.</li>
     <li>Adjust brightness, contrast, sharpness, white background or straightening for this page, selected pages or all pages. <span class="path">Auto rotate to text orientation</span> checks every page when enabled, including pages added later, regardless of that scope. If it cannot tell which way the text faces, it leaves the page as it is and lists its number. Check the image and rotate it by hand if needed. The first time, the app asks before downloading the orientation data (about 10 MB).</li>
     <li>Choose PDF, JPEG or PNG, then save with <kbd>Ctrl</kbd>+<kbd>S</kbd>. For PDF, choose <span class="path">Searchable text (OCR)</span> to make Thai or English text searchable.</li>
@@ -113,9 +113,9 @@
     <li>Right-click a thumbnail or the page and choose <span class="path">Add reading mark…</span> or <span class="path">Edit reading mark…</span> to manage the mark for that page, even when several thumbnails are selected.</li>
     <li>Open the <span class="path">Reading marks</span> tab in the sidebar and click an entry to go to its page. Right-click an entry to rename it or change its colour. On a marked page, use the toolbar button or <kbd>Ctrl</kbd>+<kbd>D</kbd> to edit its name or colour, or press <span class="path">Remove</span>.</li>
   </ol>
-  <p>Reading marks are stored only on this computer, not in the PDF, so they also work with signed or read-only files. You can save up to 100 marks per file for the 200 most recently opened files.</p>
+  <p>Reading marks are stored only on this computer, not in the PDF, so they also work with signed or read-only files. You can save up to 100 marks per file. Marks are kept for the 200 most recently used files that have them.</p>
   <p>When you insert, move or delete pages, reading mark page numbers follow along and the app remembers their new positions when you save. Deleting a marked page also deletes its mark; Undo restores it with that step. If you discard unsaved page changes, marks return to match the original file. When you save as a new name, the marks go with the new file.</p>
-  <div class="tip warn"><b>Keep your reading marks:</b> they are also included in the app's backup file. When clearing recent files, you can choose whether to also clear reading marks and last-read positions. Leave the reading marks box unchecked to keep your marks.</div>
+  <div class="tip warn"><b>Keep your reading marks:</b> they are also included in the app's backup file when <span class="path">General settings</span> is selected. When clearing recent files, you can choose whether to also clear reading marks and last-read positions. Leave the reading marks box unchecked to keep your marks.</div>
   <p>If a file is open from a temporary folder, save a copy somewhere else before adding reading marks.</p>
   <h3 id="snapshot">Snapshot</h3>
   <ol>
@@ -245,9 +245,9 @@
   <figure><img src="img/en/pages.jpg" alt="Pages tab open above a quotation, with two page thumbnails on the left"><figcaption>Select a thumbnail on the left, then use a command on the Pages tab.</figcaption></figure>
   <ul>
     <li><b>Rotate, delete, insert, extract:</b> select thumbnails in the sidebar (hold <kbd>Ctrl</kbd> for several), then use the <span class="path">Pages</span> tab.</li>
-    <li><b>Insert a blank page:</b> select a thumbnail, right-click and choose <span class="path">Insert blank page</span>, or use <span class="path">Insert → Insert blank page</span>. The new page goes after the selected page, with the same size and orientation.</li>
+    <li><b>Insert a blank page:</b> select a thumbnail, right-click and choose <span class="path">Insert blank page</span>, or use <span class="path">Insert → Insert blank page</span>. The new page goes after the selected page, with the same size and orientation. If several pages are selected, one page is added after the last of them.</li>
     <li><b>Move pages:</b> drag a thumbnail to its new place.</li>
-    <li><b>Combine files:</b> <span class="path">Tools → Combine files…</span> lets you add or remove files and move them up or down to set the order before combining.</li>
+    <li><b>Combine files:</b> <span class="path">Tools → Combine files…</span> lets you add or remove files and move them up or down to set the order before combining. If a file that is open still has pending redaction marks, the app warns you first, because the text and images under the marks would stay in the combined file.</li>
     <li><b>Split:</b> <span class="path">Tools → Split this PDF…</span> saves chosen pages, or every few pages, as separate files, or <b>splits at the bookmarks</b>: one file per chapter, named after it, such as "01 - Introduction.pdf" (choose how many levels deep).</li>
     <li><b>Images to PDF:</b> <span class="path">Tools → Images to PDF…</span> makes one PDF from photos and scans (JPG, PNG).</li>
     <li><b>Watermark and page numbers:</b> add a watermark, header, footer or page numbers from the <span class="path">Tools</span> menu.</li>
@@ -269,7 +269,8 @@
   </ol>
   <p>Press <kbd>Delete</kbd> on the thumbnail list to remove selected pages. <kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>X</kbd>/<kbd>V</kbd> act on pages only while the thumbnail list has focus; in text fields they continue to copy, cut and paste text.</p>
   <p>When you save, deleted pages, text and images you changed or deleted, deleted comments and replaced form values are really removed from the file. The exception is the part trimmed by the scan clean-up, which stays in the file.</p>
-  <div class="tip warn"><b>Digitally signed files:</b> the old content stays in the file and can be recovered, so that the signatures can still be checked. The app warns you first. If you deleted pages and will send the file to someone else, use <span class="path">Extract pages…</span> to make a new file with only the pages you want. The new file does not keep the signatures.</div>
+  <p>An .ai file or a PDF saved from Illustrator can hold a second set of data for editing in Illustrator, which still contains the old content. When you save after deleting or changing content, the app removes that data, so some layers or effects can no longer be edited in Illustrator. The app warns you before replacing an .ai file. Choose <span class="path">Save as a new file…</span> if you want to keep the original for editing.</p>
+  <div class="tip warn"><b>Digitally signed files:</b> the old content stays in the file and can be recovered, so that the signatures can still be checked. The app warns you first. After you delete pages and save, YRK PDF shows that the document was changed after signing, and other programs such as Adobe Acrobat may show the signatures as invalid. If you deleted pages and will send the file to someone else, use <span class="path">Extract pages…</span> to make a new file with only the pages you want. The new file does not keep the signatures.</div>
   <p>XFA forms keep a second copy of their values that the app does not change. When you replace a saved value, the old one may stay in the file; the app warns you when you save.</p>
   <div class="tip warn"><b>Pages waiting to be pasted:</b> the app warns when you close it or copy over cut pages that have not been pasted. Paste and save the destination before closing. To restore cut pages, press <kbd>Ctrl</kbd>+<kbd>Z</kbd> in the <b>source file</b>, because Undo is separate for each file. Undo in the destination removes only the pasted pages.</div>
   <p>PDF permissions apply: the source must allow copying or extracting pages, and the destination must allow page changes. Signatures from the source do not travel with copied pages. If copied pages are no longer available, copy them again from the source.</p>
@@ -367,13 +368,13 @@
   <h2>Drawings: DWG, measuring, counting</h2>
   <h3>Opening AutoCAD drawings</h3>
   <p>DWG and DXF files open without AutoCAD. The drawing is shown like a PDF, at its scale, and layers can be shown or hidden in the sidebar's <span class="path">Layers</span> tab.</p>
-  <figure><img src="../release-repo/site-src/img/en/dwg-measure.jpg" alt="Floor plan with a shaded area, an area measurement label and red count markers"><figcaption>The measured area is shaded orange and labelled on the drawing. Red markers show counted items.</figcaption></figure>
+  <figure><img src="../release-repo/site-src/img/en/dwg-measure.jpg" alt="Floor plan with a shaded area, an area measurement label, red count markers and a reference point"><figcaption>The measured area is shaded orange and labelled on the drawing. Red markers show counted items. The orange circle with a cross is the reference point, and X and Y from it appear below the tools.</figcaption></figure>
   <p>In <span class="path">Layers</span>, show or hide layers one by one, or use <span class="path">Show all</span> and <span class="path">Hide all</span>. Use <span class="path">Reset</span> to restore the visibility the file opened with, or <span class="path">Save as default</span> and save the file to reopen with this visibility.</p>
   <h3>Measuring</h3>
   <ul>
     <li>The <span class="path">Measure</span> tab has <span class="path">Distance</span>, <span class="path">Path</span>, <span class="path">Area</span> and <span class="path">Count</span>.</li>
-    <li><b>Scale:</b> <span class="path">From the drawing</span> uses the scale stored in the file; or pick one; or press <span class="path">Calibrate</span> and drag over a length you know.</li>
-    <li><b>Snap:</b> catches line ends (square), intersections (X) and midpoints (triangle) of the drawing. When you measure a distance, it also snaps to perpendicular (⊥) or parallel (∥) to a line of the drawing within 3°. Hold <kbd>Shift</kbd> for 45° steps. If a page has no lines to snap to, such as a scanned drawing, the result row says so.</li>
+    <li><b>Scale:</b> <span class="path">From the drawing</span> uses the scale stored in the file (where there is none, the result is the distance on paper and says 1:1 on paper); or pick one; or press <span class="path">Calibrate</span> and drag over a length you know.</li>
+    <li><b>Snap:</b> catches line ends (square), intersections (X) and midpoints (triangle) of the drawing. When you measure a distance, it also snaps to perpendicular (⊥) or parallel (∥) to a line of the drawing within 3°. Hold <kbd>Shift</kbd> for 45° steps; nothing snaps while you hold it. If a page has no lines to snap to, such as a scanned drawing, the result row says so.</li>
     <li><b>Reference point:</b> press <span class="path">Reference</span>, then click a place on the drawing to make it (0,0). The result row shows X, Y and the straight distance from that point to the cursor. X is positive to the right and Y is positive upwards, as the page is shown on screen.</li>
     <li>Click the reference point to select it, then drag to move it. <kbd>Delete</kbd> or <span class="path">Clear reference point</span> removes it. Each file has one point; it is not written to the file and goes away when you close it. If the cursor is on another page or in an area with a different scale, the app says it cannot compare.</li>
     <li>For an area or a path, click each corner, then press <kbd>Enter</kbd> or double-click to finish.</li>
@@ -391,7 +392,7 @@
 <section id="security">
   <h2>Passwords and redaction</h2>
   <h3>Back up and import data</h3>
-  <p>Open <span class="path">Settings → Privacy and safety…</span> and choose <span class="path">Back up data…</span> to save selected stamps, signature images, Digital IDs, trusted certificates, e-Tax settings, reading marks and general settings in an encrypted file. Choose a password of at least 12 characters and keep the file and password safe. The backup password cannot be recovered, and each Digital ID file has its own password.</p>
+  <p>Open <span class="path">Settings → Privacy and safety…</span> and choose <span class="path">Back up data…</span> to save selected stamps, signature images, Digital IDs, trusted certificates, e-Tax settings and general settings (including reading marks) in an encrypted file. Choose a password of at least 12 characters and keep the file and password safe. The backup password cannot be recovered, and each Digital ID file has its own password.</p>
   <p>Choose <span class="path">Import data…</span>, select the backup, enter its password and press <span class="path">Check contents</span>. Select <span class="path">Replace existing settings (including stamps)</span> to replace settings; otherwise existing settings stay. Duplicate signature images and Digital IDs are kept separately, and stamps are merged only with this option selected. Then press <span class="path">Import data</span>. The app backs up your current data using the same password first; if it cannot verify that backup, import stops. After a successful import, press <span class="path">Restart now</span>.</p>
   <p>The website uninstaller asks whether to delete app data. By default it keeps the data. Choosing <b>Yes</b> deletes data such as stamps, signature images, Digital IDs and settings. If you use both versions, see <a href="#move-to-store">Moving to the Microsoft Store version</a>.</p>
   <h3>Adding and removing a password</h3>
@@ -407,7 +408,7 @@
     <li>Check the marks, then press <span class="path">Apply redactions</span>.</li>
     <li>Choose a new name for the redacted file. The original is kept.</li>
   </ol>
-  <p>Use × on a box to remove it, or <span class="path">Clear marks</span> to remove all boxes. The app warns if you try to save, print, export or save as PDF/A with pending marks. If you continue, the content under the boxes stays in the file, and the marks are left out.</p>
+  <p>Use × on a box to remove it, or <span class="path">Clear marks</span> to remove all boxes. The app warns if you try to save, print, export, combine files or save as PDF/A with pending marks. If you continue, the content under the boxes stays in the file, and the marks are left out.</p>
   <p>Applying redactions creates a new file and removes digital signature fields and their visible appearances throughout the result. See <a href="#legal">Legal notes, limitations and warnings</a> for other data removed and when pages are turned into images.</p>
   <h3>Editing, signing and redacting files with a password</h3>
   <ul>
@@ -438,7 +439,7 @@
   <figure class="half"><img src="img/en/recovery.jpg" alt="Recovery prompt for a quotation, with Yes and No buttons"><figcaption>Choose Yes to open the recovered copy or No to delete it.</figcaption></figure>
   <p>In the print dialog, choose a printer, copies, page range, paper size and orientation, then check the preview. Choose fit to paper, actual size, shrink oversized pages or custom scale. You can also set rotation, quality, black and white, and whether to print comments. If there are unsaved form fields or edits, the app offers to save before printing, exporting or saving as PDF/A.</p>
   <h3>Updates</h3>
-  <p>The website version can check for and download updates automatically. Turn <span class="path">Check for updates automatically</span> on or off under <span class="path">Settings → Privacy and safety…</span> or in About. To check manually, open the <span class="path">Updates</span> tab in <span class="path">Help → About YRK PDF…</span> and click <span class="path">Check for updates now</span>. When the download is ready, click <span class="path">Restart to update</span>. The app verifies the update signature before installing.</p>
+  <p>The website version can check for and download updates automatically. Turn <span class="path">Check for updates automatically</span> on or off under <span class="path">Settings → Privacy and safety…</span> or in About. To check manually, choose <span class="path">Settings → Updates…</span>, or open the <span class="path">Updates</span> tab in <span class="path">Help → About YRK PDF…</span>, and click <span class="path">Check for updates now</span>. When the download is ready, click <span class="path">Restart to update</span>. The app verifies the update signature before installing.</p>
   <p>If a download fails, use the retry button when offered. Depending on its state, the update bar lets you cancel the download or dismiss the message. The Microsoft Store version receives updates through the Store and shows this in About.</p>
   <h3 id="move-to-store">Moving to the Microsoft Store version</h3>
   <p>Before you install the Microsoft Store version or uninstall either version, back up your data. Go to <span class="path">Settings → Privacy and safety… → Back up data…</span> and include Digital IDs. Keep your .pfx files and their passwords somewhere safe.</p>
@@ -533,7 +534,7 @@
   <h3>Saving fails</h3>
   <p>If the app cannot replace a file because another program has it open, it tries to save a copy next to it under a new name. Check the message for the saved location, or close the file in the other program and try saving again.</p>
   <h3>Contact</h3>
-  <p>Use <span class="path">Help → Suggestions and problems…</span> to open the feedback form, send an email or report an issue on GitHub. For the FAQ, use <span class="path">Help → Common questions (website)</span>. Use <span class="path">Copy program information</span> to copy version details, or <span class="path">Open the log folder</span> to open the logs.</p>
+  <p>Use <span class="path">Help → Suggestions and problems…</span> to open the feedback form or send an email. For the FAQ, use <span class="path">Help → Common questions (website)</span>. Use <span class="path">Copy program information</span> to copy version details, or <span class="path">Open the log folder</span> to open the logs.</p>
   <p>Email <a href="mailto:support@yrklab.com">support@yrklab.com</a> or visit the <a href="https://pdf.yrklab.com/en/">YRK PDF website</a>.</p>
   <p>Open the guide with <kbd>F1</kbd> or <span class="path">Help → User guide</span>, or use <span class="path">Help → About YRK PDF…</span> to see the version, program information and update source.</p>
   <h3>Support the developer</h3>
@@ -554,6 +555,7 @@
     <tr><td>YRK-FILE-005</td><td>The original could not be replaced. A separate copy was saved.</td><td>Check the saved copy, then close other programs using the original and save again.</td></tr>
     <tr><td>YRK-FILE-006</td><td>The unsaved document could not be recovered.</td><td>Try recovery again or open your latest saved copy.</td></tr>
     <tr><td>YRK-FILE-007</td><td>The link or folder could not be opened.</td><td>Check the default app and access permissions, then try again.</td></tr>
+    <tr><td>YRK-FILE-008</td><td>The document was written, but saving could not be completed.</td><td>Open the folder named in the message, then rename the file to .pdf or move it to keep it.</td></tr>
   </table>
   <h3>PAGE</h3>
   <table>
@@ -562,7 +564,7 @@
     <tr><td>YRK-PAGE-002</td><td>The combined PDF cannot replace an input file.</td><td>Choose a new name for the combined PDF.</td></tr>
     <tr><td>YRK-PAGE-003</td><td>The PDF operation could not be completed.</td><td>Check the source documents and try again.</td></tr>
     <tr><td>YRK-PAGE-004</td><td>The output cannot replace the open document.</td><td>Choose another name, or use Save to update the open document.</td></tr>
-    <tr><td>YRK-PAGE-005</td><td>The page range is invalid.</td><td>1-3, 5 Enter page numbers within the document, for example 1-3, 5.</td></tr>
+    <tr><td>YRK-PAGE-005</td><td>The page range is invalid.</td><td>Enter page numbers within the document, for example 1-3, 5.</td></tr>
     <tr><td>YRK-PAGE-006</td><td>The copied pages are no longer available. Please copy them again.</td><td>Copy the pages again from the source document.</td></tr>
     <tr><td>YRK-PAGE-007</td><td>The page clipboard could not be accessed.</td><td>Try copying or pasting the pages again.</td></tr>
     <tr><td>YRK-PAGE-008</td><td>The source document does not allow copying or extracting pages.</td><td>Open the source document with its owner password before copying pages.</td></tr>
@@ -573,6 +575,12 @@
     <tr><td>YRK-EXP-001</td><td>This document cannot be saved as PDF/A without changing its appearance. Nothing was saved.</td><td>Use a regular PDF or adjust the document before trying PDF/A again.</td></tr>
     <tr><td>YRK-EXP-002</td><td>The PDF/A document could not be saved.</td><td>Check folder access and try again.</td></tr>
     <tr><td>YRK-EXP-003</td><td>The document could not be exported.</td><td>Check the export settings and destination folder, then try again.</td></tr>
+  </table>
+  <h3>CMP</h3>
+  <table>
+    <thead><tr><th>Code</th><th>Message</th><th>What you can do</th></tr></thead>
+    <tr><td>YRK-CMP-001</td><td>Compressing needs the file's owner password.</td><td>Reopen the file with its owner password.</td></tr>
+    <tr><td>YRK-CMP-002</td><td>Compressing PDFs with custom stream encryption is not yet supported.</td><td>Use the original PDF.</td></tr>
   </table>
   <h3>PRN</h3>
   <table>
@@ -618,7 +626,7 @@
     <tr><td>YRK-SIG-026</td><td>The certificate revocation list was downloaded but could not be validated.</td><td>Try again later, or sign without long-term validation.</td></tr>
     <tr><td>YRK-SIG-027</td><td>Enter your name.</td><td>Check the information and try again.</td></tr>
     <tr><td>YRK-SIG-028</td><td>The email address doesn&#39;t look right.</td><td>Check the information and try again.</td></tr>
-    <tr><td>YRK-SIG-029</td><td>Use a password of at least {0} characters.</td><td>Check the information and try again.</td></tr>
+    <tr><td>YRK-SIG-029</td><td>Use a password of at least 6 characters.</td><td>Check the information and try again.</td></tr>
     <tr><td>YRK-SIG-030</td><td>The passwords don&#39;t match.</td><td>Check the information and try again.</td></tr>
     <tr><td>YRK-SIG-001</td><td>The certificate could not be trusted.</td><td>Try adding the certificate again.</td></tr>
     <tr><td>YRK-SIG-002</td><td>The signed version could not be opened.</td><td>Try again or save a copy first.</td></tr>
@@ -680,6 +688,7 @@
     <tr><td>YRK-UPD-003</td><td>Updates could not be checked.</td><td>Check the internet connection and try again later.</td></tr>
     <tr><td>YRK-UPD-004</td><td>The update could not be installed.</td><td>Check for updates and download it again.</td></tr>
     <tr><td>YRK-UPD-005</td><td>An update was found, but it was not signed by YRK. It was not installed. The downloaded file could not be deleted.</td><td>Restart the computer, then check for updates again.</td></tr>
+    <tr><td>YRK-UPD-006</td><td>The update package is too large or its size does not match the download information.</td><td>Try checking for updates again later.</td></tr>
   </table>
   <h3>OCR</h3>
   <table>

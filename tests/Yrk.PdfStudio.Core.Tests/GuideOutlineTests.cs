@@ -8,6 +8,25 @@ public sealed class GuideOutlineTests
     [Theory]
     [InlineData("th")]
     [InlineData("en")]
+    public void Guide_explains_every_error_code_and_has_no_unfilled_values(string language)
+    {
+        DirectoryInfo? root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "Directory.Build.props")))
+            root = root.Parent;
+        Assert.NotNull(root);
+        var html = File.ReadAllText(Path.Combine(root.FullName, "docs", "guide", $"{language}.html"));
+        var catalog = File.ReadAllText(Path.Combine(root.FullName, "src", "Yrk.PdfStudio.App", "Services", "Errors", "ErrorCatalog.cs"));
+        string[] Codes(string text) => [.. Regex.Matches(text, @"YRK-[A-Z]+-\d{3}").Select(m => m.Value).Distinct().Order()];
+        Assert.NotEmpty(Codes(catalog));
+        // Each code has its own row with a message and advice.
+        var rows = Regex.Matches(html, @"<tr><td>(YRK-[A-Z]+-\d{3})</td><td>[^<\s][^<]*</td><td>[^<\s][^<]*</td></tr>").Select(m => m.Groups[1].Value).Order();
+        Assert.Equal(Codes(catalog), rows);
+        Assert.DoesNotMatch(@"\{\d\}", html);
+    }
+
+    [Theory]
+    [InlineData("th")]
+    [InlineData("en")]
     public async Task Guide_has_chapter_bookmarks_including_legal(string language)
     {
         DirectoryInfo? root = new DirectoryInfo(AppContext.BaseDirectory);
