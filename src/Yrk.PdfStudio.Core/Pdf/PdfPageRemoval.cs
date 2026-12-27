@@ -24,14 +24,16 @@ public static class PdfPageRemoval
             if (document.GetPages().Count == 0)
                 throw new PdfException("The PDF has no remaining pages.");
 
+            // Before the clean-up below, which cuts links that lead to private data.
+            var privateData = stripIllustrator ? TakeIllustratorData(document) : null;
             if (pagesRemoved) Detach(document, pagesRemoved: true);
             else DropUsageRights(document);
             RemovePurgedComments(document);
             if (replacedFormValues is { Count: > 0 }) RemoveObsoleteFormValues(document, replacedFormValues);
             PdfRedactor.PrunePageResources(document, allowUnverifiedResources);
-            if (stripIllustrator) CheckIllustratorData(document, remove: true);
+            if (privateData is not null) CheckNotShared(document, privateData);
             var output = CosCompactWriter.Write(document, document.Crypt);
-            if (stripIllustrator) CheckIllustratorData(Open(output, password), remove: false);
+            if (stripIllustrator) CheckNoIllustratorData(Open(output, password));
             return output;
         }
         catch (Exception ex) when (ex is not PdfException)
@@ -141,54 +143,123 @@ public static class PdfPageRemoval
         }
     }
 
-    // Include form XObjects and extension dictionaries, even through indirect PieceInfo references.
-    private static bool CheckIllustratorData(CosDocument document, bool remove)
+    /// <summary>
+    /// Takes the /Illustrator entries out, including those in form XObjects and behind indirect references, and
+    /// returns what they held: the artwork streams at any depth and the entries' own values. Null when there are none.
+    /// </summary>
+    private static HashSet<CosObject>? TakeIllustratorData(CosDocument document)
     {
-        var pending = new Stack<CosObject>();
-        var seen = new HashSet<CosObject>(ReferenceEqualityComparer.Instance);
-        var privateData = new HashSet<CosObject>(ReferenceEqualityComparer.Instance);
-        var found = false;
-        pending.Push(document.Trailer);
+        var roots = new List<CosObject>();
+        // The whole graph is listed first, so nothing is missed while entries are removed.
+        foreach (var dictionary in Written(document).OfType<CosDictionary>())
+        {
+            if (dictionary["PieceInfo"] is not { } entry) continue;
+            if (Follow(document, entry) is not { } value) continue;
+            if (value is not CosDictionary info) throw new PdfException("The PDF piece information could not be checked.");
+            if (!info.Entries.Remove("Illustrator", out var app)) continue;
+            roots.Add(app);
+            if (info.Entries.Count == 0) dictionary["PieceInfo"] = null;
+        }
+        if (roots.Count == 0) return null;
+
+        // Links back to the document's pages are not private data.
+        var pages = PageTree(document);
+        var data = new HashSet<CosObject>(Reachable(document, roots, pages).OfType<CosStream>(), ReferenceEqualityComparer.Instance);
+        // A link to a deleted page leads to fonts and images that the remaining pages or fields may also use.
+        // Only what is reached through such a page, and also belongs to them, is not private.
+        data.ExceptWith(PageContent(document, pages).Except(Reachable(document, roots, pages, skipPageContent: true), ReferenceEqualityComparer.Instance).OfType<CosObject>());
+        foreach (var root in roots)
+        {
+            if (Follow(document, root) is not { } app || pages.Contains(app)) continue;
+            data.Add(app);
+            if (app is CosDictionary dictionary && Follow(document, dictionary["Private"]) is { } own && !pages.Contains(own)) data.Add(own);
+        }
+        return data;
+    }
+
+    private static void CheckNotShared(CosDocument document, HashSet<CosObject> privateData)
+    {
+        if (privateData.Overlaps(Written(document)))
+            throw new PdfException("Illustrator private data is still referenced elsewhere.");
+    }
+
+    private static void CheckNoIllustratorData(CosDocument document)
+    {
+        if (TakeIllustratorData(document) is not null) throw new PdfException("Illustrator data survived the rewrite.");
+    }
+
+    /// <summary>The catalog and the pages with their parents, found from the top: a /Parent entry alone proves nothing.</summary>
+    private static HashSet<CosObject> PageTree(CosDocument document)
+    {
+        var tree = new HashSet<CosObject>(ReferenceEqualityComparer.Instance) { document.Catalog };
+        var pending = new Stack<CosObject?>([document.Catalog["Pages"]]);
         while (pending.TryPop(out var item))
         {
-            if (document.Resolve(item) is not { } node || node is CosNull || !seen.Add(node)) continue;
-            switch (node)
+            if (Follow(document, item) is not CosDictionary node || !tree.Add(node)) continue;
+            if ((document.Resolve(node["Type"]) as CosName)?.Value != "Page" && Follow(document, node["Kids"]) is CosArray kids)
+                foreach (var kid in kids.Items) pending.Push(kid);
+        }
+        return tree;
+    }
+
+    /// <summary>What is used to draw the pages in the page tree and the form: not attachments, actions or other data of annotations.</summary>
+    private static HashSet<CosObject> PageContent(CosDocument document, HashSet<CosObject> pages)
+    {
+        var roots = new List<CosObject>();
+        foreach (var node in pages.OfType<CosDictionary>())
+        {
+            Add(node, "Resources");
+            Add(node, "Contents");
+            Add(Follow(document, node["AcroForm"]), "DR");
+            if (Follow(document, node["Annots"]) is CosArray annotations)
+                foreach (var annotation in annotations.Items) Add(Follow(document, annotation), "AP");
+        }
+
+        void Add(CosObject? owner, string key)
+        {
+            if ((owner as CosDictionary)?[key] is { } part) roots.Add(part);
+        }
+        return Reachable(document, roots, pages);
+    }
+
+    /// <summary>The object at the end of any number of references; null for a missing or null object and for a loop.</summary>
+    private static CosObject? Follow(CosDocument document, CosObject? value)
+    {
+        var seen = new HashSet<CosObjectId>();
+        while (value is CosReference reference) value = seen.Add(reference.Id) ? document.GetObject(reference.Id) : null;
+        return value is CosNull ? null : value;
+    }
+
+    /// <summary>Everything a rewrite keeps (<see cref="CosCompactWriter"/> starts from the same entries).</summary>
+    private static HashSet<CosObject> Written(CosDocument document) =>
+        Reachable(document, new[] { document.Trailer["Root"], document.Trailer["Info"], document.Crypt?.Dictionary }.OfType<CosObject>(), []);
+
+    /// <summary>Every object under <paramref name="roots"/>, not entering <paramref name="stop"/>. References are followed one by one, like the writer does.</summary>
+    /// <param name="skipPageContent">Does not enter the page parts of a dictionary that calls itself a page.</param>
+    private static HashSet<CosObject> Reachable(CosDocument document, IEnumerable<CosObject> roots, HashSet<CosObject> stop, bool skipPageContent = false)
+    {
+        var nodes = new HashSet<CosObject>(ReferenceEqualityComparer.Instance);
+        var ids = new HashSet<CosObjectId>();
+        var pending = new Stack<CosObject>(roots);
+        while (pending.TryPop(out var item))
+        {
+            if (item is CosReference reference)
             {
-                case CosStream stream:
-                    pending.Push(stream.Dictionary);
-                    break;
-                case CosArray array:
-                    foreach (var child in array.Items) pending.Push(child);
-                    break;
-                case CosDictionary dictionary:
-                    if (dictionary["PieceInfo"] is { } entry)
-                    {
-                        if (document.Resolve(entry) is CosDictionary info)
-                        {
-                            if (!remove && info.Entries.ContainsKey("Illustrator"))
-                                throw new PdfException("Illustrator data survived the rewrite.");
-                            if (remove && document.Resolve(info["Illustrator"]) is { } app)
-                            {
-                                if (app is not CosNull) privateData.Add(app);
-                                if (app is CosDictionary ai && document.Resolve(ai["Private"]) is { } data && data is not CosNull)
-                                    privateData.Add(data);
-                            }
-                            if (remove && info.Entries.Remove("Illustrator"))
-                            {
-                                found = true;
-                                if (info.Entries.Count == 0) dictionary["PieceInfo"] = null;
-                            }
-                        }
-                        else if (document.Resolve(entry) is not CosNull)
-                            throw new PdfException("The PDF piece information could not be checked.");
-                    }
-                    foreach (var child in dictionary.Entries.Values) pending.Push(child);
-                    break;
+                if (ids.Add(reference.Id) && document.GetObject(reference.Id) is { } target) pending.Push(target);
+                continue;
+            }
+            if (item is CosNull || stop.Contains(item) || !nodes.Add(item)) continue;
+            if (item is CosStream stream) pending.Push(stream.Dictionary);
+            else if (item is CosArray array)
+                foreach (var child in array.Items) pending.Push(child);
+            else if (item is CosDictionary dictionary)
+            {
+                var page = skipPageContent && (document.Resolve(dictionary["Type"]) as CosName)?.Value == "Page";
+                foreach (var (key, child) in dictionary.Entries)
+                    if (!page || key is not ("Parent" or "Resources" or "Contents" or "Annots" or "Thumb" or "Metadata" or "B")) pending.Push(child);
             }
         }
-        if (privateData.Overlaps(seen))
-            throw new PdfException("Illustrator private data is still referenced elsewhere.");
-        return found;
+        return nodes;
     }
 
     // Reopening an incremental save loses the undo history. Only a signature covering
@@ -212,9 +283,10 @@ public static class PdfPageRemoval
     public static byte[] StripIllustrator(byte[] pdf)
     {
         var document = Open(pdf, null);
-        if (!CheckIllustratorData(document, remove: true)) return pdf;
+        if (TakeIllustratorData(document) is not { } privateData) return pdf;
+        CheckNotShared(document, privateData);
         var output = CosCompactWriter.Write(document, document.Crypt);
-        CheckIllustratorData(Open(output, null), remove: false);
+        CheckNoIllustratorData(Open(output, null));
         return output;
     }
 
