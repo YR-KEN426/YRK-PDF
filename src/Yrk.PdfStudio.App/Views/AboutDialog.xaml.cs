@@ -18,6 +18,9 @@ public partial class AboutDialog : Window
     {
         InitializeComponent();
         WindowSizing.FitToWorkArea(this);
+        // The tabs line up with the text below. A margin on the first tab itself would cut off its right edge.
+        Tabs.ApplyTemplate();
+        ((FrameworkElement)Tabs.Template.FindName("HeaderPanel", Tabs)).Margin = new Thickness(10, 0, 0, 0);
         _model = model;
         VersionText.Text = Loc.F("Version {0}", model.Version);
         var legalNotesLabel = Loc.T("Legal notes and limitations (opens the user guide)");

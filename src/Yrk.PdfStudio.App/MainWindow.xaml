@@ -1000,7 +1000,7 @@
                             </Style>
                         </WrapPanel.Style>
                         <TextBlock Text="Scale" VerticalAlignment="Center" Margin="4,0,6,0" Foreground="{DynamicResource SecondaryTextBrush}" />
-                        <ComboBox ItemsSource="{Binding MeasureScales}" SelectedItem="{Binding MeasureScale}" Width="150" VerticalAlignment="Center"
+                        <ComboBox ItemsSource="{Binding MeasureScales}" SelectedItem="{Binding MeasureScale}" DisplayMemberPath="Label" Width="150" VerticalAlignment="Center"
                                   AutomationProperties.Name="Scale" ToolTip="From the drawing uses the scale stored in the PDF (CAD exports)" />
                         <ComboBox ItemsSource="{Binding MeasureUnits}" SelectedItem="{Binding MeasureUnit}" Width="60" Margin="6,0,0,0" VerticalAlignment="Center"
                                   AutomationProperties.Name="Unit" />

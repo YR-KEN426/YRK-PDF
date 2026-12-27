@@ -276,7 +276,7 @@ public sealed partial class MainViewModel
     /// <summary>The scale that holds at both points, or null when the drawing scales them differently.</summary>
     private async Task<(double PerPoint, string? Unit, string Name)?> SharedScaleAsync(PageViewModel page, NormalizedPoint origin, NormalizedPoint point)
     {
-        if (_measureScale.MillimetresPerPoint is null)
+        if (MeasureScale.MillimetresPerPoint is null)
         {
             var scales = await PageScalesAsync(page);
             var (a, b) = (PdfPageScale.At(scales, origin), PdfPageScale.At(scales, point));

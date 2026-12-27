@@ -40,6 +40,31 @@ public sealed class AboutDialogTests
         return true;
     });
 
+    [Fact]
+    public void No_tab_of_About_is_cut_off_at_its_edge() => Sta.Run(() =>
+    {
+        using var app = new WpfTestApp("en");
+        var harness = new AppTestHarness();
+        try
+        {
+            var dialog = new AboutDialog(new MainViewModel.AboutModel(harness.Model))
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = -32000, Top = -32000, ShowActivated = false,
+            };
+            dialog.Show(); // Without this the tabs have no size.
+            WpfTestApp.Layout(dialog);
+            var tabs = Assert.IsType<TabControl>(dialog.FindName("Tabs"));
+            Assert.All(tabs.Items.Cast<TabItem>(), t =>
+            {
+                Assert.True(t.ActualWidth > 20);
+                Assert.Null(System.Windows.Controls.Primitives.LayoutInformation.GetLayoutClip(t)); // It would lose a side of its focus frame.
+            });
+            dialog.Close();
+        }
+        finally { WpfTestApp.Await(harness.DisposeAsync().AsTask()); }
+        return true;
+    });
+
     [Theory]
     [InlineData(false, 0)]
     [InlineData(true, 1)]

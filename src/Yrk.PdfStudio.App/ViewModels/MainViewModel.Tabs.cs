@@ -73,6 +73,7 @@ public sealed partial class MainViewModel
             RefreshReadingMarks();
             OnPropertyChanged(string.Empty); // Recompute every translated text.
             _selectedItem?.RefreshLanguage();
+            foreach (var scale in MeasureScales) scale.RefreshLanguage();
         };
         Loc.LanguageChanged += _onLanguageChanged;
 #if !YRK_STORE

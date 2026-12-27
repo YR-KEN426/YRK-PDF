@@ -23,7 +23,7 @@ public sealed partial class MainViewModel
     private readonly List<MeasurementViewModel> _measurements = [];
     private PageViewModel? _draftPage;
     private readonly List<NormalizedPoint> _draftPoints = [];
-    private MeasureScaleOption _measureScale = new("From the drawing", null);
+    private MeasureScaleOption? _measureScale; // Null until one is chosen: the first in the list.
     private string _measureUnit = Measurement.Millimetres(SharedSettings.MeasureUnit) is not null ? SharedSettings.MeasureUnit : "mm";
     private string _measureResult = string.Empty;
     private IRelayCommand? _finishMeasurementCommand;
@@ -37,7 +37,7 @@ public sealed partial class MainViewModel
 
     public MeasureScaleOption MeasureScale
     {
-        get => _measureScale;
+        get => _measureScale ?? MeasureScales[0];
         set
         {
             if (SetProperty(ref _measureScale, value)) RefreshReferenceResult();
@@ -606,9 +606,9 @@ public sealed partial class MainViewModel
     /// </summary>
     private async Task<(double PerPoint, string? Unit, string Name)> ScaleAtAsync(PageViewModel page, NormalizedPoint point)
     {
-        if (_measureScale.MillimetresPerPoint is { } fixedScale)
+        if (MeasureScale.MillimetresPerPoint is { } fixedScale)
         {
-            return (fixedScale, null, _measureScale.ToString());
+            return (fixedScale, null, MeasureScale.ToString());
         }
 
         if (PdfPageScale.At(await PageScalesAsync(page), point) is { } scale)

@@ -97,10 +97,19 @@ public sealed class MeasurementViewModel : ObservableObject
 public sealed record MeasureHandle(double Left, double Top);
 
 /// <summary>A choice in the scale list: the drawing's own scale, a preset ratio, or a calibrated one.</summary>
-/// <param name="Name">English name (the key for its translation).</param>
-/// <param name="MillimetresPerPoint">Real millimetres per PDF point; null for "from the drawing".</param>
-/// <param name="CalibratedLength">For a calibrated scale: the length of the line it was calibrated on.</param>
-public sealed record MeasureScaleOption(string Name, double? MillimetresPerPoint, string? CalibratedLength = null)
+/// <param name="name">English name (the key for its translation).</param>
+/// <param name="millimetresPerPoint">Real millimetres per PDF point; null for "from the drawing".</param>
+/// <param name="calibratedLength">For a calibrated scale: the length of the line it was calibrated on.</param>
+public sealed class MeasureScaleOption(string name, double? millimetresPerPoint, string? calibratedLength = null) : ObservableObject
 {
+    public string Name { get; } = name;
+    public double? MillimetresPerPoint { get; } = millimetresPerPoint;
+    public string? CalibratedLength { get; } = calibratedLength;
+
+    /// <summary>The text in the list, in the current language.</summary>
+    public string Label => ToString();
+
+    public void RefreshLanguage() => OnPropertyChanged(nameof(Label));
+
     public override string ToString() => CalibratedLength is null ? Loc.T(Name) : Loc.F("Calibrated ({0} line)", CalibratedLength);
 }

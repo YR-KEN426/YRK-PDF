@@ -45,7 +45,7 @@
             <Button Content="Close" IsCancel="True" IsDefault="True" HorizontalAlignment="Right" Style="{StaticResource PrimaryButton}" />
         </Border>
         <TabControl x:Name="Tabs" SelectedIndex="0" Padding="0">
-            <TabItem Header="About" Margin="10,0,0,0">
+            <TabItem Header="About">
                 <ScrollViewer Style="{StaticResource Page}">
                     <StackPanel>
                         <DockPanel>

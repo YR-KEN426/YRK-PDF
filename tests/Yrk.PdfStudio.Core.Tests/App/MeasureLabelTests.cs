@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using Yrk.PdfStudio.App;
+using Yrk.PdfStudio.App.Localization;
 using Yrk.PdfStudio.App.ViewModels;
 using Yrk.PdfStudio.Core.Pdf;
 using Yrk.PdfStudio.Testing;
@@ -68,6 +69,52 @@ public sealed class MeasureLabelTests
             return true;
         });
     }
+
+    [Fact]
+    public void The_scale_list_follows_the_language_while_a_file_is_open()
+    {
+        Sta.Run(() =>
+        {
+            using var host = new WpfTestApp("th");
+            var app = new AppTestHarness();
+            MainWindow? window = null;
+            try
+            {
+                WpfTestApp.Await(app.OpenAsync(app.CreatePdf()));
+                window = new MainWindow(app.Model, () => throw new InvalidOperationException("Unexpected new tab"))
+                {
+                    Width = 1000, Height = 800, Left = -32000, Top = -32000,
+                    ShowActivated = false, ShowInTaskbar = false,
+                };
+                window.Show();
+                ((System.Windows.Controls.Primitives.ToggleButton)window.FindName("MeasureTab")).IsChecked = true;
+                WpfTestApp.Layout(window);
+                var list = WpfTestApp.Descendants(window).OfType<ComboBox>().Single(c => ReferenceEquals(c.ItemsSource, app.Model.MeasureScales));
+                Assert.Equal("ตามแบบ", Shown(list));
+
+                Loc.Language = Loc.English;
+                WpfTestApp.Layout(window);
+                Assert.Equal("From the drawing", Shown(list));
+                Assert.Same(app.Model.MeasureScales[0], app.Model.MeasureScale);
+                Assert.Same(app.Model.MeasureScale, list.SelectedItem);
+
+                list.SelectedIndex = 2;
+                Loc.Language = Loc.Thai;
+                WpfTestApp.Layout(window);
+                Assert.Same(app.Model.MeasureScales[2], app.Model.MeasureScale);
+                Assert.Equal(app.Model.MeasureScale.Name, Shown(list));
+            }
+            finally
+            {
+                window?.Close();
+                WpfTestApp.Await(app.DisposeAsync().AsTask());
+            }
+
+            return true;
+        });
+    }
+
+    private static string Shown(ComboBox list) => WpfTestApp.Descendants(list).OfType<TextBlock>().First(t => t.IsVisible && t.Text.Length > 0).Text;
 
     private static void Measure(MainViewModel model, PageViewModel page, NormalizedPoint from, NormalizedPoint to)
     {
