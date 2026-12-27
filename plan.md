@@ -130,6 +130,8 @@
   - อัปเดตจริง 2.0.2 → 2.1.0 จาก GitHub บน VM ผ่าน (กดจาก Home, 2026-12-27)
   - WACK 2026-12-27 23:09 แพ็กเกจ `c507e561…` 2.1.0.0 **OVERALL PASS** 23/24; FAIL เฉพาะ Blocked executables (optional เหมือนรุ่นก่อน)
   - ส่ง Store 2.1.0.0 แล้ว 2026-12-27 (Submission 6, Update in certification; เผยแพร่เองเมื่อผ่าน) ช่อง Notes for certification ย้ายไปหน้า Additional Testing Info ใช้ข้อความเดิมทั้งชุดและเปลี่ยนเฉพาะย่อหน้าของรุ่น
+  - เทสต์ทั้งชุดหลังแก้จุดเล็ก 2 จุด: 4,774 ผ่าน 11 ข้าม 0 ไม่ผ่าน (2026-12-27)
+  - winget: ไฟล์ `docs/winget/2.1.0` (`YRKLAB.YRKPDF`) ผ่าน `winget validate` และ Codex; ติดตั้ง/ถอนแบบเงียบตรง ๆ บน VM ผ่าน ชื่อ รุ่น ผู้เผยแพร่ และ ProductCode ตรง; `winget install` จริงยังไม่ได้ทดสอบ เพราะ winget 1.6 ใน VM ล้มเอง (0xC0000409 ตอนทำเครื่องหมายไฟล์) ก่อนเรียกตัวติดตั้ง ต้องใช้ winget ใหม่; ก่อนส่ง Ken ต้องยอมรับ CLA ของ Microsoft และอนุมัติ PR
   - เหลือ: รอผล Store แล้วทดสอบอัปเดตจาก Store, winget (กติกาไม่บังคับเซ็น แต่ต้องผ่านสแกนไวรัส; ติดตั้งจาก Store ผ่าน winget ได้อยู่แล้ว)
 
 ---
