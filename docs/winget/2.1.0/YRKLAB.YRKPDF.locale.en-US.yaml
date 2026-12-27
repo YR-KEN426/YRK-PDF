@@ -14,6 +14,7 @@ LicenseUrl: https://github.com/YR-KEN426/YRK-PDF/blob/main/LICENSE
 Copyright: Copyright 2026 Yannakorn Rujikornsupavit
 ShortDescription: A free PDF editor made for Thai documents.
 Description: A free PDF editor made for Thai documents. Read, edit, sign, fill in forms, organise pages, convert to Word or Excel, recognise scanned Thai text (OCR) and open AutoCAD drawings. Your documents stay on your computer and are never uploaded. No ads, no account, no tracking.
+Moniker: yrkpdf
 Tags:
 - dwg
 - ocr
