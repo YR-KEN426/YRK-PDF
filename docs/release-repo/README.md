@@ -22,6 +22,12 @@ newest file under [Releases](https://github.com/YR-KEN426/yrk-easy-pdf-release/r
 - `YRK.EasyPdf-win-Setup.exe`: ตัวติดตั้ง แนะนำสำหรับคนทั่วไป อัปเดตตัวเองได้ / installer, updates itself
 - `YRK.EasyPdf-win-Portable.zip`: ไม่ต้องติดตั้ง แตกไฟล์แล้วใช้ได้เลย / portable, no installation
 
+หรือติดตั้งไฟล์ตัวติดตั้งเดียวกันด้วย winget พิมพ์คำสั่งนี้ใน Terminal หรือ PowerShell / or install the same installer with winget, in Terminal or PowerShell:
+
+```powershell
+winget install yrkpdf --source winget
+```
+
 Windows 10 หรือ 11 แบบ 64 บิต / Windows 10 or 11, 64-bit.
 
 - [Microsoft Store](https://apps.microsoft.com/detail/9NSVPM7NG1QW): ติดตั้งผ่าน Store ไม่มีคำเตือน SmartScreen Store อัปเดตให้เอง / install from the Store, no SmartScreen warning, the Store keeps it updated

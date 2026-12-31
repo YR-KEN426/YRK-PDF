@@ -9,6 +9,12 @@ with no ads, no account and no tracking. The interface is in Thai and English. (
 (installer or portable zip, Windows 10/11 x64). The current version is in
 [Directory.Build.props](Directory.Build.props); release notes are in [docs/release-notes](docs/release-notes).
 
+Or install the same Setup.exe with [winget](https://learn.microsoft.com/windows/package-manager/winget/), in Terminal or PowerShell:
+
+```powershell
+winget install yrkpdf --source winget
+```
+
 Also on the [Microsoft Store](https://apps.microsoft.com/detail/9NSVPM7NG1QW). On other computers and phones, the
 [web version](https://pdfweb.yrklab.com/) runs in the browser with fewer tools
 ([source code](https://github.com/YR-KEN426/yrk-pdf-web)).
