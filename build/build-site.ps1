@@ -3,7 +3,7 @@
 # {{part:name}} inserts a shared fragment from _parts, {{include:file}} inlines source text (such as style.css),
 # and {{release:field}} reads release metadata. {{root}} links back to the site root, {{alt}} links to the
 # same page in the other language, and {{lang}} is the page language.
-# {{img:path}} and {{font:path}} link to hashed files copied to site\assets for reuse across pages.
+# {{img:path}} (pictures and videos) and {{font:path}} link to hashed files copied to site\assets for reuse across pages.
 # Upload the whole site folder (pages, assets, guide) as docs/ of the releases repository.
 #
 #   powershell -ExecutionPolicy Bypass -File build\build-site.ps1
@@ -40,12 +40,14 @@ New-Item -ItemType Directory -Force $assetRoot | Out-Null
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $latest = Invoke-RestMethod "https://api.github.com/repos/YR-KEN426/yrk-easy-pdf-release/releases/latest" -Headers @{ "User-Agent" = "YRK-build-site" }
 $setup = @($latest.assets) | Where-Object { $_.name -like "*Setup.exe" } | Select-Object -First 1
+$portable = @($latest.assets) | Where-Object { $_.name -like "*Portable.zip" } | Select-Object -First 1
 $published = ([datetime]$latest.published_at).ToLocalTime()
 $release = @{
     "version" = $latest.tag_name.TrimStart("v")
     "date-th" = $published.ToString("d MMM yyyy", [Globalization.CultureInfo]::GetCultureInfo("th-TH"))
     "date-en" = $published.ToString("d MMM yyyy", [Globalization.CultureInfo]::GetCultureInfo("en-GB"))
     "size"    = [math]::Round($setup.size / 1MB).ToString()
+    "size-portable" = [math]::Round($portable.size / 1MB).ToString()
 }
 "Latest release: $($release.version), $($release.'date-en'), Setup $($release.size) MB"
 
