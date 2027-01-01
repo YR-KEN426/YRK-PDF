@@ -3,13 +3,13 @@
 (เดิมชื่อ YRK Easy PDF / formerly YRK Easy PDF)
 
 โปรแกรม PDF ฟรีสำหรับ Windows ทำในประเทศไทย อ่าน กรอกฟอร์ม แก้ข้อความ เซ็นชื่อ จัดการหน้า แปลง PDF เป็น Word / Excel / PowerPoint
-อ่านข้อความจากภาพสแกน (OCR ภาษาไทยและอังกฤษ) จับภาพบางส่วนของหน้า และเปิดแบบ AutoCAD (DWG/DXF) ได้ในโปรแกรมเดียว
+อ่านข้อความจากภาพสแกน (OCR ภาษาไทยและอังกฤษ) จับภาพบางส่วนของหน้า และเปิดแบบ DWG/DXF ได้ในโปรแกรมเดียว
 มีเครื่องมือสำหรับงานบัญชี: ออกใบกำกับภาษีอิเล็กทรอนิกส์ (e-Tax Invoice) จำนวนเงินเป็นตัวหนังสือ ตรายางพร้อมวันที่ พ.ศ. และจัดหน้าสแกน
 ฟรีทุกความสามารถ ใช้ในบริษัทได้ ไม่มีโฆษณา ไม่ต้องสมัครบัญชี เอกสารอยู่ในเครื่องของคุณ ไม่ถูกส่งให้ AI หรือคลาวด์
 
 A free PDF program for Windows, made in Thailand: read, fill in, edit and sign PDFs, organise pages, convert
 PDF to Word, Excel and PowerPoint, recognise scanned text (Thai and English), copy part of a page as a picture
-and open AutoCAD drawings. For
+and open DWG/DXF drawings. For
 accounting work it makes e-Tax Invoices, writes amounts in words, stamps documents with the Thai date and
 cleans up scans. Every feature is free, also for business use. No ads, no account; documents stay on your computer and are never
 sent to an AI or cloud service.

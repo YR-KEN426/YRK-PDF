@@ -32,10 +32,13 @@
 
 {{part:header.en.html}}
 
-<main id="main" class="wrap subpage">
+<main id="main" class="subpage">
+<div class="sub-hero"><div class="wrap">
   <p class="breadcrumb"><a href="{{home}}">Home</a> / Download options</p>
   <h1>Choose the right download</h1>
   <p class="subpage-lead">All three Windows options are the same program with every feature. They differ only in how you install and update. Not sure? Choose Microsoft Store.</p>
+</div></div>
+<div class="wrap body">
   <div class="subpage-cards">
     <article class="subpage-card recommended">
       <span class="version-badge">Recommended</span>
@@ -48,6 +51,7 @@
       <p>Adds desktop and Start menu icons. The app checks for and installs updates itself.</p>
       <a class="btn primary" href="https://github.com/YR-KEN426/yrk-easy-pdf-release/releases/latest/download/YRK.EasyPdf-win-Setup.exe">Download .exe · {{release:size}} MB</a>
     </article>
+    <article id="winget"><h2>Install with winget</h2><p>Gives you the same installer as the .exe file. Open Terminal or PowerShell and paste this command.<code class="cmd">winget install yrkpdf --source winget</code></p><button class="btn copy" type="button" data-copy="winget install yrkpdf --source winget" data-done="Copied" hidden>Copy command</button></article>
     <article class="subpage-card">
       <h2>Portable version</h2>
       <p>Unzip and open it. Handy for USB drives or PCs with restricted permissions.</p>
@@ -59,6 +63,9 @@
       <a class="btn outline" href="https://pdfweb.yrklab.com/">Open the web version</a>
     </article>
   </div>
+
+  <section class="see" id="video"><h2>See both in 90 seconds</h2>
+{{part:clip.en.html}}</section>
 
   <section class="compare-details" aria-labelledby="compare-heading">
     <h2 id="compare-heading">Side by side</h2>
@@ -91,7 +98,7 @@
           <tr>
             <th scope="row">Warning on first run</th>
             <td>None</td>
-            <td>Blue warning screen. Click <a href="{{home}}#faq-smartscreen"><span>More info</span>, then <span>Run anyway</span></a>.</td>
+            <td>Blue warning screen. Click <a href="{{home}}faq/#faq-smartscreen"><span>More info</span>, then <span>Run anyway</span></a>.</td>
             <td>“Unknown Publisher” warning. Click <span>Run</span>.</td>
             <td>None</td>
           </tr>
@@ -154,7 +161,7 @@
         </tbody>
       </table>
     </div>
-    <p class="compare-note">Already using the .exe installer or the portable version? You can also install the Store version and keep your signatures, stamps and settings. · <a href="{{home}}#faq-install">All installation questions</a></p>
+    <p class="compare-note">Already using the .exe installer or the portable version? You can also install the Store version and keep your signatures, stamps and settings. · <a href="{{home}}faq/#faq-install">All installation questions</a></p>
   </section>
 
   <section class="final-box support-band">
@@ -171,10 +178,13 @@
       <p class="support-band-fine">Support goes toward maintaining and improving YRK PDF as a whole. It is not a pre-order for a new version, and no features are reserved for supporters.</p>
     </div>
   </section>
+</div>
 </main>
 
 {{part:footer.en.html}}
 
 </div>
+<script>
+{{part:copy.js}}</script>
 </body>
 </html>

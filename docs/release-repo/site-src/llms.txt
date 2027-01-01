@@ -15,6 +15,7 @@ DWG files can be viewed and measured but cannot be edited. PDF text editing is s
 - [DWG viewer](https://pdf.yrklab.com/en/dwg-viewer/)
 - [PDF editor](https://pdf.yrklab.com/en/pdf-editor/)
 - [User guide](https://pdf.yrklab.com/en/guide/)
+- [Questions and answers](https://pdf.yrklab.com/en/faq/)
 - [Download options](https://pdf.yrklab.com/en/compare/)
 - [Privacy policy](https://pdf.yrklab.com/en/privacy/)
 
@@ -23,5 +24,6 @@ DWG files can be viewed and measured but cannot be edited. PDF text editing is s
 - [เปิด DWG](https://pdf.yrklab.com/dwg-viewer/)
 - [แก้ไข PDF](https://pdf.yrklab.com/pdf-editor/)
 - [คู่มือ](https://pdf.yrklab.com/guide/)
+- [คำถามที่พบบ่อย](https://pdf.yrklab.com/faq/)
 - [ตัวเลือกดาวน์โหลด](https://pdf.yrklab.com/compare/)
 - [ความเป็นส่วนตัว](https://pdf.yrklab.com/privacy/)

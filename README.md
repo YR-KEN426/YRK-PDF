@@ -2,7 +2,7 @@
 
 A free PDF reader and editor for Windows, made in Thailand by **YRK**. Read, fill in and sign PDFs,
 organise pages, convert PDF to Word, Excel and PowerPoint, recognise scanned text (Thai and English), and
-open AutoCAD drawings (DWG/DXF), all on your own computer. Every feature is free, also for business use,
+open DWG/DXF drawings, all on your own computer. Every feature is free, also for business use,
 with no ads, no account and no tracking. The interface is in Thai and English. (Formerly YRK Easy PDF.)
 
 **Download:** [pdf.yrklab.com](https://pdf.yrklab.com/)
@@ -22,7 +22,7 @@ Also on the [Microsoft Store](https://apps.microsoft.com/detail/9NSVPM7NG1QW). O
 | | |
 |---|---|
 | ![Main window with a Thai quotation](docs/release-repo/site-src/img/en/main.jpg) | ![Drawing a signature](docs/release-repo/site-src/img/en/sign-draw.jpg) |
-| ![AutoCAD drawing with measurements](docs/release-repo/site-src/img/en/dwg-measure.jpg) | ![Certified true copy stamp](docs/release-repo/site-src/img/en/certified-copy.jpg) |
+| ![DWG drawing with measurements](docs/release-repo/site-src/img/en/dwg-measure.jpg) | ![Certified true copy stamp](docs/release-repo/site-src/img/en/certified-copy.jpg) |
 
 ### Highlights
 
@@ -214,7 +214,7 @@ the private channel in [SECURITY.md](SECURITY.md).
   layers. Tick or untick a layer (or a heading for its whole group), Show all / Hide all / Reset. Locked
   layers stay as the author set them. The file is not changed, unless you choose **Save as default**, which
   makes the current visibility the one the file opens with (applied when you save)
-- **Open AutoCAD drawings (.dwg, .dxf)** directly, without AutoCAD: AutoCAD R14 to 2018+ formats
+- **Open drawings (.dwg, .dxf)** directly, with no CAD program needed: AutoCAD R14 to 2018+ formats
   (ACadSharp). The model space becomes a vector PDF page at a standard scale (1:1 … 1:100000, fitting A0),
   with one layer per AutoCAD layer (layers that are off or frozen start hidden), AutoCAD colours (white is
   drawn black), lineweights, linetypes, blocks (with arrays and attributes), dimensions, hatches (solid and
